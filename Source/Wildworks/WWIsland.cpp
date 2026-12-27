@@ -112,7 +112,7 @@ namespace WWPlanting // named, and opened only in the functions that use it: oth
 			{ { TEXT("GX_Tree_Baobab") }, 9000, { 0, 0, 0, 0, 0, 0, 0, .35f, 0, 0 }, .8f, 1.15f, 0, .93f, 30, Tree | Shade | Clumps }, // a landmark: some five or six on the whole island
 			{ { TEXT("GX_Tree_AcaciaDead"), TEXT("GX_Tree_SaxaulDead") }, 2100, { 0, 0, 0, 0, 0, 0, 0, .18f, 0, 0 }, .7f, 1.15f, 0, .8f, 8, Tree | Shade | Clumps }, // instead of the bare quiver pole
 			// The floor of the fir vale, which the player has under the eye for the first hours: moss, needles and sorrel with a relief of their own, edge to edge
-			{ { TEXT("GX_FirCarpet1"), TEXT("GX_FirCarpet2"), TEXT("GX_FirCarpet3") }, 145, { 0, 0, .92f, .95f, .4f, .3f, 0, 0, .8f, 0 }, .85f, 1.1f, 4600, .7f, 9, Covers | Vale },
+			{ { TEXT("GX_FirCarpet1"), TEXT("GX_FirCarpet2"), TEXT("GX_FirCarpet3") }, 145, { 0, 0, .92f, .95f, .4f, .3f, 0, 0, .8f, 0 }, .85f, 1.1f, 4600, .7f, 2, Covers | Vale },
 			{ { TEXT("GX_MeadowPatch1"), TEXT("GX_MeadowPatch2"), TEXT("GX_MeadowPatch3") }, 145, { 0, 0, .1f, .05f, .1f, .85f, 0, 0, .1f, 0 }, .85f, 1.1f, 4600, .72f, 1, Covers | Vale },
 			{ { TEXT("GX_SedgePatch1"), TEXT("GX_SedgePatch2") }, 145, { 0, 0, 0, 0, .7f, 0, 0, 0, 0, 0 }, .85f, 1.1f, 4600, .8f, 1, Clumps | Covers | Vale },
 			{ { TEXT("GX_WoodPatch1"), TEXT("GX_WoodPatch2") }, 190, { 0, 0, .45f, .7f, .1f, .1f, 0, 0, .25f, 0 }, .85f, 1.1f, 4600, .7f, 1, Clumps | Covers | Vale },
@@ -202,6 +202,23 @@ uint8 AWWIsland::Read(int32 Map, FVector P) const
 	return X < 0 || Y < 0 || X >= Side || Y >= Side || !Maps.IsValidIndex(At) ? 0 : Maps[At];
 }
 
+FName AWWIsland::Walked(FVector P, FVector Up) const
+{
+	if (InVale(P)) return P.Z < -95 ? FName("PM_Mud") : NAME_None; // its hollows
+	const EWWBiome Here = Biome(P);
+	if (Up.Z < (Here == EWWBiome::Beach ? .79 : .72)) return "PM_Rock"; // where the picture is half rock: sand lies no steeper
+	if (Snow(P) > .5f) return "PM_Snow";
+	switch (Here)
+	{
+		case EWWBiome::Sea: case EWWBiome::Beach: case EWWBiome::Dry: return "PM_Sand";
+		case EWWBiome::OldWood: return "PM_Leaves";
+		case EWWBiome::Fen: return "PM_Mud";
+		case EWWBiome::Heath: return "PM_Dirt";
+		case EWWBiome::Mountain: case EWWBiome::Snow: return "PM_Rock";
+		default: return NAME_None;
+	}
+}
+
 double AWWIsland::Wave(FVector P) const
 {
 	using namespace WWPlanting;
@@ -280,6 +297,7 @@ void AWWIsland::KeepShape()
 // Every half minute, and with -wwlandlog every three seconds: a piece can be no finer than what is loaded of its picture of heights. How many near the eye are short of it?
 void AWWIsland::LandLog(FVector At) const
 {
+#if !UE_BUILD_SHIPPING // the players' build writes no such line, and went over all the land for it
 	int32 Near1 = 0, Short = 0, Worst = 0;
 	if (Land.IsValid()) for (ULandscapeComponent* Piece : Land->LandscapeComponents)
 	{
@@ -290,6 +308,7 @@ void AWWIsland::LandLog(FVector At) const
 		Near1++; Short += Less > 0; Worst = FMath::Max(Worst, Less);
 	}
 	UE_LOG(LogTemp, Display, TEXT("WW land: %d pieces within 300 m of %s, %d without their finest heights, %d steps short at worst"), Near1, *At.ToCompactString(), Short, Worst);
+#endif
 }
 
 // ---------------------------------------------------------------- the water
@@ -392,6 +411,7 @@ void AWWIsland::BeginPlay()
 
 void AWWIsland::Tick(float Dt)
 {
+	const FWWStep Timed1(TEXT("the island"));
 	Super::Tick(Dt);
 	SeaClock += Dt;
 	for (auto& S : Skins) if (S) { S->SetScalarParameterValue("Clock", SeaClock); S->SetScalarParameterValue("Rough", Rough); S->SetScalarParameterValue("Rain", Rain); S->SetScalarParameterValue("Sun", Sun); }
@@ -403,13 +423,14 @@ void AWWIsland::Tick(float Dt)
 	if ((LookClock -= Dt) <= 0) { LookClock = .3f; Look(At); KeepShape(); }
 	static const bool bLandLog = FParse::Param(FCommandLine::Get(), TEXT("wwlandlog"));
 	if ((LogClock -= Dt) <= 0) { LogClock = bLandLog ? 3.f : 30.f; LandLog(At); }
-	for (const double Until = FPlatformTime::Seconds() + .0012; !Queue.IsEmpty() && FPlatformTime::Seconds() < Until;)
+	// A tile of moss has some hundred places, each looked at on its own: whole, it took several frames' worth of time, and a walk stumbled over every one.
+	for (const double Until = FPlatformTime::Seconds() + .0012; (Begun.Kind >= 0 || !Queue.IsEmpty()) && FPlatformTime::Seconds() < Until;)
 	{
-		const auto Next = Queue.Pop(EAllowShrinking::No);
-		if (Tiles[Next.Key].Contains(Next.Value)) continue;
+		const auto Next = Begun.Kind >= 0 ? TPair<int32, FIntPoint>(Begun.Kind, Begun.Tile) : Queue.Pop(EAllowShrinking::No);
+		if (Begun.Kind < 0 && Tiles[Next.Key].Contains(Next.Value)) continue;
 		const double Began = FPlatformTime::Seconds();
-		Plant(Next.Key, Next.Value);
-		if (const double Took = 1000 * (FPlatformTime::Seconds() - Began); Took > 4) UE_LOG(LogTemp, Display, TEXT("WW island: a tile of kind %d took %.1f ms"), Next.Key, Took); // one tile is never cut in two: this is what a walk stumbles over
+		Plant(Next.Key, Next.Value, Until);
+		if (const double Took = 1000 * (FPlatformTime::Seconds() - Began); Took > 4) UE_LOG(LogTemp, Display, TEXT("WW island: a tile of kind %d took %.1f ms"), Next.Key, Took); // a tile of groups is never cut in two, and no row of the others: this is what a walk stumbles over
 	}
 	if (Voices.IsEmpty()) return;
 	if ((ShoreClock -= Dt) <= 0)
@@ -460,16 +481,35 @@ void AWWIsland::Look(FVector At)
 	Queue.Sort([&](const TPair<int32, FIntPoint>& A, const TPair<int32, FIntPoint>& B) { return Far(A) > Far(B); }); // the nearest is taken from the end
 }
 
-void AWWIsland::Settle(FVector At)
+bool AWWIsland::Settle(FVector At, double For)
 {
-	if (Tiles.IsEmpty()) return;
+	if (Tiles.IsEmpty()) return true;
+	const double Until = FPlatformTime::Seconds() + For;
+	Finish();
 	Look(At);
-	while (!Queue.IsEmpty()) { const auto Next = Queue.Pop(EAllowShrinking::No); Plant(Next.Key, Next.Value); }
+	while (!Queue.IsEmpty())
+	{
+		const auto Next = Queue.Pop(EAllowShrinking::No);
+		Plant(Next.Key, Next.Value);
+		if (FPlatformTime::Seconds() > Until) return Queue.IsEmpty();
+	}
+	return true;
+}
+
+void AWWIsland::Wants(TArray<FSoftObjectPath>& Into)
+{
+	for (const auto& Kind : WWPlanting::Kinds()) for (const TCHAR* Path : Kind.Meshes)
+	{
+		FString Folder, Name, Full = FString::Printf(TEXT("/Game/Genesis/Found/%s/StaticMeshes/%s.%s"), Path, Path, Path);
+		if (FString(Path).Split(TEXT("/"), &Folder, &Name)) Full = FString::Printf(TEXT("/Game/Props/%s/StaticMeshes/%s.%s"), *Folder, *Name, *Name);
+		Into.AddUnique(FSoftObjectPath(Full));
+	}
 }
 
 void AWWIsland::Mow(const FBox& Under, bool bTrees)
 {
 	using namespace WWPlanting;
+	Finish(); // or what was reckoned before the building stood would come up through its floor
 	for (int32 K = 0; K < Tiles.Num(); K++)
 	{
 		if (Kinds()[K].Ways & Hard || (!bTrees && (Kinds()[K].Cull <= 0 || Kinds()[K].Ways & Tree))) continue;
@@ -547,18 +587,25 @@ double AWWIsland::Loose(const UStaticMesh* Mesh, const FTransform& At) const
 	return Most;
 }
 
-void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
+void AWWIsland::Finish()
+{
+	if (Begun.Kind >= 0) Plant(Begun.Kind, Begun.Tile);
+}
+
+bool AWWIsland::Plant(int32 Kind, FIntPoint Tile, double Until)
 {
 	const FWWStep Step1(TEXT("planting"));
 	using namespace WWPlanting;
 	const FWWKind& K = Kinds()[Kind];
-	auto& Mine = Tiles[Kind].Add(Tile);
-	if (K.Ways & Many) { PlantGroups(Kind, Tile, Mine); return; }
+	const bool bGoesOn = Begun.Kind == Kind && Begun.Tile == Tile;
+	if (bGoesOn && !Tiles[Kind].Contains(Tile)) { Begun = FBegun(); return true; } // left behind before it was whole (Look)
+	auto& Mine = Tiles[Kind].FindOrAdd(Tile);
+	if (K.Ways & Many) { PlantGroups(Kind, Tile, Mine); return true; }
 	const int32 N = FMath::RoundToInt32(Wide(K) / K.Pitch);
 	const auto& Models = Looks[Kind];
-	if (Models.IsEmpty()) { UE_LOG(LogTemp, Error, TEXT("WW island: no model for plant %d"), Kind); return; }
-	TArray<TArray<FTransform>, TInlineAllocator<8>> Mesh;
-	Mesh.SetNum(Models.Num());
+	if (Models.IsEmpty()) { UE_LOG(LogTemp, Error, TEXT("WW island: no model for plant %d"), Kind); return true; }
+	if (!bGoesOn) { Begun = FBegun(); Begun.Kind = Kind; Begun.Tile = Tile; Begun.Mesh.SetNum(Models.Num()); }
+	auto& Mesh = Begun.Mesh;
 	auto Whole = [&](int32 M) { const FString Is = Models[M]->GetName(); return Is.Contains(TEXT("SeaRock")) || Is.Contains(TEXT("MountainRock")) || Is.Contains(TEXT("SeaStack")); }; // closed all round, with a foot some metres under its zero
 	// What stands on a stem: trees, and our own young and dead ones. Their origin is the ground, and the roots spread there and run on into it.
 	TArray<bool, TInlineAllocator<8>> Stem;
@@ -569,10 +616,11 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 	}
 	const bool bBig = (K.Ways & (Tree | Hard)) != 0;
 	const int32 Rich = K.Ways & Covers ? Scalability::GetQualityLevels().FoliageQuality : 3; // a weak computer has half of the cover, the weakest none
-	if (Rich <= 0) return;
+	if (Rich <= 0) { Begun = FBegun(); return true; }
 	const double Stray = K.Ways & Covers ? .4 : .74;
-	for (int32 J = Tile.Y * N; J < (Tile.Y + 1) * N; J++) for (int32 I = Tile.X * N; I < (Tile.X + 1) * N; I++)
+	for (; Begun.Row < N; Begun.Row++) for (int32 I = Tile.X * N, J = Tile.Y * N + Begun.Row; I < (Tile.X + 1) * N; I++)
 	{
+		if (I == Tile.X * N && Begun.Row > 0 && FPlatformTime::Seconds() > Until) return false; // a row is done whole; every place has its own numbers, so it does not matter when its turn comes
 		FWWChance R(Kind + 1, I, J);
 		const double X = (I + .5 + Stray * (R() - .5f)) * K.Pitch, Y = (J + .5 + Stray * (R() - .5f)) * K.Pitch;
 		if (const double In = Half - FMath::Max(FMath::Abs(X - ValeX), FMath::Abs(Y - ValeY)); K.Ways & Vale ? In < 60 : In > (K.Ways & Faces ? -2500 : -60)) continue;
@@ -617,7 +665,8 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 		const float High = Here == EWWBiome::Snow || Here == EWWBiome::Mountain ? .55f : 1.f; // the cold keeps trees low
 		float Size = K.Small + (K.Big - K.Small) * .5f * (R() + R());
 		// A tree stands on its origin: what of its foot reaches deeper than a hand is meant to be in the ground (Tools/fir_bark.py).
-		auto Bottom = [&](const FBoxSphereBounds& B) { const double Z0 = B.Origin.Z - B.BoxExtent.Z; return K.Ways & Tree ? FMath::Max(Z0, -20.) : Z0; };
+		// So does the cover of the ground: set down on the tip of its one deepest drooping blade, a patch of heather or sedge stood a hand's breadth in the air.
+		auto Bottom = [&](const FBoxSphereBounds& B) { const double Z0 = B.Origin.Z - B.BoxExtent.Z; return K.Ways & Tree ? FMath::Max(Z0, -20.) : K.Ways & Covers ? FMath::Max(Z0, -1.5) : Z0; };
 		if (K.Small > 20) Size *= (K.Ways & Tree ? High : 1.f) / float(Box.Origin.Z + Box.BoxExtent.Z - Bottom(Box));
 		const float Thick = K.Ways & Old ? Size * R.In(2.1f, 2.6f) : Size;
 		const float Yaw = K.Ways & Faces ? float(FMath::RadiansToDegrees(FMath::Atan2(Up.Y, Up.X))) + R.In(-14, 14) : K.Ways & Blown ? R.In(-12, 12) : R.In(0, 360); // the wind that heaps the snow comes from the west
@@ -637,6 +686,20 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 				const double Fall = FMath::Min(FMath::Sqrt(FMath::Max(0., 1 - Up.Z * Up.Z)) / FMath::Max(.3, Up.Z), .8);
 				const double Foot = (Models[M]->GetName().StartsWith(TEXT("GX_")) ? 3 : 10) * Tall + 55 * Fall * FMath::Min(Tall, 1.5f);
 				if (const double Rise = Out.GetLocation().Z - (P.Z - Foot); Rise > 0) Out.AddToTranslation(FVector(0, 0, -Rise)); // only ever down; a felled one is known by its place (UGenesisSave::SameTree)
+			}
+			if (K.Ways & Covers) // two metres and a half wide and flat: over an edge its rim hung in the air. It goes down until it touches all round, and is left out where that would bury it
+			{
+				if (Up.Z > .995) return true;
+				double Gap = 0, Under = 0;
+				for (int32 I1 = 0; I1 < 8; I1++)
+				{
+					const double A = I1 * PI / 4;
+					const FVector Rim = Out.TransformPosition(FVector(B.Origin.X + .84 * FMath::Cos(A) * B.BoxExtent.X, B.Origin.Y + .84 * FMath::Sin(A) * B.BoxExtent.Y, 0));
+					if (Ground(Rim.X, Rim.Y, Under)) Gap = FMath::Max(Gap, Rim.Z - Under);
+				}
+				if (Gap > 18) return false;
+				Out.AddToTranslation(FVector(0, 0, -Gap));
+				return true;
 			}
 			const double Height = 2 * B.BoxExtent.Z * Tall;
 			// Whatever lies on a broad foot, a stone, a root, a fallen trunk: its whole rim goes into the ground. What stands on a stem has a box as wide as its crown, and is left alone.
@@ -690,7 +753,14 @@ void AWWIsland::Plant(int32 Kind, FIntPoint Tile)
 		for (float Times : { 1.f, .7f, .5f }) for (int32 M = 0; M < Models.Num() && !bFits; M++) // a long cliff seldom fits a crooked coast: then another, or a smaller one
 			if (const int32 One = (Which + M) % Models.Num(); Stands(One, Times, Spot)) { bFits = true; Mesh[One].Add(Spot); }
 	}
-	for (int32 I = 0; I < Models.Num(); I++) Set(Models[I], Mesh[I], (K.Ways & Hard) != 0, (K.Ways & Shade) != 0, K.Cull, Mine);
+	while (Begun.Laid < Models.Num())
+	{
+		const int32 I = Begun.Laid++;
+		Set(Models[I], Mesh[I], (K.Ways & Hard) != 0, (K.Ways & Shade) != 0, K.Cull, Mine);
+		if (Begun.Laid < Models.Num() && FPlatformTime::Seconds() > Until) return false;
+	}
+	Begun = FBegun();
+	return true;
 }
 
 // A group is copied whole to a place and turned; then every piece looks for its own ground, and one that finds it much higher or lower than

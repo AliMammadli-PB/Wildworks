@@ -110,6 +110,7 @@ def f():
     for _ in range(120): u, y = 330 * g.random() ** 2, g.uniform(-HY - 40, HY + 40); u < 330 and clump(at3(u + 2, y, 6.6), (at3(1, 0, 0) - at3(0, 0, 0)).normalized(), Vector((0, -1, 0)), g.uniform(1.5, 3.6), g.uniform(.6, 1.4), g)
     porch_(r); hearth(r); room()
 
+STEP = 16.     # from one tread of the porch steps to the next
 def porch_(r):
     e = -12.; x0, x1 = HX + 13, HX + 178; n = 10
     for i in range(n): x = x0 + (x1 - x0) * (i + .5) / n; m = rnd(-150, 150); [board((x, p, e - 2.4), (x, q, e - 2.4), (x1 - x0) / n - .6, 4.8, (0, 0, 1), 'Deck', .5, .3) for p, q in ((-HY - 12, m - .2), (m + .2, HY + 12))]
@@ -125,7 +126,7 @@ def porch_(r):
     for a, b in rail_:
         a, b = Vector((*a, 0)), Vector((*b, 0)); w = (b - a).normalized(); f_ = (w.y, -w.x, 0); hewn(a + Vector((0, 0, 76)), b + Vector((0, 0, 76)), 9, 9, f_, wave=.3); hewn(a + Vector((0, 0, 4)), b + Vector((0, 0, 4)), 8, 7, f_, wave=.3); n = round((b - a).length / 19)
         for i in range(1, n): p = a + (b - a) * i / n; pipe([p + Vector((0, 0, 6)), p + Vector((rnd(-.8, .8), rnd(-.8, .8), 40)), p + Vector((0, 0, 73))], lambda t: 2.3 - .3 * t, peel(random.randrange(4)), 9, (.4, 120), ends=cut_(), lumps=.05)
-    for i in range(3): z = e - 16 * (i + 1); board((x1 + 14 + i * 30, -62, z - 2.6), (x1 + 14 + i * 30, 62, z - 2.6), 31, 5.2, (0, 0, 1), 'Deck', .7, .3)
+    for i in range(3): z = e - STEP * (i + 1); board((x1 + 14 + i * 30, -62, z - 2.6), (x1 + 14 + i * 30, 62, z - 2.6), 31, 5.2, (0, 0, 1), 'Deck', .7, .3)
     for s in (-1, 1): hewn((x1 - 2, s * 56, e - 14), (x1 + 92, s * 56, e - 64), 17, 7, (0, s, 0), wave=.3)
     # a bench under one window, split wood under the other
     y0, y1 = 118, 236; [board((HX + 24 + i * 15.4, y0, 32), (HX + 24 + i * 15.4, y1, 32), 15, 4.4, (0, 0, 1), 'Fresh', .7, .2) for i in range(2)]; [hewn((HX + 18, y, e + 10), (HX + 46, y, e + 10), 9, 9, (0, 0, 1), wave=.2) or [hewn((HX + 18 + d, y, e), (HX + 18 + d, y, 30), 8, 8, (1, 0, 0), wave=.2) for d in (3, 25)] for y in (y0 + 14, y1 - 14)]

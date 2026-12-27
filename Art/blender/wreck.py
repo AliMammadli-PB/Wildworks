@@ -1,6 +1,6 @@
 """The film's plane after nineteen years in the dry pan, for the game: belly down, wheels gone from under it, one wing torn off, the other broken outside its strut, propeller curled back.
-    python Art/blender/wreck.py [-- PlaneHull ...]     (after film.py -- Plane)
-PlaneHull, PlaneWing, PlaneTail, PlaneDoor, PlaneProp share one origin (on the ground under the cabin, nose to +X): put them at one place.
+    python Art/blender/wreck.py [-- PlaneHull ...]     (after film.py -- Plane; then panes.py if PlaneHullPanes was among them)
+PlaneHull, PlaneHullPanes (its glass, apart so that the hull can be Nanite; panes.py paints it afterwards), PlaneWing, PlaneTail, PlaneDoor, PlaneProp share one origin (on the ground under the cabin, nose to +X): put them at one place.
 PlaneTorn (the left wing) and PlaneWheel lie apart, each with its own origin on the ground. PlaneAll (not for the game) shows them together."""
 import json, math, sys
 from pathlib import Path
@@ -115,7 +115,37 @@ def knock(p):
     if p.y > .5 and p.z < 2.4: p.z -= .55 * (p.y - .5) ** 1.5; p.x -= .1 * (p.y - .5)
     if p.z > 2.75: k = p.z - 2.75; p.y -= .5 * k * k + .06 * f3(p, 4)
     return REST @ p
-move(tail, knock); door = P['Door']; hinge = Vector((-.18, -.60, 1.77)); D = Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(74), 4, 'Z') @ Matrix.Rotation(-.10, 4, 'X') @ Matrix.Rotation(.07, 4, 'Y') @ Matrix.Translation(-hinge); move(door, lambda p: REST @ D @ (p + Vector((0, .05 * f3(p, 2.2), 0))))
+def folded(o): # the door's narrow edge wore the lining drawn out into stripes: now the paint goes on round the edge as it lies beside it
+    from mathutils.kdtree import KDTree
+    me = o.data; uv = me.uv_layers.active.data; names = [m.name.split('.')[0] for m in me.materials]; k = names.index('GX_PlaneSkin'); at = lambda l: me.vertices[me.loops[l].vertex_index].co
+    skin = [p for p in me.polygons if p.material_index == k]; n = sum((p.normal * p.area for p in skin), Vector()).normalized(); up = (Vector((0, 0, 1)) - n * n.z).normalized(); side = up.cross(n); bad = [p for p in me.polygons if names[p.material_index] == 'GX_Lining' and abs(p.normal.dot(n)) < .5]
+    L = [l for p in skin if p.normal.dot(n) > .6 for l in p.loop_indices]; A = np.linalg.lstsq(np.array([(at(l).dot(side), at(l).dot(up), 1) for l in L]), np.array([uv[l].uv[:] for l in L]), rcond=None)[0]; tree = KDTree(len(L)); [tree.insert(at(l), i) for i, l in enumerate(L)]; tree.balance()
+    for p in bad:
+        m = np.array((p.normal.dot(side), p.normal.dot(up))); w = -m / np.hypot(*m)
+        for l in p.loop_indices: q, i, d = tree.find(at(l)); uv[l].uv = Vector((np.array(uv[L[i]].uv[:]) + A[:2].T @ (w * max(0., (q - at(l)).dot(n)))).tolist())
+        p.material_index = k
+    print('edge', len(bad), flush=True)
+def dusty(o): # its pane: clear, with the dust of the pan along its frame, dried rain, and the scratches of the sand; there are two sheets of it, so each holds half
+    from scipy.ndimage import distance_transform_edt as far, gaussian_filter as soft
+    from PIL import Image, ImageDraw
+    me = o.data; uv = me.uv_layers.active.data; k = [m.name.split('.')[0] for m in me.materials].index('GX_Clear'); F = [p for p in me.polygons if p.material_index == k]; n = sum((p.normal * (1 if p.normal.dot(F[0].normal) > 0 else -1) * p.area for p in F), Vector()).normalized(); up = (Vector((0, 0, 1)) - n * n.z).normalized(); side = up.cross(n); at = lambda v: ((q := me.vertices[v].co).dot(side), q.dot(up))
+    P = np.array([at(v) for p in F for v in p.vertices]); lo, hi = P.min(0) - .01, P.max(0) + .01; L = float(max(hi - lo)); S = 1024
+    for p in F:
+        for l, v in zip(p.loop_indices, p.vertices): uv[l].uv = [(c - a) / L for c, a in zip(at(v), lo)]
+    im = Image.new('L', (S, S)); d = ImageDraw.Draw(im); [d.polygon([tuple(uv[l].uv * S) for l in p.loop_indices], fill=255, outline=255) for p in F]; pane = np.asarray(im) > 0; cm = L * 100 / S; r = far(pane) * cm; y, x = np.mgrid[:S, :S].astype('f') # row 0 is the foot, as Blender keeps its pictures
+    a, b, c = grain(S, 1.4, 21), grain(S, .9, 22), grain(S, 1.1, 23); low = pane.any(1).argmax(); height = (y - low) * cm; run = soft(grain(S, .5, 24), (46, 1.1)); run = (run - run.min()) / (run.max() - run.min()); step = lambda v, e0, e1: (lambda t: t * t * (3 - 2 * t))(np.clip((v - e0) / (e1 - e0), 0, 1))
+    rim = np.exp(-np.maximum(r - .25, 0) / (.55 + 2.6 * step(a, .3, .75))); foot = np.exp(-np.maximum(height, 0) / (2.5 + 7 * step(a, .3, .7))); film = .055 + .11 * step(a * .7 + b * .3, .42, .66); streak = step(run, .56, .78) * step(b, .3, .6) * (.35 + .65 * step(height, 34, 4)); spots = step(b, .66, .74) * .22
+    dirt = np.clip(film + .50 * rim * (.55 + .45 * b) + .34 * foot * (.5 + .5 * c) + .15 * streak + spots * step(a, .4, .6), 0, .72); rng = np.random.default_rng(8); q = Image.new('L', (S * 2, S * 2)); d = ImageDraw.Draw(q)
+    for i in range(150): # most follow the wiping hand, some go anywhere
+        u, v = rng.uniform(0, S * 2, 2); w = rng.normal(.35, .22) if i % 4 else rng.uniform(0, 3.1); l = rng.gamma(2., 45); e = rng.normal(0, .25); d.line([(u + l * f * math.cos(w + e * f), v + l * f * math.sin(w + e * f)) for f in np.linspace(0, 1, 9)], fill=int(rng.uniform(50, 215)), width=1 + (i % 11 == 0))
+    line = np.asarray(q.resize((S, S), Image.LANCZOS), 'f') / 255; alpha = np.clip(dirt + line * .30, 0, .8); seal = step(r + .10 * (a - .5), 1.55, 1.40); bulge = np.sqrt(np.clip(1 - ((r - .75) / .85) ** 2, 0, 1)); w = np.clip(line * 1.3, 0, 1)[..., None]; col = np.array((.300, .245, .170), 'f') * (.72 + .55 * c[..., None]); col = col * (1 - w) + np.array((.62, .62, .60), 'f') * w; col = col * (1 - seal[..., None]) + ((.011 + .016 * bulge * (.6 + .8 * b) + .050 * step(c, .56, .74) * (1 - bulge * .5))[..., None] * np.array((1.06, 1., .90), 'f')) * seal[..., None]; alpha = np.maximum(alpha, seal); srgb = np.where(col < .0031308, col * 12.92, 1.055 * np.maximum(col, 1e-6) ** (1 / 2.4) - .055)
+    m = me.materials[k].copy(); me.materials[k] = m; m.name = 'GX_Clear'; t = m.node_tree; B = t.nodes['Principled BSDF']
+    def image(name, px, data=False):
+        i = bpy.data.images.new(name, S, S, alpha=not data)
+        if data: i.colorspace_settings.name = 'Non-Color'
+        i.pixels.foreach_set(px.astype('f').ravel()); i.update(); i.pack(); e = t.nodes.new('ShaderNodeTexImage'); e.image = i; return e
+    e = image('DoorClear_c', np.dstack([srgb, alpha])); t.links.new(e.outputs[0], B.inputs['Base Color']); t.links.new(e.outputs[1], B.inputs['Alpha']); one = np.ones((S, S), 'f'); g = image('DoorClear_r', np.dstack([one, np.clip(.10 + 1.25 * np.clip(dirt - .06, 0, 1) + line * .3, 0, .9) * (1 - seal) + (.58 + .25 * c) * seal, one * 0, one]), True); s = t.nodes.new('ShaderNodeSeparateColor'); t.links.new(g.outputs[0], s.inputs[0]); t.links.new(s.outputs[1], B.inputs['Roughness']); t.links.new(s.outputs[2], B.inputs['Metallic']); return m
+move(tail, knock); door = P['Door']; hinge = Vector((-.18, -.60, 1.77)); D = Matrix.Translation(hinge) @ Matrix.Rotation(math.radians(74), 4, 'Z') @ Matrix.Rotation(-.10, 4, 'X') @ Matrix.Rotation(.07, 4, 'Y') @ Matrix.Translation(-hinge); move(door, lambda p: REST @ D @ (p + Vector((0, .05 * f3(p, 2.2), 0)))); folded(door); clear_ = dusty(door)
 prop = P['Propeller']; slices(prop, 2, [1.6 + s * (.2 + .05 * i) for i in range(17) for s in (1, -1)]); hub = Vector((2.58, 0, 1.60))
 def bend(p):
     q = p - hub; r = abs(q.z)
@@ -130,15 +160,16 @@ def lie(p): q = T @ p; h = .02 * f3(q, 1.5); q.z = max(q.z + .30, h - .05 + .1 *
 with bpy.data.libraries.load(str(ROOT / 'Art/film/Plane.blend')) as (a, b): b.objects = ['Plane_Body']
 gear = b.objects[0]; sc.collection.objects.link(gear); gear.hide_render = False
 drop(gear, lambda f, m: not (m in ('GX_GearLeg', 'GX_Rubber', 'GX_Hub', 'GX_Alu') and f.calc_center_median().y > .4 and f.calc_center_median().z < 1.06 and .3 < f.calc_center_median().x < 1.2)); W = Matrix.Translation((0, 0, .085)) @ Matrix.Rotation(math.radians(-96), 4, 'X') @ Matrix.Translation((-.78, -1.21, -.30)); move(gear, lambda p: W @ p); low = min(v.co.z for v in gear.data.vertices); move(gear, lambda p: p - Vector((0, 0, low + .05)))
-SETS = {'PlaneHull': [hull, glass, screen] + stubs, 'PlaneWing': [right] + bones, 'PlaneTail': [tail], 'PlaneDoor': [door], 'PlaneProp': [prop], 'PlaneTorn': torn, 'PlaneWheel': [gear]}
+SETS = {'PlaneHull': [hull] + stubs, 'PlaneHullPanes': [glass, screen], 'PlaneWing': [right] + bones, 'PlaneTail': [tail], 'PlaneDoor': [door], 'PlaneProp': [prop], 'PlaneTorn': torn, 'PlaneWheel': [gear]}
 NOTE = {'PlaneTorn': 'the torn left wing, apart: about 7 m to the left and behind, turned freely', 'PlaneWheel': 'lies apart, anywhere behind the hull'}
 info = json.load(open(OUT / 'models.json')); done = []
 for name, objs in SETS.items():
     o = join(name, objs); used = {p.material_index for p in o.data.polygons}; ms = list(o.data.materials); keep = list(dict.fromkeys(ms[i] for i in used)); ix = [keep.index(ms[p.material_index]) for p in o.data.polygons]; o.data.materials.clear(); [o.data.materials.append(m) for m in keep]; o.data.polygons.foreach_set('material_index', ix); o.data.validate(); o.data.set_sharp_from_angle(angle=math.radians(38)); done.append(o)
     n = sum(len(p.vertices) - 2 for p in o.data.polygons); b = [tuple(round(f(c[i] for c in o.bound_box), 2) for f in (min, max)) for i in range(3)]; print('WW', name, n, b, len(keep), flush=True)
     if only and name not in only: continue
+    if name == 'PlaneDoor': other = bpy.data.materials.get('GX_Clear'); other is not clear_ and other and setattr(other, 'name', 'GX_ClearOther'); clear_.name = 'GX_Clear'   # the importer knows glass by this name
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.export_scene.gltf(filepath=str(OUT / f'GX_{name}.glb'), export_format='GLB', use_selection=True, export_yup=True, export_image_format='AUTO' if any('Clear' in m.name for m in keep) else 'JPEG', export_jpeg_quality=88, export_animations=False)
-    info[name] = {'place': 'dry pan, (910,660)', 'bump': 'mesh' if name in ('PlaneHull', 'PlaneTorn', 'PlaneWing') else 'block', 'axe': False, 'note': NOTE.get(name, 'one origin for PlaneHull, PlaneWing, PlaneTail, PlaneDoor and PlaneProp: put all at the same place'), 'triangles': n}
+    info[name] = {'place': 'dry pan, (910,660)', 'bump': 'mesh' if name in ('PlaneHull', 'PlaneHullPanes', 'PlaneTorn', 'PlaneWing') else 'block', 'axe': False, 'note': NOTE.get(name, 'one origin for PlaneHull, PlaneHullPanes, PlaneWing, PlaneTail, PlaneDoor and PlaneProp: put all at the same place'), 'triangles': n}
 (OUT / 'models.json').write_text('{\n' + ',\n'.join(f' {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}' for k, v in info.items()) + '\n}\n')
-[bpy.data.objects.remove(P[k]) for k in ('ScreenWhole', 'ScreenCracked')]; done[5].matrix_world = Matrix.Translation((-3.2, 6.8, 0)) @ Matrix.Rotation(.7, 4, 'Z'); done[6].matrix_world = Matrix.Translation((-6.5, 1.2, 0)) @ Matrix.Rotation(2., 4, 'Z')
+[bpy.data.objects.remove(P[k]) for k in ('ScreenWhole', 'ScreenCracked')]; done[6].matrix_world = Matrix.Translation((-3.2, 6.8, 0)) @ Matrix.Rotation(.7, 4, 'Z'); done[7].matrix_world = Matrix.Translation((-6.5, 1.2, 0)) @ Matrix.Rotation(2., 4, 'Z')
 bpy.ops.wm.save_as_mainfile(filepath='/tmp/w/PlaneAll.blend' if Path('/tmp/w').exists() else str(ROOT / 'Art/polyhaven/made/PlaneAll.blend'), compress=False)

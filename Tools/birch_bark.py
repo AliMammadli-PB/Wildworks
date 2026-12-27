@@ -1,6 +1,8 @@
 """The birches' new bark (Art/blender/species.py, birch_picture) into the game: only the two pictures inside Art/genesis/found/GX_Tree_Birch*.glb, put in the
 place of the old ones, so that the trees keep their sockets, their hulls and their materials. Nothing has to run after it.
-UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<full path>/Tools/birch_bark.py -unattended -RenderOffscreen"""
+Only for birches whose meshes came in after 27 December 2026. Since then the lowest .3 of the picture is the dark foot, and the wood is laid out on it anew (species.py, bark_v): on the older meshes the
+foot would come back as a black belt every 110 cm. For the change itself run found_import, not this. It therefore does nothing unless told -wwnewmesh.
+UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<full path>/Tools/birch_bark.py -wwnewmesh -unattended -RenderOffscreen"""
 import json, struct, tempfile
 import unreal as u
 from pathlib import Path
@@ -8,6 +10,7 @@ SRC, FOUND = Path(__file__).resolve().parents[1] / 'Art/genesis/found', '/Game/G
 reg, eal, tools = u.AssetRegistryHelpers.get_asset_registry(), u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
 KEEP, done = ('srgb', 'compression_settings', 'flip_green_channel', 'lod_group', 'virtual_texture_streaming'), 0
 say = lambda t: u.log_warning('WWK birch: ' + t)
+if '-wwnewmesh' not in u.SystemLibrary.get_command_line().lower(): raise SystemExit(u.log_error('WWK birch: NOT DONE. The new picture fits only meshes brought in with it: run found_import, or this with -wwnewmesh if they are in already'))
 for f in sorted(SRC.glob('GX_Tree_Birch*.glb')):
     p = f.read_bytes(); assert len(p) > 1e4, f'{f.name} is only a pointer: git lfs pull'
     n = struct.unpack('<I', p[12:16])[0]; j = json.loads(p[20:20 + n]); body = p[28 + n:]

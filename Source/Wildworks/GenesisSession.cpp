@@ -1,5 +1,14 @@
 #include "GenesisSession.h"
+#include "GenesisTables.h"
+#include "GenesisCards.h"
+#include "GenesisBuilder.h"
+#include "GenesisNeeds.h"
+#include "GenesisLearn.h"
+#include "GenesisFelt.h"
+#include "GenesisLobby.h"
+#include "GenesisStove.h"
 #include "WWDiary.h"
+#include "WWLoading.h"
 #include "PipelineStateCache.h"
 #include "GenesisCoop.h"
 #include "WWText.h"
@@ -36,6 +45,7 @@
 
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
+UGenesisSession::UGenesisSession():Builder(MakeShared<FGXBuilder>(*this)),Tables(MakeShared<FGXTables>(*this)),Care(MakeShared<FGXNeeds>(*this)),Parlour(MakeShared<FGXParlour>(*this)),Stove(MakeShared<FGXStove>(*this)),Lobby(MakeShared<FGXLobby>(*this)),Felt(MakeShared<FGXFelt>(*this)),Lore(MakeShared<FGXLearn>(*this)) {}
 FString UGenesisSession::Tr(const TCHAR* Az,const TCHAR* En,const TCHAR* Turkish) const
 {
 	const int32 L=UWWUserSettings::Get()->Language;
@@ -44,7 +54,7 @@ FString UGenesisSession::Tr(const TCHAR* Az,const TCHAR* En,const TCHAR* Turkish
 FString UGenesisSession::Name(FName K) const
 {
 	const auto* D=S->Def(K);
-	return D?Tr(*D->Title,*D->English,*D->Turkish):K.ToString();
+	return D?Tr(*D->Title,*D->English,*D->Turkish):Lore->Called(K);
 }
 FString UGenesisSession::Cost(const FGenesisDef& D) const
 {
@@ -85,7 +95,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		UStaticMesh* const Anew[]={Piece(TEXT("")),Piece(TEXT("Ram")),Piece(TEXT("Guard"))};
 		if (Anew[0]&&Anew[1]&&Anew[2]) return Models.Add(K,Anew[K=="PressBig"?0:K=="PressRam"?1:2]).Get();
 	}
-	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Lode"))||Word.EndsWith(TEXT("Big"))||Word.StartsWith(TEXT("Big"))||K=="AssemblerBigCell"||K=="MinerHead"||K=="MinerAuger"||K=="MinerWheel"||K=="PressRam"||K=="PressGuard"||K=="SmelterStream"||K=="SmelterBars"||K=="SmelterGate"||(Word.StartsWith(TEXT("FuelGen"))&&K!="FuelGen")||(Word.StartsWith(TEXT("CoalGen"))&&K!="CoalGen")||Word.StartsWith(TEXT("BioGen"))||K=="BurnerWheel"||K=="BurnerRun"||(Word.StartsWith(TEXT("Fusion"))&&K!="Fusion")||(Word.StartsWith(TEXT("Battery"))&&K!="Battery"&&K!="BatteryS")||K=="OilCrank"||K=="OilArms"||K=="OilRod"||K=="LiftFoot"||K=="LiftHead"||Pieces().ContainsByPredicate([&](const FGXPiece& P){return P.Look==K;})) // beds of rock and the miner on them, the large machines and what moves the beam of the oil well (GenesisLodes.cpp), the ends of a lift; none of them is a must
+	if (const FString Word=K.ToString();Word.StartsWith(TEXT("Lode"))||Word.EndsWith(TEXT("Big"))||Word.StartsWith(TEXT("Big"))||K=="AssemblerBigCell"||K=="MinerHead"||K=="MinerAuger"||K=="MinerWheel"||K=="PressRam"||K=="PressGuard"||K=="SmelterStream"||K=="SmelterBars"||K=="SmelterGate"||(Word.StartsWith(TEXT("FuelGen"))&&K!="FuelGen")||(Word.StartsWith(TEXT("CoalGen"))&&K!="CoalGen")||Word.StartsWith(TEXT("BioGen"))||K=="BurnerWheel"||K=="BurnerRun"||(Word.StartsWith(TEXT("Fusion"))&&K!="Fusion")||(Word.StartsWith(TEXT("Battery"))&&K!="Battery"&&K!="BatteryS"&&K!="BatteryH")||K=="OilCrank"||K=="OilArms"||K=="OilRod"||K=="LiftFoot"||K=="LiftHead"||K=="ColumnHead"||K=="ColumnFoot"||Pieces().ContainsByPredicate([&](const FGXPiece& P){return P.Look==K;})) // beds of rock and the miner on them, the large machines and what moves the beam of the oil well (GenesisLodes.cpp), the ends of a lift and of the column of a deck; none of them is a must
 		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/%s/GX_%s/StaticMeshes/GX_%s.GX_%s"),Word.StartsWith(TEXT("Lode"))?TEXT("Found"):TEXT("Works"),*Word,*Word,*Word),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	static const bool Free=FParse::Param(FCommandLine::Get(),TEXT("wwmannequin")); // dev: pictures anyone may look at show none of the bought models
 	if (Free&&K.ToString().StartsWith(TEXT("Trail"))) return Model(K=="TrailStone"?FName("Stone"):K=="TrailLeaf"?FName("Leaf"):FName("Wood"));
@@ -106,7 +116,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	if(Fields.Contains(K))Path=TEXT("/Game/Genesis/Field/StaticMeshes/GX_")+K.ToString();
 	// Put together from scans and photographs (Art/blender/found.py): they go before all of these.
 	static const TSet<FName> Scanned={"Branch","Leaf","Fiber","Stone","Clay","IronOre","CopperOre","Coal","Rope","Berry","Meat","Roast","Burnt","Fish","FishRoast","FishBurnt","FishTrap","CableTower","CableCabin","TruckStop","Truck","TruckWheel","OutcropSulfur","OutcropSalt","OutcropSand","Sulfur","Salt","Sand","Glass","DriedMeat","SaltRack","SaltRackFull","Greenhouse","GreenhouseCrop1","GreenhouseCrop2","GreenhouseCrop3","BatteryS","TruckCrate1","TruckCrate2","TruckCrate3","TruckOre","TruckOreFull","Concrete","Biomass","Water","Oil","Fuel","Computer","Kiln","Trap","Campfire","Bed","CookPot","Embers","Bottle","Blanket","BlanketRoll","DryRack","Raft","Rowboat","Wood","Plank","Copper","Ingot","Cable","Plastic","Silicon","Circuit","NeuralChip","Model","Seed","Platform","Ramp","Station",
-		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Hide","Coat","Bag","Note","NoteOrange","RigNet","WageTable","Plate","Gear","Motor","Filter","Column","Lantern",
+		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Solar","Hide","Coat","Bag","Note","NoteOrange","RigNet","WageTable","Plate","Gear","Motor","Filter","Column","Lantern",
 		"Base","Wall","Window","Door","DoorFrame","Floor","Roof","RoofSlope","RoofPeak","RoofRidge","RoofBack","Footing","GableSlope","GablePeak","Stairs","Pole","Socket","Battery","LiftSeg","PipeSeg","PipeLeg","PipeRise","Splitter","Merger","PlayerHouse","PlayerHouseDoor","PlayerHousePanes"};
 	// The belts (Tools/works_import.py). Where they have not been brought in, the old piece does it all: legs of one height, no drive.
 	if (K=="BeltTray"||K=="Container"||K.ToString().StartsWith(TEXT("Heap"))) // a crate stands for the container until it has been brought in; without the tray, ore lies on the belt itself
@@ -122,8 +132,9 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Belts/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet);
 		if (Mesh||(K!="BeltSeg"&&K!="BeltLeg")) {Models.Add(K,Mesh);return Mesh;}
 	}
+	if (K=="Battery"||K=="BatteryS"||K=="BatteryH") if (auto* Mesh=Model("BatteryHBig")) {Models.Add(K,Mesh);return Mesh;} // the small blue one from before there were large machines, in an old save: the steel case of the house battery fits its place
 	// The machines and joints of rolled steel (Art/blender/works.py, the same script), as far as they have been made.
-	static const TSet<FName> Works={"Miner","Drill","Press","Smelter","Assembler","Splitter","Merger","Sorter","LiftSeg","FuelGen","CoalGen","Bio","Pump","Booster","Tank","OilRig","Beam","Switch","Server","Refinery","Windmill","Rotor","Tower","Forester","Grab","DronePort","Drone","Blades","Synth","Fusion","Battery","BatteryS","Burner"};
+	static const TSet<FName> Works={"Miner","Drill","Press","Smelter","Assembler","Splitter","Merger","Sorter","LiftSeg","FuelGen","CoalGen","Bio","Pump","Booster","Tank","OilRig","Beam","Switch","Server","Refinery","Windmill","Rotor","Tower","Forester","Grab","DronePort","Drone","Blades","Synth","Fusion","Battery","BatteryS","Burner","Platform","Ramp","Column"};
 	if (Works.Contains(K))
 		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Works/GX_%s/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString(),*K.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet)) {if (K=="Tower") TowerWire=2140;Models.Add(K,Mesh);return Mesh;}
 	// The machines with real paint and rust (Tools/machines_import.py), where they have been brought in.
@@ -138,7 +149,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		}
 	if (Scanned.Contains(K))
 		if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString(),*K.ToString()))) {Models.Add(K,Mesh);return Mesh;}
-	if (K=="Burner") return Model("Bio"); // until its own body has been brought in
+	if (K=="Burner"||K=="Solar") return Model("Bio"); // until its own body has been brought in
 	if (K=="Bench") Path=TEXT("/Game/Props/WoodenTable_03/StaticMeshes/WoodenTable_03");
 	if (K=="Chest") Path=TEXT("/Game/Props/old_military_crate/StaticMeshes/old_military_crate");
 	if(K=="Hammer")Path=TEXT("/Game/Genesis/Found/GX_HandHammer/StaticMeshes/GX_HandHammer");
@@ -248,29 +259,53 @@ bool UGenesisSession::Save(bool Wait,const TCHAR* Aside,int32 To)
 	if (!bReady||NoSave||Title||!S||!IsValid(C->Inventory)) return false;
 	const FWWStep Step1(TEXT("saving"));
 	if (!To) To=SlotNo;
+	const bool Own=!*Aside&&To==SlotNo;
 	S->Bag=C->Inventory->GetStacks();
 	S->Location=S->Down?SafePlace():C->bSwim&&!C->Stood.IsZero()?C->Stood:Above(C->GetActorLocation()+FVector(0,0,C->Stoop)); // nobody wakes in deep water, nor ankle-deep in a deck
 	S->View=S->Down?S->SavedView:bGetsReady&&ReadyFrom>0?ReadyView:C->Controller?C->GetControlRotation():C->Camera->bUsePawnControlRotation?C->Camera->GetComponentRotation():C->GetActorRotation(); // when the window is closed the controller is gone first, and the look it kept with it; the body knows only the way it faces, the camera also how high it looked
 	S->View.Roll=0;
 	S->Version=UGenesisSave::Newest;
 	TArray<uint8> Out;
-	if (!UGameplayStatics::SaveGameToMemory(S,Out)) return false;
-	bool Good=GXWritten();
+	if (!UGameplayStatics::SaveGameToMemory(S,Out)) {SaveFails(TEXT("the world could not be put into one piece"),Own);return false;}
+	bool Good=GXWritten(); // the one before: only the game that is played, in its own place, is not waited for
+	bSaveBad|=!Good;
 	// An older game could still open the one from before the choice, and would then write over this one.
 	for (const int32 N:{SlotNo,To})
 		if (!RenewSave(SlotFile(Slot,N)+TEXT("_BeforeDeparture"),S->Catalog))
 		{
-			Feedback(Tr(TEXT("Yaddaş xətası"),TEXT("Save failed"),TEXT("Kayıt hatası")));
+			SaveFails(TEXT("the copy from before the departure could not be made new"),Own);
 			return false;
 		}
+	if (Wait||*Aside||!Good) WWNote(TEXT("saved%s: place %d, %d kB, the one before it %s"),*Aside?TEXT(" aside"):TEXT(""),To,Out.Num()/1024,Good?TEXT("is written"):TEXT("COULD NOT BE WRITTEN"));
 	GXWriting=Async(EAsyncExecution::ThreadPool,[Out=MoveTemp(Out),File=SlotFile(Slot,To)+Aside]()
 	{
 		return WriteSave(File,Out);
 	});
-	if (Wait) Good&=GXWritten();
-	if (!Good) Feedback(Tr(TEXT("Yaddaş xətası"),TEXT("Save failed"),TEXT("Kayıt hatası")));
-	if (!*Aside&&To==SlotNo) SinceSave=0;
+	if (Wait)
+	{
+		const bool There=GXWritten();
+		Good=There&&(Good||Own); // the same game in the same place: what the one before missed is in this one
+		if (Own&&There) bSaveBad=bUnsaved=false;
+	}
+	if (!Good) SaveFails(SaveStop,Own);
+	if (Own) SinceSave=0;
 	return Good;
+}
+void UGenesisSession::SaveFails(const TCHAR* Why,bool Own)
+{
+	bTellSave=false;
+	bSaveBad|=Own;
+	WWNote(TEXT("SAVING FAILED: %s"),Why);
+	Feedback(Tr(TEXT("Saxlanılmadı. Diskə yazmaq alınmadı, orada yer olub-olmadığına bax"),TEXT("Not saved. The disk could not be written to, see whether there is room on it"),TEXT("Kaydedilemedi. Diske yazılamadı, yer olup olmadığına bak")));ToastTime=8;
+}
+void UGenesisSession::SaveTick()
+{
+	if (!GXWriting.IsValid()||!GXWriting.IsReady()) return;
+	const bool Told=bTellSave;
+	bTellSave=false;
+	if (!GXWritten()) {SaveFails(SaveStop,true);return;}
+	bSaveBad=bUnsaved=false;
+	if (Told) Feedback(Tr(TEXT("Avtomatik saxlanıldı"),TEXT("Saved automatically"),TEXT("Otomatik kaydedildi")));
 }
 void UGenesisSession::Begin(AWWCharacter* Owner)
 {
@@ -293,7 +328,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	if (!URL.HasOption(TEXT("gxplay")) && !Factory && !TestWeather && !Arg(TEXT("gxtest")) && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxkit")) && !Arg(TEXT("gxskip"))) Title=1;
 	FParse::Value(Cmd,TEXT("gxtitle="),Title); // dev: open on a given title screen
 	Wolf=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Wolf.Wolf"));
-	HealthBar=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/HealthWolf8.HealthWolf8"));
+	HealthBar=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Vitals.Vitals"));
 	SiteKit[0]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/SiteKit0.SiteKit0"));
  SiteKit[1]=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/SiteKit1.SiteKit1"));
  CraftActions=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/CraftActions.CraftActions"));
@@ -315,10 +350,14 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 		S=Cast<UGenesisSave>(UGameplayStatics::LoadGameFromMemory(Co.World));
 		if (S) S->Catalog=Book;
 		if (!S||!S->Validate()) {S=nullptr;UE_LOG(LogTemp,Error,TEXT("GENESIS co-op: the friend's world cannot be read"));Co.Leave(WWT(TEXT("The friend's world could not be read")));return;}
+		for (int32 I=0;I<FMath::Min(S->LeftOut.Num(),20);I++) WWNote(TEXT("left out of the friend's world: %s"),*S->LeftOut[I]);
 	}
 	else if (!Factory && !TestWeather && !Arg(TEXT("gxnew")) && !Arg(TEXT("gxtest")))
 	{
-		S=ReadSave(URL.HasOption(TEXT("gxbefore"))?File+TEXT("_BeforeDeparture"):File,Book);
+		const FString Its=URL.HasOption(TEXT("gxbefore"))?File+TEXT("_BeforeDeparture"):File;
+		S=Title||NoSave?ReadSave(Its,Book):OpenSave(Its,Book);
+		TellLost=S&&!Title?S->Lost:0;
+		TellOlder=S&&!Title?S->Older:0;
 		if (!S && HasSave(File)) NoSave=true;
 		bFromFile=S||HasSave(File);
 	}
@@ -360,6 +399,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	else Origin=C->Camp+FVector(350,0,0); // the old maps put the player start 3.5 m west of their centre
 	C->Inventory->SetStacks(S->Bag);
 	Provide();
+	HouseMend();
 	bResumed=S->Awakened;
  if(C->Inventory->CountOf(S->Held)<=0)S->Held=NAME_None; // the tool that was in the hand is in it again
 	if (S->Awakened)
@@ -374,6 +414,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	for (const auto& P:S->Sites) SpawnSite(P);
 	S->Connect();
 	for (auto& L:S->Links) SpawnLink(L);
+	if (!bGuest) Lore->Begin();
 	bDemo=Factory;
 	if (Ground) Populate();
 	if (Arg(TEXT("gxtest"))) S->Test();
@@ -408,7 +449,7 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	Trunks=WWLoadSounds(TEXT("tree_creak"),8);
 	if(Trunks.IsEmpty())Trunks=WWLoadSounds(TEXT("creak"),3);
 	WWListen(C);
-	WindLoop=Loop("Wind"); RainLoop=Loop("Rain"); BreathLoop=Loop("Breath"); BirdLoop=Loop("Birds"); LeafLoop=Loop("Leaves"); NightLoop=Loop("Night"); MusicLoop=Loop("Music");
+	WindLoop=Loop("Wind"); RainLoop=Loop("Rain"); BreathLoop=Loop("Breath"); BirdLoop=Loop("Birds"); LeafLoop=Loop("Leaves"); NightLoop=Loop("Night"); MusicLoop=WWLoading::Tune(C,Sounds.FindRef("Music")); if(!MusicLoop)MusicLoop=Loop("Music");
 	if(!FParse::Param(FCommandLine::Get(),TEXT("gxhush")))for(const TCHAR* Sound:{TEXT("rain_light"),TEXT("rain"),TEXT("rain_heavy"),TEXT("rain_roof")})
 		if(auto* Wave=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Audio/%s.%s"),Sound,Sound),nullptr,LOAD_NoWarn|LOAD_Quiet)){Wave->bLooping=true;Rains.Add(UGameplayStatics::SpawnSound2D(C,Wave,.01f,1,Rains.Num()*3.7f,nullptr,false,false));}
 	MakeRig();
@@ -441,6 +482,8 @@ void UGenesisSession::Begin(AWWCharacter* Owner)
 	if (int32 Tale=0;FParse::Value(Cmd,TEXT("gxtale="),Tale)) Speak(Tale); // dev: that radio message at once
 	bReady=true;
 	PipelineStateCache::PrecachePSOsBoostToHighestPriority(!Title); // until the loading picture goes (GenesisReady.cpp)
+	if (Title) TitleRests(true); // before its first picture, not after it: that one alone waited five seconds for its shaders
+	WWDiary::Where=[Me=TWeakObjectPtr<UGenesisSession>(this)] {const auto* G=Me.Get();return G&&IsValid(G->C)?G->Whereabouts():FString();};
 	WWNote(TEXT("%s: era %d, %d buildings, %d links"),Title?TEXT("the title"):bGuest?TEXT("a friend's world"):bResumed?TEXT("a saved world"):TEXT("a new world"),S->Era,S->Units.Num(),S->Links.Num());
 	UE_LOG(LogTemp,Display,TEXT("GENESIS ready. %d definitions, %d collectibles, %d buildings"),Book->Entries.Num(),Items.Num(),Bodies.Num());
 }
@@ -469,19 +512,36 @@ void UGenesisSession::RefreshTrail()
   if(Item.Model.IsValid())Item.Model->Destroy();
   Items.RemoveAtSwap(I);
  }
+ constexpr int Cell=320;
+ const int32 G=GroundAt(Here);
+ const int CX=FMath::FloorToInt(Here.X/Cell),CY=FMath::FloorToInt(Here.Y/Cell);
+ TrailCells.Reset();
+ for(int X=CX-5;X<=CX+5;++X)for(int Y=CY-5;Y<=CY+5;++Y)
+ {
+  if(X<-16000||X>=16000||Y<-16000||Y>=16000)continue;
+  const int Key=First+(X+16000)*32000+Y+16000;
+  if((G<0?Key%3==0:Key%4!=1)||Active.Contains(Key)||S->Collected.Contains(Key))continue; // outside the vale far fewer: the wild is no wood yard
+  TrailCells.Add({X,Y});
+ }
+}
+// The places RefreshTrail has found, laid out over the next frames. All in one, some eighty looks at the ground and twenty things set down, was a jerk every two seconds of a walk.
+void UGenesisSession::LayTrail()
+{
+ const FWWStep Timed1(TEXT("things on the way"));
+ const double Until=FPlatformTime::Seconds()+.0005;
+ const FVector Here=C->GetActorLocation();
+ constexpr int32 First=1100000000;
  FCollisionQueryParams Q;
  Q.AddIgnoredActor(C); SkipUnits(Q);
  Q.bTraceComplex=true;
  // What lies about: the first row where the wood grows, then the shore, dry land, and the bare high ground and snow.
  const FName Types[][4]={{"Stone","Branch","Leaf","Stone"},{"Branch","Stone","Branch","Stone"},{"Stone","Stone","Branch","Stone"},{"Stone","Stone","Stone","Stone"}};
  const int32 G=GroundAt(Here),Row=G==4?1:G==5?2:G>=6?3:0;
- constexpr int Cell=320;
- const int CX=FMath::FloorToInt(Here.X/Cell),CY=FMath::FloorToInt(Here.Y/Cell);
- for(int X=CX-5;X<=CX+5;++X)for(int Y=CY-5;Y<=CY+5;++Y)
+ do
  {
-  if(X<-16000||X>=16000||Y<-16000||Y>=16000)continue;
-  const int Key=First+(X+16000)*32000+Y+16000;
-  if((G<0?Key%3==0:Key%4!=1)||Active.Contains(Key)||S->Collected.Contains(Key))continue; // outside the vale far fewer: the wild is no wood yard
+  const FIntPoint At=TrailCells.Pop(EAllowShrinking::No);
+  const int X=At.X,Y=At.Y,Key=First+(X+16000)*32000+Y+16000;
+  if(S->Collected.Contains(Key))continue;
   FRandomStream R(Key);
   const FVector Point(GXTrailSpot(R,X,Y),Here.Z);
   if(FVector::DistSquared2D(Point,C->Camp)<4400*4400)continue;
@@ -493,6 +553,7 @@ void UGenesisSession::RefreshTrail()
    AddPickup(Kind,Hit.ImpactPoint,Kind=="Branch"?2:3,Key,R.FRandRange(0,360));if(Key%5<2)HangUp(Items.Last(),Key); // a handful, not one at a time: twelve stones for a kiln were five minutes of stooping
   }
  }
+ while(!TrailCells.IsEmpty()&&FPlatformTime::Seconds()<Until);
 }
 
 // Where RefreshTrail will lay something once the player comes near, known beforehand: the moss of the vale is laid from further off.
@@ -601,6 +662,7 @@ void UGenesisSession::Populate()
 	if (!Ground && PlacementStage==0)
 	{
 		MakeSolid(); // first, so neither the player nor the camp is put inside a rock
+		if (PlacePart++==0) return; // a frame of its own; the second time it takes only what has come since
 		// The player start of a borrowed map may hang in the air or sit inside a rock: stand the player on what is below.
 		// A saved place is a good one: from above it, a player who saved indoors would be put on the roof.
 		FHitResult Hit; FCollisionQueryParams Q; Q.AddIgnoredActor(C);
@@ -712,40 +774,18 @@ void UGenesisSession::Populate()
   }
   UE_LOG(LogTemp,Display,TEXT("GENESIS cleared %d low plants at camp"),Cleared);
   // On the plain these twenty trees and few rocks by the camp are all that grows; the rest is the owner's, in the editor (Tools/editor.bat).
-  PlacementStage=1;
+  PlacementStage=1;PlacePart=0;
   return;
 	}
 	if (!Ground && PlacementStage==1)
 	{
-		SpawnNodes();
+		// A part in every frame, so that the loading picture and the window go on (GenesisReady.cpp). It was one frame of more than two seconds.
+		if (!Stocked()||!Furnish()) return;
 		if (!NoSave||bFilm) LandHere();
-		PlacementStage=2;
+		PlacementStage=2;PlacePart=0;
 		return;
 	}
-	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
-	{
-		if (A->Item=="Wood") Dress(*A);
-		if (const int32 I=S->Cut.IndexOfByPredicate([&](FVector P){return UGenesisSave::SameTree(P,A->GetActorLocation());});I>=0)
-		{
-			A->StayFelled(S->CutWhere.IsValidIndex(I)?S->CutWhere[I]:FVector::ZeroVector);
-			if(!A->OwnStump())A->SetActorEnableCollision(false);
-		}
-		else Scar(*A);
-	}
-	Unhang();
-	FVector At(0,0,-2000000);
-	for (int32 I=0;I<8&&At.Z<-1000000;I++) At=Land(Origin+FVector(1360,420,0).RotateAngleAxis(45*I,FVector::UpVector)); // the next spot round the camp if this one has no ground
-	Station=Spawn("Station",At,197); // its door to the camp
-	// The hut is wider than the one of the first versions: where an older save has built close to it, that one stays.
-	if (S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind!="Pole"&&FVector::DistSquared2D(U.Pos,At)<330.*330;}))
-		if (auto* Old=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/FieldKit/StaticMeshes/GX_Station.GX_Station"),nullptr,LOAD_NoWarn|LOAD_Quiet)) Station->GetStaticMeshComponent()->SetStaticMesh(Old);
-	if (S->Milestones.Contains("Genesis")) Awaken(false);
-	SpawnPickups();
-	if (BeginEra>0) Grown(BeginEra);
-	for (const FVector& P:TArray<FVector>(S->Cut)) Lend(P,60,1); // felled out there: its stump stands from the start
-	Lend(C->GetActorLocation(),3500,999);
-	Berries();
-	ValeFloor(); // after everything that lies about: it leaves room for it
+	while (!Arrange()) if (!Ground) {bPlaced=false;return;} // the old maps are small and are furnished at once
 	if (bDemo) Demo();
 	if (int32 Big=0;FParse::Value(FCommandLine::Get(),TEXT("gxbig="),Big)) BigFactory(Big);
 	if (!Ground&&FParse::Param(FCommandLine::Get(),TEXT("gxclaim"))) // dev: claim what a ring of looks around the camp hits, to test without a player
@@ -761,7 +801,7 @@ void UGenesisSession::Populate()
 		for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) Trees++;
 		UE_LOG(LogTemp,Display,TEXT("GENESIS claim test: %d trees, %d stones"),Trees,Items.Num()-Was);
 	}
-	UE_LOG(LogTemp,Display,TEXT("GENESIS placed. %d collectibles, station at %s"),Items.Num(),*At.ToCompactString());
+	UE_LOG(LogTemp,Display,TEXT("GENESIS placed. %d collectibles, station at %s"),Items.Num(),Station.IsValid()?*Station->GetActorLocation().ToCompactString():TEXT("none"));
 	bGetsReady=!Title;
 	int32 Standing=0,Things=0;
 	for (const auto& B:Bodies) Standing+=B.Body.IsValid();
@@ -772,15 +812,10 @@ void UGenesisSession::Populate()
 // ponytail: on Electric Dreams the map's own trees and rocks are scenery. These stand-in firs and boulders are what the
 // axe and the pick work on; make the map's own trees fellable when the look matters more than getting the game running.
 // A save loaded far from the camp finds no ground there (those pieces are not streamed in) and so no nodes, until the next start near the camp.
-void UGenesisSession::SpawnNodes()
+static UStaticMesh* GXProp(const TCHAR* Folder,const TCHAR* Name) {return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Props/%s/StaticMeshes/%s.%s"),Folder,Name,Name));}
+void UGenesisSession::Seams()
 {
-	const FWWStep Step1(TEXT("trees and rocks"));
-	auto Mesh=[](const TCHAR* Folder,const TCHAR* Name){return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Props/%s/StaticMeshes/%s.%s"),Folder,Name,Name));};
-	struct FKind{FName Item;EWWTool Tool;int32 Hits,Yield,Count;float Near,Far,Trunk,Sink,Small,Big;TArray<UStaticMesh*> Meshes;UStaticMesh* Spent;};
-	const FKind Kinds[]={
-		{"Wood",EWWTool::Axe,6,2,70,1000,12000,28,26,.85f,1.15f,{Mesh(TEXT("fir_tree_01"),TEXT("SM_Fir_A")),Mesh(TEXT("fir_tree_01"),TEXT("SM_Fir_B")),Mesh(TEXT("fir_tree_01"),TEXT("SM_Fir_C"))},Mesh(TEXT("tree_stump_01"),TEXT("tree_stump_01"))},
-		{"Stone",EWWTool::Pickaxe,5,2,36,900,10000,0,12,.7f,1.2f,{Mesh(TEXT("rock_moss_set_01"),TEXT("SM_Rock_01")),Mesh(TEXT("rock_moss_set_01"),TEXT("SM_Rock_03")),Mesh(TEXT("rock_moss_set_01"),TEXT("SM_Rock_05"))},nullptr},
-		{"IronOre",EWWTool::Pickaxe,6,1,14,2500,11000,0,20,.5f,.8f,{Mesh(TEXT("namaqualand_boulder_04"),TEXT("namaqualand_boulder_04"))},nullptr}};
+	const FWWStep Step1(TEXT("beds and banks"));
 	// The beds a Miner can stand on: target points the map carries, tagged Deposit and what they hold, as wide as their scale in metres.
 	Deposits.Reset();
 	for(TActorIterator<ATargetPoint> A(C->GetWorld());A;++A)
@@ -790,10 +825,13 @@ void UGenesisSession::SpawnNodes()
 		if(A->ActorHasTag("Mud"))Mud.Add(FVector4(A->GetActorLocation(),A->GetActorScale3D().X*100));
 		if(A->Tags.Num()>1&&A->Tags[0]=="Side")if(const int32 I=FCString::Atoi(*A->Tags[1].ToString());I>=0&&I<4)Marks[I]=A->GetActorLocation();
 	}
-	const FGXDeposit* Seam=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="IronOre";});
-	FRandomStream R(4107);
+	PlaceOwn=0;
 	SitDown(); // before the map's own trees are made into ones to fell
-	int32 Made=0, Own=0;
+}
+// As many as there is time for; true when none is left.
+bool UGenesisSession::OwnTrees(double Until)
+{
+	const FWWStep Step1(TEXT("trees and rocks"));
 	// Trees the map itself carries, placed by hand in the editor, are trees like any other: each becomes a node to fell.
 	// A tree is a mesh that says where its trunk is (the Trunk socket, Tools/tree_sockets.py).
 	TArray<AStaticMeshActor*> Standing;
@@ -805,11 +843,25 @@ void UGenesisSession::SpawnNodes()
 		auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),A->GetActorTransform(),nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 		N->Mesh->SetStaticMesh(Was->GetStaticMesh());
 		N->Item="Wood"; N->RequiredTool=EWWTool::Axe; N->Hits=6; N->YieldPerHit=2; N->TrunkRadius=28;
-		N->SpentMesh=Mesh(TEXT("tree_stump_01"),TEXT("tree_stump_01")); N->FallSeconds=2.6f;
+		N->SpentMesh=GXProp(TEXT("tree_stump_01"),TEXT("tree_stump_01")); N->FallSeconds=2.6f;
 		N->FinishSpawning(A->GetActorTransform());
 		A->Destroy();
-		Own++;
+		PlaceOwn++;
+		if(FPlatformTime::Seconds()>Until)return false; // those that are done are not found again
 	}
+	return true;
+}
+void UGenesisSession::SpawnNodes()
+{
+	const FWWStep Step1(TEXT("trees and rocks"));
+	struct FKind{FName Item;EWWTool Tool;int32 Hits,Yield,Count;float Near,Far,Trunk,Sink,Small,Big;TArray<UStaticMesh*> Meshes;UStaticMesh* Spent;};
+	const FKind Kinds[]={
+		{"Wood",EWWTool::Axe,6,2,70,1000,12000,28,26,.85f,1.15f,{GXProp(TEXT("fir_tree_01"),TEXT("SM_Fir_A")),GXProp(TEXT("fir_tree_01"),TEXT("SM_Fir_B")),GXProp(TEXT("fir_tree_01"),TEXT("SM_Fir_C"))},GXProp(TEXT("tree_stump_01"),TEXT("tree_stump_01"))},
+		{"Stone",EWWTool::Pickaxe,5,2,36,900,10000,0,12,.7f,1.2f,{GXProp(TEXT("rock_moss_set_01"),TEXT("SM_Rock_01")),GXProp(TEXT("rock_moss_set_01"),TEXT("SM_Rock_03")),GXProp(TEXT("rock_moss_set_01"),TEXT("SM_Rock_05"))},nullptr},
+		{"IronOre",EWWTool::Pickaxe,6,1,14,2500,11000,0,20,.5f,.8f,{GXProp(TEXT("namaqualand_boulder_04"),TEXT("namaqualand_boulder_04"))},nullptr}};
+	const FGXDeposit* Seam=Deposits.FindByPredicate([](const FGXDeposit& D){return D.Item=="IronOre";});
+	FRandomStream R(4107);
+	int32 Made=0;
 	for (const FKind& K:Kinds)
 		for (int32 I=0;I<K.Count;I++)
 		{
@@ -820,7 +872,7 @@ void UGenesisSession::SpawnNodes()
 			const FVector P=Land(K.Item=="IronOre"&&Seam?Seam->Pos+Way*(Radius/K.Far*Seam->Radius*.8f):Origin+Way*Radius);
 			if(K.Item=="Stone")continue; // stone is quarried by machine: no rock gives it up to a hammer any more
 			// Keep the original stream sequence so saved node positions stay stable.
-   if(K.Item=="Wood"&&Own)continue; // the map has its own forest
+   if(K.Item=="Wood"&&PlaceOwn)continue; // the map has its own forest
    if((K.Item=="Wood"&&I>=20)||(K.Item=="Stone"&&I>=12)||(K.Item=="IronOre"&&I>=8))continue;
    if (P.Z<-1000000||!Look) continue;
 			// The scanned boulder is open below and showed it on a slope; the ore of the beds is whole.
@@ -833,8 +885,5 @@ void UGenesisSession::SpawnNodes()
 			N->FinishSpawning(At);
 			Made++;
 		}
-	FindOil();
-	FindBeds();
-	FindWild();
-	UE_LOG(LogTemp,Display,TEXT("GENESIS nodes: %d, and %d of the map's own trees"),Made,Own);
+	UE_LOG(LogTemp,Display,TEXT("GENESIS nodes: %d, and %d of the map's own trees"),Made,PlaceOwn);
 }

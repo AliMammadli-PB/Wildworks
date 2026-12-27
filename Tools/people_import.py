@@ -47,7 +47,7 @@ for f in sorted(SRC.glob('GX_*.glb')):
     assert f.stat().st_size > 1e6, f'{f.name} is only a pointer: git lfs pull'
     short, raw = name[3:], f'{DEST}/Raw/{name}'
     for old in (f'{DEST}/{name}', f'{DEST}/{name}Clip'):
-        if eal.does_asset_exist(old): eal.delete_asset(old)
+        assert not eal.does_asset_exist(old) or eal.delete_asset(old), f'{old} does not go: close the editor, take Content/Genesis/People away (this script makes all of it) and run again'
     if eal.does_directory_exist(raw): eal.delete_directory(raw)
     t = u.AssetImportTask(); t.filename, t.destination_path = str(f), raw
     t.automated = t.replace_existing = t.save = True

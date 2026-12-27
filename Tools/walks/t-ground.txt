@@ -1,0 +1,45 @@
+# 144, 158, 264 and 311: without a pickaxe it is asked for; the bed of clay answers to blow and to E; a rock holds for more than one blow and is gone at the last.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 3
+near Rock 1
+wait 1
+tap E
+wait .5
+# 158
+expect toast has Külüng lazımdır
+give Pick 1
+tap Three
+wait 1
+expect held = Pick
+tap LMB
+wait 1.6
+tap LMB
+wait 1.6
+tap LMB
+wait 1.6
+# 264, 311: after three blows it is still there
+expect focus != none
+hold LMB 20
+wait 2
+say
+stand 62 129
+near Clay 1
+wait 1
+mark has:Clay
+tap LMB
+wait 1.6
+tap LMB
+wait 1.6
+tap LMB
+wait 1.6
+tap LMB
+wait 2
+# 144: four blows bring clay
+expect +has:Clay >= 1
+mark has:Clay
+hold E 8
+wait 1
+# 144: so does E
+expect +has:Clay >= 1
+quit

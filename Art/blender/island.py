@@ -347,12 +347,7 @@ def f():
     for _ in range(26): a, q = rnd(0, 6.28), rnd(5, 13); s = rnd(1., 2.4); box((q * cos(a), q * sin(a), s * .4), (s, s, s), salt_(), (rnd(-.4, .4), rnd(-.4, .4), a), 40)
 def skinpoints(o, n, up): # places on it that look upwards
     f = [p for p in o.data.polygons if p.normal.z > up and p.center.z > .12]; return [tuple(p.center * 100) for p in random.sample(f, n)]
-@piece('OutcropQuartz')
-def f():
-    crag('namaqualand_boulder_04', milk, 'Quartz', .95); o = parts[0]
-    for i, (x, y, z) in enumerate(skinpoints(o, 9, .25)): druse((x, y, z - 8), (x * .012, y * .012, 1), 11, 66 if i < 4 else 34, 9. if i < 4 else 5., clear(), .8)
-@piece('OutcropTitanium')
-def f(): crag('namaqualand_boulder_02', dark, 'Titanium', (.95, 1.15, 1.35))
+# OutcropQuartz, OutcropTitanium: Art/blender/mended.py
 def disc(shape, r, mat, n=64, m=22, tile=120.): # ground cover: rings round a middle; shape(x, y, t) -> height; t: 0 middle .. 1 edge
     V, F, uv = [Vector((0, 0, shape(0, 0, 0)))], [], []
     for i in range(1, m + 1):

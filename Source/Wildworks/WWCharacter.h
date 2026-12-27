@@ -49,7 +49,17 @@ class WILDWORKS_API AWWCharacter : public ACharacter
 public:
 	AWWCharacter(const FObjectInitializer& ObjectInitializer);
 	friend class UGenesisSession;
+	friend class FGXTables;
+	friend class FGXParlour;
+	friend class FGXLearn;
+	friend class FGXStove;
+	friend class FGXBuilder;
 	friend class FGXCoop;
+	friend class FGXLobby;
+	friend class FGXFelt;
+	friend class FGXParty;
+	friend struct FGXFinder;
+	friend struct FGXHand; // dev: GenesisHand.cpp
 	UPROPERTY(Transient) TObjectPtr<class UGenesisSession> Genesis;
 	void FieldKey(int32 Value);
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -76,6 +86,7 @@ public:
 	void StartSlide();
 	/** How well a wound mends: the Genesis session lowers it with hunger. */
 	float Heal = 1.f;
+	bool bRunOn = false; // runs without the key being held (UWWUserSettings::bRunStays)
 	float HealAfter = 5.f, HealEach = 6.f; // seconds after the last blow, and points a second (UGenesisSession::WildTick)
 	/** Takes health away. True when that was the last of it. */
 	bool Hurt(float Points, FVector Push = FVector::ZeroVector, FVector From = FVector::ZeroVector, FName By = NAME_None);
@@ -188,6 +199,7 @@ private:
 	bool Face(FVector Way, FHitResult& Wall) const; // ground of that kind, right before him
 	void Hold(const FHitResult& Wall);
 	void LetGo();
+	void TakeBack();
 	void PullUp(FVector To);
 	float Scaling=0, ScaleBeat=0, Losing=0, Pushed=0; // seconds on the wall, where the arms are in their turn, seconds without a hold, seconds pushed without getting on
 	FVector Grasp=FVector::ZeroVector;   // the way the wall faces
@@ -224,6 +236,7 @@ private:
 	UPROPERTY() TMap<FName, FWWSoundSet> Steps; // "grass_walk", "mud_run", "rock_jump", ..., "brush"
 	TArray<TWeakObjectPtr<class UInstancedStaticMeshComponent>> Trees, Plants; // painted foliage, found on the first step
 	float BrushLook = 0.f, BrushRun = 0.f;
+	FVector PlantsFrom = FVector::ZeroVector; // where they were looked for
 	bool bPlantsFound = false, bInPlants = false;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> SwishSounds;
 	UPROPERTY() TArray<TObjectPtr<USoundBase>> RunSounds;

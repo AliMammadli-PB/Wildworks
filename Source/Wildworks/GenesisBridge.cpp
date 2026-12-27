@@ -116,7 +116,7 @@ void UGenesisSession::BridgeTick(float Dt)
 			if (!bThere)
 			{
 				const auto* Mo=C->GetCharacterMovement();
-				UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB how it goes: mode %d, step %.0f, speed %.0f of %.0f, frame %.1f ms, heavy %d, ducks %d, runs %d, holds %s, on %s"),int32(Mo->MovementMode),Mo->MaxStepHeight,Mo->Velocity.Size(),Mo->GetMaxSpeed(),Dt*1000,int32(bHeavy),int32(C->bDuck),int32(C->bSprint),*S->Held.ToString(),*GetNameSafe(C->GetMovementBase()));
+				UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB how it goes: mode %d, step %.0f, speed %.0f of %.0f, frame %.1f ms, heavy %d, ducks %d, runs %d, holds %s, on %s"),int32(Mo->MovementMode),Mo->MaxStepHeight,Mo->Velocity.Size(),Mo->GetMaxSpeed(),Dt*1000,int32(bHeavy),int32(C->bDuck),int32(C->bSprint),*S->Held.ToString(),*GetNameSafe(C->GetMovementBaseObject()));
 				TArray<USceneComponent*> Parts;C->GetComponents(Parts);
 				for (const auto* X:Parts) if (const auto* B=Cast<UPrimitiveComponent>(X);B&&B->IsCollisionEnabled()) UE_LOG(LogTemp,Display,TEXT("GENESIS CLIMB how: %s collides, to the world %d, to a body %d"),*B->GetName(),int32(B->GetCollisionResponseToChannel(ECC_WorldStatic)),int32(B->GetCollisionResponseToChannel(ECC_Pawn)));
 				TArray<FOverlapResult> Round;C->GetWorld()->OverlapMultiByChannel(Round,C->GetActorLocation(),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(60,120),FCollisionQueryParams(NAME_None,false,C));

@@ -29,7 +29,7 @@ def raised(k, name, wide, corner, across, cell, shape, tris, side=2048, bump=.6)
     """A window of the scan, `across` cm wide, from `corner` (0..1 in the picture), as a net of `cell` cm. shape(height 0..1, x, y, cell) -> cm over the ground"""
     n = int(across / cell); g = (N.arange(n + 1) / n - .5) * across; X, Y = N.meshgrid(g, g); u, v = corner[0] + (X + across / 2) / wide, corner[1] + (Y + across / 2) / wide
     h = scanned(k, name, 'arh')[..., 2]; h = nd.gaussian_filter(h, cell / wide * len(h) * .35, mode='wrap'); H = nd.map_coordinates(h, [v * len(h), u * len(h)], order=1, mode='grid-wrap')
-    Z = shape(H, X, Y, cell); I = N.arange((n + 1) ** 2).reshape(n + 1, -1); F = N.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); F = F[Z.ravel()[F].max(1) > -8]
+    Z = shape(H, X, Y, cell); I = N.arange((n + 1) ** 2).reshape(n + 1, -1); F = N.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); F = F[Z.ravel()[F].max(1) > -11]
     used, F = N.unique(F, return_inverse=True); F = F.reshape(-1, 4); P = N.stack([X.ravel(), -Y.ravel(), Z.ravel()], 1)[used]; uv = N.stack([u.ravel(), 1 - v.ravel()], 1)[used]
     o = body(name, P, F, uv, skin_(k, name, side, bump)); have = 2 * len(F); return thin(o, tris / have) if have > tris else o
 
@@ -40,7 +40,7 @@ def shingle(i, corner, r, heap): # stones as the water leaves them; whole ones a
     def shape(H, X, Y, cell):
         e = rim_(X, Y, r, 40 + i); swell = heap * nd.gaussian_filter(cloud(H.shape[0], 2.2, seed=60 + i), 6 / cell); tops = nd.gaussian_filter(nd.maximum_filter(H, int(5 / cell)), 2.5 / cell)
         z = (H ** .9) * 6.6 - 3. + swell; out = N.clip(.55 - e + (.62 - tops) * .9, 0, 1.6) * (e < .98); return z - 9 * out
-    raised(19, 'ganges_river_pebbles', 220, corner, 2 * r + 8, .62, shape, 42000)
+    raised(19, 'ganges_river_pebbles', 220, corner, 2 * r + 48, .62, shape, 42000)   # wide enough that no stone is cut at the window
     lying('stones', 300 + i, ((8, 8, 14, 3), (130, 2.5, 9, 2)), 90, .72, skin_(19, 'ganges_river_pebbles', 2048))   # whole ones on it, and past it ever fewer, smaller and deeper in the sand
 # ---- single stones
 def ico(level):
@@ -64,7 +64,7 @@ def lying(name, seed, groups, reach, flat_, mat, sharp=.1, still=25):
             s *= 1 - .45 * max(q - .4, 0) / .6 * (not inner)
             P = D * rough_(D, r, sharp)[:, None] * N.array([1, r.uniform(.62, .92), flat_ * r.uniform(.75, 1.3)]) * s / 2; l = r.uniform(-.16, .16, 2)   # the long side lies along the ground
             P = P @ N.array(Matrix.Rotation(r.uniform(0, 2 * pi), 3, 'Z') @ Matrix.Rotation(l[0], 3, 'X') @ Matrix.Rotation(l[1], 3, 'Y')).T; tall = N.ptp(P[:, 2])
-            P += [x, y, -P[:, 2].min() - tall * (r.uniform(.25, .45) + .15 * max(q - .5, 0) / .5)]; up = P[:, 2].max()
+            P += [x, y, -P[:, 2].min() - tall * (r.uniform(.25, .45) + .15 * max(q - .5, 0) / .5)]; up = P[:, 2].max(); root = P[:, 2] < 0; P[root, 2] *= 1 + (2 + 4 * min(q, 1)) * min(max(s / 6, .6), 1.3) / max(-P[:, 2].min(), .3)   # what is buried reaches on down, more so further out, for the land bends away under the bed
             top = ((GX - x) ** 2 + (GY - y) ** 2) / (s * .45 + .3) ** 2; land = N.maximum(land, N.where(top < 1, up * N.sqrt(N.clip(1 - top, 0, 1)), 0))
             # the picture from the side each face looks to: three-sided, so no smear; a point is split where its faces look different ways
             T = P[F]; c = N.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ax = N.abs(c).argmax(1)

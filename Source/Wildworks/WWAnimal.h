@@ -6,6 +6,8 @@
 #include "WWWind.h"
 #include "WWAnimal.generated.h"
 
+class UAnimationAsset;
+
 UENUM()
 enum class EWWAnimal : uint8 { Rabbit, Stag, Doe, Wolf, Boar, Goat };
 
@@ -23,6 +25,7 @@ public:
 
 	/** Every kind's model and clips, to be kept while the world loads: the first boar and wolf of a night stopped the picture for 0.4 s. */
 	static void Fetch(TArray<TObjectPtr<UObject>>& Into);
+	static void Wants(TArray<FSoftObjectPath>& Into); // the same by name, to have them read from the disk before
 
 	/** Set before the spawn finishes. */
 	UPROPERTY(Replicated) EWWAnimal Kind = EWWAnimal::Rabbit;

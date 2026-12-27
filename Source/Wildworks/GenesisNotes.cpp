@@ -445,3 +445,4 @@ void UGenesisSession::NotesTest()
 	C->SetActorLocation(Here,false,nullptr,ETeleportType::TeleportPhysics);
 #endif
 }
+#undef GX

@@ -12,7 +12,7 @@ import island_ground as isle
 
 def there(path): a = u.load_asset(path); assert a, f'{path} is missing'; return a
 def kept(again=False):   # the arrays and maps as they lie in the project, nothing imported
-    return dict({k: there(f'{isle.DEST}/TA_Ground_{k}') for k in ('c', 'n', 'arh')}, ground1=there(f'{isle.DEST}/ground1'), ground2=there(f'{isle.DEST}/ground2'), noise=there('/Game/Genesis/Plains/GroundNoise'))
+    return dict({k: there(f'{isle.DEST}/TA_Ground_{k}') for k in ('c', 'n', 'arh')}, ground1=there(f'{isle.DEST}/ground1'), ground2=there(f'{isle.DEST}/ground2'), **isle.level(), noise=there('/Game/Genesis/Plains/GroundNoise'))
 for n in [f'GX_Shingle{k}' for k in range(1, 8)] + [f'GX_Scree{k}' for k in range(1, 6)]: there(f'/Game/Genesis/Found/{n}/StaticMeshes/{n}')
 if '-wwbakeonly' not in u.SystemLibrary.get_command_line().lower():
     isle.pictures = kept; isle.make()

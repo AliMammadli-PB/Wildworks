@@ -3,6 +3,7 @@
 #include "CanvasItem.h"
 #include "CanvasTypes.h"
 #include "Engine/Texture.h"
+#include "GlobalRenderResources.h"
 
 /** Shapes with soft edges, in the HUD's own units. They are drawn when Flush is called: before a picture or a word that lies on them. */
 struct FGXPen

@@ -70,7 +70,7 @@ add('Kiln','Odun sobası/Kiln/Ocak','Build','12*Stone 5*Clay',era=1)
 add('Bed','Çarpayı/Bed/Yatak','Build','4*Plank 8*Leaf',era=1)
 add('Torch','Məşəl/Torch/Meşale','Build','1*Branch 2*Fiber 1*Leaf',era=1)   # on a wall of the house; burns branches and logs (GenesisTorch.cpp)
 add('ClayLamp','Gil lampa/Clay lamp/Kil lamba','Build','2*Clay 1*Fiber 1*Rope',era=1)   # on a table, or hung from a beam; burns fat
-add('PlayerHouse','Evim/My house/Evim','Build','120*Wood 65*Plank 50*Stone 10*Branch 15*Rope 30*Leaf 20*Fiber',era=1)   # the first thing he builds, and it is to cost him: 250 logs in all, the planks split by hand; 310 pieces, more than a pack holds: he sets the plan, lays in a load and goes back for more
+add('PlayerHouse','Evim/My house/Evim','Build','120*Wood 65*Plank 50*Stone 10*Branch 15*Rope 30*Leaf 20*Fiber',era=1)   # the first thing he builds, and it is to cost him: 250 logs in all, the planks split by hand; 310 pieces: he sets the plan, lays in a load and goes back for more
 add('Base','Bünövrə/Foundation/Temel','Build','3*Plank 2*Stone',era=1)
 add('Wall','Divar/Wall/Duvar','Build','2*Plank',era=1)
 add('Window','Pəncərə/Window/Pencere','Build','2*Plank',era=1)
@@ -83,6 +83,7 @@ add('Stairs','Pilləkən/Stairs/Merdiven','Build','3*Plank',era=1)
 # No wood in what carries current: stone and clay stand, copper leads. The first generator is fed by hand, no belt runs into it.
 add('Burner','Odun generatoru/Wood generator/Odun jeneratörü','Build','8*Stone 4*Clay 4*Copper 2*Cable',power=6,era=2)
 add('Windmill','Külək generatoru/Wind turbine/Rüzgâr türbini','Build','8*Stone 8*Copper 4*Cable',power=12,era=2)
+add('Solar','Günəş paneli/Solar panel/Güneş paneli','Build','4*Stone 4*Clay 8*Copper 2*Cable',power=8,era=2)   # copper baked black in the fire; by day only
 add('Pole','Elektrik dirəyi/Power pole/Elektrik direği','Build','1*Copper 1*Clay 1*Cable',era=2)
 add('Wire','Elektrik xətti/Power line/Elektrik hattı','Link','1*Cable',era=2)
 add('Miner','Mədən/Miner/Maden','Build','6*Stone 4*Copper 2*Cable',power=-5,seconds=2,era=2)

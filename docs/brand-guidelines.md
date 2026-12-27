@@ -1,6 +1,7 @@
-# Wildworks — Brand Guidelines v1.0
+# 23:16 — Brand Guidelines v1.1
 
-Wildworks (mode: GENESIS) is a calm first-person game: you arrive with nothing, build a factory, and heal a planet.
+23:16 Isle of Seven Teeth (named so on 27 December 2026, before that Wildworks; the mode: GENESIS) is a calm first-person game: you arrive with nothing, build a factory, and heal a planet.
+The name on the screen is **23:16**; under it, in the player's language, Yeddi Diş adası / Isle of Seven Teeth / Yedi Diş adası. In file and folder names, where no colon may stand: 23-16. The project, its folders, its program and the place of the saves keep the name Wildworks.
 The interface is the field instrument of a survey engineer: quiet, exact, readable in daylight and in rain.
 
 ## Quick Reference

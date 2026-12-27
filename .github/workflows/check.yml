@@ -1,0 +1,27 @@
+# At every push: all that can be checked without Unreal (Tools/quick.py). The large files (LFS) are not fetched, none of it needs them.
+name: check
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - run: python3 Tools/quick.py
+  games:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - run: sudo python3 Tools/quick.py games

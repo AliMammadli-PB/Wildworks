@@ -19,12 +19,12 @@ SRC, OUT = Path(os.environ.get('WW_FOUND', ROOT / 'Art/genesis/found')), ROOT / 
 TILE = .8   # metres of the unscaled rock one picture of the break covers
 #          pieces, how far the faces wander (m) in broad waves and in small ones | host, second tone, ore, how much ore, metal, rough of host and ore
 KINDS = dict(
-    CopperOre=dict(n=17, wave=.075, chip=.016, host=(.235, .205, .170), tone=(.130, .112, .098), ore=(.66, .33, .115), much=.26, vein=(.040, .235, .150), veins=.80, metal=.85, rough=(.86, .38)),
-    IronOre=dict(n=17, wave=.065, chip=.015, host=(.155, .058, .036), tone=(.075, .036, .030), ore=(.150, .145, .155), much=.24, vein=(.125, .120, .130), veins=.75, metal=.80, rough=(.88, .36)),
+    CopperOre=dict(n=17, wave=.075, chip=.016, host=(.235, .205, .170), tone=(.130, .112, .098), ore=(.66, .33, .115), much=.26, vein=(.040, .235, .150), veins=.80, metal=.85, rough=(.86, .38), made='blocks'),
+    IronOre=dict(n=17, wave=.065, chip=.015, host=(.155, .058, .036), tone=(.075, .036, .030), ore=(.150, .145, .155), much=.24, vein=(.125, .120, .130), veins=.75, metal=.80, rough=(.88, .36), made='blocks'),
     Stone=dict(n=14, wave=.055, chip=.014, host=(.200, .192, .178), tone=(.120, .115, .108), ore=(.36, .35, .32), much=.12, vein=(.30, .29, .265), veins=.3, metal=0., rough=(.88, .75)),   # and what any other boulder breaks into
-    Clay=dict(n=26, wave=.13, chip=.004, host=(.235, .088, .043), tone=(.165, .058, .030), ore=(.29, .125, .066), much=.10, vein=(.14, .050, .027), veins=.25, metal=0., rough=(.52, .60), soft=True),
+    Clay=dict(n=26, wave=.13, chip=.004, host=(.235, .088, .043), tone=(.165, .058, .030), ore=(.29, .125, .066), much=.10, vein=(.14, .050, .027), veins=.25, metal=0., rough=(.52, .60), soft=True, made='bed'),
     Sand=dict(n=24, wave=.13, chip=.003, host=(.35, .245, .135), tone=(.27, .185, .100), ore=(.42, .31, .18), much=.12, vein=(.23, .155, .085), veins=.3, metal=0., rough=(.95, .95), soft=True),
-    Salt=dict(n=24, wave=.05, chip=.012, host=(.80, .78, .75), tone=(.62, .56, .52), ore=(.92, .91, .90), much=.30, vein=(.70, .52, .45), veins=.35, metal=0., rough=(.55, .18)),
+    Salt=dict(n=24, wave=.05, chip=.012, host=(.80, .78, .75), tone=(.62, .56, .52), ore=(.92, .91, .90), much=.30, vein=(.70, .52, .45), veins=.35, metal=0., rough=(.55, .18), made='bed'),
     Sulfur=dict(n=20, wave=.06, chip=.014, host=(.215, .195, .165), tone=(.140, .125, .105), ore=(.80, .60, .05), much=.34, vein=(.72, .50, .035), veins=.75, metal=0., rough=(.88, .55)))
 
 # ---- the break as pictures that tile
@@ -67,8 +67,59 @@ def fine(seed):
         for _ in range(8): v = r.normal(size=3); K.append(v / np.linalg.norm(v) * 2 * np.pi / size); A.append(r.normal(size=3) * amp / 3.2); P.append(r.uniform(0, 6.28))
     K, A, P = np.array(K), np.array(A), np.array(P); return lambda q: np.abs(np.sin(q @ K.T + P)) @ A
 
+def solid(name, how):   # an outcrop put together from blocks, or from sheets on the ground, is no closed body: one is cast round it, and each of its faces takes the skin that lies nearest
+    ob = next(o for o in bpy.data.objects if o.type == 'MESH'); ob.parent = None; bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    b = bmesh.new(); b.from_mesh(ob.data); bmesh.ops.triangulate(b, faces=b.faces); uv = b.loops.layers.uv[0]; F = [(tuple(l.vert.co.copy() for l in f.loops), tuple(l[uv].uv.copy() for l in f.loops), f.material_index) for f in b.faces if f.calc_area() > 1e-9]
+    skin = BVHTree.FromPolygons([v for t, _, _ in F for v in t], [(3 * i, 3 * i + 1, 3 * i + 2) for i in range(len(F))]); lo, hi = (Vector([q(v.co[k] for v in b.verts) for k in range(3)]) for q in (min, max)); c = bmesh.new()
+    if how == 'bed':   # seen from above, and down into the ground
+        s, floor = .03, max(lo.z, -.27) - .12; nx, ny = (int((hi[k] - lo[k]) / s) for k in (0, 1)); H = [[skin.ray_cast(Vector((lo.x + (i + .5) * s, lo.y + (j + .5) * s, hi.z + 1)), Vector((0, 0, -1)))[0] for j in range(ny)] for i in range(nx)]; at = {}
+        def corner(i, j, up):   # the mean of the cells that meet there
+            if (i, j, up) not in at: near = [H[a][d].z for a in (i - 1, i) for d in (j - 1, j) if 0 <= a < nx and 0 <= d < ny and H[a][d]]; at[i, j, up] = c.verts.new((lo.x + i * s, lo.y + j * s, sum(near) / len(near) if up else floor))
+            return at[i, j, up]
+        there = lambda i, j: 0 <= i < nx and 0 <= j < ny and H[i][j] is not None
+        for i in range(nx):
+            for j in range(ny):
+                if not there(i, j): continue
+                q = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]; c.faces.new([corner(*p, True) for p in q]); c.faces.new([corner(*p, False) for p in q[::-1]])
+                for (p, r), (di, dj) in zip(zip(q, q[1:] + q[:1]), ((0, -1), (1, 0), (0, 1), (-1, 0))):
+                    if not there(i + di, j + dj): c.faces.new([corner(*p, False), corner(*r, False), corner(*r, True), corner(*p, True)])
+    else:   # each block closed again where it stood in another
+        bmesh.ops.remove_doubles(b, verts=b.verts, dist=2e-5); rims, seen = [], set()
+        for v in b.verts:   # the rim it was cut off at is crooked and touches itself: a face from its middle to each edge closes it whatever its shape
+            if v in seen or not v.is_boundary: continue
+            rim, todo = set(), [v]; seen.add(v)
+            while todo:
+                a = todo.pop()
+                for e in a.link_edges:
+                    if e.is_boundary: rim.add(e); w = e.other_vert(a); w in seen or (seen.add(w), todo.append(w))
+            rims.append(rim)
+        for rim in rims:
+            P = {v for e in rim for v in e.verts}; mid = b.verts.new(sum((v.co for v in P), Vector()) / len(P))
+            for e in rim: q, r = e.link_loops[0].vert, e.link_loops[0].link_loop_next.vert; b.faces.new((r, q, mid))
+        bmesh.ops.recalc_face_normals(b, faces=b.faces); me = bpy.data.meshes.new('b'); b.to_mesh(me); c.from_mesh(me)
+    b.free(); me = bpy.data.meshes.new('solid'); c.to_mesh(me); c.free(); new = bpy.data.objects.new('solid', me); bpy.context.collection.objects.link(new); bpy.context.view_layer.objects.active = new
+    m = new.modifiers.new('r', 'REMESH'); m.mode, m.voxel_size = 'VOXEL', .018; bpy.ops.object.modifier_apply(modifier='r'); m = new.modifiers.new('d', 'DECIMATE'); m.ratio = min(1., FACES / max(1, sum(len(f.vertices) - 2 for f in new.data.polygons))); bpy.ops.object.modifier_apply(modifier='d')
+    b = bmesh.new(); b.from_mesh(new.data); bmesh.ops.triangulate(b, faces=b.faces); parts, seen = [], set()
+    for v in b.verts:   # crumbs of the casting
+        if v in seen: continue
+        part, todo = [], [v]; seen.add(v)
+        while todo:
+            a = todo.pop(); part.append(a)
+            for w in (e.other_vert(a) for e in a.link_edges):
+                if w not in seen: seen.add(w); todo.append(w)
+        parts.append(part)
+    bmesh.ops.delete(b, geom=[v for p in parts if len(p) < 12 for v in p], context='VERTS'); uv = b.loops.layers.uv.new('UVMap'); fresh = len(ob.data.materials)
+    for f in b.faces:
+        p, n, i, d = skin.find_nearest(f.calc_center_median())
+        if i is None or d > .035: f.material_index = fresh; continue
+        t, u, f.material_index = F[i]; x, y = t[1] - t[0], t[2] - t[0]; xx, xy, yy = x.dot(x), x.dot(y), y.dot(y); k = max(1e-12, xx * yy - xy * xy)
+        for l in f.loops: q = l.vert.co - t[0]; qx, qy = q.dot(x), q.dot(y); r, w = (yy * qx - xy * qy) / k, (xx * qy - xy * qx) / k; l[uv].uv = u[0] + (u[1] - u[0]) * r + (u[2] - u[0]) * w
+    mats = list(ob.data.materials); bpy.data.objects.remove(ob); b.to_mesh(new.data); b.free(); [new.data.materials.append(m) for m in mats]; return new, fresh
+FACES = 9000
 def rock(name):   # the outcrop, closed, in metres, Z up
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=str(SRC / f'GX_Outcrop{name}.glb'))
+    if KINDS[name].get('made'):
+        ob, fresh = solid(name, KINDS[name]['made']); kept = [f.material_index for f in ob.data.polygons]; ob.data.materials.clear(); [ob.data.materials.append(bpy.data.materials.new(f'Skin{i}')) for i in range(fresh)]; ob.data.materials.append(bpy.data.materials.new('Break')); ob.data.polygons.foreach_set('material_index', kept); return ob, []
     ob = next(o for o in bpy.data.objects if o.type == 'MESH'); ob.parent = None; bpy.context.view_layer.objects.active = ob; ob.select_set(True)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); b = bmesh.new(); b.from_mesh(ob.data)
     bmesh.ops.remove_doubles(b, verts=b.verts, dist=2e-5); bmesh.ops.dissolve_degenerate(b, edges=b.edges, dist=1e-5)
@@ -158,6 +209,7 @@ def cut(name):
             if len(e.link_faces) == 2: f, g = e.link_faces; e.smooth = f.material_index == g.material_index and e.calc_face_angle(0) < (.9 if o.get('soft') else .55)
         b.to_mesh(me); tris += len(b.faces); edges.append((np.array([f.calc_center_median() for f in b.faces if f.material_index == fresh]).reshape(-1, 3), np.array([f.calc_area() for f in b.faces if f.material_index == fresh]))); b.free()
         me.name = f'GX_Rubble{name}_{k:02d}'; q = bpy.data.objects.new(me.name, me); bpy.context.collection.objects.link(q); out.append(q)
+    lost(name, out)
     # who lies against whom: where the breaks of two pieces run together
     n = len(out); touch = np.zeros((n, n), int); trees = [cKDTree(e[0]) if len(e[0]) else None for e in edges]
     for i in range(n):
@@ -168,6 +220,26 @@ def cut(name):
     bpy.ops.object.select_all(action='DESELECT'); [q.select_set(True) for q in out]
     bpy.ops.export_scene.gltf(filepath=str(OUT / f'GX_Rubble{name}.glb'), use_selection=True, export_format='GLB', export_yup=True, export_materials='EXPORT', export_apply=False)
     return dict(n=n, skins=fresh, soft=bool(o.get('soft')), foot=sum(1 << k for k in range(n) if foot[k]), touch=[int(sum(1 << j for j in range(n) if touch[i, j])) for i in range(n)])
+def inside(t, p):
+    w, n = Vector((.13, .21, .97)).normalized(), 0
+    while n < 60:
+        q = t.ray_cast(p, w)[0]
+        if q is None: break
+        n += 1; p = q + w * 1e-5
+    return n % 2
+def lost(name, out):   # every part of the rock must be in the pieces: how much of its skin is neither at a piece's skin nor within a piece, block by block
+    old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(SRC / f'GX_Outcrop{name}.glb')); new = [o for o in bpy.data.objects if o not in old]; o = next(o for o in new if o.type == 'MESH'); b = bmesh.new(); b.from_mesh(o.data); b.transform(o.matrix_world); bmesh.ops.remove_doubles(b, verts=b.verts, dist=2e-5); [bpy.data.objects.remove(q) for q in new]
+    trees = [BVHTree.FromPolygons([v.co for v in q.data.vertices], [f.vertices[:] for f in q.data.polygons]) for q in out]; seen, told = set(), []
+    for f in b.faces:
+        if f in seen: continue
+        part, todo = [], [f]; seen.add(f)
+        while todo:
+            a = todo.pop(); part.append(a)
+            for e in a.edges:
+                for g in e.link_faces:
+                    if g not in seen: seen.add(g); todo.append(g)
+        area = sum(q.calc_area() for q in part); gone = sum(q.calc_area() for q in part if min((h[3] for h in (t.find_nearest(q.calc_center_median()) for t in trees) if h[0] is not None), default=9) > .03 and not any(inside(t, q.calc_center_median()) for t in trees)); told.append((len(part), round(100 * gone / max(area, 1e-9))))
+    b.free(); print(f'WW {name}: skin without a piece, % by block: {[g for _, g in sorted(told, reverse=True)[:20]]}', flush=True); bad = [t for t in told if t[0] > 60 and t[1] > 25]; assert KINDS[name].get('made') != 'blocks' or not bad, f'{name}: blocks lost in the cutting {bad}'
 def volume(me): b = bmesh.new(); b.from_mesh(me); v = b.calc_volume(); b.free(); return v
 
 if __name__ == '__main__':

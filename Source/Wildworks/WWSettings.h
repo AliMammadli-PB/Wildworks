@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameUserSettings.h"
+#include "InputCoreTypes.h"
 #include "Misc/SecureHash.h"
 #include "WWSettings.generated.h"
 
@@ -26,6 +27,13 @@ public:
 	UPROPERTY(config) float SelfVolume = 1.f;
 	UPROPERTY(config) bool bRude = true; // he swears
 	UPROPERTY(config) bool bHeadBob = true;
+	/** For eyes that tell some colours badly: 0 the picture as it is, 1 weak for green, 2 for red, 3 for blue; and how strongly it is put right, 0 to 1. */
+	UPROPERTY(config) int32 ColourSight = 0;
+	UPROPERTY(config) float ColourHelp = 1.f;
+	UPROPERTY(config) float TextSize = 1.f;    // of the subtitles and of what has just happened, 1 to 1.6
+	float Letters() const { return FMath::Clamp(TextSize, 1.f, 1.6f); }
+	UPROPERTY(config) bool bRunStays = false;  // the key for running is pressed once, not held
+	UPROPERTY(config) float PadSpeed = 150.f;  // degrees a second with the gamepad's right stick pushed all the way
 	UPROPERTY(config) bool bAnimalsAttack = true; // off: boars and stags run like a doe, wolves keep away at night too
 	UPROPERTY(config) bool bShowFPS = false;
 	UPROPERTY(config) bool bAllRows = false;    // the settings show also what the game sets by itself (FWWSettingRow::bFine)
@@ -65,14 +73,17 @@ public:
 	UPROPERTY(config) int32 AdaptiveFPS = 0;
 	float AdaptiveScale = 0; // the render scale it is using now, in percent; 0 = the player's own
 	void Adapt(float FPS);
-	void Tally(); // called every frame of play; writes one line a minute into the log
+	bool Fit(); // behind the loading picture: DLSS and the quality step go at once to what this card needs for the frame rate it is to hold, and made-up frames begin. True: it has just been changed
+	void Rescale(); // the chosen scale and DLSS at once, after a change by hand
+	void Tally(int32 Gait = 0); // called every frame of play with what the player does (0 stands, 1 walks, 2 runs, 3 drives or sails); writes some lines a minute into the log
 	// The light that things throw on one another is drawn a step coarser for now, because the card falls behind (Adapt): a tenth faster, and hardly seen.
 	bool bLean = false;
 	void Lean(bool bOn);
 	// Where fewer pixels were not enough, no quality group is drawn higher than this step for now; -1: all as chosen. The choice itself stays in the menu and in the
 	// file, the player is told, and it goes back up by itself (Strain). It used to be written over the choice: one busy minute left the game at Low for good.
 	int32 Eased = -1;
-	void Ease(int32 To);
+	void Ease(int32 To, bool bUnseen = false);
+	int32 Thinned = -1; // the same for Effects and Foliage: a step there builds the whole world's drawing anew and sows all the grass, so it is taken only while the loading picture hides it
 	bool Simpler(); // one step down at once, or to High from above it: for a picture that crawls before play has begun. False: there is none, or no frame rate is to be held
 	/** The settings were changed at this start because the card cannot hold them; the title says so once. */
 	bool bRefitted = false;
@@ -81,10 +92,14 @@ public:
 	float PoolShare = 1.f; // of the textures' room in the card's memory, less where that has run over
 	/** The step it had to stay at for minutes on end: the next start begins there and tries to go up again. -1: none. */
 	UPROPERTY(config) int32 Measured = -1;
+	UPROPERTY(config) FString MeasuredOn; // the build, card, driver and lines it was measured with; with others it counts for nothing
+	void Rise(); // the menu hides the game: what has room for it goes up one step now
+	void Told(); // to the diary: all of them once, then what was changed
 	void Chose(); // the player has set something himself: it is drawn as he set it
 	virtual void SaveSettings() override; // the engine writes down what is set, not what was chosen: never the coarser step
 private:
 	bool Strain(float FPS, float Could, bool bMore, bool bFull);
+	bool bRises = false, bLightRises = false; // there is room for a step up; it waits for Rise
 	int32 Starved = 0, Roomy = 0, Patience = 40, Stood = 0; // in half seconds
 	bool bRose = false;
 public:
@@ -99,9 +114,12 @@ public:
 	static bool Recorded(int32 Tongue);
 	/** Keys the player moved, as "Crouch=LeftControl"; an action that is not listed is on its default key. */
 	UPROPERTY(config) TArray<FString> KeyBinds;
+	UPROPERTY(config) TArray<FName> QuickKeys; // what stands on the keys 1 to 9: things to build, tools, food (GenesisBuilder.h)
+	UPROPERTY(config) int32 UndoTold = 0; // how often the word for taking down has been read; after a few times it is known
 	bool KeysChanged = false; // the character maps its keys again
 	/** Two in one world: what the friend reads over this player's head, the address called last, and by what a friend's save knows this PC. */
-	UPROPERTY(config) FString Nickname;
+	UPROPERTY(config) FString Nickname; // "Ali-4821": a name and its number. Whoever took one before there were numbers keeps it as it is
+	UPROPERTY(config) bool bNickAsked = false; // the page that asks for it has been answered, or put off
 	UPROPERTY(config) int32 Jacket = 0; // 0 to 5: what the friend sees this player in (GXJackets)
 	UPROPERTY(config) FString LastCall;
 	UPROPERTY(config) FString CoopKey;
@@ -110,7 +128,16 @@ public:
 	UPROPERTY(config) float TalkVolume = .5f; // the own microphone; .5 leaves it as it is
 	UPROPERTY(config) float FriendVolume = 1.f;
 	UPROPERTY(config) bool bTalkTold = false; // that nothing is recorded
+	/** The friend whose world or lobby this player fell out of (a broken line, a crash): how they were called, their name, and when, in seconds since 1970. Empty after a goodbye. */
+	UPROPERTY(config) FString BackTo;
+	UPROPERTY(config) FString BackName;
+	UPROPERTY(config) int64 BackAt = 0;
 	FString Nick() const;
+	/** The switchboard knows "Ali-4821"; the player sees and types "Ali#4821". */
+	static bool Tagged(const FString& Name, FString* Bare = nullptr, FString* Tag = nullptr);
+	static FString Shown(const FString& Name);
+	static FString Typed(const FString& Text);
+	static FString NewTag();
 	const FString& PersonKey(); // a secret between this PC and our switchboard: it owns the name
 	FString PersonId() { return FMD5::HashAnsiString(*(TEXT("friend:") + PersonKey())); } // and what a friend's save may know
 	static FString Clean(const FString& Name);
@@ -134,6 +161,10 @@ const TArray<FWWKey>& WWKeys();
 FKey WWKey(FName Id);
 /** What a key is called on screen: "Ctrl", "LMB", "E". */
 FString WWKeyName(const FKey& Key);
+/** What to press for an action: its key, or the gamepad's button while that is in the hand. Where that is not the default key's name, it ends in an unseen mark, so that
+	WWKeyed and the line under the crosshair do not take it for the default key of another action: X is a button of the gamepad, too. WWDrawn takes the mark away. */
+FString WWKeySays(FName Id);
+FString WWDrawn(const FString& Line); // the line as it goes to the font: without the marks, and with letters that the engine's font has
 /** Puts an action on a key and saves; the action that had that key takes this one's old key. False for a key the menus need. */
 bool WWBind(FName Id, const FKey& Key);
 /** A line of screen text written with the default keys ("E   Equip"), with the player's own keys in their place. */

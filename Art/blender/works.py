@@ -35,8 +35,8 @@ def tag(at, yaw=0., w=11, h=7): # the maker's plate
         y = -w * .40
         while y < w * (.34 if i % 2 else .2): d = w * r.uniform(.04, .13); box((.5, y + d / 2, h * (.32 - .13 * i)), (.2, d, h * (.075 if i == 0 else .04)), S('ink')); y += d + w * .02
     [lathe((.2, y * w * .44, z * h * .4), [(.28, 0), (.2, .2)], S('steel'), 'x', 6) for y in (-1, 1) for z in (-1, 1)]; set_down(n, at, yaw)
-def slats(at, yaw, w, h, n=7, mat='dark'): # a vent of folded blades in a frame
-    q = len(parts); box((.1, 0, 0), (.3, w, h), S('ink')); [box((.9, 0, -h / 2 + (i + .5) * h / n), (.25, w - 1.6, h / n * 1.1), S(mat), (0, -.75, 0)) for i in range(n)]
+def slats(at, yaw, w, h, n=7, mat='dark'): # a vent of folded blades in a frame; broad ones: narrow ones run into waves ten metres off
+    n = min(n, max(3, round(h / 8.5))); q = len(parts); box((.1, 0, 0), (.3, w, h), S('ink')); [box((.9, 0, -h / 2 + (i + .5) * h / n), (.6, w - 1.6, h / n * 1.02), S(mat), (0, -.42, 0)) for i in range(n)]
     for s in (-1, 1): box((.8, s * (w / 2), 0), (1.6, 1.2, h + 1.2), S(mat)); box((.8, 0, s * (h / 2)), (1.6, w, 1.2), S(mat))
     set_down(q, at, yaw)
 def cabinet(at, yaw, w, d, h, mat='paint', glass=False, vent=True): # at: the middle of its foot; its door looks along +X

@@ -43,7 +43,7 @@ void UGenesisSession::HouseOld()
 	const FString Aside[][2]={{Of+TEXT("_previous"),Of+TEXT("_previous")+Before},{Of+TEXT("_damaged"),Of+Before+TEXT("_damaged")}};
 	for (const auto& Old:Aside)
 	{
-		if (!ReadSave(Old[0],S->Catalog)) continue;
+		if (const auto* Its=ReadSave(Old[0],S->Catalog);!Its||Its->Lost) continue; // one that lost something was put aside by OpenSave, and its game is played on where it was
 		for (int32 N=2;N<=SlotCount;N++)
 		{
 			const FString To=SlotFile(Of,N);
@@ -128,7 +128,7 @@ void UGenesisSession::SlotChoose()
 		TitleConfirm=true;TitleAsked=Now;C->Sound(C->UiMove,.5f);
 		return false;
 	};
-	SlotTold.Reset();
+	SlotTold.Reset();bSlotBad=false;
 	if (bSlots&&!bSlotLoad)
 	{
 		if (Kept[I].bAny&&I+1!=SlotNo&&!Confirmed()) return;
@@ -137,12 +137,19 @@ void UGenesisSession::SlotChoose()
 		C->Sound(Good?C->UiSelect:C->UiBack,.6f);
 		LookAtSlots();
 		SlotTold=Good?FString::Printf(TEXT("Slot %d:   %s"),I+1,*GX("saxlanıldı","saved","kaydedildi")):NoSave?GX("Sınaq rejimi: saxlanmır","Test mode: nothing is saved","Deneme modu: kaydedilmez"):GX("Yaddaş xətası: saxlanmadı","Save failed","Kayıt hatası: kaydedilmedi");
+		bSlotBad=!Good;
 		return;
 	}
 	if (Title==4) {if (Confirmed()) Play(0,true,I+1);return;}
 	if (!(bStrip?Shore:Kept)[I].bWhole) {C->Sound(C->UiBack,.6f);return;} // nothing to load, and the card says why
 	if (bStrip&&!Confirmed()) return; // what was played since is written over
 	if (bSlots&&!bStrip&&I+1==SlotNo) {bSlots=bSlotLoad=false;Command(15);return;} // it is the game that stands still behind this page
+	if (bSlots&&!MayLeave())
+	{
+		C->Sound(C->UiBack,.6f);bSlotBad=true;
+		SlotTold=GX("İndiki oyun saxlanılmadı: diskə yazmaq alınmır. Bir də seçsən, saxlanılmadan bağlanacaq","This game was not saved: the disk cannot be written to. Choose again and it is closed without saving","Şimdiki oyun kaydedilmedi: diske yazılamıyor. Bir daha seçersen kaydedilmeden kapanır");
+		return;
+	}
 	Play(0,false,I+1,bStrip);
 }
 void UGenesisSession::DrawSlots(AWWHUD& H,float W,float K)
@@ -169,7 +176,7 @@ void UGenesisSession::DrawSlots(AWWHUD& H,float W,float K)
 		:Title==4?GX("buradakı oyun silinəcək, yenisi başlayacaq.","the game here will be erased and a new one begins.","buradaki oyun silinecek, yenisi başlayacak.")
 		:GX("seçimdən sonra oynadığının üstünə yazılacaq.","what you played since the choice will be written over.","seçimden sonra oynadığının üstüne yazılacak.");
 	if (TitleConfirm) P.Squeeze(FString::Printf(TEXT("Slot %d:  "),TitleRow%SlotCount+1)+Asks+TEXT("  ")+Again,98,132,22,W-196,Red);
-	else if (!SlotTold.IsEmpty()) P.Write(SlotTold,98,132,22,Green);
+	else if (!SlotTold.IsEmpty()) P.Squeeze(SlotTold,98,132,22,W-196,bSlotBad?Red:Green);
 	else P.Squeeze(bSave?GX("Hansı slota saxlayaq? Oyun özü indiki slota yazılmağa davam edir.","Which slot to save in? The game itself goes on being written into its own slot.","Hangi slota kaydedelim? Oyun kendi slotuna yazılmaya devam eder.")
 		:Title==4?GX("16 slotun hamısı doludur. Yeni oyun üçün birini seç.","All 16 slots are taken. Pick the one the new game may have.","16 slotun hepsi dolu. Yeni oyun için birini seç.")
 		:GX("Hansı oyunu açaq? Oynadığın slot özü yenilənir, o birilərinə toxunulmur.","Which game to open? The slot you play is kept up to date by itself, the others are not touched.","Hangi oyunu açalım? Oynadığın slot kendiliğinden güncellenir, diğerlerine dokunulmaz."),98,132,20,W-196,Smoky);

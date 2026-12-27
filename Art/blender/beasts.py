@@ -73,17 +73,30 @@ def fold(P, W, D, names, hip, knee, side, soft):  # the skin between flank and t
     out = W * np.where(rest > .02, (1 - want) / np.maximum(rest, 1e-6), 0)[:, None]; out[:, body] += T * np.where(rest > .02, 0, 1 - want)[:, None]; out[:, a] = L * want[:, None]; return out
 def soft_(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def held(o, parts, soft, firm=None, limb=1., hind=None):  # limb: how much narrower than `soft` a leg fades into the trunk and the joints of a foot into each other. each point follows the bones of the muscles it lies on; firm: from where to where forward the skull takes over, so that the lids stay in their places when the neck turns
-    P = places(o).astype(np.float32); best = {}
+    P = places(o).astype(np.float32); names, W = shares(P, parts, soft, limb, hind)
+    order = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, order, 0, 1); W /= W.sum(1, keepdims=True)
+    if firm and 'Head' in names: k = np.clip((P[:, 0] - firm[0]) / (firm[1] - firm[0]), 0, 1); k = k * k * (3 - 2 * k); W *= 1 - k[:, None]; W[:, names.index('Head')] += k
+    for j, b in enumerate(names):
+        g = o.vertex_groups.new(name=b)
+        for i in np.flatnonzero(W[:, j]): g.add([int(i)], float(W[i, j]), 'REPLACE')
+def evened(o, forward, up, reach, radius):  # about that place each point follows the bones as the skin all round it does (cm): the skin folds there in one wide band, not in a sharp crease
+    P = places(o); names = [g.name for g in o.vertex_groups]; W = np.zeros((len(P), len(names)))
+    for i, v in enumerate(o.data.vertices):
+        for g in v.groups: W[i, g.group] = g.weight
+    k = 1 - soft_(np.hypot(P[:, 0] - forward, P[:, 1] - up) / reach, .5, 1.); on = np.flatnonzero(k > .01); tree = pelt.cKDTree(P); new = W[on].copy()
+    for j, (i, q) in enumerate(zip(on, tree.query_ball_point(P[on], radius * 2))): q = np.array(q); q = q[P[q, 2] * P[i, 2] >= 0]; w = np.exp(-((P[q] - P[i]) ** 2).sum(1) / radius ** 2); new[j] += (w @ W[q] / w.sum() - new[j]) * k[i]
+    order = np.argsort(-new, 1)[:, 4:]; np.put_along_axis(new, order, 0, 1); new /= new.sum(1, keepdims=True)
+    for g in o.vertex_groups: g.remove(on.tolist())
+    for j, i in enumerate(on):
+        for c in np.flatnonzero(new[j]): o.vertex_groups[int(c)].add([int(i)], float(new[j, c]), 'REPLACE')
+def shares(P, parts, soft, limb, hind):  # how much of each bone every point follows
+    best = {}
     for q in parts:
         for side in ((1, 'L'), (-1, 'R')) if q['bone'] in SIDES else ((0, ''),):
             Q = P * np.array([1, 1, side[0] or 1], np.float32); b = q['bone'] + ('_' + side[1] if side[1] else ''); d = cone(Q, q['a'], q['ra'], q['b'], q['rb'], q['s']); best[b] = np.minimum(best.get(b, 1e3), d)
     names = list(best); D = np.stack([best[b] for b in names], 1); leg = np.array([b[:-2] in SIDES for b in names]); end = np.array([b[:-2] in ('Hand', 'Toe', 'Foot', 'HToe') for b in names]); own = D.argmin(1); width = np.where(end[own][:, None], soft * min(1, limb * .8), np.where((leg[None] & ~leg[own][:, None]), soft * limb, soft)); W = np.exp(-(D - D.min(1, keepdims=True)) / width); W[W < .03] = 0; W /= W.sum(1, keepdims=True)
     for side in ('_L', '_R') if hind else (): W = fold(P, W, D, names, *hind, side, soft)   # hind: the joints of hip and knee
-    order = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, order, 0, 1); W /= W.sum(1, keepdims=True)
-    if firm and 'Head' in best: k = np.clip((P[:, 0] - firm[0]) / (firm[1] - firm[0]), 0, 1); k = k * k * (3 - 2 * k); W *= 1 - k[:, None]; W[:, names.index('Head')] += k
-    for j, b in enumerate(names):
-        g = o.vertex_groups.new(name=b)
-        for i in np.flatnonzero(W[:, j]): g.add([int(i)], float(W[i, j]), 'REPLACE')
+    return names, W
 def only(o, bone): o.vertex_groups.new(name=bone).add(list(range(len(o.data.vertices))), 1., 'REPLACE')
 def spike(a, b, r, bone, side, mat, n=7):  # a claw, tooth or tusk piece, bent a little
     a, b = world(a), world(b); a[0] *= side; b[0] *= side; d = Vector(b - a); q = d.to_track_quat('Z', 'Y'); V, F = [], []
@@ -204,6 +217,7 @@ def make(name, w, look=False):
     objs = [o for o, _ in out]
     with bpy.context.temp_override(active_object=body, selected_objects=objs, selected_editable_objects=objs): bpy.ops.object.join()
     laid(body); me = body.data; share = np.empty(len(me.polygons), np.float32); me.attributes['share'].data.foreach_get('value', share); pelt.spread(body, share)
+    if w.get('even'): evened(body, *w['even'])
     s = Skin(body); s.leg = s.W[:, [i for i, q in enumerate(s.names) if q[:-2] in ('Fore', 'Hand', 'Toe', 'Shank', 'Foot', 'HToe')]].sum(1); s.flow = lambda P, N, leg: (lambda d: unit(d - N * (d * N).sum(1, keepdims=True)))(w['flow'](P, N) + rng.normal(0, .12, P.shape))
     line = lambda f: lz + (f - la) / (lb - la) * (lw - lz); kind = np.empty(len(me.vertices) * 3, np.float32); me.attributes['ear'].data.foreach_get('vector', kind); kind = kind.reshape(-1, 3); sel = (kind[:, 0] > 0) & ((kind[:, 2] == 1) | (np.abs(kind[:, 1]) < .8)); leaf = pelt.cKDTree(np.concatenate([s.V[sel], s.V[s.T[sel[s.T].all(1)]].mean(1)])); eared = (np.abs(kind).max(1) > 0)[s.T].any(1)
     of_ear = (np.abs(kind).max(1) > 0)[s.T].all(1); hollow = kind[s.T, 2].mean(1) < .3; skins = hollow[of_ear]   # the hollow side of an ear is known by its skin, not by where it looks: near the edges both sides look the same way

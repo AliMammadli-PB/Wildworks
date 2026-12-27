@@ -25,7 +25,7 @@ USoundAttenuation* WWReach(EWWReach Reach);
 /** Makes a sound at a place. What is far off is heard late, at 343 m a second. With On it stays on that thing and moves with it. */
 void WWSay(const UObject* World, USoundBase* Sound, FVector At, EWWReach Reach, float Volume = 1.f, float Pitch = 1.f, USceneComponent* On = nullptr);
 
-/** While someone speaks, wind, rain, birds and water step back: the share of their loudness that is left (UGenesisSession::WeatherTick). */
+/** While someone speaks (the player's own voice too), wind, rain, birds and water step back: the share of their loudness that is left (UGenesisSession::WeatherTick). */
 inline float WWHush = 1.f;
 /** That, and how loud the player wants the background: every loop of wind, rain, birds and water goes by it. */
 inline float WWDuck = 1.f;

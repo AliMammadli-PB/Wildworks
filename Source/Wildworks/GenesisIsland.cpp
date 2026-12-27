@@ -195,16 +195,25 @@ void UGenesisSession::FindIsland()
 		}
 		Clay+=Item=="Clay";
 	}
-	Ruins();
-	LayNotes();
-	LayMine();
-	LayTower();
-	LayThings();
-	LayAfter();
-	LayLodes();
-	AWWAnimal::Fetch(BeastModels);
-	Isle->Settle(C->GetActorLocation());
+}
+// What stands and lies there, a kind at each call; true when that was the last.
+bool UGenesisSession::FillIsland(int32 Part)
+{
+	const auto* Isle=AWWIsland::Of(C);
+	if (!Isle||Slot!=TEXT("Genesis_FirVale")) return true;
+	switch (Part)
+	{
+	case 0: Ruins();return false;
+	case 1: LayNotes();return false;
+	case 2: LayMine();return false;
+	case 3: LayTower();return false;
+	case 4: LayThings();return false;
+	case 5: LayAfter();return false;
+	case 6: LayLodes();return false;
+	default: AWWAnimal::Fetch(BeastModels);
+	}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS island: %d deposits in all, %d places, %d of them seen"),Deposits.Num(),Isle->PlaceAt.Num(),S->Seen.Num());
+	return true;
 }
 
 // What lies about the places the map names, and what can still be used of it. The larger things that stand there are in the map (Tools/island_build.py).
@@ -317,8 +326,8 @@ void UGenesisSession::LooseTest()
 	auto* D=Lie(Rock,FVector(0,-220,0),1.);
 	Expect(Forage.Contains(A)&&Forage.Contains(B),TEXT("branches and stones that are set out are looked for"));
 	Expect(Look1(A)&&Items.Last().Kind=="Branch"&&Hidden(A),TEXT("a branch of a metre and eighty can be picked up"));
-	C->Inventory->SetStacks({{"Branch",ItemMost}});
-	Take();Expect(S->Lifted.IsEmpty()&&Items.Last().Kind=="Branch"&&C->Inventory->CountOf("Branch")==ItemMost,TEXT("a full pack leaves it on the ground"));
+	C->Inventory->SetStacks({{"Branch",SlotMost*PackRoom()}});
+	Take();Expect(S->Lifted.IsEmpty()&&Items.Last().Kind=="Branch"&&C->Inventory->CountOf("Branch")==SlotMost*PackRoom(),TEXT("a full pack leaves it on the ground"));
 	C->Inventory->SetStacks({});
 	Take();Expect(C->Inventory->CountOf("Branch")==2&&S->Lifted.Num()==1&&S->LiftedAt.Num()==1,TEXT("it is taken, and the save knows it"));
 	Expect(Look1(B)&&Items.Last().Kind=="Stone",TEXT("a group of small stones too"));
@@ -347,7 +356,7 @@ void UGenesisSession::IsleTest()
 	if (!Isle) return;
 	auto Expect=[&](bool Good,const FString& What){if (Good) {UE_LOG(LogTemp,Display,TEXT("GENESIS ISLE ok: %s"),*What);} else {UE_LOG(LogTemp,Error,TEXT("GENESIS ISLE FAIL: %s"),*What);}};
 	// Along the edge of the vale, a metre at a time: ground everywhere, and no step in it.
-	int32 Holes=0,Steps=0;double Was=0,Most=0;
+	int32 Gaps=0,Steps=0;double Was=0,Most=0;
 	for (int32 Side=0;Side<4;Side++) for (int32 I=0;I<=520;I++)
 	{
 		const double Along=-ValeHalf+I*100;
@@ -355,12 +364,12 @@ void UGenesisSession::IsleTest()
 		{
 			const double A=ValeHalf+Out;
 			const FVector P=Land(FVector(ValeX+(Side==0?A:Side==1?-A:Along),ValeY+(Side==2?A:Side==3?-A:Along),0));
-			if (P.Z<-1000000) {Holes++;continue;}
+			if (P.Z<-1000000) {Gaps++;continue;}
 			if (Out>0&&I) {const double Step=FMath::Abs(P.Z-Was);Most=FMath::Max(Most,Step);Steps+=Step>260;}
 			Was=P.Z;
 		}
 	}
-	Expect(!Holes&&Steps<8,FString::Printf(TEXT("the vale meets the island: %d holes, %d steps, the highest %.0f cm"),Holes,Steps,Most));
+	Expect(!Gaps&&Steps<8,FString::Printf(TEXT("the vale meets the island: %d holes, %d steps, the highest %.0f cm"),Gaps,Steps,Most));
 	for (const auto& D:Deposits)
 	{
 		if (D.Key.IsNone()) continue;
@@ -386,3 +395,4 @@ void UGenesisSession::IsleTest()
 	}
 #endif
 }
+#undef GX

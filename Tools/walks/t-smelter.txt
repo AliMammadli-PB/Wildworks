@@ -1,0 +1,31 @@
+# 320: what the electric smelter melts is chosen in its window, and the ore of the other choice comes back.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=4 -gxhandfile=<this file>
+world
+wait 3
+stand 700 210 0
+give IronOre 20
+give CopperOre 20
+face 0 0
+put Smelter 8
+near Smelter 1.8
+wait 1
+tap E
+wait 1
+expect pack = 1
+click 272 220
+wait 1
+# 320: copper was chosen
+expect bin:Smelter:CopperOre >= 1
+mark has:CopperOre
+click 540 220
+wait 1
+# 320: iron was chosen, the copper ore is in the pack again
+expect bin:Smelter:CopperOre = 0
+expect +has:CopperOre >= 1
+expect bin:Smelter:IronOre >= 1
+# 246
+tap Escape
+wait 1
+expect pack = 0
+expect menu = 0
+quit

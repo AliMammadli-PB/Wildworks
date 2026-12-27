@@ -1,4 +1,12 @@
 #include "GenesisSession.h"
+#include "GenesisTables.h"
+#include "GenesisCards.h"
+#include "GenesisBuilder.h"
+#include "GenesisLearn.h"
+#include "GenesisFelt.h"
+#include "GenesisLobby.h"
+#include "GenesisFuel.h"
+#include "GenesisStove.h"
 #include "WWDiary.h"
 #include "GenesisCoop.h"
 #include "WWAnimal.h"
@@ -7,6 +15,7 @@
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "WWSettings.h"
+#include "WWPad.h"
 #include "WWSound.h"
 #include "WWResourceNode.h"
 #include "Engine/StaticMeshActor.h"
@@ -14,9 +23,9 @@
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
-#include "Components/DecalComponent.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "EngineUtils.h"
+#include "TimerManager.h"
 #include "DrawDebugHelpers.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -29,7 +38,8 @@
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
 #define GXT(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
-bool UGenesisSession::IsModal() const {return bLedger||bChess||Dead>0||Faint>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
+bool UGenesisSession::Seated() const {return Tables->bChess||Tables->bDomino||Parlour->bCards||Felt->Up();}
+bool UGenesisSession::IsModal() const {return bLedger||Learning()||Seated()||Dead>0||Faint>0||Title>0||C->bMenu||C->bPack||(C->bBuild&&Building.IsNone());}
 void UGenesisSession::CycleTool()
 {
 	const bool Axe=C->Inventory->CountOf("Axe")>0,Pick=C->Inventory->CountOf("Pick")>0;
@@ -43,7 +53,7 @@ void UGenesisSession::Interact()
 	if(S->Sites.IsValidIndex(Plot)){PlotHeld=PlotFeed(true)?.001f:0;return;}
  if(auto* Node=Cast<AWWResourceNode>(Focus.Get());Node&&!Node->bSpent&&Node->RequiredTool==EWWTool::Pickaxe)
  {
-  if(C->Inventory->CountOf("Pick")==0){Feedback(GXT("Külüng lazımdır: iş masasında düzəlt","It needs a pickaxe: make one at the workbench","Kazma gerekli: tezgahta yap"));return;}
+  if(C->Inventory->CountOf("Pick")==0){SelfLacks("Pick");Feedback(GXT("Külüng lazımdır: iş masasında düzəlt","It needs a pickaxe: make one at the workbench","Kazma gerekli: tezgahta yap"));return;}
   S->Held="Pick";
   if(TooFar(Node))return; // the line on the screen says to come nearer
   Command(20);
@@ -75,11 +85,11 @@ void UGenesisSession::Interact()
 		return;
 	}
 	if (UGenesisSave::Crate(U->Kind)||U->Kind=="Kiln"){OpenChest(U->Id);return;}
-	if (U->Kind=="Bed"){S->HomeBed=U->Id;LieDown();return;}
+	if (U->Kind=="Bed"){S->HomeBed=U->Id;if(BedTime())LieDown();else Parlour->SitBed(*U);return;}
 	if (U->Kind=="Campfire")
 	{
-		if(!U->Output.IsEmpty()){const FName Dish=U->Output[FMath::Max(0,U->Output.IndexOfByPredicate([](const FWWStack& T){return T.Item!="Burnt"&&T.Item!="FishBurnt";}))].Item;Unload(U->Output);Self(*(TEXT("take.")+Dish.ToString()));if(U->Output.IsEmpty()){Feedback(Name(Dish)+TEXT("     ")+WWKeyName(WWKey("Eat"))+GXT("   Ye","   Eat","   Ye"));ToastTime=5;}} // the meat is done
-		else if(C->Inventory->CountOf("Branch")+C->Inventory->CountOf("Wood")+C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")<=0)Feedback(GXT("Budaq və ya odun lazımdır","It needs branches or wood","Dal veya odun gerekli"));
+		if(!U->Output.IsEmpty()){const FName Dish=U->Output[FMath::Max(0,U->Output.IndexOfByPredicate([](const FWWStack& T){return T.Item!="Burnt"&&T.Item!="FishBurnt";}))].Item;Unload(U->Output);Self(*(TEXT("take.")+Dish.ToString()));if(U->Output.IsEmpty()){Feedback(Name(Dish)+TEXT("     ")+WWKeySays("Eat")+GXT("   Ye","   Eat","   Ye"));ToastTime=5;}} // the meat is done
+		else if(!Stove->Ready(*U))Stove->Tell(*U);
 		else {if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")>0)Self("roast");Option(1);C->Sound(C->PickSounds,.6f);if(U->Live)Shed(U->Pos+FVector(0,0,45),16,10,FLinearColor(1,.38f,.06f),3);}
 		return;
 	}
@@ -87,7 +97,7 @@ void UGenesisSession::Interact()
 	if (U->Kind=="SaltRack")
 	{
 		if(!U->Output.IsEmpty()){Unload(U->Output);Self("take.DriedMeat");}
-		else if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")+C->Inventory->CountOf("Salt")<=0)Feedback(GXT("Çiy ət və ya balıq, bir də duz lazımdır. Duz cənubdakı laqunun kənarındadır","It needs raw meat or fish, and salt. Salt lies by the lagoon in the south","Çiğ et ya da balık ve tuz gerekir. Tuz güneydeki lagünün kıyısında"));
+		else if(C->Inventory->CountOf("Meat")+C->Inventory->CountOf("Fish")+C->Inventory->CountOf("Salt")<=0)Feedback(GXT("Çiy ət və ya balıq, bir də duz lazımdır. Duz cənubdakı laqunun kənarındadır","It needs raw meat or fish, and salt. Salt lies by the lagoon in the south","Çiğ et ya da balık ve tuz gerekir. Tuz güneydeki lagünün kıyısında")),SelfLacks("Meat");
 		else {Option(1);C->Sound(C->PickSounds,.6f);}
 		return;
 	}
@@ -99,16 +109,22 @@ void UGenesisSession::Interact()
 		// With the same load it would blow again at once, so it says what is missing instead.
 		const auto G=S->Grids.IsValidIndex(U->Circuit)?S->Grids[U->Circuit]:UGenesisSave::FGrid();
 		const float Spare=G.Cells&&G.Stored>0?G.Cells*UGenesisSave::BatteryRate:0.f,Lack=G.Demand-G.Supply-Spare;
-		if(Lack>0){Feedback(FString::Printf(TEXT("%s   %d kW"),*GXT("Güc çatmır, yenə atacaq. Generator əlavə et və ya maşın söndür. Çatmayan:","Not enough power, it would blow again. Add a generator or switch a machine off. Missing:","Güç yetmiyor, yine atar. Jeneratör ekle veya makine kapat. Eksik:"),FMath::CeilToInt32(Lack)));ToastTime=6;C->Sound(C->UiBack,.5f);return;}
+		if(Lack>0){SelfLacks("Power");Feedback(FString::Printf(TEXT("%s   %d kW"),*GXT("Güc çatmır, yenə atacaq. Generator əlavə et və ya maşın söndür. Çatmayan:","Not enough power, it would blow again. Add a generator or switch a machine off. Missing:","Güç yetmiyor, yine atar. Jeneratör ekle veya makine kapat. Eksik:"),FMath::CeilToInt32(Lack)));ToastTime=6;C->Sound(C->UiBack,.5f);return;}
 		for(auto& Peer:S->Units)if(Peer.Circuit==U->Circuit)Peer.Tripped=false;
 		C->Sound(C->UiSelect,.7f);
 		if(G.Supply>G.Firm&&G.Demand>G.Firm+Spare){Feedback(FString::Printf(TEXT("%s   %d kW"),*GXT("Şəbəkə işə düşür. Külək zəifləsə, yenə ata bilər. Küləksiz çatmayan:","The grid starts. It may blow again when the wind drops. Missing without wind:","Şebeke açılıyor. Rüzgâr düşerse yine atabilir. Rüzgârsız eksik:"),FMath::CeilToInt32(G.Demand-G.Firm-Spare)));ToastTime=6;}
+		else if(G.Most>G.Supply+Spare+.5f){Feedback(FString::Printf(TEXT("%s   %d kW"),*GXT("Şəbəkə işə düşür. Maşınların hamısı birdən işləsə, yenə atar. O halda çatmayan:","The grid starts. It will blow again if every machine works at once. Missing then:","Şebeke açılıyor. Bütün makineler birden çalışırsa yine atar. O zaman eksik:"),FMath::CeilToInt32(G.Most-G.Supply-Spare)));ToastTime=6;}
 		else Feedback(GXT("Şəbəkə işə düşür","The grid starts","Şebeke açılıyor"));
 		return;
 	}
 	if (U->Kind=="Smelter"){OpenChest(U->Id);return;} // what it melts is chosen there
 	if(const int32 N=GivesE(*U);N>=0)Option(N);
-	else if(S->Def(U->Kind)->Power!=0&&U->Kind!="Lamp"&&U->Kind!="Windmill")Feedback(GXT("Burada götürməyə heç nə yoxdur, çantanda da ona lazım olan yoxdur","There is nothing to take here, and nothing in your pack that it needs","Burada alacak bir şey yok, çantanda da ona gereken yok"));
+	else if(FGXStove::Feeds(U->Kind))Stove->Tell(*U);
+	else if(S->Def(U->Kind)->Power!=0&&U->Kind!="Lamp"&&U->Kind!="Windmill"&&U->Kind!="Solar")
+	{
+		SelfLacksAt(*U);
+		Feedback(GXT("Burada götürməyə heç nə yoxdur, çantanda da ona lazım olan yoxdur","There is nothing to take here, and nothing in your pack that it needs","Burada alacak bir şey yok, çantanda da ona gereken yok"));
+	}
 }
 // What E does at a machine: 0 takes what it has made, 1 gives it what it needs from the pack, -1 when there is neither.
 int32 UGenesisSession::GivesE(const FGXUnit& U) const
@@ -117,6 +133,7 @@ int32 UGenesisSession::GivesE(const FGXUnit& U) const
 	const float Makes=S->Def(U.Kind)->Power;
 	if(Makes<=0&&!(bStore?U.Input:U.Output).IsEmpty())return 0;
 	if(bStore||UGenesisSave::Relay(U.Kind)||UGenesisSave::Valve(U.Kind))return -1; // these take anything: the whole pack is given only by its own key
+	if(FGXStove::Feeds(U.Kind))return Stove->Ready(U)?1:-1; // planks and rope do not go on a fire by themselves
 	return C->Inventory->GetStacks().ContainsByPredicate([&](const FWWStack& T){return T.Count>0&&S->Accepts(U,T.Item)&&!S->Full(U,T.Item);})?1:-1;
 }
 FString UGenesisSession::TakesE(const FGXUnit& U) const
@@ -141,10 +158,11 @@ void UGenesisSession::Perform()
 			C->Sound(C->PickSounds,.9f);
 			if (!Left->Output.IsEmpty()) return; // Unload has said why
 			if (const FString Who=WhoseBag(*Left);!Who.IsEmpty()) Feedback(GXT("Əşyaları səndədir: ","You carry the things of ","Eşyaları sende: ")+Who);
+			else if (Left->Light) Feedback(GXT("Yerdə qalan yükü götürdün","You took up what had not fitted","Yerde kalan yükü aldın"));
 			else {Self("bag");Feedback(GXT("Hər şeyin geri qayıtdı","You have your things back","Eşyaların geri döndü"));}
 			S->Drops.RemoveAll([&](const FGXUnit& U){return U.Id==-P.Id;});
 			P.Model->Destroy();Items.RemoveAt(I);Pickup=-1;
-			if (S->Seek=="Bag"&&!S->Drops.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="Bag";})) S->Seek=NAME_None;
+			if (S->Seek=="Bag"&&!S->Drops.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="Bag"&&!U.Light;})) S->Seek=NAME_None;
 			return;
 		}
 		if (const int32 Free=RoomFor(P.Kind);P.Id<0&&Free>0&&Free<P.Count) // of a heap he put down himself, as much as goes in
@@ -354,7 +372,13 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 	if(A->bSpent)return;
 	A->RegrowSeconds=0; // the session's own clock brings it back (GrowBack), so that it holds through a save and a night's sleep
 	auto Extra=[&](int32 Of){return S->Gift(0)==2&&Of>0?(Of+(SwingId&1))/2:0;}; // half as much again: every other blow where one gives one
-	if(A->RequiredTool==(S->Held=="Axe"?EWWTool::Axe:EWWTool::Pickaxe)&&!Fits(A->Owed()+Extra(A->Owed()),A->Item)) // nothing is cut that cannot be carried
+	const bool bTree=A->RequiredTool==EWWTool::Axe;
+	// Nothing is broken or felled that cannot be carried: it stands as it was, and he says that his pack is full. Of a tree the whole of it is
+	// asked for at the first blow already, its crown too, so that nobody chops for nothing.
+	const int32 Big=FMath::Max(1,A->Hits/6); // an old giant has a crown to match
+	TArray<FWWStack> Gives={{A->Item,A->WholeYield()+Extra(A->WholeYield())}};
+	if(bTree&&A->Item=="Wood")Gives.Append({{"Branch",2*Big},{"Leaf",3*Big},{"Fiber",2*Big}});
+	if(bTree==(S->Held=="Axe")&&!FitsAll(Gives,"bag.full"))
 	{
 		Halt=T.Stop; Bitten=0;
 		return;
@@ -366,23 +390,29 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		return;
 	}
 	FGXCoop::Get().Blow(A->GetActorLocation(),H.ImpactPoint,C->GetActorLocation());
-	const int32 More=Extra(A->Given()),Got=A->Given()+More;
+	const int32 More=Extra(A->Given()),Got=A->Given()+More; // all the wood of a tree comes at once, as it goes
 	if(More>0)C->Inventory->Add(A->Item,More);
 	if(Got>0)S->Did(A->Item,Got);
 	C->Jolt(T.Jolt);
 	Missed=0;
 	HangTick(A);
 	bSelfDown=A->bSpent;
-	if(S->Held!="Axe") // what it is, while it is new to him; a remark later
+	if(!bTree&&RoomFor(A->Item)<A->Owed())Self("bag.full"); // that was the last that went in
+	else if(S->Held!="Axe") // what it is, while it is new to him; a remark later
 	{
 		const FName Named=*(TEXT("take.")+A->Item.ToString());
 		if(!Self(Named)&&S->Seen.Contains(*(TEXT("Self.")+Named.ToString())))Self(A->Item=="Clay"?FName("again.Clay"):FName("again.ore"));
 	}
-	else if(!bSelfDown&&(A->Item!="Wood"||!Self("take.Wood"))&&!Self("first.notch")&&!Self("chop"))Self("again.wood");
+	else if(!bSelfDown&&(C->Inventory->CountOf("Wood")<=0||!Self("take.Wood"))&&!Self("first.notch"))Self("chop"); // of wood he speaks when he has some
 	Halt=T.Stop; Pull=T.Pull;Contact=A; Bitten=0; // the tool stops dead in the wood, then comes out against it
 	FString Told1=Got>0?FString::Printf(TEXT("+%d   %s"),Got,*Name(A->Item)):FString();
-	if(A->Strayed()||Got<=0)Told1+=(Got>0?TEXT("      "):TEXT(""))+FString(GXT("Eyni yerə vur","Strike the same place","Aynı yere vur"));
-	Feedback(Told1);
+	if(bTree)
+	{
+		if(A->bSpent)S->Seen.AddUnique("WoodLast");
+		else if(!S->Seen.Contains("WoodLast"))Told1=GXT("Odun ağac yıxılanda gələcək. Eyni yerə vur","The wood comes when the tree falls. Strike the same place","Odun ağaç devrilince gelecek. Aynı yere vur"); // until he has felled one
+		else if(A->Strayed())Told1=GXT("Eyni yerə vur","Strike the same place","Aynı yere vur");
+	}
+	if(!Told1.IsEmpty())Feedback(Told1);
 	if(Got>0)Toward(A->Item);
 	if(FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))UE_LOG(LogTemp,Display,TEXT("Grip QA %s remaining %d spent %d"),*A->Item.ToString(),A->HitsRemaining(),int(A->bSpent));
 	if(A->RequiredTool==EWWTool::Axe)
@@ -402,41 +432,10 @@ void UGenesisSession::Bite(const FHitResult& H,FVector Way,float Progress)
 		Fell(A->GetActorLocation(),A->CutPlace());
 		if(A->Item=="Wood") // the crown comes with the trunk
 		{
-			const int32 Big=FMath::Max(1,A->Hits/6); // an old giant has a crown to match
 			Stow("Branch",2*Big);Stow("Leaf",3*Big);Stow("Fiber",2*Big);
 			Feedback(FString::Printf(TEXT("+%d   %s      +%d   %s      +%d   %s"),Got,*Name(A->Item),2*Big,*Name("Branch"),3*Big,*Name("Leaf")));Toward(A->Item);
 		}
 	}
-	if(A->RequiredTool==EWWTool::Axe)Notch(A,H.ImpactPoint,H.ImpactNormal);
-}
-// The axe leaves its mark where it bit: bark scuffed, then bark off, then a notch down into the pale wood, wider and
-// taller with every blow.
-void UGenesisSession::Notch(AWWResourceNode* Tree, FVector At, FVector Normal)
-{
-	TArray<USceneComponent*> Kids;
-	Tree->Mesh->GetChildrenComponents(false,Kids);
-	UDecalComponent* Mark=nullptr; // each place has its own
-	const FName Which("Cut",Tree->LastCut()+1);
-	const bool bReal=Tree->bSpent||Tree->Carved(); // a real notch needs no painted one
-	for(auto* K:Kids)if(auto* D=Cast<UDecalComponent>(K)){if(bReal)D->DestroyComponent();else if(D->ComponentHasTag(Which))Mark=D;}
-	if(bReal)return;
-	const float Girth=Tree->TrunkRadius*Tree->GetActorScale3D().X, Deep=Tree->LastDeep();
-	const int32 Stage=FMath::Clamp(int32((Deep-.01f)*3),0,2);
-	auto* Wood=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Props/FX/M_Cut_%d.M_Cut_%d"),Stage,Stage));
-	if(!Wood)return;
-	if(!Mark)
-	{
-		Mark=UGameplayStatics::SpawnDecalAttached(Wood,FVector(Girth,10,5),Tree->Mesh,NAME_None,At,(-Normal.GetSafeNormal2D()).Rotation(),EAttachLocation::KeepWorldPosition);
-		if(!Mark)return;
-		Mark->SetFadeScreenSize(0);
-		Mark->ComponentTags.Add(Which);
-	}
-	// The painted one lies as the blade did, too.
-	if(const FVector In=-Normal.GetSafeNormal2D(),Line=(In^BladeFlat()).GetSafeNormal();!In.IsNearlyZero()&&!Line.IsNearlyZero())
-		Mark->SetWorldRotation(FRotationMatrix::MakeFromXY(In,Line).Rotator());
-	Mark->SetDecalMaterial(Wood);
-	Mark->DecalSize=FVector(Girth*.9f,11+9*Deep,6+7*Deep);
-	Mark->MarkRenderStateDirty();
 }
 // A thing put down is thrown for real: a box as big as it is falls, meets the ground, a wall or a machine, and rolls to rest, and the thing is
 // drawn where the box is. The box is a stand-in, because most things have no simple shape that could be moved. It aims at To, the free place
@@ -473,8 +472,8 @@ void UGenesisSession::Unseat(FVector Middle,float Wide,float Wait)
 	if(!C||!C->GetWorld())return;
 	for(float More:{0.f,1.2f})
 	{
-		FTimerHandle Soon;
-		C->GetWorldTimerManager().SetTimer(Soon,FTimerDelegate::CreateWeakLambda(this,[this,Middle,Wide]
+		FTimerHandle Later;
+		C->GetWorldTimerManager().SetTimer(Later,FTimerDelegate::CreateWeakLambda(this,[this,Middle,Wide]
 		{
 			for(const auto& Lies:Items)
 			{
@@ -482,7 +481,7 @@ void UGenesisSession::Unseat(FVector Middle,float Wide,float Wait)
 				if(!A||Lies.Tree.IsValid()||A->IsHidden()||!A->GetActorEnableCollision()||FVector::DistSquared2D(A->GetActorLocation(),Middle)>FMath::Square(Wide)||FMath::Abs(A->GetActorLocation().Z-Middle.Z)>400)continue;
 				if(Tosses.ContainsByPredicate([A](const FToss& T){return T.What.Get()==A;}))continue;
 				const FBoxSphereBounds Box=A->GetStaticMeshComponent()->Bounds;
-				FHitResult Under;FCollisionQueryParams Ask(NAME_None,true,C);Ask.AddIgnoredActor(A);
+				FHitResult Under;FCollisionQueryParams Ask(NAME_None,true,C);Ask.AddIgnoredActor(A);SkipGround(Ask,Box.Origin);
 				if(!C->GetWorld()->LineTraceSingleByChannel(Under,Box.Origin,Box.Origin-FVector(0,0,1000),ECC_WorldStatic,Ask)||Under.bStartPenetrating)continue;
 				if(Box.Origin.Z-Box.BoxExtent.Z-Under.ImpactPoint.Z<7)continue; // it still lies on something
 				const FVector From=A->GetActorLocation(),To=From-FVector(0,0,Box.Origin.Z-Box.BoxExtent.Z-Under.ImpactPoint.Z);
@@ -506,7 +505,8 @@ void UGenesisSession::DropItem(int32 N)
 	if(!Ground)for(float Turn:{0.f,35.f,-35.f,70.f,-70.f,180.f})
 	{
 		const FVector From=C->GetActorLocation()+C->GetActorForwardVector().RotateAngleAxis(Turn,FVector::UpVector)*120;
-		if(!C->GetWorld()->LineTraceSingleByChannel(Below,From,From-FVector(0,0,6000),ECC_WorldStatic,Q))continue;
+		FCollisionQueryParams Q1=Q;SkipGround(Q1,From);
+		if(!C->GetWorld()->LineTraceSingleByChannel(Below,From,From-FVector(0,0,6000),ECC_WorldStatic,Q1))continue;
 		if(const auto* Trunk=Cast<AWWResourceNode>(Below.GetActor());Trunk&&Trunk->RequiredTool==EWWTool::Axe)continue;
 		P=Below.ImpactPoint;bLies=true;break;
 	}
@@ -532,13 +532,14 @@ void UGenesisSession::DropItem(int32 N)
 }
 void UGenesisSession::Option(int32 N)
 {
-	if (auto& Co=FGXCoop::Get();Co.Asks()&&N<2&&!C->bMenu) {Co.Answer(N==0);return;}
 	if (!bReady||bFilm||Intro>0||Sleep>0||Title||C->bMenu||Action>0||bPhoto||!Alive())return;
 	if(bLedger){if(N<2&&S->OpenGift()>=0)TakeGift(N);else Speak(N);return;}
+	if(Learning()){Lore->Pick(N);return;}
 	if(bAsk){if(N<2)Choose(N);return;}
 	if(IsModal())
 	{
-		if(C->bPack&&ChestOpen){if(N<2)ChestAll(N==1);return;}
+		if(Seated())return; // at a board or at the cards a number makes nothing
+		if(C->bPack&&ChestOpen){if(N<2)ChestAll(N==1);else Stove->Key(N-2);return;}
 		if(C->bPack&&!ShowSuit)
 		{
 			const TArray<int32> Shown=CraftList();
@@ -556,7 +557,7 @@ void UGenesisSession::Option(int32 N)
   if(!Recipes.IsValidIndex(Page*8+N))return;
   const FGenesisDef& D=S->Catalog->Entries[Recipes[Page*8+N]];
 		if (CanMake(D)&&!FitsMade(D)) return;
-		if (!CanMake(D,true)){Self("missing");Feedback(Cost(D));return;}
+		if (!CanMake(D,true)){SelfLacks(D);Feedback(Cost(D));return;}
 		C->Inventory->Add(D.Item,1); S->Milestones.AddUnique(D.Item);S->Did(D.Item);
 		if(D.Item=="Axe"||D.Item=="Pick"){S->Held=D.Item;Equip=.36f;}
 		Feedback(TEXT("+1   ")+Name(D.Item));
@@ -581,9 +582,11 @@ void UGenesisSession::Option(int32 N)
 	else if(N==1)
 	{
 		const auto Copy=C->Inventory->GetStacks();
+		const bool bFire=FGXStove::Feeds(U->Kind);
+		if(bFire)Stove->Quick(*U);
 		for(auto I:Copy)
 		{
-			if(!S->Accepts(*U,I.Item)||I.Item=="Axe"||I.Item=="Pick"||I.Item=="Lantern") continue; // tools stay with their owner
+			if(!S->Accepts(*U,I.Item)||I.Item=="Axe"||I.Item=="Pick"||I.Item=="Lantern"||(bFire&&WWFuel::Burns(I.Item))) continue; // tools stay with their owner
 			for(int32 J=0;J<(U->Kind=="Campfire"?5:20)&&!S->Full(*U,I.Item)&&C->Inventory->Add(I.Item,-1);J++)WWStacks::Add(U->Input,I.Item,1);
 		}
 	}
@@ -600,10 +603,17 @@ void UGenesisSession::Option(int32 N)
 void UGenesisSession::Command(int32 Key)
 {
 	if(!bReady)return;
+	static const TCHAR* Names[]={TEXT("?"),TEXT("Take"),TEXT("Undo"),TEXT("Page"),TEXT("Suit"),TEXT("Drop"),TEXT("Pocket"),TEXT("Weather"),TEXT("Hour"),TEXT("Enter"),TEXT("right button"),TEXT("up"),TEXT("down"),TEXT("Save"),TEXT("Rate"),TEXT("Escape"),
+		TEXT("Pack"),TEXT("Build"),TEXT("Turn"),TEXT("Tool"),TEXT("Strike"),TEXT("Lamp"),TEXT("Ledger"),TEXT("Eat"),TEXT("Copy"),TEXT("Map"),TEXT("Photo"),TEXT("There"),TEXT("28"),TEXT("29"),TEXT("left")};
+	WWDiary::Did(Names[Key>0&&Key<int32(UE_ARRAY_COUNT(Names))?Key:0]);
 	if (bFilm) return; // it has its own way out: any key, held
 	if (bOpens) return;
-	if (ChessKey(Key)) return;
-	if (bLobby && Key!=20 && LobbyKey(Key)) return;
+	if (Key==15&&!Title&&(!bPlaced||bGetsReady)) return; // there is no game yet to stand still behind the menu
+	if ((Key==18||Key==23)&&WWPad::Used()&&!IsModal()&&Lobby->Answer(Key==23)) return; // the pad has no 1 and 2: its cross answers a friend
+	if (Lobby->EdgeRoll(Key)) return;
+	if (Felt->Key(Key)) return;
+	if (Tables->ChessKey(Key)||Tables->DominoKey(Key)||Lore->Key(Key)||Parlour->Key(Key)) return;
+	if (bLobby && Key!=20 && Lobby->Key(Key)) return;
 	if (Title && !C->bMenu && Key!=20) { TitleKey(Key); return; }
 	if (bSlots && Key!=20) { SlotKey(Key); return; }
 	if (C->bMenu && Key!=20 && Intro<=0 && MenuKey(Key)) return;
@@ -647,7 +657,8 @@ void UGenesisSession::Command(int32 Key)
 	{
 		Self("first.save");
 		const bool bKept=SavePoint();
-		Save();Snap();
+		if(!Save(true)&&!NoSave)return; // it has said so
+		Snap();
 		Feedback(NoSave&&!bGuest?GXT("Sınaq rejimi","Test mode","Deneme modu"):!bKept?GXT("Saxlanıldı. Ölsən, əvvəl saxladığın yerdə doğulacaqsan","Saved. If you die, you come back to where you saved before","Kaydedildi. Ölürsen daha önce kaydettiğin yerde doğacaksın")
 			:Aboard||C->bSwim?GXT("Saxlanıldı. Ölsən, axırıncı dəfə durduğun quruda doğulacaqsan","Saved. If you die, you come back to where you last stood on land","Kaydedildi. Ölürsen en son bastığın karada doğacaksın")
 			:GXT("Saxlanıldı. Ölsən, bu yerdə doğulacaqsan","Saved. If you die, you come back here","Kaydedildi. Ölürsen burada doğacaksın"));
@@ -677,6 +688,7 @@ void UGenesisSession::Command(int32 Key)
 	{
 		if(C->bMenu&&Key==10)Key=15;
 		if(C->bMenu&&Key!=15)return;
+		if(C->bPack&&!ShowSuit&&Key==10&&(ChestOpen||HoverCell>=0||!PackMenu.IsNone()))return; // the right button is for the thing under the pointer: PackTick, ChestTick
 		if(C->bPack&&Key==10&&Selected>=0){Selected=-1;return;}
 		const bool Back=Key==10;
 		if (!IsModal()&&!C->bBuild && Key==10) return;
@@ -689,7 +701,7 @@ void UGenesisSession::Command(int32 Key)
 		C->BuildPick=-1; Building=NAME_None;StartId=0;
 		if(Preview.IsValid())Preview->Destroy();
 		Preview.Reset(); Page=0; Selected=-1;BagPage=0;ShowSuit=false;ChestOpen=0;
-		if(Menu){Save();Snap();bSettings=bLobby=false;PauseRow=0;}
+		if(Menu){Save();Snap();bSettings=bLobby=bUnsaved=false;PauseRow=0;}
 		if(!Title&&Key==15)
 		{
 			if(auto* PC=Cast<APlayerController>(C->GetController()))
@@ -699,6 +711,7 @@ void UGenesisSession::Command(int32 Key)
 				else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false)); // the click that brings the window back is a blow too
 			}
 			UGameplayStatics::SetGamePaused(C,FGXCoop::Get().Two()?FGXCoop::Get().bBreak:Menu); // with a friend in it the world goes on
+			if(Menu)UWWUserSettings::Get()->Rise();
 		}
 		return;
 	}
@@ -708,7 +721,8 @@ void UGenesisSession::Command(int32 Key)
 		if(C->bPack&&ChestOpen){ChestKey(Key);return;}
 		if(C->bPack&&!ShowSuit&&CraftKey(Key))return;
 		if(C->bBuild){
-   if(Key==11||Key==12||Key==3){
+   if(Key==9)Builder->PutNext();
+   else if((Key==11||Key==12||Key==3)&&!Builder->HouseOnly()){
     Shelf=(Shelf+(Key==11?ShelfCount-1:1))%ShelfCount;
     C->Sound(C->UiMove,.35f);
    }
@@ -765,6 +779,7 @@ void UGenesisSession::Command(int32 Key)
 		}
 		return;
 	}
+	if((Key==11||Key==12)&&WWPad::Used()){Builder->Step(Key==11?-1:1);return;}
 	if(Key==1)Interact();
 	if(Key==2){Undoing=.001f;UndoUnit=Unit;UndoLink=Link;UndoPlot=Plot;} // a tap took down a full chest: it has to be held
 	if(Key==19)CycleTool();
@@ -844,11 +859,9 @@ void UGenesisSession::Listen()
 }
 void UGenesisSession::Checkpoint() {if(!Title&&!bGuest){Discover();Orders();}} // a guest hears of a new era from the host
 static bool GXClicked=false; // once per run: a click that loads a map must not click again in the new map
-void UGenesisSession::Tick(float Dt)
+// dev: -gxfell and the like, and what other start switches only look at
+void UGenesisSession::DevFell()
 {
-	if(!bReady)return;
-	const FWWStep Step1(TEXT("the game's turn"));
-	TitleRests();
 	// dev: -gxfell=N stands at the nearest tree and strikes it N times, for pictures of the cut and of the fall.
 	// -gxfellat=<cm> how far from the trunk (150), -gxfellside=<cm> how far the aim is off to its side (0).
 	static int32 Fell=[]{int32 V=0;FParse::Value(FCommandLine::Get(),TEXT("gxfell="),V);return V;}();
@@ -886,24 +899,10 @@ void UGenesisSession::Tick(float Dt)
 			S->Held=FellPick?"Pick":"Axe";LookAt();Command(20);Fell--;FellTurn+=FellRound;
 		}
 	}
-	auto* PC=Cast<APlayerController>(C->GetController()); if(!PC)return;
-	// The ground ends 250 m out. Now that every mountain can be climbed, the walk stops at 238 m instead of at a fall.
-	if(!bPlaced)
-	{
-		// A streamed map: hold the player in the air until the ground has arrived (or a minute has passed), then furnish it.
-		auto* M=C->GetCharacterMovement(); M->GravityScale=0; M->Velocity=FVector::ZeroVector;
-		auto* Streaming=C->GetWorld()->GetSubsystem<UWorldPartitionSubsystem>();
-		PlaceWait+=Dt;
-		if(PlacementStage || (PlaceWait>1.5f&&(!Streaming||Streaming->IsAllStreamingCompleted())) || PlaceWait>60)
-		{
-			Populate();
-			if (!bPlaced) return;
-			M->GravityScale=1;
-		}
-	}
-	if(bPlaced)Trim();
-	if(bPlaced&&!Ground&&(SolidWait+=Dt)>2){ SolidWait=0; MakeSolid(); RefreshTrail(); Pickup=-1; } // more of the map streams in as the player walks
-	if(bGetsReady&&!Ready(Dt))return;
+}
+// Nobody walks off the edge of the land.
+void UGenesisSession::KeepIn()
+{
 	// Fir Vale alone is played on a square around ValeX, ValeY. Round the island there is the sea.
 	if(Slot==TEXT("Genesis_FirVale"))
 	{
@@ -916,6 +915,10 @@ void UGenesisSession::Tick(float Dt)
 		const FVector2D In=FVector2D(P).GetSafeNormal()*(Map==2?96000:23800);
 		C->SetActorLocation(FVector(In.X,In.Y,P.Z));
 	}
+}
+// The mouse pointer: there while a window is open, and else kept in the middle of the picture.
+void UGenesisSession::PointerTick(APlayerController* PC)
+{
 	if (bPointer!=IsModal())
 	{
 		bPointer=IsModal(); PC->bShowMouseCursor=bPointer;
@@ -928,6 +931,10 @@ void UGenesisSession::Tick(float Dt)
 		int32 Wide=0,High=0; float AtX=0,AtY=0; PC->GetViewportSize(Wide,High);
 		if(Wide>0&&(!WWMouse(PC,AtX,AtY)||FMath::Abs(AtX-Wide/2)>Wide/4||FMath::Abs(AtY-High/2)>High/4)) PC->SetMouseLocation(Wide/2,High/2);
 	}
+}
+// What was thrown or has come loose falls, and comes to rest.
+void UGenesisSession::TossTick(float Dt)
+{
 	for(int32 I=Tosses.Num()-1;I>=0;I--)
 	{
 		auto& T=Tosses[I];
@@ -976,6 +983,10 @@ void UGenesisSession::Tick(float Dt)
 		What->SetActorLocationAndRotation(At,FQuat((T.To-T.From).GetSafeNormal2D()^FVector::DownVector,FMath::DegreesToRadians(Spin360))*T.Turn);
 		if(T.Way>=1.45f){What->SetActorLocationAndRotation(T.To,T.Turn);Tosses.RemoveAtSwap(I);}
 	}
+}
+// dev: -gxwhat, -gxescbuild and -gxclick
+void UGenesisSession::DevWhat(APlayerController* PC)
+{
 	// dev: -gxwhat=<second> writes down every thing within eight metres of the player, to name what looks wrong at a place (stand there with -wwat).
 	static float WhatAt=-1;
 	if(WhatAt<0){WhatAt=0;FParse::Value(FCommandLine::Get(),TEXT("gxwhat="),WhatAt);}
@@ -1008,21 +1019,10 @@ void UGenesisSession::Tick(float Dt)
 		DevClick=1; GXClicked=true; int32 VW,VH; PC->GetViewportSize(VW,VH); FString A,B;
 		if(At.Split(TEXT(","),&A,&B)&&VH){UE_LOG(LogTemp,Display,TEXT("GENESIS click %s"),*At);Click(FCString::Atof(*A),FCString::Atof(*B),VW*1080.f/VH);}
 	}
-	if (C->bPack && PackDrag.IsNone() && PC->IsInputKeyDown(EKeys::LeftMouseButton))
-	{
-		float X,Y;PC->GetInputMouseDelta(X,Y);Spin+=X*1.5f;
-	}
-	if (Title)
-	{
-		// The world turns slowly behind the menu.
-		PC->SetControlRotation(FRotator(-3,PC->GetControlRotation().Yaw+Dt*2.2f,0));
-		ToastTime-=Dt; S->Time+=Dt*.2f; WeatherTick(Dt);
-		if (static FString Where;Where.IsEmpty()&&FParse::Value(FCommandLine::Get(),TEXT("gxcoopjoin="),Where)) FGXCoop::Get().Call(Where); // dev: joins that friend at once, as if the address had been typed
-		if (bPlaced&&Title&&FParse::Param(FCommandLine::Get(),TEXT("gxclick"))) Play(0,!LastSlot(),LastSlot()?LastSlot():FMath::Max(1,FreeSlot())); // dev: as if Continue (or New game, with no save) was clicked
-		return;
-	}
-	Average=FMath::Lerp(Average,Dt,FMath::Min(.2f,Dt*3));
-	if(!Title)UWWUserSettings::Get()->Tally();
+}
+// dev: -gxgripqa, the axe in the hand at a trunk, frame by frame
+void UGenesisSession::DevGrip(APlayerController* PC)
+{
 #if !UE_BUILD_SHIPPING
  if(NoSave&&bPlaced&&FParse::Param(FCommandLine::Get(),TEXT("gxgripqa")))
  {
@@ -1076,6 +1076,10 @@ void UGenesisSession::Tick(float Dt)
   if(++Frame==(AxeTest?800:370))FPlatformMisc::RequestExit(false);
  }
 #endif
+}
+// dev: -wwfilm and -wwhandqa
+void UGenesisSession::DevFilm(float Dt,APlayerController* PC)
+{
 	// dev: -wwfilm=frames plays a fixed scene for the camera (WWGameMode saves the frames): two axe swings, the pick,
 	// a swing, empty hands, a walk and a run. Tools/anim_film.ps1 makes a video of it.
 	if(static int32 Frames=0;!FParse::Param(FCommandLine::Get(),TEXT("gxminetest"))&&!FParse::Param(FCommandLine::Get(),TEXT("gxforagetest"))&&(Frames||FParse::Value(FCommandLine::Get(),TEXT("wwfilm="),Frames)))
@@ -1110,6 +1114,10 @@ void UGenesisSession::Tick(float Dt)
         }
     }
     #endif
+}
+// Twice a second the picture is fitted to what the computer can do.
+void UGenesisSession::FitTick(float Dt)
+{
     // Map placement and decoder startup are not sustained rendering load.
 	if (!bPlaced || bFilm || PlacementStage==2 || WWDiary::Preparing()) // nor is a frame that waited for a shader: a simpler picture would need others again
 	{
@@ -1124,9 +1132,10 @@ void UGenesisSession::Tick(float Dt)
 		if(Set->Eased>=0&&(Drawn<0||Set->Eased<Drawn))Feedback(GXT("Kompüter çatdırmır: görüntü indilik sadələşdi, yük azalanda özü qayıdacaq","The computer falls behind: the picture is simpler for now and comes back by itself","Bilgisayar yetişemiyor: görüntü şimdilik sadeleşti, yük azalınca kendiliğinden döner"));
 		else if(Set->Eased<0&&Drawn>=0)Feedback(GXT("Görüntü yenə seçdiyin kimidir","The picture is as you chose it again","Görüntü yine seçtiğin gibi"));
 	}
-	if(!bFilm&&!bReturn&&DarkFor<=0)ToastTime-=Dt;
-	Voice-=Dt;TalkTick(Dt);
-	ChessTick(Dt);
+}
+// The factory works on in steps of a tenth of a second, however fast the picture runs.
+void UGenesisSession::WorkTick(float Dt)
+{
 	if(!C->bMenu||FGXCoop::Get().Two())
 	{
 		S->Time+=Dt;
@@ -1150,6 +1159,10 @@ void UGenesisSession::Tick(float Dt)
 			}
 		}
 	}
+}
+// Doors that are on their way.
+void UGenesisSession::DoorTick(float Dt)
+{
 	for(int32 I=0;I<S->Units.Num();I++)
 	{
 		auto& U=S->Units[I];if(U.Kind!="Door"&&U.Kind!="PlayerHouse")continue;
@@ -1164,13 +1177,10 @@ void UGenesisSession::Tick(float Dt)
 			Bodies[I].Body->SetActorLocationAndRotation(U.Pos-FRotator(0,U.Yaw,0).RotateVector(Pivot)+R.RotateVector(Pivot),R);
 		}
 	}
-	bool HoldMine=PC->IsInputKeyDown(WWKey("Take")), HoldUse=PC->IsInputKeyDown(WWKey("Strike"));
-	if(ByFallen())
-	{
-		Lifting=HoldMine?Lifting+Dt:0;HoldMine=false;
-		if(Lifting>=4){Lifting=0;FGXCoop::Get().Raise();}
-	}
-	else Lifting=0;
+}
+// dev: -gxplaytest
+void UGenesisSession::DevPlay(float Dt,APlayerController* PC,bool& HoldMine,bool& HoldUse)
+{
 #if !UE_BUILD_SHIPPING
 	// dev: -gxplaytest plays the three hold-and-chain features through the same lines the keys go through, and writes what
 	// happened to the log: E held over loose things, the left button held at a tree, then a run of slides and jumps.
@@ -1213,12 +1223,16 @@ void UGenesisSession::Tick(float Dt)
 		}
 	}
 #endif
+}
+// What goes on for as long as a key is held: taking down, and making one thing after another.
+void UGenesisSession::HeldKeys(float Dt,APlayerController* PC)
+{
 	if(Undoing>0)
 	{
 		const bool bHeld=PC->IsInputKeyDown(WWKey("Undo"));
 		if(C->bBuild||IsModal()||Unit!=UndoUnit||Link!=UndoLink||Plot!=UndoPlot)Undoing=0;
-		else if(!bHeld){Undoing=0;if(Unit>=0||Link>=0||Plot>=0||SeaKey()==2)Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Undo")),*GXT("Sökmək üçün basılı saxla","Hold it to take this down","Sökmek için basılı tut")));}
-		else if((Undoing+=Dt)>=UndoHold){Undoing=0;Remove();}
+		else if(!bHeld){Undoing=0;if(Unit>=0||Link>=0||Plot>=0||SeaKey()==2)Feedback(FString::Printf(TEXT("%s   %s"),*WWKeySays("Undo"),*GXT("Sökmək üçün basılı saxla","Hold it to take this down","Sökmek için basılı tut")));}
+		else if((Undoing+=Dt)>=UndoHold){Undoing=0;if(TakesBack())Remove();}
 	}
 	if(!C->bPack)bOnMake=false;
 	// Space, or the mouse on its button, held in the pack keeps making the chosen recipe, one hammer blow each, for as long as the materials last.
@@ -1231,6 +1245,10 @@ void UGenesisSession::Tick(float Dt)
 		if(More&&CanMake(*More)&&FitsMade(*More)){MakeLeft--;Make(*More);}
 		else MakeLeft=0;
 	}
+}
+// dev: -gxminetest
+void UGenesisSession::DevMine(float Dt,APlayerController* PC,bool& HoldMine)
+{
 #if !UE_BUILD_SHIPPING
  if(bPlaced&&NoSave&&FParse::Param(FCommandLine::Get(),TEXT("gxminetest")))
  {
@@ -1277,17 +1295,10 @@ void UGenesisSession::Tick(float Dt)
   }
  }
 #endif
- if(!IsModal())LookAt();
- WreckTick(Dt);
- PlotTick(Dt,HoldMine);
- if(!HoldMine){Swept.Reset();Tried.Reset();}
- if(!IsModal()&&!C->bBuild&&Action<=0&&HoldMine)
- {
-  auto* Node=Cast<AWWResourceNode>(Focus.Get());
-  if(Node&&!Node->bSpent&&Node->RequiredTool==EWWTool::Pickaxe)Interact();
-  else if(Unit<0&&Plot<0&&PlotHeld<=0&&Focus.Get()!=Station.Get()&&!C->bPack&&!C->bMenu&&!Frozen())Gather(); // E held: takes whatever the crosshair passes over
- }
- else if(!IsModal()&&!C->bBuild&&HoldMine&&Pending=="Grab"&&Items.IsValidIndex(Pickup))Swept.AddUnique(Items[Pickup].Model); // the hand is busy: it is next
+}
+// dev: -gxforagetest
+void UGenesisSession::DevForage(float Dt,APlayerController* PC)
+{
 #if !UE_BUILD_SHIPPING
  if(bPlaced&&!IsModal()&&Action<=0&&C->GetWorld()->GetTimeSeconds()>=4&&FParse::Param(FCommandLine::Get(),TEXT("gxtest"))&&FParse::Param(FCommandLine::Get(),TEXT("gxforagetest")))
  {
@@ -1318,6 +1329,10 @@ void UGenesisSession::Tick(float Dt)
   }
  }
 #endif
+}
+// What the hands are at just now: a blow, a reach, a piece of work.
+void UGenesisSession::ActionTick(float Dt)
+{
 	if (Action>0)
 	{
 		// A tool is put away mid-blow: the blow is over, with nothing of it left to land.
@@ -1335,20 +1350,10 @@ void UGenesisSession::Tick(float Dt)
    Pending=NAME_None;
   }
 	}
-	CampTick(Dt);
-	WildTick(Dt);
-	SelfTick(Dt);
-	BodyTest(Dt);
-	SwimTest(Dt);
-	GroundTest();
-	Tales(Dt);
-	Hum(Dt);
-	RestTick(Dt);
-	Anim(Dt); MateTick(Dt); CoopPlay(Dt); WeatherTick(Dt);
-	if (bScout||ScoutBody.IsValid()) ScoutTick(Dt);
-	PhotoTick();
-	if(!C->bMenu||FGXCoop::Get().Two())DeadTick(Dt); // after the pose: it moves the eye
-	Strike(); // after the pose: the edge is where it was just drawn
+}
+// The next blow of a button that is held, or was pressed during the last one.
+void UGenesisSession::AgainTick(float Dt,bool HoldUse)
+{
 	// The button held swings again as each blow ends; a click during a blow is kept for a quarter second. Neither
 	// survives a menu, the pack, building or a change of tool.
 	if(Queued>0)Queued-=Dt;
@@ -1358,7 +1363,10 @@ void UGenesisSession::Tick(float Dt)
 	else if(bWindow||bWasWindow||bEating)bHoldSpent=true; // "Eat" is clicked, the pack closes, and the button is still down: that was no blow
 	bWasWindow=bWindow;
 	if(Action<=0&&!S->Held.IsNone()&&(Queued>0||(HoldUse&&!bHoldSpent))&&!bMap&&!bNote&&!IsModal()&&!C->bMenu&&!C->bPack&&!C->bBuild&&!Frozen()){Queued=0;Command(20);}
-	if((SinceSave+=Dt)>45.f && !NoSave)Save();
+}
+// dev: -gxfps writes down every quarter of a minute how fast it ran.
+void UGenesisSession::BenchTick(float Dt)
+{
 	if(ShowFPS)
 	{
 		Benchmark+=Dt;
@@ -1371,5 +1379,103 @@ void UGenesisSession::Tick(float Dt)
 			Samples.Reset();Benchmark=0;
 		}
 	}
+}
+void UGenesisSession::Tick(float Dt)
+{
+	if(!bReady)return;
+	const FWWStep Step1(TEXT("the game's turn"));
+	TitleRests();
+	DevFell();
+	auto* PC=Cast<APlayerController>(C->GetController()); if(!PC)return;
+	// The ground ends 250 m out. Now that every mountain can be climbed, the walk stops at 238 m instead of at a fall.
+	if(!bPlaced)
+	{
+		// A streamed map: hold the player in the air until the ground has arrived (or a minute has passed), then furnish it.
+		auto* M=C->GetCharacterMovement(); M->GravityScale=0; M->Velocity=FVector::ZeroVector;
+		auto* Streaming=C->GetWorld()->GetSubsystem<UWorldPartitionSubsystem>();
+		PlaceWait+=Dt;
+		if(PlacementStage || (PlaceWait>1.5f&&(!Streaming||Streaming->IsAllStreamingCompleted())) || PlaceWait>(PlaceWait>60&&[&]{FHitResult Floor;FCollisionQueryParams Q(NAME_None,false,C);const FVector P=C->GetActorLocation();return C->GetWorld()->LineTraceSingleByChannel(Floor,P+FVector(0,0,3000),P-FVector(0,0,30000),ECC_WorldStatic,Q);}()?60:300)) // after a minute with what there is, but not over a hole
+		{
+			Populate();
+			if (!bPlaced) return;
+			M->GravityScale=1;
+		}
+	}
+	if(bPlaced)Trim();
+	if(bPlaced&&!Ground&&(SolidWait+=Dt)>2){ SolidWait=0; MakeSolid(); RefreshTrail(); Pickup=-1; } // more of the map streams in as the player walks
+	if(bPlaced&&!TrailCells.IsEmpty())LayTrail();
+	if(bGetsReady&&!Ready(Dt))return;
+	KeepIn();
+	PointerTick(PC);
+	TossTick(Dt);
+	DevWhat(PC);
+	if (C->bPack && PackDrag.IsNone() && PC->IsInputKeyDown(EKeys::LeftMouseButton))
+	{
+		float X,Y;PC->GetInputMouseDelta(X,Y);Spin+=X*1.5f;
+	}
+	if (Title)
+	{
+		// The world turns slowly behind the menu.
+		PC->SetControlRotation(FRotator(-3,PC->GetControlRotation().Yaw+Dt*2.2f,0));
+		ToastTime-=Dt; S->Time+=Dt*.2f; WeatherTick(Dt);
+		if (static FString Where;Where.IsEmpty()&&FParse::Value(FCommandLine::Get(),TEXT("gxcoopjoin="),Where)) FGXCoop::Get().Call(Where); // dev: joins that friend at once, as if the address had been typed
+		FGXCoop::Get().DevRoom();
+		if (bPlaced&&Title&&FParse::Param(FCommandLine::Get(),TEXT("gxclick"))) Play(0,!LastSlot(),LastSlot()?LastSlot():FMath::Max(1,FreeSlot())); // dev: as if Continue (or New game, with no save) was clicked
+		return;
+	}
+	Average=FMath::Lerp(Average,Dt,FMath::Min(.2f,Dt*3));
+	if(!Title)UWWUserSettings::Get()->Tally(Driving>=0||Aboard?3:C->GetVelocity().Size2D()<40?0:C->bSprint?2:1);
+	DevGrip(PC);
+	DevFilm(Dt,PC);
+	FitTick(Dt);
+	if(!bFilm&&!bReturn&&DarkFor<=0)ToastTime-=Dt;
+	Voice-=Dt;TalkTick(Dt);
+	Tables->ChessTick(Dt);
+	Tables->DominoTick(Dt);
+	Parlour->Tick(Dt);
+	Lore->Tick(Dt);
+	WorkTick(Dt);
+	DoorTick(Dt);
+	bool HoldMine=PC->IsInputKeyDown(WWKey("Take")), HoldUse=PC->IsInputKeyDown(WWKey("Strike"));
+	if(ByFallen())
+	{
+		Lifting=HoldMine?Lifting+Dt:0;HoldMine=false;
+		if(Lifting>=4){Lifting=0;FGXCoop::Get().Raise();}
+	}
+	else Lifting=0;
+	DevPlay(Dt,PC,HoldMine,HoldUse);
+	HeldKeys(Dt,PC);
+	DevMine(Dt,PC,HoldMine);
+ if(!IsModal())LookAt();
+ WreckTick(Dt);
+ PlotTick(Dt,HoldMine);
+ if(!HoldMine){Swept.Reset();Tried.Reset();}
+ if(!IsModal()&&!C->bBuild&&Action<=0&&HoldMine)
+ {
+  auto* Node=Cast<AWWResourceNode>(Focus.Get());
+  if(Node&&!Node->bSpent&&Node->RequiredTool==EWWTool::Pickaxe)Interact();
+  else if(Unit<0&&Plot<0&&PlotHeld<=0&&Focus.Get()!=Station.Get()&&!C->bPack&&!C->bMenu&&!Frozen())Gather(); // E held: takes whatever the crosshair passes over
+ }
+ else if(!IsModal()&&!C->bBuild&&HoldMine&&Pending=="Grab"&&Items.IsValidIndex(Pickup))Swept.AddUnique(Items[Pickup].Model); // the hand is busy: it is next
+	DevForage(Dt,PC);
+	ActionTick(Dt);
+	CampTick(Dt);
+	WildTick(Dt);
+	SelfTick(Dt);
+	BodyTest(Dt);
+	SwimTest(Dt);
+	GroundTest();
+	Tales(Dt);
+	Hum(Dt);
+	RestTick(Dt);
+	Anim(Dt); MateTick(Dt); CoopPlay(Dt); WeatherTick(Dt);
+	if (bScout||ScoutBody.IsValid()) ScoutTick(Dt);
+	PhotoTick();
+	SaveTick();
+	if(!C->bMenu||FGXCoop::Get().Two())DeadTick(Dt); // after the pose: it moves the eye
+	Strike(); // after the pose: the edge is where it was just drawn
+	AgainTick(Dt,HoldUse);
+	if((SinceSave+=Dt)>45.f && !NoSave)Save();
+	BenchTick(Dt);
 }
 #undef GXT

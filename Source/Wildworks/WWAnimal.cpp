@@ -1,4 +1,5 @@
 #include "WWAnimal.h"
+#include "WWDiary.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "GenesisSession.h"
@@ -45,6 +46,13 @@ float AWWAnimal::Middle() const { return Def(Kind).Middle; }
 float AWWAnimal::Girth() const { return Def(Kind).Girth; }
 int32 AWWAnimal::Meat() const { return bFawn ? 1 : Def(Kind).Meat; }
 int32 AWWAnimal::Hide() const { return bFawn ? 0 : Def(Kind).Hide; }
+
+void AWWAnimal::Wants(TArray<FSoftObjectPath>& Into)
+{
+	for (const TCHAR* Of : { TEXT("rabbit"), TEXT("hare"), TEXT("stag"), TEXT("doe"), TEXT("fawn"), TEXT("wolf"), TEXT("boar"), TEXT("goat") })
+		for (const TCHAR* Clip : { TEXT(""), TEXT("Idle"), TEXT("Look"), TEXT("Eat"), TEXT("Run"), TEXT("Walk"), TEXT("Trot"), TEXT("Attack"), TEXT("Hurt"), TEXT("Die") })
+			if (const FString In = FString::Printf(TEXT("/Game/Genesis/Animals/%s/%s%s"), Of, Of, Clip); FPackageName::DoesPackageExist(In)) Into.Add(FSoftObjectPath(In + TEXT(".") + Of + Clip));
+}
 
 void AWWAnimal::Fetch(TArray<TObjectPtr<UObject>>& Into)
 {
@@ -131,7 +139,7 @@ static bool GXAngry(const AActor* A)
 {
 	const APlayerController* PC = A->GetWorld()->GetFirstPlayerController();
 	const auto* Man = PC ? Cast<AWWCharacter>(PC->GetPawn()) : nullptr;
-	return UWWUserSettings::Get()->bAnimalsAttack && !(Man && Man->Genesis && Man->Genesis->S && (Man->Genesis->S->Mode == 1 || Man->Genesis->S->Ample()))
+	return UWWUserSettings::Get()->bAnimalsAttack && !(Man && Man->Genesis && Man->Genesis->S && (Man->Genesis->S->Mode == 1 || Man->Genesis->S->Ample() || Man->Genesis->S->bAway))
 		&& !(FGXCoop::Get().Two() && Man && Man->Genesis && Man->Genesis->IsModal()); // with two the world does not stop for an open menu, so the beasts wait
 }
 
@@ -411,6 +419,7 @@ AWWAnimal* AWWAnimal::Hear(UGenesisSession& G, FArchive& Ar, int32 Tag)
 
 void AWWAnimal::Tick(float Dt)
 {
+	const FWWStep Timed1(TEXT("the animals"));
 	Super::Tick(Dt);
 	if (bDead)
 	{

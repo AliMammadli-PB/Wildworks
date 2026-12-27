@@ -85,7 +85,7 @@ FString UGenesisSession::SeaSays() const
 	switch (SeaKey())
 	{
 		case 1: return GX("    /    Suya at:   ","    /    Put on the water:   ","    /    Suya indir:   ")+Name(Pocket());
-		case 2: return GX("    /    Min:   ","    /    Get on:   ","    /    Bin:   ")+Name(S->Boat)+TEXT("     ")+WWKeyName(WWKey("Undo"))+GX("   Çantaya qoy","   Into the pack","   Çantaya koy");
+		case 2: return GX("    /    Min:   ","    /    Get on:   ","    /    Bin:   ")+Name(S->Boat)+TEXT("     ")+WWKeySays("Undo")+GX("   Çantaya qoy","   Into the pack","   Çantaya koy");
 		case 6: case 7: case 11: return MineSays(SeaKey());
 		case 8: case 9: case 10: return RoadSays(SeaKey());
 		case 0: case 3: return FString();
@@ -99,7 +99,7 @@ FString UGenesisSession::SeaSays() const
 }
 void UGenesisSession::PackBoat() // drawn ashore and carried on
 {
-	if (S->Boat.IsNone()||Aboard) return;
+	if (S->Boat.IsNone()||Aboard||!Fits(1,S->Boat)) return;
 	Stow(S->Boat,1);
 	S->Boat=NAME_None;
 	Moor();

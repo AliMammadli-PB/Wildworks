@@ -206,8 +206,9 @@ void UGenesisSession::GetOut()
 void UGenesisSession::PackTruck(int32 I)
 {
 	if (!S->Trucks.IsValidIndex(I)||Driving>=0) return;
-	for (const auto& T:S->Trucks[I].Load) Stow(T.Item,T.Count);
-	Stow("Truck",1);
+	auto All=S->Trucks[I].Load;WWStacks::Add(All,"Truck",1);
+	if (!FitsAll(All)) return; // it stays where it is, with all that is on it
+	for (const auto& T:All) Stow(T.Item,T.Count);
 	S->Trucks.RemoveAt(I);
 	Garage();
 	C->Sound(C->PickSounds,.6f);
@@ -504,8 +505,13 @@ void UGenesisSession::RoadTest()
 			Expect(Driving<0,TEXT("and one is out"));
 		}
 		Driving=-1;C->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+		C->Inventory->SetStacks({});
+		S->Trucks[0].Load={{"Plate",SlotMost*PackRoom()},{"IronOre",SlotMost},{"Stone",SlotMost}};
 		PackTruck(0);
-		Expect(S->Trucks.IsEmpty()&&C->Inventory->CountOf("Truck")==1,TEXT("it goes back into the pack"));
+		Expect(S->Trucks.Num()==1&&S->Trucks[0].Load.Num()==3&&Carried()==0,TEXT("with more on it than the pack holds it stays"));
+		S->Trucks[0].Load={{"Plate",30}};
+		PackTruck(0);
+		Expect(S->Trucks.IsEmpty()&&C->Inventory->CountOf("Truck")==1&&C->Inventory->CountOf("Plate")==30,TEXT("it goes back into the pack"));
 	}
 	// Two towers and the rope between them.
 	const FVector P=Land(Origin+FVector(2500,1500,0)),Q=P+FVector(12000,0,3000);

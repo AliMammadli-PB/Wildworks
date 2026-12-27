@@ -1,0 +1,61 @@
+# 288, 292, 303, 289, 182 and 290: what stands under the crosshair at a machine.
+# Wildworks /Game/Maps/AnimQA -genesis -gxskip -gxkit -gxnofilm -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+world
+wait 3
+face 0 0
+put Smelter 6
+face 70 0
+put Merger 6
+face 140 0
+put Burner 7
+load Burner Wood 20
+face 200 0
+put Switch 8
+face 270 0
+put Kiln 6
+wait 2
+near Smelter 1.8
+wait 1
+read
+# 288: it says what E and X do
+expect screen has E   Aç
+expect screen has X   Sök
+# 292
+expect screen has Ətrafı ilə kopyala
+expect screen lacks köçür
+# 289: a generator runs, only the wire is missing: that is what it says
+expect screen has naqil çək
+expect screen lacks generator işləmir
+near Merger 1.8
+wait 1
+read
+# 303
+expect screen has Elektrikə qoşulmayıb
+near Switch 1.6
+wait 1
+# 182: without a wire
+expect screen has Söndür
+link Wire Burner Switch
+wait 1
+near Switch 1.6
+wait 1
+read
+# 182: and with one
+expect focus = Switch
+expect screen has Söndür
+tap E
+wait 1
+expect screen has E   Qoş
+near Kiln 1.8
+wait 1
+tap B
+# the shelf of the belts
+tap Up 2
+tap One
+wait 1
+tap LMB
+wait .3
+# 290
+expect toast has bura heç nə qoşulmur
+tap Escape
+quit

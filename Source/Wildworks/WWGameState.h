@@ -29,6 +29,7 @@ public:
 	/** How much of the noon's sun comes through, 0 to 1. */
 	float Sunny() const { return FMath::Clamp(SunFull / 7.f, 0.f, 1.f) * (1.f - .86f * GreyNow); }
 	float Daylight() const { return FMath::Clamp(SunFull / 7.f, 0.f, 1.f); } // the same without the clouds
+	static float Look(); // ww.Look: how much of the daylight's newer look is on, 0 to 1
 	void Flash(float Bright); // lightning: for a moment the sky and the sun or moon shine more; 0 puts them back
 
 private:

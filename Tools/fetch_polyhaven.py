@@ -35,7 +35,7 @@ MODELS = {
     # rock, coast and wood floor of the island (Art/blender/nature.py)
     "coastal_cliff_01": "4k", "coastal_cliff_02": "4k", "coastal_cliff_04": "4k", "namaqualand_cliff_02": "4k",
     "coast_rocks_03": "4k", "coast_rocks_05": "2k", "coast_land_rocks_02": "2k", "coast_land_rocks_03": "2k", "sand_rocks_small_01": "2k",
-    "bark_debris_01": "1k", "root_cluster_02": "2k", "pine_roots": "2k", "pine_tree_01": "2k", "pine_sapling_medium": "1k",
+    "bark_debris_01": "1k", "pine_roots": "2k", "pine_tree_01": "2k", "pine_sapling_medium": "1k",
     "fir_sapling_medium": "1k", "grass_bermuda_01": "1k", "lambis_shell": "1k", "coast_rocks_01": "2k", "dry_quiver_leaf": "1k", "dead_quiver_branch_02": "1k",
     # the bridge of the Sevil (Art/blender/bridge.py)
     "medical_box": "1k", "metal_stool_01": "1k",   # the wagon of the ice station (Art/blender/icecabin.py)
@@ -47,6 +47,8 @@ MODELS = {
 TEXTURES = {"aerial_sand": "2k", "gravelly_sand": "2k", "forrest_ground_01": "2k", "forest_ground_04": "2k", "forest_leaves_04": "2k", "rock_face_03": "2k", "snow_02": "2k",
     # what the factory is built of (Art/blender/factory.py)
     "concrete_floor_02": "2k", "green_metal_rust": "2k", "weathered_brown_planks": "2k", "brown_planks_03": "2k", "castle_wall_slates": "2k", "roof_09": "2k",
+    # the boards of the houses, one picture made of eight (Art/blender/planks.py)
+    "old_planks_02": "1k", "dark_wooden_planks": "1k", "wood_planks": "1k", "wood_planks_grey": "1k", "brown_planks_09": "1k", "wooden_planks": "1k",
     # Art/blender/found.py
     "clay_plaster": "1k", "bark_brown_02": "1k",
     # Art/blender/island.py
@@ -99,6 +101,7 @@ for aid, res in {**MODELS, **TEXTURES}.items():
         for m in ("Diffuse", "nor_gl", "arm"):
             v = files[m][res]["jpg"]
             jobs.append((v["url"], f"{aid}_{m}.jpg", v.get("md5"), v["size"]))
+        if aid == "castle_wall_slates": v = files["Displacement"]["1k"]["png"]; jobs.append((v["url"], f"{aid}_disp.png", v.get("md5"), v["size"]))      # how far each stone stands out: Base and Footing are shaped by it
     size = sum(j[3] for j in jobs)
     total += size
     print(f"{size/1e6:8.1f} MB  {aid}", flush=True)

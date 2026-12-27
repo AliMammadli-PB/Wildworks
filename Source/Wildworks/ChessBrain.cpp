@@ -568,12 +568,12 @@ std::string FBoard::Spoken(FMove M) const
 	if (After.Check()) Out+=After.Legal().empty()?'#':'+';
 	return Out;
 }
-void FGame::Do(FMove M) {Told.push_back(Now.Spoken(M));Seen.push_back(Now.Key);Now.Do(M);}
+void FGame::Do(FMove M) {Told.push_back(Now.Spoken(M));Seen.push_back(Now.Key);Made.push_back(M);Now.Do(M);}
 std::string FGame::Pgn(const std::string& White,const std::string& Black,const std::string& Day,const std::string& Result) const
 {
 	std::string Out;
 	const auto Head=[&Out](const char* Name,const std::string& Is){Out+=std::string("[")+Name+" \""+Is+"\"]\n";};
-	Head("Event","Wildworks");Head("Site","?");Head("Date",Day);Head("Round","-");Head("White",White);Head("Black",Black);Head("Result",Result);
+	Head("Event","23:16");Head("Site","?");Head("Date",Day);Head("Round","-");Head("White",White);Head("Black",Black);Head("Result",Result);
 	Out+="\n";
 	size_t Wide=0; // no line is longer than 80
 	const auto Word=[&](const std::string& W)
@@ -609,7 +609,7 @@ long long Count(const FBoard& B,int Depth)
 
 struct FMind::FInner
 {
-	static constexpr int Size=1<<19; // 8 MB
+	const U64 Size; // of what it remembers, 16 bytes each
 	struct FPly {FBoard B;FList L;int Rank[256];FMove Killer[2],Tried[64];int Eval=0;FMove By;};
 	std::vector<FEntry> Table;
 	std::vector<FPly> Plies;
@@ -624,7 +624,7 @@ struct FMind::FInner
 	FMove Best,Not;
 
 	void Dig(const FGame& G,int To,FThought& Out);
-	FInner() : Table(Size),Plies(Deepest+8) {Forget();}
+	explicit FInner(int Bits) : Size(U64(1)<<Bits),Table(size_t(1)<<Bits),Plies(Deepest+8) {Forget();}
 	void Forget() {std::memset(History,0,sizeof(History));for (auto& A:Reply) for (auto& B:A) for (auto& M:B) M=FMove();}
 	bool Over()
 	{
@@ -836,11 +836,11 @@ struct FMind::FInner
 		return Top;
 	}
 };
-FMind::FMind() : In(new FInner) {}
+FMind::FMind(int Bits) : In(new FInner(Bits)) {}
 FMind::~FMind() {}
 const FLevel& Level(int I)
 {
-	static const FLevel Levels[3]={{300,130,14,false},{1500,60,2,true},{14000,0,0,true}};
+	static const FLevel Levels[3]={{300,130,14,false},{1500,60,2,true},{1000000,0,0,true,60000}};
 	return Levels[std::clamp(I,0,2)];
 }
 FThought FMind::Think(const FGame& G,const FLevel& L,uint64_t Seed,const std::atomic<bool>* Stop,double Seconds)
@@ -854,6 +854,14 @@ FThought FMind::Think(const FGame& G,const FLevel& L,uint64_t Seed,const std::at
 	Out.Move=Can[size_t(Next(Luck)>>8)%Can.size()];
 	if (L.Book) {const std::vector<FMove> K=Known(G.Now);if (!K.empty()) {Out.Move=K[size_t(Next(Luck)>>8)%K.size()];return Out;}}
 	if (Can.size()==1) {Out.Move=Can[0];return Out;}
+	if (L.Elder>0&&Elder)
+	{
+		FStudy Seen1;
+		const int Its=L.Elder+int((Next(Luck)>>8)%201-100)*(L.Elder/1000); // a tenth more or less: not the same game every time
+		if (Elder(G,Its,Stop,FMove(),Seen1)&&!Seen1.Best.None()) {Out.Move=Seen1.Best;Out.Score=Seen1.Score;Out.Depth=Seen1.Depth;Out.Nodes=Its;return Out;}
+		if (Stop&&*Stop) return Out;
+		Elder=nullptr;
+	}
 	FInner& I=*In;
 	I.Limit=L.Nodes;I.Fog=L.Fog;I.Salt=Seed*0x9E3779B97F4A7C15ull;I.Stop=Stop;I.Not=FMove();
 	I.bTimed=Seconds>0;
@@ -869,6 +877,11 @@ FStudy FMind::Study(const FGame& G,int Nodes,const std::atomic<bool>* Stop,FMove
 	FThought Found;
 	for (FMove M:G.Now.Legal()) if (!(M==Not)) {Found.Move=M;break;}
 	if (Found.Move.None()) {Out.Score=G.Now.Check()?-Mated:0;return Out;}
+	if (Elder)
+	{
+		if (Elder(G,Nodes,Stop,Not,Out)) return Out;
+		Elder=nullptr;
+	}
 	FInner& I=*In;
 	I.Limit=Nodes;I.Fog=0;I.Salt=0;I.Stop=Stop;I.bTimed=false;I.Not=Not;
 	// Who only plays may call a position that comes back a draw. Who judges may not: only its third time is one.
@@ -880,12 +893,12 @@ FStudy FMind::Study(const FGame& G,int Nodes,const std::atomic<bool>* Stop,FMove
 	// How it goes on stands in what it remembers.
 	FBoard B=G.Now;
 	std::vector<U64> Been{B.Key};
-	for (FMove M=Out.Best;!M.None()&&Out.Line.size()<12;)
+	for (FMove M=Out.Best;!M.None()&&Out.Line.size()<14;)
 	{
 		Out.Line.push_back(M);B.Do(M);
 		if (std::count(Been.begin(),Been.end(),B.Key)) break;
 		Been.push_back(B.Key);
-		const FEntry& E=I.Table[B.Key&(FInner::Size-1)];
+		const FEntry& E=I.Table[B.Key&(I.Size-1)];
 		M=FMove();
 		if (E.Key==B.Key&&E.Move) for (FMove O:B.Legal()) if (O.Bits==E.Move) M=O;
 	}

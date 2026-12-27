@@ -1,5 +1,6 @@
 #include "WWHUD.h"
 #include "CanvasItem.h"
+#include "GenesisLobby.h"
 #include "Engine/Font.h"
 #include "GenesisSession.h"
 #include "WWCharacter.h"
@@ -25,20 +26,21 @@ void AWWHUD::Text(const FString& S, float X, float Y, FLinearColor Color, float 
 	// Rasterize each glyph at the viewport's native resolution.
  const float Points=FMath::Max(9.f,FMath::RoundToFloat(Size*K*14.f));
  const FSlateFontInfo Face(GEngine->GetLargeFont(),Points,Size>=1.04f?"Bold":"Regular");
- // The font has no capital of the Azerbaijani schwa and drew a box; its Cyrillic twin looks the same and is there.
- const FString Said=WWKeyed(S).Replace(TEXT("\x018F"),TEXT("\x04D8"),ESearchCase::CaseSensitive);
+ const FString Said=WWDrawn(WWKeyed(S));
  FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X*K),FMath::RoundToFloat(Y*K)),FText::FromString(Said),Face,Color);
  Canvas->DrawItem(Item);
+ WWWrote(Said);
 }
 
 void AWWHUD::Middle(const FString& S, float X, float Y, FLinearColor Color, float Size)
 {
 	const float K = Canvas->ClipY / 1080.f;
 	const FSlateFontInfo Face(GEngine->GetLargeFont(), FMath::Max(9.f, FMath::RoundToFloat(Size * K * 14.f)), "Regular");
-	FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X * K), FMath::RoundToFloat(Y * K)), FText::FromString(S.Replace(TEXT("\x018F"), TEXT("\x04D8"), ESearchCase::CaseSensitive)), Face, Color);
+	FCanvasTextItem Item(FVector2D(FMath::RoundToFloat(X * K), FMath::RoundToFloat(Y * K)), FText::FromString(WWDrawn(S)), Face, Color);
 	Item.bCentreX = true;
 	Item.EnableShadow(FLinearColor(0, 0, 0, .85f), FVector2D(2 * K, 2 * K));
 	Canvas->DrawItem(Item);
+	WWWrote(S);
 }
 
 void AWWHUD::Panel(float X, float Y, float W, float H)
@@ -59,6 +61,7 @@ void AWWHUD::DrawHUD()
 	if (C->Genesis)
 	{
 		C->Genesis->Draw(*this,W,Canvas->ClipY/1080.f);
+		C->Genesis->Lobby->DrawNotice(*this,W,Canvas->ClipY/1080.f); // over every page: a friend waits for an answer
 		C->Genesis->DrawReport(*this,W,Canvas->ClipY/1080.f);
 		return;
 	}
@@ -83,7 +86,7 @@ void AWWHUD::DrawHUD()
 		}
 		Panel(30, 30, 858, 86);
 		Rect(30, 30, 5, 86, Amber);
-		Text(WWT(TEXT("WILDWORKS  /  Chapter 0: Bare Hands")), 54, 41, Amber, 0.84f);
+		Text(WWT(TEXT("23:16  /  Chapter 0: Bare Hands")), 54, 41, Amber, 0.84f);
 		Text(WWT(*Objectives[Obj].Text), 54, 73, FLinearColor::White, 0.94f);
 		for (int32 i = 0; i < Objectives.Num(); ++i)
 			Rect(640 + i * 32, 50, 27, 4, i <= Obj ? Amber : Tile);
@@ -269,7 +272,7 @@ void AWWHUD::DrawHUD()
 		Panel(X, Y, PW, PH);
 		Rect(X, Y, PW, 5, Amber);
 		Text(WWT(TEXT("SETTINGS")), X+28, Y+24, Amber, 1.4f);
-		Text(TEXT("Wildworks ") WW_VERSION, X+PW-190, Y+34, Faded, 0.8f);
+		Text(TEXT("23:16   v") WW_VERSION, X+PW-190, Y+34, Faded, 0.8f);
 		float Left = X+24, Top = Y+90, Right = Y+90;
 		bool bGraphics = false;
 		for (int32 i = 0; i < Rows.Num(); ++i)

@@ -287,3 +287,4 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 	}
 	if (FilmHold>=1) { FilmShut=.9f; EndFilm(); }
 }
+#undef GX

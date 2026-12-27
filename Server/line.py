@@ -13,20 +13,36 @@ address, no voice, no word of what is said.
                  drop               hang up
                  ask/yes/no/block/end name     friends: ask, accept, refuse, block, end it
                  call name          tell that friend my world is open
+                 nay name           I was called and am not coming just now
                  forget             my name and everything with it is deleted
-  here -> game   you name ip friends asks      after hi, and whenever any of it changes; friends: [{name, on, open}]
+                 at at              what my friends may see me at: lobby, world, table, or nothing
+                 room most          besides the one on the line, so many more may come to my open world's lobby (0: nobody, and who is there goes)
+                 enter code | name  into the lobby of a friend whose line is taken
+                 p n d              these few bytes (base64) to number n of my lobby, 0: to all of it; or to its host, when I am the one who entered
+                 leave / out n      I go / number n goes
+  here -> game   you name ip friends asks room   after hi, and whenever any of it changes; friends: [{name, on, open, at}]; room: so many a lobby here
+                                    can hold. A game that does not find it there knows an older switchboard, which has no lobbies for more than two
                  taken              somebody else has that name
                  code code reach    of my open world; reach: its own door (port 7787) answers from outside, so its address can be given to a friend too
                  line name          linked; from now on binary goes through
                  gone               the other one hung up
                  no why             nobody (no such world), full, busy (tried too often), who (no such name), name (not a name)
                  asked/called name  somebody asks to be friends / has opened a world and calls
+                 nay name           the friend I called is not coming just now
+                 in name            I am in that one's lobby
+                 came n name friend / left n     somebody has come into mine / has gone
+                 p n d              bytes from number n of my lobby, or from its host (n is 0)
+                 out                the lobby I was in is no more, or no longer for me
+An older game knows none of the last words, and is never sent one: they come only to those who have said room or enter.
 """
 import asyncio, base64, hashlib, json, os, secrets, sqlite3, struct, sys, time
 
 LETTERS = "23456789ABCDEFGHJKMNPQRTUVWXYZ"  # none that is taken for another one
 DOOR = 7787                                 # where a game listens for one that calls its address
 MOST, HOME = 1 << 17, 12                    # bytes in one frame; games from one address
+ROOM = 4                                    # in one lobby, its host among them
+PIECE, SPEED, STEPS, LATE = 8192, 48000, 80, 1 << 18  # of what goes through a lobby: letters in one piece; letters and pieces a second; so much may wait for a slow one
+PLACES = ("lobby", "world", "table")
 day = lambda: int(time.time() // 86400)
 check = lambda key: hashlib.sha256(("wildworks:" + key).encode()).hexdigest()
 # Capitals do not make another name; the dotted and dotless i of Azerbaijani and Turkish count as one letter.
@@ -88,6 +104,8 @@ class Game:
     def __init__(self, hall, reader, writer, ip):
         self.hall, self.r, self.w, self.ip = hall, reader, writer, ip
         self.who = self.code = self.other = None
+        self.at, self.most, self.room, self.host, self.number = "", 0, {}, None, 0  # room: number -> who has entered; host: whose lobby I am in, and my number there
+        self.saved, self.since = [SPEED * 2., STEPS * 2.], time.monotonic()  # what may still go through at once
         self.named = False
         self.waits = asyncio.Lock()
 
@@ -130,7 +148,12 @@ class Game:
         while (got := await self.frame()):
             kind, data = got
             if kind == 2:
-                if self.other: await self.other.send(2, data)  # and is not read on before that one has taken it
+                if (other := self.other):
+                    try: await other.send(2, data)  # and is not read on before that one has taken it
+                    except (OSError, asyncio.TimeoutError):  # it is the other one's line that is dead, not this one
+                        if other.other is self: other.other = None
+                        other.w.close()
+                        if self.other is other: self.other = None; await self.say("gone")
                 continue
             try: m = json.loads(data)
             except ValueError: return
@@ -147,6 +170,7 @@ class Game:
         self.hall.up[who] = self
         if name:
             if not proper(name): return await self.say("no", why="name")
+            if name != self.hall.book.name(who) and self.hall.often(self.ip, "hi", 20, 3600): return await self.say("no", why="busy")
             if name != self.hall.book.name(who) and not self.hall.book.claim(who, name): return await self.say("taken")
         elif (old := self.hall.book.name(who)): self.hall.book.claim(who, old)
         await self.tell(); await self.others()
@@ -154,8 +178,8 @@ class Game:
     async def tell(self):
         """Everything the menu shows."""
         up, book = self.hall.up, self.hall.book
-        near = [{"name": book.name(f), "on": f in up, "open": f in up and bool(up[f].code)} for f in book.friends(self.who)]
-        await self.say("you", name=book.name(self.who) or "", ip=self.ip, friends=sorted(near, key=lambda f: (not f["open"], not f["on"], f["name"])), asks=book.asks(self.who))
+        near = [{"name": book.name(f), "on": f in up, "open": f in up and bool(up[f].code), "at": up[f].at if f in up else ""} for f in book.friends(self.who)]
+        await self.say("you", name=book.name(self.who) or "", ip=self.ip, friends=sorted(near, key=lambda f: (not f["open"], not f["on"], f["name"])), asks=book.asks(self.who), room=ROOM)
 
     async def others(self):
         for f in self.hall.book.friends(self.who):
@@ -180,16 +204,24 @@ class Game:
 
     async def do_shut(self, m):
         if self.hall.open.pop(self.code, None): self.code = None; await self.others()
+        await self.do_room({})
 
-    async def do_join(self, m):
-        if self.other: return
-        if self.hall.often(self.ip, "join", 12, 60): return await self.say("no", why="busy")
+    async def host_of(self, m):
+        """The open world that is meant, by its code or a friend's name. None: there is none for this one, and that has been said."""
+        if self.hall.often(self.ip, "join", 12, 60): await self.say("no", why="busy"); return None
         host = None
         if isinstance(m.get("code"), str): host = self.hall.open.get("".join(c for c in m["code"].upper() if c in LETTERS))
         elif (f := self.hall.book.find(m.get("name"))) and self.hall.book.how(f, self.who) == "friend":
             host = self.hall.up.get(f)
             if host and not host.code: host = None
-        if not host or host is self or (host.who and self.hall.book.how(host.who, self.who) == "block"): return await self.say("no", why="nobody")
+        if not host or host is self or (host.who and self.hall.book.how(host.who, self.who) == "block"): await self.say("no", why="nobody"); return None
+        return host
+
+    async def do_join(self, m):
+        if self.other: return
+        if self.host: await self.do_leave({})
+        host = await self.host_of(m)
+        if not host: return
         if host.other: return await self.say("no", why="full")
         host.other, self.other = self, host
         book = self.hall.book
@@ -199,6 +231,58 @@ class Game:
     async def do_drop(self, m):
         other, self.other = self.other, None
         if other and other.other is self: other.other = None; await other.say("gone")
+
+    # ---- a lobby of more than two: small pieces between its host and those who have entered
+    async def do_at(self, m):
+        at = m.get("at") if m.get("at") in PLACES else ""
+        if at != self.at and not self.hall.often(self.who, "at", 30, 60): self.at = at; await self.others()
+
+    async def do_room(self, m):
+        most = m.get("most")
+        self.most = min(most, ROOM - 1) if type(most) is int and most > 0 and self.code else 0
+        while len(self.room) > self.most:
+            n, gone = self.room.popitem()
+            gone.host = None
+            await gone.say("out")
+
+    async def do_enter(self, m):
+        if self.other or self.host: return
+        if self.room: await self.do_room({})
+        host = await self.host_of(m)
+        if not host: return
+        if 1 + bool(host.other) + len(host.room) >= ROOM or len(host.room) >= host.most: return await self.say("no", why="full")
+        self.number = next(n for n in range(1, ROOM) if n not in host.room)
+        host.room[self.number], self.host = self, host
+        book = self.hall.book
+        await host.say("came", n=self.number, name=book.name(self.who) or "", friend=book.how(host.who, self.who) == "friend")
+        await self.say("in", name=book.name(host.who) or "")
+
+    async def do_leave(self, m):
+        host, self.host = self.host, None
+        if host and host.room.get(self.number) is self: del host.room[self.number]; await host.say("left", n=self.number)
+
+    async def do_out(self, m):
+        gone = self.room.pop(m.get("n"), None) if type(m.get("n")) is int else None
+        if gone: gone.host = None; await gone.say("out")
+
+    async def do_p(self, m):
+        n, d = m.get("n"), m.get("d")
+        if not isinstance(d, str) or not 0 < len(d) <= PIECE or not d.isascii(): return
+        if self.host: to, n = [self.host], self.number
+        elif type(n) is int: to, n = ([self.room[n]] if n in self.room else list(self.room.values()) if n == 0 else []), 0
+        else: return
+        # Whoever says more than a table and a voice need is read on more slowly; nothing is lost.
+        now = time.monotonic()
+        for i, (each, cost) in enumerate(((SPEED, len(d) * max(1, len(to))), (STEPS, 1))): self.saved[i] = min(each * 2., self.saved[i] + (now - self.since) * each) - cost
+        self.since = now
+        if (wait := max(-self.saved[0] / SPEED, -self.saved[1] / STEPS)) > 0: await asyncio.sleep(min(wait, 5))
+        for one in to: one.push({"t": "p", "n": n, "d": d})
+
+    def push(self, m):
+        """Without waiting until it has gone out: one with a slow line holds nobody else up. When too much waits for it, it is let go."""
+        data = json.dumps(m).encode()
+        if self.w.transport.get_write_buffer_size() > LATE: return self.w.close()
+        self.w.write(bytes([129]) + (bytes([len(data)]) if len(data) < 126 else struct.pack(">BH", 126, len(data))) + data)
 
     async def named_one(self, m):
         """The one a word about friends is meant for."""
@@ -249,6 +333,11 @@ class Game:
         if f and self.code and book.how(self.who, f) == "friend" and f in self.hall.up and not self.hall.often(self.who, "call", 10, 60):
             await self.hall.up[f].say("called", name=book.name(self.who))
 
+    async def do_nay(self, m):
+        f, book = await self.named_one(m), self.hall.book
+        if f and book.how(self.who, f) == "friend" and f in self.hall.up and self.hall.up[f].code and not self.hall.often(self.who, "nay", 10, 60):
+            await self.hall.up[f].say("nay", name=book.name(self.who))
+
     async def do_forget(self, m):
         near = self.hall.book.friends(self.who)
         self.hall.book.forget(self.who)
@@ -263,7 +352,8 @@ class Hall:
 
     def often(self, who, what, most, seconds):
         now, key = time.time(), (who, what)
-        if len(self.tries) > 20000: self.tries.clear()
+        if len(self.tries) > 20000:  # the oldest go, not the limits of everybody
+            self.tries = dict(sorted(self.tries.items(), key=lambda x: x[1][-1])[10000:])
         late = [t for t in self.tries.get(key, []) if now - t < seconds]
         self.tries[key] = late if len(late) >= most else late + [now]
         return len(late) >= most
@@ -293,8 +383,9 @@ class Hall:
             if game:
                 self.from_[game.ip] -= 1
                 if not self.from_[game.ip]: del self.from_[game.ip]
+                self.open.pop(game.code, None); game.code = None  # first: nobody may come in while the others are told
                 await game.do_drop({})
-                self.open.pop(game.code, None)
+                await game.do_leave({}); await game.do_room({})
                 if game.who and self.up.get(game.who) is game: del self.up[game.who]; await game.others()
             writer.close()
 

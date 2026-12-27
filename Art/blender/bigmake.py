@@ -9,7 +9,7 @@ import bigworks, works
 from plant import cords, port, drum, ladder, wheel
 pieces.clear(); F = 24
 def post(x, y, s=1): # where the player's wire comes in: at the edge of the skid, not before what one wants to look at
-    strut((x, y, 23), (x, y, 98), sq(8), S('dark'), (1, 0, 0)); box((x, y, 24), (18, 14, 2), S('dark')); soft(box((x, y, 111), (24, 14, 30), S('paint')), .8); bolts((x, y - s * 7.1, 111), 'y', 19, 25, 2, 2, r=.7, s=-s); hose([(x, y + s * 7, 100), (x, y + s * 14, 84), (x - 2, y + s * 18, 50), (x - 2, y + s * 18, 24)], 1.8)
+    strut((x, y, 23), (x, y, 98), sq(8), S('dark'), (1, 0, 0)); box((x, y, 24), (18, 14, 2), S('dark')); soft(box((x, y, 111), (24, 14, 30), S('paint')), .8); bolts((x, y - s * 7.1, 111), 'y', 19, 25, 2, 2, r=.7, s=-s); hose([(x, y + s * 7, 100), (x, y + s * 14, 84), (x - 2, y + s * 18, 50), (x - 2, y + s * 18, 24)], 1.8); q = len(parts); wirebox(0, -7, 0); set_down(q, (x, y, 111), 0 if s > 0 else pi)
 def link(X0, X1, w=206): # from the hoods over the belts into the house
     soft(box(((X0 + X1) / 2, 0, 66), (X1 - X0, w, 76), S('dark')), .6)
 def hall(x0, x1, y0, y1, T, front, base=108): # a house on the skid. front: (left, right) of the opening. The belts run in and out below base, so the sheets there are whole
@@ -18,11 +18,14 @@ def hall(x0, x1, y0, y1, T, front, base=108): # a house on the skid. front: (lef
         soft(box((x + s * 1.4, (y0 + y1) / 2, (F + base) / 2 + 1), (3, w - 6, base - F - 4), S('panel')), .4); bolts((x + s * 3, (y0 + y1) / 2, (F + base) / 2), 'x', w - 22, base - F - 16, 5, 2, r=.9, s=s); wall(face, at, [w / 2] * 2, [(T - base - 64, ['plain', 'plain']), (60, ['vent', 'plain'] if s > 0 else ['plain', 'vent'])])
     wall('left', (x1, y1, F + 2), [(x1 - x0) / 2] * 2, [(T - F - 74, ['door', 'door']), (68, ['vent', 'vent'])])
 
+def flap(at, face, w, h): # a small door in a blank face: two hinges, two locks one turns by a quarter, a grip between them
+    q = len(parts); soft(box((.8, 0, 0), (1.6, w, h), S('panel')), .5, 2); [lathe((1.4, w / 2 + .4, k * h * .3 - 4), [(1.4, 0), (1.4, 8)], S('dark'), 'z', 14) for k in (-1, 1)]
+    [(lathe((1.6, 6 - w / 2, k * h * .32), [(2.2, 0), (2, 1)], S('steel'), 'x', 16), box((2.7, 6 - w / 2, k * h * .32), (.3, .7, 2.8), S('ink'))) for k in (-1, 1)]; soft(box((2.4, 6 - w / 2, 0), (1.8, 2, 12), S('alu')), .4); set_down(q, at, FACE[face])
 # ---- the molecular assembler: a clean, bright chamber, a bed of light, a bridge over it that carries the needles
 bigworks.LOOSE.add('Pull'); bigworks.APART['SynthBig'] = dict(Head='SynthHead', FanA='SynthFanA', FanB='SynthFanB', Ready='SynthReady', Run='SynthRun')
 @piece('SynthBig', 4096)
 def f():
-    skid(146, 194); gates('blue2'); out('blue2'); x0, x1, y0, y1, T = -104, 104, -58, 182, 300; A, B = -94, 40; hall(x0, x1, y0, y1, T, (A, B)); link(-113, x0 - 3); link(x1 + 3, 130); roof(x0, x1, y0, y1, T, 2)
+    skid(146, 194, 'skirt'); gates('blue2'); out('blue2'); x0, x1, y0, y1, T = -104, 104, -58, 182, 300; A, B = -94, 40; hall(x0, x1, y0, y1, T, (A, B)); link(-113, x0 - 3); link(x1 + 3, 130); roof(x0, x1, y0, y1, T, 2)
     wall('right', (x0, y0 - 3.4, 236), [104, 104], [(62, ['plain', 'plain'])]); wall('right', (B + 6, y0, F + 2), [x1 - B - 6], [(208, ['plain'])]); [soft(box((x, y0 + 6, 130), (12, 16, 210), S('dark')), 1.) for x in (x0 + 5, B)]; soft(box(((A + B) / 2, y0 + 4, 231), (B - A + 10, 16, 10), S('dark')), 1.)
     # the chamber
     m = (A + B) / 2; w = B - A; box((m, 62, 130), (w + 8, 4, 212), S('white')); [box((x, 0, 130), (3, 120, 212), S('white')) for x in (A - 2, B - 4)]; box((m, 0, 233), (w, 120, 3), S('white')); box((m, 0, F + 3), (w, 120, 2), S('steel')); [box((m, y, 230.4), (w - 26, 9, 2.4), lit('Tube')) for y in (-34, 4, 42)]
@@ -40,7 +43,7 @@ def f():
     for z in (F + 6, 223): soft(box((m, y0 + 3, z), (w - 12, 5, 5), S('dark')), .6); box((m, y0 + 1, z + (3 if z < 99 else -3)), (w - 14, 2.4, 1.6), S('steel'))
     G('Body'); [soft(box((m + s * 8, y0 - 1.4, 118), (2.2, 2.2, 44), S('steel')), .8, 2) for s in (-1, 1)]; [lathe((m + s * 8, y0 - .6, 118 + k * 17), [(.9, 0), (.9, 3.4)], S('steel'), 'y', 12) for s in (-1, 1) for k in (-1, 1)]; [soft(box((m + s * x, y0 + 2, z), (5, 3.4, 7), S('steel')), .5) for s in (-1, 1) for x in (4, 58) for z in (34, 217)]; G('Pull')   # the grips hold on to the glass
     # who runs it
-    c = (B + 6 + x1) / 2; desk((c, y0 - 2.9, 176), 'right', 50, 34, 1); stop((c + 14, y0 - 2.8, 136), -pi / 2); plate_((c - 8, y0 - 2.9, 136), 'right', 20, 13, ('WILDWORKS', '14'), ('MOLECULAR ASSEMBLER', ''), ('120 kW', '400 V'), ('50 Hz', 'No 14-0021')); soft(box((c, y0 - 4, 76), (48, 4, 50), S('panel')), .8, 2); [bolt((c + a * 21, y0 - 6.2, 76 + b * 22), 'y', S('zinc'), .9, -1) for a in (-1, 1) for b in (-1, 1)]; sign((c, y0 - 6.4, 78), -pi / 2, 20, 'mind')
+    c = (B + 6 + x1) / 2; desk((c, y0 - 2.9, 176), 'right', 50, 34, 1); stop((c + 14, y0 - 2.8, 136), -pi / 2); plate_((c - 8, y0 - 2.9, 136), 'right', 20, 13, ('WILDWORKS', '14'), ('MOLECULAR ASSEMBLER', ''), ('120 kW', '400 V'), ('50 Hz', 'No 14-0021')); flap((c, y0 - 2.8, 76), 'right', 46, 50); sign((c + 2, y0 - 4.6, 78), -pi / 2, 20, 'mind')
     title('14', (x0 + 35, y0 - 6.8, 266), 'right', 38); strip((A - 4, y0 - 6.8, 241), (B + 6, y0 - 6.8, 241), 'right', 'LedGreen', 2.4)
     # its gases: three bottles in a rack on the side where nobody works, thin copper lines up the wall and in
     q = len(parts); gx, gy = 0, 0; box((gx, gy + 12, 88), (76, 2, 128), S('dark')); box((gx, gy, 26), (76, 28, 4), S('dark')); [strut((gx + a * 37, gy + 12, F), (gx + a * 37, gy + 12, 154), sq(5), S('dark'), (1, 0, 0)) for a in (-1, 1)]
@@ -76,7 +79,7 @@ def rack(at, w, h): # units of one, two or four heights, none the same as its ne
 bigworks.APART['ServerBig'] = dict(Carriage='ServerCarriage', **{f'Fan{k}': f'ServerFan{k}' for k in 'ABCD'}, Ready='ServerReady', Run='ServerRun')
 @piece('ServerBig', 4096)
 def f(): # long and low, all glass in front, four fans in a row: nobody takes it for the assembler
-    skid(146, 194); x0, x1, y0, y1, T = -145, 145, -100, 124, 212; A, B = -138, 66; hatch(-158, -143, 0); out('blue2'); frame(x0, x1, y0, y1, F, T); box((0, 12, F + 1), (290, 221, 3), S('dark')); roof(x0, x1, y0, y1, T, 3)
+    skid(146, 194, 'vent'); x0, x1, y0, y1, T = -145, 145, -100, 124, 212; A, B = -138, 66; hatch(-158, -143, 0); out('blue2'); frame(x0, x1, y0, y1, F, T); box((0, 12, F + 1), (290, 221, 3), S('dark')); roof(x0, x1, y0, y1, T, 3)
     wall('back', (x0, y1, F + 2), [75, 74, 75], [(94, ['plain', '', 'plain']), (92, ['vent', 'plain', 'vent'])]); wall('front', (x1, y0, F + 2), [75, 74, 75], [(94, ['plain', '', 'plain']), (92, ['vent', 'plain', 'vent'])]); wall('left', (x1, y1, F + 2), [72.5] * 4, [(186, ['door'] * 4)]); wall('right', (B + 6, y0, F + 2), [x1 - B - 6], [(186, ['plain'])]); [soft(box((s * 146.4, 0, 34), (3, 76, 20), S('panel')), .4) for s in (-1, 1)]
     m, w = (A + B) / 2, B - A; [soft(box((x, y0 + 6, 115), (12, 18, 182), S('dark')), 1.) for x in (x0 + 5, B)]; soft(box((m, y0 + 3, 200), (w + 12, 20, 22), S('dark')), 1.); box((m, -36, 108), (w + 8, 4, 166), S('ink')); [box((x, -68, 108), (3, 64, 166), S('white')) for x in (A - 1, B - 6)]; box((m, -68, 190), (w, 64, 3), S('white')); box((m, -68, F + 3), (w, 64, 2), S('white'))
     box((m, -88, 187.4), (w - 14, 7, 2.4), lit('Tube')); mx = -8
@@ -90,6 +93,7 @@ def f(): # long and low, all glass in front, four fans in a row: nobody takes it
     G('Body'); [soft(box((x, y0 - .4, 108), (2.2, 2.2, 44), S('steel')), .8, 2) for x in (-77, -10, 5)]; [soft(box((c + s * 26, y0 + 2, z), (5, 3.4, 6), S('steel')), .5) for c in (-103, -36, 31) for s in (-1, 1) for z in (32, 184)]; G('Pull')
     # who runs it: a slim panel at the right, the number over it
     c = (B + 6 + x1) / 2; title('15', (c, y0 - 3.4, 182), 'right', 42); strip((A - 4, y0 - 7.4, 199), (B + 4, y0 - 7.4, 199), 'right', 'LedGreen', 2.4); desk((c, y0 - 2.9, 134), 'right', 58, 40, 1); stop((c + 20, y0 - 2.8, 98), -pi / 2); plate_((c - 10, y0 - 2.9, 98), 'right', 22, 14, ('WILDWORKS', '15'), ('COMPUTER HALL', ''), ('90 kW', '400 V'), ('50 Hz', 'No 15-0008')); sign((c, y0 - 3, 56), -pi / 2, 20)
+    flap((x1 + 2.8, y0 + 32, 74), 'front', 46, 56)
     # one long chest on the roof, four fans in a row, ribs that shed heat along its front
     soft(box((0, 12, T + 22), (280, 118, 34), S('panel')), 1.6, 2); [fan((-105 + 70 * i, 12, T + 40), 26, f'Fan{k}') for i, k in enumerate('ABCD')]; [soft(box((-133 + 7 * i, -50, T + 22), (1.6, 10, 28), S('dark')), .4) for i in range(39)]; [strut((-136, -54, z), (136, -54, z), sq(3, 2), S('dark')) for z in (T + 12, T + 32)]
     # its cold water, behind: a pump house of its own, two lagged pipes up and into the chest
@@ -107,7 +111,7 @@ def column(x, y, r, z0, z1, lines, decks, hole): # lagged sheets with a bright h
 bigworks.APART['RefineryBig'] = dict(Wheel='RefineryWheel', Fan='RefineryFan', Ready='RefineryReady', Run='RefineryRun')
 @piece('RefineryBig', 4096)
 def f():
-    skid(146, 194); ax, ay, bx, by = -72, 92, 62, 118; column(ax, ay, 48, 70, 640, 0, (300, 520), -pi / 2 - .5); column(bx, by, 32, 62, 440, 1, (), 0)
+    skid(146, 194, 'channel'); ax, ay, bx, by = -72, 92, 62, 118; column(ax, ay, 48, 70, 640, 0, (300, 520), -pi / 2 - .5); column(bx, by, 32, 62, 440, 1, (), 0)
     a = -pi / 2 - .5; [ladder(ax + (48 + 6) * cos(a), ay + (48 + 6) * sin(a), z0, z1, a, 'yellow') for z0, z1 in ((F, 398), (300, 618))]
     # the heater: a black house with a fire one can see, the screen beside it
     x0, x1, y0, y1, T = -6, 136, -112, 40, 262; house(x0, x1, y0, y1, T); roof(x0, x1, y0, y1, T, 1); wall('front', (x1, y0, F + 2), [90, 62], [(84, ['', 'plain']), (76, ['plain', 'plain']), (72, ['vent', 'vent'])]); wall('back', (x0, y1, F + 2), [76, 76], [(160, ['plain', 'plain']), (72, ['vent', 'plain'])]); wall('left', (x1, y1, F + 2), [71, 71], [(160, ['plain', 'plain']), (72, ['plain', 'vent'])]); wall('right', (x0, y0, F + 2), [142], [(20, ['plain'])]); wall('right', (x0, y0, 194), [142], [(64, ['plain'])]); wall('right', (x0 + 82, y0, F + 22), [60], [(148, ['plain'])])
@@ -137,7 +141,7 @@ def f():
 bigworks.APART['OilRigBig'] = dict(Crank='OilRigCrank', Arms='OilRigArms', Beam='OilRigBeam', Rod='OilRigRod', Ready='OilRigReady', Run='OilRigRun')
 @piece('OilRigBig', 4096)
 def f():
-    skid(226, 150); K = 'dark'
+    skid(226, 150, 'beam'); K = 'dark'
     for s in (-1, 1): soft(strut((-222, s * 46, 34), (140, s * 46, 34), hbeam(18, 22, 2.4), S(K)), .4)
     [soft(strut((x, -46, 34), (x, 46, 34), hbeam(16, 20, 2.2), S(K)), .4) for x in (-126, -52, 56, 96)]
     # the post: four closed legs, bars between them, a saddle on top
@@ -155,6 +159,7 @@ def f():
     a0, a1, b0, b1, U = 4, 118, -146, -98, 236; house(a0, a1, b0, b1, U); roof(a0, a1, b0, b1, U, 1); wall('right', (a0, b0, F + 2), [114], [(60, ['plain']), (150, ['plain'])]); wall('left', (a1, b1, F + 2), [57, 57], [(150, ['door', 'door']), (60, ['plain', 'plain'])]); wall('front', (a1, b0, F + 2), [48], [(150, ['plain']), (60, ['vent'])]); wall('back', (a0, b1, F + 2), [48], [(150, ['plain']), (60, ['vent'])])
     c = (a0 + a1) / 2; desk((c + 14, b0 - 2.9, 150), 'right', 62, 42, 1); title('17', (a0 + 35, b0 - 3.4, 204), 'right', 36); shade((a0 + 35, b0 - 3, 232), 'right'); strip((a0 + 3, b0 - 3.5, 181), (a1 - 3, b0 - 3.5, 181), 'right', 'LedGreen', 2.4); stop((a0 + 15, b0 - 2.8, 150), -pi / 2); plate_((c + 14, b0 - 2.9, 112), 'right', 20, 13, ('WILDWORKS', '17'), ('OIL WELL', ''), ('45 kW', '400 V'), ('50 Hz', 'No 17-0640')); sign((c, b0 - 3, 56), -pi / 2, 20)
     # the head of the well, its valves, the pipe that leaves on the right
+    [soft(box((116 + s * 45, 0, F + 5), (2, 92, 10), S('zinc2')), .5) for s in (-1, 1)]; [soft(box((116, s * 45, F + 5), (92, 2, 10), S('zinc2')), .5) for s in (-1, 1)]; box((116, 0, F + .8), (90, 90, 1.6), S('ink')); lathe((116, 0, F), [(43, 0), (43, 4.4), (0, 4.4)], S('grease'), 'z', 40); lathe((116 - 30, -46, F + 4), [(2.6, 0), (2.6, -5), (1.6, -5), (1.6, -8)], S('zinc'), 'y', 16)   # what drips is caught, and let out in front
     lathe((116, 0, F), [(34, 0), (34, 4), (20, 4), (20, 26), (31, 26), (31, 31), (31, 37), (18, 37), (18, 44)], S(K), 'z', 48); ring((116, 0, F + 37), 'z', 26, 12, b=1.8); lathe((116, 0, F + 40), [(15, 0), (20, 5), (20, 60), (15, 66)], S('panel'), 'z', 48); lathe((116, 0, F + 104), [(24, 0), (24, 5), (24, 10), (10, 11), (10, 26), (15, 27), (15, 38), (7, 40)], S(K), 'z', 40); ring((116, 0, F + 114), 'z', 20, 10, b=1.5)
     pipe([(130, 0, 62), (222, 0, 62)], 8, 'steel', 6, 28, False); port((230, 0, 62), (1, 0, 0), 16, 8, 'steel'); lathe((160, 0, 62), [(8, -13), (15, -13), (15, -9), (12, -7), (12, 7), (15, 9), (15, 13), (8, 13)], S(K), 'x', 36); lathe((160, 0, 72), [(6, 0), (6, 10), (2, 11), (2, 24)], S('steel'), 'z', 20); wheel((160, 0, 97), (0, 0, 1), 12, 'yellow'); soft(box((200, 0, 40), (10, 14, 32), S(K)), .8); wheel((116, -30, 98), (0, -1, 0), 10, 'red'); lathe((116, -18, 98), [(7, 0), (7, -5), (2, -6), (2, -12)], S('steel'), 'y', 20); gauge((137, 0, 112), 0, 6); lathe((133, 0, 112), [(2, 0), (2, 5)], S('copper'), 'x', 12)
     # keep out: the weights sweep here
@@ -176,7 +181,7 @@ def f():
 bigworks.APART['PumpBig'] = dict(Shaft='PumpShaft', Fan='PumpFan', Ready='PumpReady', Run='PumpRun')
 @piece('PumpBig', 4096)
 def f():
-    skid(146, 150); px, py, K = -46, -22, 'dark'; soft(box((px, py, 34), (150, 150, 22), S('concrete')), 1.6, 2); lathe((px, py, 45), [(58, 0), (58, 5), (34, 7), (34, 20)], S('cast'), 'z', 56); ring((px, py, 50), 'z', 50, 16, b=2.2)
+    skid(146, 150, 'pad'); px, py, K = -46, -22, 'dark'; soft(box((px, py, 34), (150, 150, 22), S('concrete')), 1.6, 2); lathe((px, py, 45), [(58, 0), (58, 5), (34, 7), (34, 20)], S('cast'), 'z', 56); ring((px, py, 50), 'z', 50, 16, b=2.2)
     # the volute: it widens as the water goes round, and leaves along +X on the front side
     n, m = 64, 16; V = [(px + (46 + (13 + 9 * i / n) * (1 + cos(2 * pi * j / m)) / 1.) * cos(2 * pi * i / n - pi / 2), py + (46 + (13 + 9 * i / n) * (1 + cos(2 * pi * j / m)) / 1.) * sin(2 * pi * i / n - pi / 2), 84 + (13 + 9 * i / n) * 1.25 * sin(2 * pi * j / m)) for i in range(n + 1) for j in range(m)]
     mesh(V, [(i * m + j, (i + 1) * m + j, (i + 1) * m + (j + 1) % m, i * m + (j + 1) % m) for i in range(n) for j in range(m)] + [tuple(range(m)), tuple(range(n * m + m - 1, n * m - 1, -1))], S('panel'), .9); lathe((px, py, 58), [(50, 0), (54, 3), (54, 49), (48, 53), (20, 55)], S('panel'), 'z', 56); ring((px, py, 110), 'z', 42, 14, b=2.)
@@ -195,18 +200,36 @@ def f():
     cabinet_('18', 'WATER PUMP', '37 kW', 68, 142, 62, 122, 226, 'No 18-0037'); a0, b1, U = 68, 122, 226
     # a guard of wire round the coupling: one sees it turn and keeps one's hand
     [tube([(px + 27 * cos(2 * pi * i / 40), py + 27 * sin(2 * pi * i / 40), z) for i in range(41)], .9 if z in (122, 175) else .35, S('yellow'), 6) for z in (122, 132.6, 143.2, 153.8, 164.4, 175)]; [strut((px + 27 * cos(a), py + 27 * sin(a), 119), (px + 27 * cos(a), py + 27 * sin(a), 177), sq(.7), S('yellow')) for a in [2 * pi * i / 28 for i in range(28)]]
-    rail([(-134, -112), (96, -112)], F + 1, 100, 'yellow'); beacon((a0 + 10, b1 - 12, U + 5), 4); post(134, -134); service([(132, -116, 26), (132, -116, 12), (127, -104, 12), (127, -104, 330)], (-9, 0, 0))
+    rail([(-134, -132), (96, -132)], F + 1, 100, 'yellow'); beacon((a0 + 10, b1 - 12, U + 5), 4); post(134, -134); service([(132, -116, 26), (132, -116, 12), (127, -104, 12), (127, -104, 330)], (-9, 0, 0))
     lights(Ready=('LedGreen', 'Panel1'), Run=('Tube',))
 # ---- the tank: a sphere on eight legs. Three ways in at -X, out at +X and at both sides, all meet under it; a pointer beside it climbs as it fills
 def gauge(at, yaw, r): # a round instrument one can read: a pale face, black marks, a red hand
     q = len(parts); lathe((0, 0, 0), [(r, 0), (r, 2.6), (r * .9, 2.9), (r * .9, 2.2)], S('steel'), 'x', 40); lathe((2.1, 0, 0), [(r * .9, 0), (r * .9, .15)], S('figure'), 'x', 40); [box((2.35, r * .74 * cos(a), r * .74 * sin(a)), (.12, r * (.22 if i % 2 == 0 else .13), r * .055), S('ink'), (a, 0, 0)) for i, a in enumerate([pi * (-.2 + .175 * i) for i in range(9)])]; box((2.55, r * .2, r * .2), (.12, r * .82, r * .075), S('red'), (pi / 4, 0, 0)); lathe((2.3, 0, 0), [(r * .12, 0), (r * .12, .6)], S('ink'), 'x', 16); set_down(q, at, yaw)
-def cabinet_(no, name, power, a0, a1, b0, b1, U, serial): # a tall black cabinet that says which machine this is: number, light, screen, stop, plate
-    house(a0, a1, b0, b1, U); roof(a0, a1, b0, b1, U, 1); w, d = a1 - a0, b1 - b0; wall('right', (a0, b0, F + 2), [w], [(U - F - 6, ['plain'])]); wall('left', (a1, b1, F + 2), [w], [(120, ['door']), (U - F - 126, ['vent'])]); wall('front', (a1, b0, F + 2), [d], [(120, ['plain']), (U - F - 126, ['vent'])]); wall('back', (a0, b1, F + 2), [d], [(120, ['plain']), (U - F - 126, ['vent'])])
-    c = (a0 + a1) / 2; title(no, (c, b0 - 3.4, U - 33), 'right', 34); shade((c, b0 - 3, U - 4), 'right'); strip((a0 + 4, b0 - 3.5, U - 54), (a1 - 4, b0 - 3.5, U - 54), 'right', 'LedGreen', 2.4); desk((c, b0 - 2.9, U - 82), 'right', min(58, w - 14), 40, 1); stop((c + 20, b0 - 2.8, U - 118), -pi / 2); plate_((c - 10, b0 - 2.9, U - 118), 'right', 22, 14, ('WILDWORKS', no), (name, ''), (power, '400 V'), ('50 Hz', serial)); sign((c, b0 - 3, U - 152), -pi / 2, 18)
+def leaf(x, y, z0, z1, grip=None): # what makes a sheet a door: hinges down its edge at x, a swing handle at grip (x, z)
+    [lathe((x, y - .2, z - 4), [(1.4, 0), (1.4, 8)], S('dark'), 'z', 14) for z in ([z0 + 9, z1 - 9] if z1 - z0 < 90 else [z0 + 12, (z0 + z1) / 2, z1 - 12])]
+    if grip: gx, gz = grip; soft(box((gx, y - .4, gz), (5, 1.2, 17), S('dark')), .3); soft(box((gx, y - 1.6, gz + 1), (2, 1.6, 12), S('alu')), .4)
+def pocket(at, face): # papers of the machine in a sheet pocket
+    q = len(parts); soft(box((2, 0, 0), (4, 25, 24), S('panel')), .5); box((2, 0, 12), (2.6, 21, .5), S('ink')); box((2, -1, 13), (.5, 18, 5), S('figure')); [bolt((4, s * 10, -8), 'x', S('zinc'), .7) for s in (-1, 1)]; set_down(q, at, FACE[face])
+def ducted(at, face, h): # a cable duct up a side, its lid held by straps
+    q = len(parts); soft(box((1.7, 0, h / 2), (3.4, 11, h), S('panel')), .4); [box((1.9, 0, h * k), (3.6, 12, 2), S('steel')) for k in (.12, .5, .88)]; set_down(q, at, FACE[face])
+# kind: heights under the roof of number, strip, screen, of stop and plate, of the sign; the split of the front (its lower doors, 0: one tall one); the rows of the sides; what is on the side at +X
+CABINETS = [dict(no=33, strip=54, desk=82, stop=118, sign=152, low=0, side=lambda H: [(120, ['plain']), (H - 120, ['vent'])], back=lambda H: [(120, ['door']), (H - 120, ['vent'])]),
+    dict(no=93, strip=68, desk=38, stop=88, plate=119, sign=156, low=58, side=lambda H: [(60, ['vent']), (H - 60, ['plain'])], back=lambda H: [(H - 126, ['vent']), (126, ['door'])]),
+    dict(no=108, strip=16, desk=43, stop=76, sign=152, low=50, side=lambda H: [(88, ['vent']), (H - 88, ['plain'])], back=lambda H: [(50, ['plain']), (H - 50, ['door'])]),
+    dict(no=31, strip=0, desk=76, stop=110, sign=150, low=0, side=lambda H: [(46, ['plain']), (44, ['vent']), (H - 90, ['plain'])], back=lambda H: [(76, ['plain']), (H - 76, ['door'])]),
+    dict(no=31, strip=102, desk=74, stop=115, sign=152, low=60, side=lambda H: [(H - 42, ['plain']), (42, ['vent'])], back=lambda H: [(60, ['vent']), (H - 60, ['plain'])])]
+def cabinet_(no, name, power, a0, a1, b0, b1, U, serial, kind=0): # a tall black cabinet that says which machine this is: number, light, screen, stop, plate. kind: which of five
+    k = CABINETS[kind]; house(a0, a1, b0, b1, U); roof(a0, a1, b0, b1, U, 1); w, d, H, z, low = a1 - a0, b1 - b0, U - F - 6, F + 2, k['low']; c, y = (a0 + a1) / 2, b0 - 3; split = kind in (1, 4)
+    low and wall('right', (a0, b0, z), [w / 2] * 2 if split else [w], [(low, ['plain'] * (2 if split else 1))]); wall('right', (a0, b0, z + low), [w], [(H - low, ['plain'])]); wall('left', (a1, b1, z), [w], k['back'](H)); wall('front', (a1, b0, z), [d], k['side'](H)); wall('back', (a0, b1, z), [d], k['side'](H))
+    top = z + (low or H); right = kind == 3; leaf(a1 - 2 if right else a0 + 2, y, z, top, None if split else (a0 + 8 if right else a1 - 8, z + (28 if low else 46))); split and (leaf(a1 - 2, y, z, top, (c + 6, z + low / 2 + 4)), leaf(a0 + 2, y, z, top))
+    big = 28 if kind == 1 else 30 if kind == 2 else 34; title(no, (a0 + 29 if kind == 1 else c + 4 if kind == 3 else c, b0 - 3.4, U - k['no']), 'right', big); shade((c, y, U - 4), 'right'); strip((a0 + 6, b0 - 3.5, U - 104), (a0 + 6, b0 - 3.5, U - 12), 'right', 'LedGreen', 2.4) if kind == 3 else strip((a0 + 4, b0 - 3.5, U - k['strip']), (a1 - 4, b0 - 3.5, U - k['strip']), 'right', 'LedGreen', 2.4)
+    desk((c + (4 if kind == 3 else 0), b0 - 2.9, U - k['desk']), 'right', min(58, w - 14), 40, 1); stop((c + (24 if kind == 1 else 20), b0 - 2.8, U - k['stop']), -pi / 2); plate_((c - (0 if kind == 1 else 10), b0 - 2.9, U - k.get('plate', k['stop'])), 'right', 22, 14, ('WILDWORKS', no), (name, ''), (power, '400 V'), ('50 Hz', serial)); sign((c - (w / 4 if split else 0), y, U - k['sign']), -pi / 2, 18)
+    if kind in (0, 4): ducted((a1 + 2.9, b1 - 14, F + 2), 'front', 112)
+    elif kind in (1, 3): pocket((a1 + 2.9, (b0 + b1) / 2, 138), 'front')
 bigworks.APART['TankBig'] = dict(Pointer='TankPointer', Level='TankLevel', Ready='TankReady', Run='TankRun')
 @piece('TankBig', 4096)
 def f():
-    skid(146, 150); K, cx, cy, cz, R_ = 'dark', 6, 16, 238, 128; arc_ = lambda a, b, n=40: [(R_ * cos(t), R_ * sin(t)) for t in [a + (b - a) * i / n for i in range(n + 1)]]
+    skid(146, 150, 'bund'); K, cx, cy, cz, R_ = 'dark', 6, 16, 238, 128; arc_ = lambda a, b, n=40: [(R_ * cos(t), R_ * sin(t)) for t in [a + (b - a) * i / n for i in range(n + 1)]]
     for i, (a, b) in enumerate(((-1.45, -.95), (-.95, -.42), (-.42, .0), (.0, .42), (.42, .95), (.95, 1.45))): lathe((cx, cy, cz), arc_(a, b, 12), S(('paint', 'paint2', 'paint3')[i % 3]), 'z', 96)
     [lathe((cx, cy, cz), [(R_ * cos(t) - .5, R_ * sin(t) - 1.6), (R_ * cos(t) + 1.1, R_ * sin(t) - 1.2), (R_ * cos(t) + 1.1, R_ * sin(t) + 1.2), (R_ * cos(t) - .5, R_ * sin(t) + 1.6)], S('steel' if t == 0 else 'dark'), 'z', 96) for t in (-.95, -.42, 0, .42, .95)]
     for i in range(12): # the seams that run up and down
@@ -234,7 +257,7 @@ def f():
     bx, by, L = 136, 92, 90 + .73 * 220; soft(box((bx, by, 206), (48, 5, 268), S(K)), 1., 2); [strut((bx + s * 12, by + 6, F), (bx + s * 12, by + 6, 330), sq(5), S(K), (1, 0, 0)) for s in (-1, 1)]; [box((bx - (8 if i % 5 == 0 else 6), by - 2.8, 90 + 22 * i), (12 if i % 5 == 0 else 8, .8, 1.8), S('figure')) for i in range(11)]; [title(t, (bx - 13, by - 2.9, z), 'right', 10) for t, z in (('0', 81), ('50', 209), ('100', 319))]; strut((cx + 90, cy + 54, 300), (bx - 4, by + 4, 300), sq(5), S(K))
     lathe((bx + 3, by - 7, 84), [(.7, 0), (.7, 238)], S('steel'), 'z', 10); [soft(box((bx + 3, by - 5, z), (6, 8, 4), S('steel')), .5) for z in (82, 324)]; G('Body'); soft(plate([(bx - 5, L - 4), (bx + 7, L - 4), (bx + 7, L + 4), (bx - 5, L + 4), (bx - 11, L)], by - 9.4, by - 5, S('yellow')), .6); lathe((bx + 3, by - 7, L - 7), [(3, 0), (3, 14)], S('steel'), 'z', 16); G('Pointer', (bx, by - 7, 90)); G('Body')
     box((bx + 15, by - 2.7, 200), (6, .6, 224), S('ink')); box((bx + 15, by - 3.4, (90 + L) / 2), (3.4, 1.2, L - 90), lit('LampGreen')); G('Level', (bx, by - 7, 90)); G('Body')
-    cabinet_('19', 'STORAGE TANK', '4 kW', -134, -58, -146, -98, 214, 'No 19-0058'); beacon((-66, -106, 219), 4); post(134, 134, -1); service([(132, 116, 26), (132, 116, 12), (122, 90, 12), (122, 134, 12), (122, 134, 420)], (-9, 0, 0))
+    cabinet_('19', 'STORAGE TANK', '4 kW', -134, -58, -146, -98, 214, 'No 19-0058', 1); beacon((-66, -106, 219), 4); post(134, 134, -1); service([(132, 116, 26), (132, 116, 12), (122, 90, 12), (122, 134, 12), (122, 134, 420)], (-9, 0, 0))
     lights(Ready=('LedGreen', 'Panel1'), Run=('Tube',))
 # ---- the wind: a black tower of twelve metres, a head as long as a car, three heavy blades that turn slowly about X
 bigworks.APART['WindmillBig'] = dict(Rotor='WindRotor', Beacon='WindBeacon', Ready='WindReady', Run='WindRun')
@@ -265,13 +288,13 @@ def f():
         wing(0, 22, 'paint'); wing(22, 24, 'yellow'); wing(24, N, 'paint'); lathe((0, 0, 34), [(20, 0), (20, 8), (15, 9)], S('steel'), 'z', 40); m4 = Matrix.Translation((hx * .01, 0, h * .01)) @ Matrix.Rotation(k * 2 * pi / 3, 4, 'X'); [o.data.transform(m4) for o in parts[q:]]
     G('Rotor', (hx, 0, h)); G('Body')
     # what it sends goes through a cabinet at its side
-    cabinet_('20', 'WIND TURBINE', '60 kW', 74, 142, -132, -86, 208, 'No 20-1200'); soft(box((108, -109, 14), (84, 62, 22), S('concrete')), 1.2, 2); post(-104, -84); pipe([(108, -92, 40), (108, -60, 40), (60, -20, 40)], 5, 'dark', 10, 20, False)
+    cabinet_('20', 'WIND TURBINE', '60 kW', 74, 142, -132, -86, 208, 'No 20-1200', 2); soft(box((108, -109, 14), (84, 62, 22), S('concrete')), 1.2, 2); post(-104, -84); pipe([(108, -92, 40), (108, -60, 40), (60, -20, 40)], 5, 'dark', 10, 20, False)
     service([(-106, -66, 26), (-106, -66, 18), (-124, -40, 18), (-124, 10, 18), (-124, 10, 330)], (68, -4, 0)); lights(Beacon=('Amber',), Ready=('LedGreen', 'Panel1'), Run=('Tube',))
 # ---- the booster: the line rises over two high bends, like a lyre, and drops through a split pump between them
 bigworks.APART['BoosterBig'] = dict(Shaft='BoosterShaft', Ready='BoosterReady', Run='BoosterRun')
 @piece('BoosterBig', 4096)
 def f():
-    skid(146, 150); K, R, H = 'dark', 13, 330; soft(box((0, 26, 39), (112, 196, 26), S('concrete')), 1.6, 2)
+    skid(146, 150, 'spring'); K, R, H = 'dark', 13, 330; soft(box((0, 26, 39), (112, 196, 26), S('concrete')), 1.6, 2)
     for s in (-1, 1): # up from the flange, over, down into the pump: one half on each side
         port((s * 150, 0, 62), (s, 0, 0), 14, R, 'steel'); pipe([(s * 138, 0, 62), (s * 100, 0, 62), (s * 100, 0, H), (s * 36, 0, H), (s * 36, 0, 158)], R, 'steel', 24, 40, False); soft(box((s * 126, 0, 40), (12, 24, 22), S(K)), .8)
         for x, z in ((100, 118), (100, 262), (36, 262)): lathe((s * x, 0, z), [(R, -5), (24, -5), (24, -.6), (23, 0), (24, .6), (24, 5), (R, 5)], S(K), 'z', 44); [ring((s * x, 0, z + e * 5), 'z', 19.6, 10, b=1.5, s=e) for e in (-1, 1)]
@@ -289,12 +312,12 @@ def f():
     # how much goes through: a meter on the high bend, a round glass on either side of the pump
     [(gauge((s * 58, -14, 226), -pi / 2, 9), tube([(s * 58, -13.4, 226), (s * 58, 0, 226), (s * 46, 0, 226)], 1.6, S('copper'), 10)) for s in (-1, 1)]; soft(box((0, 4, 286), (36, 13, 26), S(K)), 1., 2); box((0, -2.8, 286), (30, .8, 20), panel(1))
     [tube([(s * 100 + (R + 1.2) * cos(2 * pi * i / 40), (R + 1.2) * sin(2 * pi * i / 40), 300) for i in range(41)], 1.3, lit('LedGreen'), 8) for s in (-1, 1)]
-    cabinet_('21', 'LINE BOOSTER', '55 kW', -142, -72, -146, -94, 214, 'No 21-0055'); beacon((-82, -104, 219), 4); hose([(-24, 104, c + 50), (-60, 96, 120), (-110, 40, 90), (-112, -92, 90)], 3.); rail([(-60, -112), (96, -112)], F + 1, 100, 'yellow'); post(134, 134, -1); service([(132, 116, 26), (132, 116, 12), (122, 90, 12), (122, 134, 12), (122, 134, 400)], (0, 0, 0)); lights(Ready=('LedGreen', 'Panel1'), Run=('Tube',))
+    cabinet_('21', 'LINE BOOSTER', '55 kW', -142, -72, -146, -94, 214, 'No 21-0055', 3); beacon((-82, -104, 219), 4); hose([(-24, 104, c + 50), (-60, 96, 120), (-110, 40, 90), (-112, -92, 90)], 3.); rail([(-60, -112), (96, -112)], F + 1, 100, 'yellow'); post(134, 134, -1); service([(132, 116, 26), (132, 116, 12), (122, 90, 12), (122, 134, 12), (122, 134, 400)], (0, 0, 0)); lights(Ready=('LedGreen', 'Panel1'), Run=('Tube',))
 # ---- the forester: a crane with a claw lifts a trunk off the pile onto the bench, a blade as tall as a boy opens it, a cyclone takes the dust
 bigworks.APART['ForesterBig'] = dict(Crane='WoodCrane', Saw='WoodSaw', Ready='WoodReady', Run='WoodRun')
 @piece('ForesterBig', 4096)
 def f():
-    skid(146, 186); K = 'dark'; hatch(-158, -143, 0); out('blue2'); q = len(parts); yard.logs()
+    skid(146, 186, 'timber'); K = 'dark'; hatch(-158, -143, 0); out('blue2'); q = len(parts); yard.logs()
     for o in parts[q:]: # one trunk on the bench, six behind between their posts
         V = [o.matrix_world @ v.co for v in o.data.vertices]; pile = sum(v.y for v in V) / len(V) > .3
         # one mesh may hold them all: every trunk is moved by where it lies
@@ -318,6 +341,7 @@ def f():
     g = [(9, .6)] + [q for r0 in (24, 34, 43) for q in ((r0, .6), (r0 + .3, .35), (r0 + 1, .35), (r0 + 1.3, .6))] + [(50, .6), (50.5, .5), (56, .5)]; lathe((bx, 0, bz), [(r0, -y) for r0, y in g] + [(r0, y) for r0, y in g[::-1]] + [(9, -.6)], S('blade'), 'y', 72)
     lathe((bx, -5, bz), [(4, 0), (13, 0), (14, 1), (14, 9), (13, 10), (4, 10)], S('cast'), 'y', 40); [bolt((bx + 10 * cos(a), -5, bz + 10 * sin(a)), 'y', S('zinc'), 1.4, -1) for a in [2 * pi * i / 6 for i in range(6)]]
     lathe((bx, 4, bz), [(5, 0), (5, 26)], S('steel'), 'y', 24); G('Saw', (bx, 0, bz)); G('Body')
+    mesh_((10, -40), (124, -40), 60, 150); [(strut((x, -40, F), (x, -40, 60), sq(3), S('yellow2'), (1, .01, 0)), box((x, -40, F + .4), (9, 9, 1.2), S(K)), [bolt((x + a * 3, -43, F + 1), 'z', S('zinc'), .8) for a in (-1, 1)], strut((x, -39, 61.8), (x, -32, 61.8), sq(2.4), S(K))) for x in (10, 124)]   # a guard before it, on feet of its own, tied to the bench
     arc_ = [.12 + (pi - .5) * k / 20 for k in range(21)]; hood = [(bx + (br + 9) * cos(a), bz + (br + 9) * sin(a)) for a in arc_] + [(bx + (br - 26) * cos(a), bz + (br - 26) * sin(a)) for a in arc_[::-1]]; [soft(plate(hood, s * 8 - .7, s * 8 + .7, S('paint')), .3) for s in (-1, 1)]; mesh([(bx + r * cos(a), y, bz + r * sin(a)) for a in arc_ for r, y in ((br + 8, -9), (br + 10, -9), (br + 10, 9), (br + 8, 9))], [(i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j) for i in range(20) for j in range(4)] + [(0, 1, 2, 3), (80, 81, 82, 83)], S('yellow'))
     motor((bx, 84, bz), (0, -1, 0), 25, 50, K); soft(box((bx, 60, 104), (62, 58, 6), S(K)), 1., 2); [strut((bx + s * 24, y, F), (bx + s * 24, y, 102), sq(9), S(K), (1, 0, 0)) for s in (-1, 1) for y in (42, 80)]; [strut((bx + s * 24, 26, 104), (bx + s * 24, 9, 160), sq(5), S(K)) for s in (-1, 1)]
     # dust: up out of the hood into a cyclone on three legs, the bin under it
@@ -332,12 +356,12 @@ def f():
     set_down(Q, (-47, 71, 0), yaw0); G('Crane', (-47, 71, F + 299)); G('Body')
     # young firs wait at the front to go where the old ones stood
     soft(box((94, -146, 43), (86, 46, 34), S('panel')), 1.2, 2); [soft(box((94 + a * 34, -146, 25.5), (8, 50, 5), S('dark')), .5) for a in (-1, 1)]; [box((94, -146 + s * 23.4, 57), (86, 1, 4), S('yellow')) for s in (-1, 1)]; box((94, -146, 60.4), (80, 40, 1), S('wood2')); [yard.fir(x, y, 60 + h * u, h * k) for x, y, h in ((63, -150, 46), (80, -138, 34), (95, -152, 52), (110, -139, 38), (125, -151, 44)) for k, u in ((1, 0), (.85, 0), (.7, 0), (.62, .3), (.45, .52), (.3, .68))]
-    cabinet_('22', 'FORESTER', '30 kW', -142, -72, -182, -130, 214, 'No 22-0030'); beacon((-82, -140, 219), 4); rail([(-60, -100), (44, -100)], F + 1, 100, 'yellow'); [strip((-126, s * 34.2, 58), (128, s * 34.2, 58), 'right' if s < 0 else 'left', 'LedGreen', 2.2) for s in (-1, 1)]; post(-54, -172); service([(-56, -154, 26), (-56, -154, 12), (-132, -118, 12), (-132, -118, 420)], (0, -12, 0)); lights(Ready=('LedGreen', 'Panel1'), Run=('Tube',))
+    cabinet_('22', 'FORESTER', '30 kW', -142, -72, -182, -130, 214, 'No 22-0030', 4); beacon((-82, -140, 219), 4); rail([(-60, -100), (44, -100)], F + 1, 100, 'yellow'); strip((-126, -34.2, 58), (8, -34.2, 58), 'right', 'LedGreen', 2.2); strip((12, -42.4, 154.6), (122, -42.4, 154.6), 'right', 'LedGreen', 2.2); strip((-126, 34.2, 58), (128, 34.2, 58), 'left', 'LedGreen', 2.2); post(-54, -172); service([(-56, -154, 26), (-56, -154, 12), (-132, -118, 12), (-132, -118, 420)], (0, -12, 0)); lights(Ready=('LedGreen', 'Panel1'), Run=('Tube',))
 # ---- the drone port: a black hangar, a lift one sees, a round of light on a deck high over it. The drone itself is a model of its own, twice as large as the old one
 bigworks.APART['DronePortBig'] = dict(Lift='PortLift', Ready='PortReady', Run='PortRun')
 @piece('DronePortBig', 4096)
 def f():
-    skid(146, 150); K = 'dark'; hatch(-158, -143, 0); out('blue2'); x0, x1, y0, y1, T = -112, 112, -84, 124, 262; A, B = -96, 26; hall(x0, x1, y0, y1, T, (A, B)); [soft(box((s * 128, 0, 66), (28, 70, 74), S(K)), .6) for s in (-1, 1)]; m, w = (A + B) / 2, B - A
+    skid(146, 150, 'landing'); K = 'dark'; hatch(-158, -143, 0); out('blue2'); x0, x1, y0, y1, T = -112, 112, -84, 124, 262; A, B = -96, 26; hall(x0, x1, y0, y1, T, (A, B)); [soft(box((s * 128, 0, 66), (28, 70, 74), S(K)), .6) for s in (-1, 1)]; m, w = (A + B) / 2, B - A
     wall('right', (x0, y0 - 3.4, 204), [112, 112], [(56, ['plain', 'plain'])]); wall('right', (B + 6, y0, F + 2), [x1 - B - 6], [(172, ['plain'])]); [soft(box((x, y0 + 6, 116), (12, 16, 172), S(K)), 1.) for x in (x0 + 8, B)]; soft(box((m, y0 + 4, 201), (w + 10, 16, 8), S(K)), 1.)
     box((m, 34, 120), (w + 8, 4, 180), S('panel')); [box((x, -24, 120), (3, 116, 180), S('panel')) for x in (A - 2, B - 4)]; box((m, -24, F + 3), (w, 118, 2), S('steel')); [box((m, y, 214), (w - 30, 6, 2.4), lit('Tube')) for y in (-66, 24)]; [box((x, -60, 122), (3, 4, 150), lit('Tube')) for x in (A + 3, B - 9)]
     # the lift: two masts, chains, a table with a crate that goes up through the deck
@@ -350,19 +374,26 @@ def f():
     for (xa, ya), (xb, yb) in zip(P, P[1:] + P[:1]): d = Vector((ya - yb, xb - xa, 0)).normalized() * -1; tube([Vector((xa, ya, D - 6)).lerp(Vector((xb, yb, D - 6)), .015 + .97 * k / 12) * 1. for k in range(13)], 2.2, lit('LedGreen'), 8); strut((xa * .98, ya * .98, D + 1), (xb * .98, yb * .98, D + 1), sq(7, 2), S('hazard'), (0, 0, 1))
     for r0, r1 in ((150, 158), (96, 101)): lathe((0, 0, D - .4), [(r0, 0), (r0, 1), (r1, 1), (r1, 0)], S('figure'), 'z', 96)
     [box((s * 34, 0, D + .5), (11, 104, 1), S('figure')) for s in (-1, 1)]; box((0, 0, D + .5), (58, 11, 1), S('figure')); [lathe((126 * cos(a), 126 * sin(a), D), [(6, 0), (6, 2), (4, 3.4), (0, 3.4)], lit('LedGreen'), 'z', 24) for a in [2 * pi * (i + .5) / 12 for i in range(12)]]; [(lathe((x * .93, y * .93, D), [(6, 0), (6, 2), (3, 3), (3, 7)], S(K), 'z', 24), lathe((x * .93, y * .93, D + 7), [(4.6, 0), (4.8, 6), (2, 10), (0, 10.6)], lit('Amber'), 'z', 24)) for x, y in P[::2]]
-    [strut((x, -146, D - 23), (x, 146, D - 23), hbeam(9, 14, 1.4), S(K)) for x in (-96, 0, 96)]; [strut((-146, y, D - 23), (146, y, D - 23), hbeam(9, 14, 1.4), S(K)) for y in (-96, 0, 96)]; [strut((x, y, T + 2), (x, y, D - 28), sq(12), S(K), (1, 0, 0)) for x in (-96, 96) for y in (-70, 110)]; [soft(strut((sx * 108, (-74 if sy < 0 else 114), T - 52), (sx * 142, (-138 if sy < 0 else 142), D - 24), sq(9), S('panel')), .6) for sx in (-1, 1) for sy in (-1, 1)]; [soft(box((sx * 110, (-74 if sy < 0 else 114), T - 54), (14, 16, 22), S(K)), 1.) for sx in (-1, 1) for sy in (-1, 1)]; roof(x0, x1, y0, y1, T, 2)
+    [strut((x, -146, D - 23), (x, 146, D - 23), hbeam(9, 14, 1.4), S(K)) for x in (-96, 0, 96)]; [strut((-146, y, D - 23), (146, y, D - 23), hbeam(9, 14, 1.4), S(K)) for y in (-96, 0, 96)]; [strut((x, y, T + 2), (x, y, D - 28), sq(12), S(K), (1, 0, 0)) for x in (-96, 96) for y in (-70, 110)]; roof(x0, x1, y0, y1, T, 2)
+    for sx in (-1, 1): # struts at the corners: from a shoe on the wall up to a shoe bolted under the end of a beam
+        for ya, yb in ((-74, -96), (114, 96)):
+            x = sx * 135; soft(box((sx * 117, ya, T - 54), (20, 16, 22), S(K)), 1.); soft(strut((sx * 121, ya, T - 52), (x, yb, D - 35), sq(9), S('panel')), .6); box((x, yb, D - 32), (22, 13, 4.2), S(K)); [bolt((x + e * 8.6, yb + e * 3, D - 34), 'z', S('zinc'), 1.3, -1) for e in (-1, 1)]
+            [plate([(x - 6, D - 33), (x + 6, D - 33), (x + 4 - sx * 3, D - 47), (x - 4 - sx * 3, D - 47)], yb + e * 5.6 - .8, yb + e * 5.6 + .8, S(K)) for e in (-1, 1)]; lathe((x - sx * 2, yb - 7.4, D - 40), [(1.8, 0), (1.8, 14.8)], S('zinc'), 'y', 6)
     # up behind to the deck, a wind sock, an eye that looks for what comes home
     ladder(60, y1 + 6, F, D - 14, pi / 2, 'yellow'); soft(box((60, y1 + 26, D + 1), (64, 64, 3), S('hazard')), .5); soft(box((60, y1 + 26, D + 3), (54, 54, 4), S(K)), .8); [lathe((60 + a * 14, y1 + 8, D + 6), [(2, -6), (2, 6)], S('steel'), 'x', 16) for a in (-1, 1)]; lathe((-90, 236, D - 12), [(8, 0), (8, 3), (3, 4), (3, 118)], S(K), 'z', 24); [(tube([(-90, 236, D + 104), (-90 + 22 * cos(a), 236 + 22 * sin(a), D + 104)], 1.2, S('steel'), 8), lathe((-90 + 22 * cos(a), 236 + 22 * sin(a), D + 100), [(1, 0), (6, 5), (6, 9)], S(K), 'z', 18)) for a in (.3, 2.4, 4.5)]; lathe((90, 236, D - 12), [(8, 0), (8, 3), (4, 4), (4, 60), (16, 61), (16, 66), (4, 67)], S(K), 'z', 28); lathe((90, 236, D + 54), [(14, 0), (18, 4), (18, 20), (10, 30), (0, 32)], S('gloss'), 'z', 36)
     [(soft(strut((a * 90, 160, D - 15), (a * 90, 244, D - 15), sq(9), S(K)), .6), soft(box((a * 90, 236, D - 13), (20, 20, 5), S(K)), .6)) for a in (-1, 1)] # both stand off the edge, so that nothing is near a landing drone
     post(96, 136, -1); service([(94, 118, 26), (94, 118, 12), (138, 112, 12), (138, 142, 12), (138, 142, 284), (172, 184, 284), (172, 184, 440)], (0, 0, 0)); lights(Ready=('LedGreen', 'Panel1', 'Amber'), Run=('Tube',))
+def arm(a, e, s): # on each arm: the collar it folds at with its pin, a hose to the motor, the clip that holds it
+    q = len(parts); lathe((42, 0, 0), [(5.2, -4.4), (7, -4), (6.3, 0), (7, 4), (5.2, 4.4)], S('dark'), 'x', 16); lathe((42, -s * 7.4, -4.6), [(1.7, 0), (1.7, 9.2)], S('zinc'), 'z', 6); tube([(17, s * 6.1, -1.6), (36, s * 6.1, -1.6), (39, s * 7.6, -1.6), (45, s * 7.6, -1.6), (48, s * 6.1, -1.6), (78, s * 6.1, -1.6)], .9, S('black'), 5)
+    lathe((62, 0, 0), [(5.2, -1.2), (6, -1.2), (6, 1.2), (5.2, 1.2)], S('dark'), 'x', 16); box((62, s * 6.4, -1.6), (2.4, 2.6, 3), S('dark')); a, e = Vector(a), Vector(e); m = (e - a).to_track_quat('X', 'Z').to_matrix().to_4x4(); m.translation = a * .01; [o.data.transform(m) for o in parts[q:]]
 @piece('DroneBig', 2048)
 def f(): # the carrier: six feet from tip to tip, four rotors in rings, a crate under it. Stands on its skids at 0
     K = 'dark'; q = len(parts); sec = [(-26, 30), (-34, 40), (-30, 54), (-14, 62), (14, 62), (30, 54), (34, 40), (26, 30)]; X = ((-66, .52, 6), (-52, .86, 2), (-10, 1, 0), (30, .98, 0), (56, .74, 2), (70, .42, 7)); V = [(x, y * k, 46 + (z - 46) * k + d * .3) for x, k, d in X for y, z in sec]; n = 8; mesh(V, [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(5) for j in range(n)] + [tuple(range(n)), tuple(range(40, 48))], S('gloss'), .5)
     soft(box((-8, 0, 63), (62, 30, 5), S('panel')), 1.2, 2); [box((-8, y, 65.8), (54, 1, .6), S('ink')) for y in (-10, -5, 0, 5, 10)]; [strip((-44, s * 34.4, 46), (44, s * 34.2, 46), 'right' if s < 0 else 'left', 'LedGreen', 2.2) for s in (-1, 1)]; lathe((62, 0, 36), [(8, 0), (10, 2), (10, 13), (8, 15)], S('black'), 'x', 32); lathe((77, 0, 36), [(6, 0), (6, .6), (1, 1.8)], lit('Lens'), 'x', 24); 
     for sx in (-1, 1):
         for sy in (-1, 1):
-            a = (sx * 24, sy * 20, 42); e = (sx * 84, sy * 84, 38); tube([a, e], 5.4, S('steel'), 18); lathe((e[0], e[1], 32), [(7, 0), (11, 2), (11, 14), (9, 16), (9, 18), (5, 20)], S('steel'), 'z', 32)
-            hoop_ = [(55, 0), (58, -1), (60, 2), (60, 15), (58, 18), (56, 18), (55, 14)]; lathe((e[0], e[1], 44), hoop_ + hoop_[:1], S('panel' if sx > 0 else 'paint'), 'z', 72); tube([(e[0] + 60.4 * cos(2 * pi * i / 48), e[1] + 60.4 * sin(2 * pi * i / 48), 52) for i in range(49)], .9, lit('LedGreen'), 6); [strut((e[0] + 9 * cos(t), e[1] + 9 * sin(t), 44), (e[0] + 56 * cos(t), e[1] + 56 * sin(t), 46), sq(1.4, 4), S(K), (0, 0, 1)) for t in (.5, 2.6, 4.7)]
+            a = (sx * 24, sy * 20, 42); e = (sx * 84, sy * 84, 38); tube([a, e], 5.4, S('steel'), 18); arm(a, e, sx * sy); lathe((e[0], e[1], 32), [(7, 0), (11, 2), (11, 14), (9, 16), (9, 18), (5, 20)], S('steel'), 'z', 32)
+            hoop_ = [(55, 0), (58, -1), (60, 2), (60, 15), (58, 18), (56, 18), (55, 14)]; lathe((e[0], e[1], 44), hoop_ + hoop_[:1], S('panel' if sx > 0 else 'paint'), 'z', 60); tube([(e[0] + 60.4 * cos(2 * pi * i / 48), e[1] + 60.4 * sin(2 * pi * i / 48), 52) for i in range(49)], .9, lit('LedGreen'), 5); [strut((e[0] + 9 * cos(t), e[1] + 9 * sin(t), 44), (e[0] + 56 * cos(t), e[1] + 56 * sin(t), 46), sq(1.4, 4), S(K), (0, 0, 1)) for t in (.5, 2.6, 4.7)]
     for sy in (-1, 1): tube([(-52, sy * 40, 7), (-46, sy * 40, 2.4), (46, sy * 40, 2.4), (54, sy * 40, 8)], 2.4, S('black'), 14); [tube([(x, sy * 20, 34), (x, sy * 36, 14), (x, sy * 40, 3)], 2., S('steel'), 12) for x in (-28, 28)]
     soft(box((0, 0, 17), (56, 42, 24), S('wood')), .8); [box((x, 0, 17), (3.4, 43, 25), S('black')) for x in (-17, 17)]; [soft(box((x, s * 19, 30.5), (8, 5, 6), S(K)), .6) for x in (-17, 17) for s in (-1, 1)]
 @piece('BladesBig', 256)
@@ -374,10 +405,19 @@ def f(): # one rotor, about Z; four of them hang at (+-84, +-84, 54) over the dr
             for j in range(n): u = 2 * pi * j / n; y, z = cos(u) * c / 2, sin(u) * c * .09; V.append((x, y * cos(tw) - z * sin(tw), y * sin(tw) + z * cos(tw) + x * .03))
         o = mesh(V, [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(5) for j in range(n)] + [tuple(range(n)), tuple(range(5 * n, 6 * n))], S('black'), .9); o.data.transform(Matrix.Rotation(k * 2 * pi / 3, 4, 'Z'))
 # ---- where belts meet: the belts fix their size on the ground, so they grow upward. Three outlines: a hanging cross, a leaning gantry, a closed house
-def crossing(no, ways, turn_, high): # the table of rollers with skirts and heavy corners; high: how far each corner goes up, by (x, y)
+def crossing(no, ways, turn_, high, low=0): # low: what its lower panels are, 0 louvres, 1 an inspection door, 2 pressed ribs. the table of rollers with skirts and heavy corners; high: how far each corner goes up, by (x, y)
     works.table('dark', ways, turn_); works.corners(); K = 'dark'
-    for s in (-1, 1): soft(box((0, s * 53, 30), (100, 3, 30), S('panel')), .6); soft(box((s * 53, 0, 30), (3, 100, 30), S('panel')), .6); slats((-24, s * 54.8, 30), s * pi / 2, 34, 18, 5, K); slats((s * 54.8, 24 * s, 30), 0 if s > 0 else pi, 34, 18, 5, K); strip((-44 * 1., s * 60.6, 45), (44, s * 60.6, 45), 'right' if s < 0 else 'left', 'LedGreen', 1.8)
+    for s in (-1, 1): soft(box((0, s * 53, 30), (100, 3, 30), S('panel')), .6); soft(box((s * 53, 0, 30), (3, 100, 30), S('panel')), .6); low or (slats((-24, s * 54.8, 30), s * pi / 2, 34, 18, 5, K), slats((s * 54.8, 24 * s, 30), 0 if s > 0 else pi, 34, 18, 5, K)); strip((-44 * 1., s * 60.6, 45), (44, s * 60.6, 45), 'right' if s < 0 else 'left', 'LedGreen', 1.8)
     for (x, y), z in high.items(): soft(box((x * 56, y * 56, 6), (17, 17, 5), S(K)), .8, 2); [bolt((x * 56 + a * 6, y * 56 + b * 6, 8.4), 'z', S('zinc'), 1.3) for a in (-1, 1) for b in (-1, 1)]; soft(box((x * 56, y * 56, (z + 72) / 2), (11, 11, z - 72), S(K)), 1., 2); soft(box((x * 56, y * 56, 77), (15, 15, 9), S('panel')), .8, 2); [soft(box((x * 56, y * 56, q), (11.6, 11.6, 5), S('hazard')), .4) for q in (92,)]
+    for a in (0, pi / 2, pi, -pi / 2) if low else ():
+        q = len(parts); X = 54.5
+        if low == 1: # a door on two hinges, two locks with a slot, beside it the box of a small drive
+            soft(box((X + .5, -12, 32), (1.4, 60, 22), S('paint')), .4); [lathe((X + 1, -42, z), [(1.1, 0), (1.1, 6)], S('dark'), 'z', 6) for z in (23, 35)]; [(lathe((X + 1, 13, z), [(2, 0), (1.8, 1)], S('steel'), 'x', 14), box((X + 2, 13, z), (.3, 2.6, .7), S('ink'))) for z in (26, 38)]
+            soft(box((X + 2, 33, 30), (4.4, 22, 17), S('cast')), .8); bolt((X + 4.2, 41, 35.6), 'x', S('zinc'), .8); box((X + 4.3, 32, 28), (.4, 9, 5), S('nameplate'))
+        else: # ribs pressed into the sheet, a plate where the cables go through
+            [strut((X - .2, -40 + 9 * i, 21.4), (X - .2, -40 + 9 * i, 42.6), [(-2.6, 0), (2.6, 0), (1.5, 1.4), (-1.5, 1.4)], S('panel'), (1, 0, 0)) for i in range(6)]; soft(box((X + .4, 30, 32), (1.2, 28, 18), S('zinc2')), .3); [bolt((X + 1, 30 + e * 11.6, 32 + e * 6.4), 'x', S('zinc'), .6) for e in (-1, 1)]
+            [(lathe((X + 1, 30 + e * 5, 35), [(2.3, 0), (2.3, 1.4), (1.6, 1.8), (1.6, 3)], S('black'), 'x', 6), tube([(X + 3, 30 + e * 5, 35), (X + 3.8, 30 + e * 5, 34.4), (X + 3.8, 30 + e * 5, 31), (X + 1.6, 30 + e * 5, 23), (X + 1.4, 30 + e * 5, 18)], .9, S('black'), 5)) for e in (-1, 1)]
+        set_down(q, (0, 0, 0), a)
 def crown(no, x, w, z, h, i=1): # the head up there: number, light, screen, on both long sides
     soft(box((x, 0, z + h / 2), (w, 124, h), S('panel')), 2.2, 3); soft(box((x, 0, z + h + 1.5), (w + 6, 130, 4), S('dark')), 1., 2); [(title(no, (x - w / 2 + 24, s * 62.6, z + h / 2 + 1), 'right' if s < 0 else 'left', 26), strip((x - w / 2 + 4, s * 62.8, z + 4), (x + w / 2 - 4, s * 62.8, z + 4), 'right' if s < 0 else 'left', 'LedGreen', 2.2)) for s in (-1, 1)]
 bigworks.APART['SplitterBig'] = dict(Arm='SplitArm', Ready='SplitReady', Run='SplitRun')
@@ -392,7 +432,7 @@ def f():
 bigworks.APART['MergerBig'] = dict(RollL='MergeRollL', RollR='MergeRollR', Ready='MergeReady', Run='MergeRun')
 @piece('MergerBig', 2048)
 def f():
-    K = 'dark'; crossing('25', ((1, 0),), False, {(1, 1): 214, (1, -1): 214, (-1, 1): 96, (-1, -1): 96}); crown('25', 44, 66, 206, 38)
+    K = 'dark'; crossing('25', ((1, 0),), False, {(1, 1): 214, (1, -1): 214, (-1, 1): 96, (-1, -1): 96}, 1); crown('25', 44, 66, 206, 38)
     [soft(strut((-56, s * 56, 92), (18, s * 56, 214), sq(11), S(K)), 1.) for s in (-1, 1)]; [soft(box((-14, s * 56, 160), (22, 13, 14), S('panel')), .8, 2) for s in (-1, 1)]; soft(strut((-14, -56, 160), (-14, 56, 160), sq(8), S(K)), .8); desk((77.6, 0, 226), 'front', 60, 28, 1); slats((10.6, 0, 226), pi, 70, 24, 6, K)
     # the mouth of the one way out: rubber strips, two upright drums that press the goods into line
     soft(box((50, 0, 128), (12, 104, 9), S('panel')), .8, 2); [box((50, -20.4 + 13.6 * i, 100), (.8, 13, 48), S('rubber'), (0, random.uniform(-.06, .06), 0)) for i in range(4)]; soft(plate([(57, 176), (57, 176)], 0, 0, S(K)), 0) if 0 else None
@@ -402,7 +442,7 @@ def f():
 bigworks.APART['SorterBig'] = dict(Ready='SortReady', Run='SortRun')
 @piece('SorterBig', 2048)
 def f():
-    K = 'dark'; crossing('26', ((1, 0), (0, 1), (0, -1)), True, {(a, b): 132 for a in (-1, 1) for b in (-1, 1)}); z0, z1 = 130, 226; soft(box((0, 0, (z0 + z1) / 2), (122, 122, z1 - z0), S('paint')), 3, 3); soft(box((0, 0, z1 + 2), (128, 128, 5), S(K)), 1., 2); soft(box((0, 0, z0 - 1), (126, 126, 5), S(K)), 1., 2)
+    K = 'dark'; crossing('26', ((1, 0), (0, 1), (0, -1)), True, {(a, b): 132 for a in (-1, 1) for b in (-1, 1)}, 2); z0, z1 = 130, 226; soft(box((0, 0, (z0 + z1) / 2), (122, 122, z1 - z0), S('paint')), 3, 3); soft(box((0, 0, z1 + 2), (128, 128, 5), S(K)), 1., 2); soft(box((0, 0, z0 - 1), (126, 126, 5), S(K)), 1., 2)
     for s in (-1, 1):
         f_ = 'right' if s < 0 else 'left'; title('26', (-34, s * 61.6, 200), f_, 34); strip((-56, s * 61.8, 176), (56, s * 61.8, 176), f_, 'LedGreen', 2.4); [soft(box((s * 61.4, y, 178), (2.4, 54, 82), S('panel')), .6) for y in (-29, 29)]; slats((s * 62.8, 29, 196), 0 if s > 0 else pi, 40, 30, 7, K)
     desk((26, -61.4, 202), 'right', 54, 36, 1); shade((26, 61, 212), 'left'); sign((26, 61.4, 200), pi / 2, 20); stop((46, -61.4, 152), -pi / 2); plate_((14, -61.4, 152), 'right', 22, 14, ('WILDWORKS', '26'), ('SORTER', ''), ('3 kW', '400 V'), ('50 Hz', 'No 26-0031'))

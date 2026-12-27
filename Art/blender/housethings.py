@@ -347,7 +347,7 @@ def f():
     M('picture'); drawing('Rauf', (-108, 533.6, 158), (0, -1), 46); M('picture'); drawing('Dost', (108, 533.6, 158), (0, -1), 46); M('picture'); drawing('Fawn', (221, 46.6, 156), (0, 1), 58)
     for y_, t, s in ((-300, 20, .74), (-232, 200, .76), (-164, 80, .72)): M('barrel'); thing('wine_barrel_01', (-356, y_, 0), t, s, 4600)
     M('sacks'); sack((352, -262, 0), 46, 58, 20); sack((356, -216, 0), 42, 52, 70); sack((312, -238, 0), 40, 34, 130, False); M('baskets'); thing('wicker_basket_02', (350, -168, 0), 20, 1.7, 6000); thing('wicker_basket_01', (352, -112, 0), 95, 1.3, 4200); M('basket'); thing('wicker_basket_01', (-352, -96, 0), 80, 1.4, 4200)
-    M('curtain'); curtains(0, 531, -1, -62, 62, 106, 206); curtains(0, -531, 1, -62, 62, 106, 206)
+    M('curtain'); curtains(0, 531, -1, -62, 62, 106, 206)      # none at the other end: there one comes up the stairs, and it left him no room
     for o in parts[k:]: o.data.transform(Matrix.Translation((0, 0, UP * .01)))
     done('BigHouseThings')
 

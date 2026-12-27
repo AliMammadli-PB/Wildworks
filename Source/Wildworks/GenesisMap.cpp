@@ -52,7 +52,7 @@ void UGenesisSession::MapWalk(const FVector* Scout)
 	if (Out&&!Scout&&!AWWIsland::InVale(Me)&&On>=0&&!S->Seen.Contains("MapSaid"))
 	{
 		S->Seen.Add("MapSaid");
-		Feedback(WWKeyName(WWKey("Map"))+GX("   Xəritə. Gəzdiyin yerlər kağıza çəkilir","   Map. Where you walk is drawn on the paper","   Harita. Gezdiğin yerler kâğıda çizilir"));ToastTime=7;
+		Feedback(WWKeySays("Map")+GX("   Xəritə. Gəzdiyin yerlər kağıza çəkilir","   Map. Where you walk is drawn on the paper","   Harita. Gezdiğin yerler kâğıda çizilir"));ToastTime=7;
 	}
 }
 // What the keys do while the sheet is up. False: the key means what it always does.
@@ -157,7 +157,7 @@ void UGenesisSession::DrawMap()
 	auto Say=[&](const FString& Words,FVector2D At,float Points,FLinearColor Tint,bool Middle=false)
 	{
 		const FSlateFontInfo Face(GEngine->GetLargeFont(),Points,"Regular");
-		FCanvasTextItem Item(At,FText::FromString(Words.Replace(TEXT("\x018F"),TEXT("\x04D8"),ESearchCase::CaseSensitive)),Face,Tint);
+		FCanvasTextItem Item(At,FText::FromString(WWDrawn(Words)),Face,Tint);
 		Item.bCentreX=Middle;Item.BlendMode=SE_BLEND_Translucent;
 		Page1->DrawItem(Item);
 	};
@@ -211,6 +211,13 @@ void UGenesisSession::DrawMap()
 		Line1(P+FVector2D(-10,2),P+FVector2D(0,-8),2.4f,Dark);Line1(P+FVector2D(10,2),P+FVector2D(0,-8),2.4f,Dark);
 	}
 	for (const FVector& Pin:S->Pins) {const FVector2D P=OnPage(Pin);Line1(P-FVector2D(8,8),P+FVector2D(8,8),3.4f,Red);Line1(P+FVector2D(-8,8),P+FVector2D(8,-8),3.4f,Red);}
+	for (const auto& D:S->Drops) if (D.Kind=="Bag"&&!D.Light) // what he, or his friend, fell with: a small sack and whose it is
+	{
+		const FVector2D P=OnPage(D.Pos);
+		const FString Who=WhoseBag(D);
+		Dot(P+FVector2D(0,2),9,Dark,4);Dot(P+FVector2D(0,2),6.4f,Red,4);Line1(P+FVector2D(-5,-9),P+FVector2D(5,-9),3.4f,Dark);
+		Mark1(Who.IsEmpty()?GX("Çantan","Your bag","Çantan"):GX("Çanta: ","The bag of ","Çanta: ")+Who,P,11,Red);
+	}
 	for (const FVector& Shot:S->Shots) // a picture from the air: what the lens saw, as a small open fan
 	{
 		const FVector2D P=OnPage(FVector(Shot.X,Shot.Y,0));
@@ -238,8 +245,9 @@ void UGenesisSession::DrawMap()
 	float Y=400;
 	for (FName K:Kinds1) {Dot({X+10,Y+13},9,Dark,4);Dot({X+10,Y+13},6.4f,DepositTint(K)*.55f,4);Say(DepositName(K),{X+34,Y},18,Dark);Y+=36;}
 	if (!S->Pins.IsEmpty()) {Line1({X+3,Y+6},{X+17,Y+20},3.4f,Red);Line1({X+3,Y+20},{X+17,Y+6},3.4f,Red);Say(GX("Sənin nişanın","Your mark","Senin işaretin"),{X+34,Y},18,Dark);}
-	const FString Keys[]={WWKeyName(WWKey("Strike"))+GX("   Bura nişan qoy","   Mark this place","   Burayı işaretle"),TEXT("RMB")+GX("   Yaxın nişanı sil","   Rub out the nearest mark","   Yakındaki işareti sil"),GX("Təkər   Yaxınlaşdır","Wheel   Closer","Teker   Yakınlaştır"),WWKeyName(WWKey("Map"))+GX("   Qatla","   Fold it","   Katla")};
+	const FString Keys[]={WWKeySays("Strike")+GX("   Bura nişan qoy","   Mark this place","   Burayı işaretle"),TEXT("RMB")+GX("   Yaxın nişanı sil","   Rub out the nearest mark","   Yakındaki işareti sil"),GX("Təkər   Yaxınlaşdır","Wheel   Closer","Teker   Yakınlaştır"),WWKeySays("Map")+GX("   Qatla","   Fold it","   Katla")};
 	Y=GXPageH-250;
 	for (const auto& K:Keys) {Say(K,{X,Y},17,Dark*1.6f);Y+=34;}
 	UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(C,Pass);
 }
+#undef GX

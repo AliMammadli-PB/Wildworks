@@ -31,6 +31,10 @@ All files: FLAC, 16 bit, 48 kHz, original channels. No level or tone changes; on
 - `nox_old_mill_ribeira_dos_caldeiroes_loop_01.flac` | Ambiance_Old_Mill_Ribeira_dos_Caldeiroes_Loop_Stereo_01 | Nox Sound | local file Essentials_Series_NOX_SOUND.zip (Downloads), no page address | "All these sounds are under CC0 license." (Essentials_Series_README.pdf in the zip) | 15.0 s; longest steady stretch (within 3 dB of the median level): 0-15 s
 - `nox_old_mill_ribeira_dos_caldeiroes_loop_02.flac` | Ambiance_Old_Mill_Ribeira_dos_Caldeiroes_Loop_Stereo_02 | Nox Sound | local file Essentials_Series_NOX_SOUND.zip (Downloads), no page address | "All these sounds are under CC0 license." (Essentials_Series_README.pdf in the zip) | 15.0 s; longest steady stretch (within 3 dB of the median level): 0-15 s
 
+## Drinking
+
+- `../fx/drink_0.flac` | Drink / Drinking liquid | Breviceps | https://freesound.org/people/Breviceps/sounds/445970/ | Creative Commons 0 (CC0 1.0), read on the sound's page and in the README of https://github.com/sirrobzeroone/thirsty, whose sounds/thirsty_breviceps_drink-drinking-liquid.ogg (192 kbit/s) this is | 0.57 s; cut by Tools/fx_audio.py into drink_000 to drink_002
+
 ## Skipped
 
 

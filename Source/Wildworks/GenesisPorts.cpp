@@ -243,30 +243,45 @@ FString UGenesisSession::ReachSays() const
 		:Beyond->How==EGXWired::Full?GX("Boş yuva yoxdur: ","No free socket: ","Boş priz yok: ")+Its
 		:GX("Kabelin yolu bağlıdır: ","The cable's way is barred: ","Kablonun yolu kapalı: ")+Beyond->Met;
 }
-void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
+// What DrawPorts shows, one picture at a time: outputs and inputs, sockets, how far a cable goes, and the way of what is being led.
+struct FGXPortSigns
 {
-	const bool bPlacing=Preview.IsValid()&&!Preview->IsHidden();
-	if (Ports.IsEmpty()&&!bPlacing&&!bBend&&!(Building=="Wire"&&StartId)) return;
+	using FGXPort=UGenesisSession::FGXPort;
+	using EGXWired=UGenesisSession::EGXWired;
+	UGenesisSession& Game;
+	AWWHUD& H;
+	const float W,K;
+	AWWCharacter* const C;
+	UGenesisSave* const S;
 	const FVector Eye=C->Camera->GetComponentLocation();
 	const float Beat=.5f+.5f*FMath::Sin(C->GetWorld()->GetTimeSeconds()*5);
 	FGXPen Pen{H.Canvas->Canvas,K,{}};
-	auto Flat=[&](const FVector& P,FVector2D& Out){const FVector V=H.Project(P);Out=FVector2D(V.X/K,V.Y/K);return V.Z>0;};
+	const bool bWire;
+	const FGXPort* Hot=nullptr; // the one a click would take
+	const FGXUnit* From=nullptr; // the machine it was begun at
+	int32 Barring=-1; // the one that is in the way
+	const FGXPort* Closest=nullptr;
+	double Near1=1e18;
+	bool bOnScreen=false;
+	FGXPortSigns(UGenesisSession& Of,AWWHUD& On,float Wide,float Scale):Game(Of),H(On),W(Wide),K(Scale),C(Of.C),S(Of.S),bWire(Of.Building=="Wire") {}
+	FString Tr(const TCHAR* Az,const TCHAR* En,const TCHAR* Turk) const {return Game.Tr(Az,En,Turk);}
+	bool Flat(const FVector& P,FVector2D& Out) const {const FVector V=H.Project(P);Out=FVector2D(V.X/K,V.Y/K);return V.Z>0;}
 	// On a dark ground, or it is lost against what is behind it.
-	auto Say=[&](const FString& V,FVector2D At,const FLinearColor& Tint,float Size)
+	void Say(const FString& V,FVector2D At,const FLinearColor& Tint,float Size)
 	{
 		const float Long=FGXPaint(H,W,K).Long(V,24*Size,TEXT("SemiBold"))+18,High=30*Size;
 		Pen.Flush();
 		H.DrawRect(FGXPen::Faint(GXC::Ink,.8f),(At.X-Long/2)*K,(At.Y+11-High/2)*K,Long*K,High*K);
 		GXPortLook::Word(H,W,K,V,At,Tint,Size);
-	};
+	}
 	// Four corners in the world, where all of them are before the eye.
-	auto Face=[&](const FVector& A,const FVector& B,const FVector& D,const FVector& E,const FLinearColor& V)
+	void Face(const FVector& A,const FVector& B,const FVector& D,const FVector& E,const FLinearColor& V)
 	{
 		FVector2D P[4];
 		if (Flat(A,P[0])&&Flat(B,P[1])&&Flat(D,P[2])&&Flat(E,P[3])) Pen.Quad(P[0],P[1],P[2],P[3],V,V);
-	};
+	}
 	// Out: the arrow stands before the gate and points away. In: it points at the gate, and a bar across it marks the mouth.
-	auto Arrow=[&](const FVector& At,const FVector& Way,bool bOut,const FLinearColor& V,double Size)
+	void Arrow(const FVector& At,const FVector& Way,bool bOut,const FLinearColor& V,double Size)
 	{
 		const FVector Side=FVector::CrossProduct(FVector::UpVector,Way).GetSafeNormal();
 		const FVector Tail=bOut?At+Way*8*Size:At-Way*70*Size,Neck=Tail+Way*32*Size,Tip=Tail+Way*62*Size;
@@ -274,16 +289,16 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 		FVector2D P[3];
 		if (Flat(Neck-Side*25*Size,P[0])&&Flat(Neck+Side*25*Size,P[1])&&Flat(Tip,P[2])) Pen.Tri(P[0],P[1],P[2],V,V,V);
 		if (!bOut) Face(At-Side*32*Size-Way*5*Size,At+Side*32*Size-Way*5*Size,At+Side*32*Size,At-Side*32*Size,V);
-	};
-	auto Spark=[&](FVector2D At,double R,const FLinearColor& V)
+	}
+	void Spark(FVector2D At,double R,const FLinearColor& V)
 	{
 		Pen.Ring(At,R,FMath::Max(1.6,R*.16),V);
 		const FVector2D A=At+FVector2D(.16,-.6)*R,B=At+FVector2D(-.28,.08)*R,D=At+FVector2D(.28,-.06)*R,E=At+FVector2D(-.14,.6)*R;
 		const double Fat=FMath::Max(1.6,R*.17);
 		Pen.Line(A,B,Fat,V,V);Pen.Line(B,D,Fat,V,V);Pen.Line(D,E,Fat,V,V);
-	};
+	}
 	// A sign that always faces the eye, since an arrow that lies flat is a thin line from the side. Out: a full disc. In: an open ring with a bar the arrow runs against.
-	auto Sign=[&](FVector2D At,const FVector& Pos,const FVector& Way,bool bOut,const FLinearColor& V,double R)
+	void Sign(FVector2D At,const FVector& Pos,const FVector& Way,bool bOut,const FLinearColor& V,double R)
 	{
 		FVector2D Ahead;
 		FVector2D Go=Flat(Pos+Way*(bOut?30:-30),Ahead)?Ahead-At:FVector2D(0,bOut?1:-1);
@@ -296,29 +311,28 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 		Pen.Line(At+Go*(Push-.52*R),At+Go*(Push+.1*R),FMath::Max(2.,R*.24),Mark,Mark);
 		Pen.Tri(At+Go*(Push+.58*R),At+Go*Push+Side*.42*R,At+Go*Push-Side*.42*R,Mark,Mark,Mark);
 		if (!bOut) Pen.Line(At+Go*.58*R+Side*.42*R,At+Go*.58*R-Side*.42*R,FMath::Max(2.,R*.17),Mark,Mark);
-	};
-	auto Grown1=[&](const FVector& At){return FMath::Clamp(FVector::Dist(At,Eye)/650,1.,2.2);}; // far ones are drawn larger than they are, or they could not be told apart
-
+	}
+	double Grown1(const FVector& At) const {return FMath::Clamp(FVector::Dist(At,Eye)/650,1.,2.2);} // far ones are drawn larger than they are, or they could not be told apart
 	// How far a cable goes from here: the edge of it on the ground, and a line to all that it would come to. Over everything, as if seen through the hills.
-	auto Around=[&](const FGXUnit& Of,bool bAll)
+	void Around(const FGXUnit& Of,bool bAll)
 	{
-		const double Rim=WireMost(Of.Kind,Of.Kind);
+		const double Rim=Game.WireMost(Of.Kind,Of.Kind);
 		const FLinearColor Edge=FGXPen::Faint(GXC::HoloFits,.55f);
-		for (int32 I=0;I<ReachRim.Num();I++)
+		for (int32 I=0;I<Game.ReachRim.Num();I++)
 		{
-			auto Point=[&](int32 N){N%=ReachRim.Num();FVector At=Of.Pos+FRotator(0,N*360./ReachRim.Num(),0).Vector()*Rim;At.Z=ReachRim[N]+12;return At;};
+			auto Point=[&](int32 N){N%=Game.ReachRim.Num();FVector At=Of.Pos+FRotator(0,N*360./Game.ReachRim.Num(),0).Vector()*Rim;At.Z=Game.ReachRim[N]+12;return At;};
 			FVector2D A,B;
 			if (Flat(Point(I),A)&&Flat(FMath::Lerp(Point(I),Point(I+1),.62),B)) Pen.Line(A,B,2.2,Edge,Edge);
 		}
 		TArray<FVector2D,TInlineAllocator<12>> Said;
-		for (const auto& X:InReach)
+		for (const auto& X:Game.InReach)
 		{
 			if (!S->Units.IsValidIndex(X.At)||(!bAll&&X.How==EGXWired::Fits)) continue; // with the wire in the hand those have their sign already
 			const auto& U=S->Units[X.At];
 			const FLinearColor Tint=X.How==EGXWired::Fits?GXC::HoloFits:X.How==EGXWired::Full?GXC::Muted:GXC::HoloBad,V=FGXPen::Faint(Tint,X.How==EGXWired::Fits?.95f:.7f);
 			FVector From1,To1;
-			WireEnds(Of,U,From1,To1);
-			const auto Way=Route(From1,FVector::UpVector,To1,FVector::UpVector,true);
+			Game.WireEnds(Of,U,From1,To1);
+			const auto Way=Game.Route(From1,FVector::UpVector,To1,FVector::UpVector,true);
 			// Whole where it would hang; in pieces where it would not.
 			for (int32 I=1;I<Way.Num();I++)
 			{
@@ -330,7 +344,7 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 				}
 			}
 			FVector2D At;
-			if (!Flat(Hook(U),At)) continue;
+			if (!Flat(Game.Hook(U),At)) continue;
 			Spark(At,X.How==EGXWired::Fits?14:11,Tint);
 			if (Said.ContainsByPredicate([&](const FVector2D& Q){return FMath::Abs(Q.X-At.X)<150&&FMath::Abs(Q.Y-At.Y)<32;})) continue;
 			Said.Add(At);
@@ -338,45 +352,11 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 				:X.How==EGXWired::Fits?FString::Printf(TEXT("%d m"),FMath::CeilToInt32(X.Long/100)):FString::Printf(TEXT("%d / %.0f m"),FMath::CeilToInt32(X.Long/100),X.Most/100),At-FVector2D(0,46),Tint,.86f);
 		}
 		Pen.Flush();
-	};
-
-	// A machine about to be set down shows its own, so that it can be turned to the others first.
-	if (bPlacing)
-	{
-		const auto* D=S->Def(Building);
-		if (!D) return;
-		FGXUnit New;
-		New.Kind=Building;New.Pos=Placement;New.Yaw=Yaw;New.Big=Shape(Building)!=Building;
-		if (D->Power!=0||UGenesisSave::Crate(Building)||Building=="Tank")
-			for (const bool bPipe:{false,true}) for (const bool bOut:{true,false})
-				if (!(bPipe&&UGenesisSave::Store(Building))&&(bOut?S->Gives(New,bPipe):S->Takes(New,bPipe))) for (int32 N:Doors(New,bOut,bPipe))
-				{
-					FVector Way;
-					const FVector At=Gate(New,bOut,N,Way);
-					Arrow(At,Way,bOut,FGXPen::Faint(bOut?GXC::Copper:GXPortLook::In,.85f),1);
-				}
-		if (D->Power!=0||UGenesisSave::Grid(Building))
-		{
-			FindReach(New);Around(New,true);
-			if (FVector2D P;Flat(Hook(New),P)) Spark(P,11,GXPortLook::Wire);
-		}
-		Pen.Flush();
-		return;
 	}
-
-	const bool bWire=Building=="Wire";
-	const auto* Hot=Ports.IsValidIndex(PortHot)?&Ports[PortHot]:nullptr;
-	const int32* Begun=StartId?S->Index.Find(StartId):nullptr;
-	const FGXUnit* From=Begun&&S->Units.IsValidIndex(*Begun)?&S->Units[*Begun]:nullptr;
-	if (bWire&&From) {FindReach(*From);Around(*From,false);}
-
-	// The box round the machine that would be taken: which one it is, when it stands behind another. And in red round the one that is in the way.
-	const int32* Stops=Led.bOk&&Led.MetBy?S->Index.Find(Led.MetBy):nullptr;
-	const int32 Barring=Stops?*Stops:-1;
-	auto Edges=[&](int32 Which,const FLinearColor& V,double Fat)
+	void Edges(int32 Which,const FLinearColor& V,double Fat)
 	{
-		if (!Bodies.IsValidIndex(Which)||!Bodies[Which].Body.IsValid()) return;
-		if (const auto* M=Bodies[Which].Body->GetStaticMeshComponent();M&&M->GetStaticMesh())
+		if (!Game.Bodies.IsValidIndex(Which)||!Game.Bodies[Which].Body.IsValid()) return;
+		if (const auto* M=Game.Bodies[Which].Body->GetStaticMeshComponent();M&&M->GetStaticMesh())
 		{
 			const FBox Box1=M->GetStaticMesh()->GetBoundingBox();
 			const FTransform Where=M->GetComponentTransform();
@@ -384,48 +364,92 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 			for (int32 I=0;I<8;I++) bAll&=Flat(Where.TransformPosition(FVector(I&1?Box1.Max.X:Box1.Min.X,I&2?Box1.Max.Y:Box1.Min.Y,I&4?Box1.Max.Z:FMath::Max(Box1.Min.Z,0.))),P[I]);
 			if (bAll) for (int32 I=0;I<8;I++) for (int32 Bit:{1,2,4}) if (!(I&Bit)) Pen.Line(P[I],P[I|Bit],Fat,V,V);
 		}
-	};
-	if (Hot) Edges(Hot->At,FGXPen::Faint(GXPortLook::White,.32f),1.3);
-	if (Barring>=0) Edges(Barring,FGXPen::Faint(GXC::HoloBad,.95f),2.4);
-
-	bool bOnScreen=false;
-	double Near1=1e18;
-	const FGXPort* Closest=nullptr;
-	for (const auto& P:Ports) if (P.Fits)
+	}
+	void Draw()
 	{
-		FVector2D At;
-		bOnScreen|=Flat(P.Pos,At)&&At.X>0&&At.X<W&&At.Y>0&&At.Y<1080;
-		if (const double D=FVector::DistSquared(P.Pos,Eye);D<Near1) {Near1=D;Closest=&P;}
+		const bool bPlacing=Game.Preview.IsValid()&&!Game.Preview->IsHidden();
+		if (Game.Ports.IsEmpty()&&!bPlacing&&!Game.bBend&&!(Game.Building=="Wire"&&Game.StartId)) return;
+		if (bPlacing) {Placed();return;}
+		Hot=Game.Ports.IsValidIndex(Game.PortHot)?&Game.Ports[Game.PortHot]:nullptr;
+		const int32* Begun=Game.StartId?S->Index.Find(Game.StartId):nullptr;
+		From=Begun&&S->Units.IsValidIndex(*Begun)?&S->Units[*Begun]:nullptr;
+		if (bWire&&From) {Game.FindReach(*From);Around(*From,false);}
+		// The box round the machine that would be taken: which one it is, when it stands behind another. And in red round the one that is in the way.
+		const int32* Stops=Game.Led.bOk&&Game.Led.MetBy?S->Index.Find(Game.Led.MetBy):nullptr;
+		Barring=Stops?*Stops:-1;
+		if (Hot) Edges(Hot->At,FGXPen::Faint(GXPortLook::White,.32f),1.3);
+		if (Barring>=0) Edges(Barring,FGXPen::Faint(GXC::HoloBad,.95f),2.4);
+		Nearest();
+		if (From&&Game.Led.bOk) Path();
+		Signs();
+		if (!bOnScreen&&Closest&&!Game.bBend) Elsewhere();
+		Pen.Flush();
+		if (Hot&&S->Units.IsValidIndex(Hot->At))
+		{
+			FVector2D At;
+			// The word alone: whose it is and how far, the bar below says.
+			if (Flat(Hot->Pos,At)) Say(bWire?GX("Yuva","Socket","Priz"):Hot->Out?GX("Çıxış","Output","Çıkış"):GX("Giriş","Input","Giriş"),At-FVector2D(0,64),GXPortLook::White,.92f);
+		}
+	}
+	void Placed() // a machine about to be set down shows its own, so that it can be turned to the others first
+	{
+		const auto* D=S->Def(Game.Building);
+		if (!D) return;
+		FGXUnit New;
+		New.Kind=Game.Building;New.Pos=Game.Placement;New.Yaw=Game.Yaw;New.Big=Game.Shape(Game.Building)!=Game.Building;
+		if (D->Power!=0||UGenesisSave::Crate(Game.Building)||Game.Building=="Tank")
+			for (const bool bPipe:{false,true}) for (const bool bOut:{true,false})
+				if (!(bPipe&&UGenesisSave::Store(Game.Building))&&(bOut?S->Gives(New,bPipe):S->Takes(New,bPipe))) for (int32 N:Game.Doors(New,bOut,bPipe))
+				{
+					FVector Way;
+					const FVector At=Game.Gate(New,bOut,N,Way);
+					Arrow(At,Way,bOut,FGXPen::Faint(bOut?GXC::Copper:GXPortLook::In,.85f),1);
+				}
+		if (D->Power!=0||UGenesisSave::Grid(Game.Building))
+		{
+			Game.FindReach(New);Around(New,true);
+			if (FVector2D P;Flat(Game.Hook(New),P)) Spark(P,11,GXPortLook::Wire);
+		}
+		Pen.Flush();
+	}
+	void Nearest()
+	{
+		for (const auto& P:Game.Ports) if (P.Fits)
+		{
+			FVector2D At;
+			bOnScreen|=Flat(P.Pos,At)&&At.X>0&&At.X<W&&At.Y>0&&At.Y<1080;
+			if (const double D=FVector::DistSquared(P.Pos,Eye);D<Near1) {Near1=D;Closest=&P;}
+		}
 	}
 	// The way it would take. The belt itself stands there as a preview (LayGhost); the line shows it through what is before it.
-	if (From&&Led.bOk)
+	void Path()
 	{
-		const FLinearColor Tint=bWire?GXPortLook::Path:Led.Met.IsEmpty()?GXC::HoloFits:GXC::HoloBad,V=FGXPen::Faint(Tint,!Led.bSure?.3f:bWire?.95f:.5f);
+		const FLinearColor Tint=bWire?GXPortLook::Path:Game.Led.Met.IsEmpty()?GXC::HoloFits:GXC::HoloBad,V=FGXPen::Faint(Tint,!Game.Led.bSure?.3f:bWire?.95f:.5f);
 		// Its posts, and the one a click would set.
 		auto Upright=[&](const FVector& Top,double Down)
 		{
 			FVector2D A,B;
 			if (Flat(Top,A)&&Flat(Top-FVector(0,0,Down),B)) {Pen.Line(A,B,2,V,V);Pen.Disc(A,4,Tint);Pen.Disc(B,3,Tint);}
 		};
-		for (const FVector& P:BeltPosts) Upright(P,FMath::Max(0.,Under(P)));
-		if (bBend)
+		for (const FVector& P:Game.BeltPosts) Upright(P,FMath::Max(0.,Game.Under(P)));
+		if (Game.bBend)
 		{
-			Upright(BendAt,62+BeltUp);
-			if (FVector2D P;bBendEnd&&Flat(BendAt,P)) Say(GX("Burada bitir","End it here","Burada bitir"),P-FVector2D(0,46),GXPortLook::White,.92f);
+			Upright(Game.BendAt,62+Game.BeltUp);
+			if (FVector2D P;Game.bBendEnd&&Flat(Game.BendAt,P)) Say(GX("Burada bitir","End it here","Burada bitir"),P-FVector2D(0,46),GXPortLook::White,.92f);
 		}
-		if (bWire||!Led.bSure) for (int32 I=1;I<Led.Line.Num();I++) {FVector2D A,B;if (Flat(Led.Line[I-1],A)&&Flat(Led.Line[I],B)) Pen.Line(A,B,Led.bSure?3.:2.,V,V);}
+		if (bWire||!Game.Led.bSure) for (int32 I=1;I<Game.Led.Line.Num();I++) {FVector2D A,B;if (Flat(Game.Led.Line[I-1],A)&&Flat(Game.Led.Line[I],B)) Pen.Line(A,B,Game.Led.bSure?3.:2.,V,V);}
 		else
 		{
 			// Small arrows that move slowly the way the goods will.
 			constexpr double Apart=90;
 			double Next=FMath::Fmod(C->GetWorld()->GetTimeSeconds()*55.,Apart);
 			const FLinearColor Lit=FGXPen::Faint(Tint,.9f);
-			for (int32 I=1;I<Led.Line.Num();I++)
+			for (int32 I=1;I<Game.Led.Line.Num();I++)
 			{
-				const FVector A=Led.Line[I-1],Off=Led.Line[I]-A;
+				const FVector A=Game.Led.Line[I-1],Off=Game.Led.Line[I]-A;
 				const double Long=Off.Size();
 				if (Long<.01) continue;
-				const FVector Go=Off/Long,Across=FMath::Abs(Go.Z)>.9?Led.WayB:FVector::CrossProduct(FVector::UpVector,Go).GetSafeNormal();
+				const FVector Go=Off/Long,Across=FMath::Abs(Go.Z)>.9?Game.Led.WayB:FVector::CrossProduct(FVector::UpVector,Go).GetSafeNormal();
 				for (;Next<Long;Next+=Apart)
 				{
 					const FVector Tip=A+Go*(Next+9)+FVector(0,0,3);
@@ -437,50 +461,51 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 		}
 		// The end that was chosen first keeps the colour of what it is.
 		FVector2D P;
-		if (Flat(Led.First,P)) {if (bWire) Spark(P,14,GXPortLook::Wire);else Sign(P,Led.First,Led.FirstWay,Led.bOut,Led.bOut?GXC::Copper:GXPortLook::In,18);}
+		if (Flat(Game.Led.First,P)) {if (bWire) Spark(P,14,GXPortLook::Wire);else Sign(P,Game.Led.First,Game.Led.FirstWay,Game.Led.bOut,Game.Led.bOut?GXC::Copper:GXPortLook::In,18);}
 	}
-
-	// Signs in full only at the machine that is aimed at and at the two nearest; the others are dots, or they would run together.
-	int32 Full1[2]={-1,-1};
+	void Signs()
 	{
-		double Off[2]={1e18,1e18};
-		for (const auto& P:Ports)
+		// Signs in full only at the machine that is aimed at and at the two nearest; the others are dots, or they would run together.
+		int32 Full1[2]={-1,-1};
 		{
-			if (!P.Open||(From&&!P.Fits)||(Hot&&P.At==Hot->At)||P.At==Barring) continue;
-			const double D=FVector::DistSquared(S->Units[P.At].Pos,Eye);
-			if (P.At==Full1[0]||P.At==Full1[1]) continue;
-			if (D<Off[0]) {Off[1]=Off[0];Full1[1]=Full1[0];Off[0]=D;Full1[0]=P.At;}
-			else if (D<Off[1]) {Off[1]=D;Full1[1]=P.At;}
+			double Off[2]={1e18,1e18};
+			for (const auto& P:Game.Ports)
+			{
+				if (!P.Open||(From&&!P.Fits)||(Hot&&P.At==Hot->At)||P.At==Barring) continue;
+				const double D=FVector::DistSquared(S->Units[P.At].Pos,Eye);
+				if (P.At==Full1[0]||P.At==Full1[1]) continue;
+				if (D<Off[0]) {Off[1]=Off[0];Full1[1]=Full1[0];Off[0]=D;Full1[0]=P.At;}
+				else if (D<Off[1]) {Off[1]=D;Full1[1]=P.At;}
+			}
+		}
+		TArray<FVector2D,TInlineAllocator<16>> Drawn;
+		if (FVector2D At;Hot&&Flat(Hot->Pos,At)) Drawn.Add(At); // nothing may cover the one a click would take
+		for (const auto& P:Game.Ports)
+		{
+			if (From&&S->Units.IsValidIndex(P.At)&&S->Units[P.At].Id==Game.StartId) continue;
+			if (From&&!P.Fits&&P.Open) continue; // it has nothing to do with what was begun
+			if (P.At==Barring) continue; // nor is that one aimed at
+			FVector2D At;
+			if (!Flat(P.Pos,At)) continue;
+			const bool bHot=&P==Hot;
+			const FLinearColor Own=bWire?GXPortLook::Wire:P.Out?GXC::Copper:GXPortLook::In;
+			const FLinearColor V=!P.Open?FGXPen::Faint(GXC::Muted,.5f):FGXPen::Faint(Own,bHot?1.f:.75f+.2f*Beat);
+			const double Far=FVector::Dist(P.Pos,Eye),Size=Grown1(P.Pos)*(bHot?1.25:1);
+			const double R=FMath::Clamp(11000/FMath::Max(Far,1.),13.,21.)*(bHot?1.25:1);
+			const bool bFull=P.Open&&(bHot||(((Hot&&P.At==Hot->At)||P.At==Full1[0]||P.At==Full1[1])&&!Drawn.ContainsByPredicate([&](const FVector2D& Q){return (Q-At).Size()<R*2.1+(Hot?6:0);})));
+			if (bFull)
+			{
+				Drawn.Add(At);
+				if (bWire) Spark(At,R,V);
+				else {if (bHot) Arrow(P.Pos,P.Way,P.Out,FGXPen::Faint(V,.6f),Size);Sign(At,P.Pos,P.Way,P.Out,V,R);}
+			}
+			else if (!P.Open||P.Out||bWire) Pen.Disc(At,P.Open?6:4,V);
+			else Pen.Ring(At,6.5,2.2,V);
+			if (bHot) Pen.Ring(At,29+3*Beat,2.4,GXPortLook::White);
 		}
 	}
-	TArray<FVector2D,TInlineAllocator<16>> Drawn;
-	if (FVector2D At;Hot&&Flat(Hot->Pos,At)) Drawn.Add(At); // nothing may cover the one a click would take
-	for (const auto& P:Ports)
-	{
-		if (From&&S->Units.IsValidIndex(P.At)&&S->Units[P.At].Id==StartId) continue;
-		if (From&&!P.Fits&&P.Open) continue; // it has nothing to do with what was begun
-		if (P.At==Barring) continue; // nor is that one aimed at
-		FVector2D At;
-		if (!Flat(P.Pos,At)) continue;
-		const bool bHot=&P==Hot;
-		const FLinearColor Own=bWire?GXPortLook::Wire:P.Out?GXC::Copper:GXPortLook::In;
-		const FLinearColor V=!P.Open?FGXPen::Faint(GXC::Muted,.5f):FGXPen::Faint(Own,bHot?1.f:.75f+.2f*Beat);
-		const double Far=FVector::Dist(P.Pos,Eye),Size=Grown1(P.Pos)*(bHot?1.25:1);
-		const double R=FMath::Clamp(11000/FMath::Max(Far,1.),13.,21.)*(bHot?1.25:1);
-		const bool bFull=P.Open&&(bHot||(((Hot&&P.At==Hot->At)||P.At==Full1[0]||P.At==Full1[1])&&!Drawn.ContainsByPredicate([&](const FVector2D& Q){return (Q-At).Size()<R*2.1+(Hot?6:0);})));
-		if (bFull)
-		{
-			Drawn.Add(At);
-			if (bWire) Spark(At,R,V);
-			else {if (bHot) Arrow(P.Pos,P.Way,P.Out,FGXPen::Faint(V,.6f),Size);Sign(At,P.Pos,P.Way,P.Out,V,R);}
-		}
-		else if (!P.Open||P.Out||bWire) Pen.Disc(At,P.Open?6:4,V);
-		else Pen.Ring(At,6.5,2.2,V);
-		if (bHot) Pen.Ring(At,29+3*Beat,2.4,GXPortLook::White);
-	}
-
 	// All that fit are out of sight: a mark at the edge of the view tells where to turn.
-	if (!bOnScreen&&Closest&&!bBend)
+	void Elsewhere()
 	{
 		const FVector V=C->Camera->GetComponentRotation().UnrotateVector(Closest->Pos-Eye);
 		const double A=FMath::Atan2(-V.Z,V.Y);
@@ -490,14 +515,8 @@ void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K)
 		Pen.Flush();
 		Say(FString::Printf(TEXT("%d m"),FMath::RoundToInt32(FMath::Sqrt(Near1)/100)),At+FVector2D(0,24),Tint,.8f);
 	}
-	Pen.Flush();
-	if (Hot&&S->Units.IsValidIndex(Hot->At))
-	{
-		FVector2D At;
-		// The word alone: whose it is and how far, the bar below says.
-		if (Flat(Hot->Pos,At)) Say(bWire?GX("Yuva","Socket","Priz"):Hot->Out?GX("Çıxış","Output","Çıkış"):GX("Giriş","Input","Giriş"),At-FVector2D(0,64),GXPortLook::White,.92f);
-	}
-}
+};
+void UGenesisSession::DrawPorts(AWWHUD& H,float W,float K) {FGXPortSigns(*this,H,W,K).Draw();}
 void UGenesisSession::DrawFull(AWWHUD& H,float K)
 {
 	const FVector Eye=C->Camera->GetComponentLocation();

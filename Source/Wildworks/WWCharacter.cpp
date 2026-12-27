@@ -8,6 +8,10 @@
 #include "Algo/AnyOf.h"
 #include "Containers/Ticker.h"
 #include "GenesisSession.h"
+#include "GenesisBuilder.h"
+#include "GenesisFelt.h"
+#include "GenesisLobby.h"
+#include "GenesisCards.h"
 #include "GenesisCoop.h"
 #include "WWGameMode.h"
 #include "WWGameState.h"
@@ -15,7 +19,11 @@
 #include "WWText.h"
 #include "WWInventoryComponent.h"
 #include "WWResourceNode.h"
+#include "TimerManager.h"
+#include "Engine/Engine.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
+#include "WWPad.h"
 #include "WWSettings.h"
 #include "WWSound.h"
 #include "WWIsland.h"
@@ -311,8 +319,12 @@ void AWWCharacter::BeginPlay()
 
 void AWWCharacter::Sound(const TArray<TObjectPtr<USoundBase>>& From, float Volume)
 {
-	if (!From.IsEmpty())
-		UGameplayStatics::PlaySoundAtLocation(this, From[FMath::RandHelper(From.Num())], GetActorLocation(), Volume * WWFx, FMath::FRandRange(0.92f, 1.08f));
+	if (From.IsEmpty()) return;
+	static TWeakObjectPtr<USoundBase> Last; // never the same recording twice running, where there is another
+	int32 I = FMath::RandHelper(From.Num());
+	if (From.Num() > 1 && From[I] == Last.Get()) I = (I + 1 + FMath::RandHelper(From.Num() - 1)) % From.Num();
+	Last = From[I];
+	UGameplayStatics::PlaySoundAtLocation(this, From[I], GetActorLocation(), Volume * WWFx, FMath::FRandRange(0.92f, 1.08f));
 }
 
 // A footfall is heard at the foot, left and right in turn, never the same recording twice running.
@@ -365,9 +377,9 @@ int32 AWWCharacter::Greenery()
 	const FVector Feet=GetActorLocation()-FVector(0,0,GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
 	static const TCHAR* Tall[]={TEXT("tree"),TEXT("fir"),TEXT("pine"),TEXT("oak"),TEXT("birch"),TEXT("palm")};
 	static const TCHAR* Low[]={TEXT("bush"),TEXT("shrub"),TEXT("fern"),TEXT("grass"),TEXT("plant"),TEXT("leaf"),TEXT("sapling"),TEXT("flower"),TEXT("weed"),TEXT("reed"),TEXT("ivy")};
-	if(!bPlantsFound)
+	if(!bPlantsFound||FVector::DistSquared2D(PlantsFrom,Feet)>FMath::Square(4000.f)) // what grows comes in with the land
 	{
-		bPlantsFound=true;
+		bPlantsFound=true;PlantsFrom=Feet;Trees.Reset();Plants.Reset();
 		// Each model's name is read once. Read for every one of its thousands of places, and each looked for among the trees
 		// found so far, this stopped the first step of every game for a quarter of a second.
 		TMap<const UStaticMesh*,int32> Sorts;
@@ -396,6 +408,7 @@ int32 AWWCharacter::Greenery()
 // One footfall, by what is under the foot. Gait: 0 walk, 1 run, 2 landing. True on hard or wet ground, which takes no print.
 bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
 {
+	if (Genesis&&Genesis->Parlour->Step(Floor.ImpactPoint,Volume,Gait)) return true; // in his house the place says it: a rug, boards, the stones of the cellar
 	const auto* Surface=Cast<UStaticMeshComponent>(Floor.GetComponent());
 	const FString Label=Surface&&Surface->GetStaticMesh()?Surface->GetStaticMesh()->GetName():GetNameSafe(Floor.GetComponent());
 	const auto* Node=Cast<AWWResourceNode>(Floor.GetActor());
@@ -421,7 +434,9 @@ bool AWWCharacter::SurfaceSound(const FHitResult& Floor,float Volume,int32 Gait)
 	// cannot say it of one hollow).
 	for(TActorIterator<ATargetPoint> A(GetWorld());A;++A)
 		if(A->ActorHasTag("Mud")&&FVector::DistSquared2D(A->GetActorLocation(),Floor.ImpactPoint)<FMath::Square(A->GetActorScale3D().X*100.))Soil="PM_Mud";
-	if(const auto* Isle=AWWIsland::Of(this);Terrain&&Isle&&Isle->Snow(Floor.ImpactPoint)>.5f&&Soil!="PM_Rock")Soil="PM_Snow";
+	const auto* Isle=AWWIsland::Of(this);
+	if(Terrain&&Isle&&!Soil.ToString().StartsWith(TEXT("PM_")))Soil=Isle->Walked(Floor.ImpactPoint,Floor.ImpactNormal); // the island's map was saved without its surfaces: all of it sounded like grass
+	if(Terrain&&Isle&&Isle->Snow(Floor.ImpactPoint)>.5f&&Soil!="PM_Rock")Soil="PM_Snow";
 	if(Terrain&&Genesis&&Soil=="PM_Sand"&&Genesis->Damp>.55f&&Genesis->GroundAt(Floor.ImpactPoint)==5)Soil="PM_Mud"; // rain turns the desert to mud; a beach stays sand
 	const bool Named=Soil.ToString().StartsWith(TEXT("PM_"));
 	if(Named)Wood=Soil=="PM_Wood";
@@ -455,7 +470,7 @@ void AWWCharacter::Cry(bool bHard)
 // what it was. Hunger takes a little every frame and does none of that (UGenesisSession::WildTick has its own groans).
 bool AWWCharacter::Hurt(float Points, FVector Push, FVector From, FName By)
 {
-	if (!HasAuthority() || (Genesis && (!Genesis->Alive() || Genesis->S->Ample()))) return false;
+	if (!HasAuthority() || (Genesis && (!Genesis->Alive() || Genesis->S->Ample() || Genesis->S->bAway))) return false; // nor while nobody is at the game
 	if (Genesis && Points >= 2.f) Points *= Genesis->S->Pain(); // a blow, not hunger or cold: those have their own measure
 	Health -= Points;
 	SinceHurt = 0.f;
@@ -648,7 +663,13 @@ void AWWCharacter::Tick(float Dt)
 	if (auto* PC = Cast<APlayerController>(Controller); PC && !bDevKeys)
 	{
 		const FKey Low = WWKey("Crouch");
-		const bool bShift = PC->IsInputKeyDown(WWKey("Run"));
+		bool bShift = PC->IsInputKeyDown(WWKey("Run"));
+		if (UWWUserSettings::Get()->bRunStays)
+		{
+			if (PC->WasInputKeyJustPressed(WWKey("Run"))) bRunOn = !bRunOn;
+			else if (GetVelocity().Size2D() < 20.f && !bShift) bRunOn = false;
+			bShift = bRunOn;
+		}
 		if (bShift != bSprint) Sprint(bShift);
 		// Crouch while running slides. Held through a jump slides on from the landing, with or without Shift.
 		const bool bLanded = OnGround > 0.f && OnGround < 0.15f;
@@ -752,6 +773,7 @@ bool AWWCharacter::Shore(double Level, float From, float To, FVector& At) const
 void AWWCharacter::CalcCamera(float Dt, FMinimalViewInfo& Out)
 {
 	Super::CalcCamera(Dt, Out);
+	if (Genesis) Genesis->ReadyLook(Out);
 	// The eyes are a hand over the water, and what is nearer than ten centimetres is not drawn: the surface under the chin was cut off there, and the bed lay dry below a straight line.
 	static const float Near1 = [] { float V = 2.f; FParse::Value(FCommandLine::Get(), TEXT("gxnear="), V); return V; }(); // dev: 10 as it was
 	if (bSwim || bNearWater) Out.PerspectiveNearClipPlane = Near1; // also when he drops into a shallow river and his knees give
@@ -786,13 +808,19 @@ void AWWCharacter::Hold(const FHitResult& Wall)
 	M->SetMovementMode(MOVE_Flying);
 	M->Velocity = FVector::ZeroVector;
 }
+// The tool that was put away for the climb or the swim comes back into the hand, once, and only if it is still his.
+void AWWCharacter::TakeBack()
+{
+	if (Genesis && !HeldDry.IsNone() && Genesis->S->Held.IsNone() && !Genesis->Aboard && Inventory->CountOf(HeldDry) > 0) Genesis->S->Held = HeldDry;
+	HeldDry = NAME_None;
+}
 void AWWCharacter::LetGo()
 {
 	auto* M = GetCharacterMovement();
 	Scaling = Losing = Pushed = 0.f;
 	M->MaxAcceleration = 2600.f;
 	if (M->MovementMode == MOVE_Flying) M->SetMovementMode(MOVE_Falling);
-	if (Genesis && Genesis->S->Held.IsNone()) Genesis->S->Held = HeldDry;
+	TakeBack();
 }
 void AWWCharacter::PullUp(FVector To)
 {
@@ -858,7 +886,7 @@ void AWWCharacter::LeaveWater()
 	M->MaxAcceleration = 2600.f;
 	M->Velocity.Z = FMath::Min(0., M->Velocity.Z);
 	if (M->MovementMode == MOVE_Flying) M->SetMovementMode(MOVE_Falling);
-	if (Genesis && Genesis->S->Held.IsNone()) Genesis->S->Held = HeldDry;
+	TakeBack();
 	ApplySpeed();
 }
 
@@ -917,7 +945,7 @@ void AWWCharacter::DiveTick(float Dt, double Level, const FVector& Feet, double 
 		if (Genesis && !Genesis->S->Seen.Contains("DiveUp"))
 		{
 			Genesis->S->Seen.Add("DiveUp");
-			Genesis->Feedback(WWKeyName(WWKey("Jump")) + Genesis->Tr(TEXT(": yuxarı.   "), TEXT(": up.   "), TEXT(": yukarı.   ")) + WWKeyName(WWKey("Crouch")) + Genesis->Tr(TEXT(": aşağı.   W baxdığın yerə aparır"), TEXT(": down.   W takes you where you look"), TEXT(": aşağı.   W baktığın yere götürür")));
+			Genesis->Feedback(WWKeySays("Jump") + Genesis->Tr(TEXT(": yuxarı.   "), TEXT(": up.   "), TEXT(": yukarı.   ")) + WWKeySays("Crouch") + Genesis->Tr(TEXT(": aşağı.   W baxdığın yerə aparır"), TEXT(": down.   W takes you where you look"), TEXT(": aşağı.   W baktığın yere götürür")));
 			Genesis->ToastTime = 6.f;
 		}
 		return;
@@ -1067,7 +1095,7 @@ void AWWCharacter::Swim(float Dt)
 	if (Genesis && !bUnder && !bWorn && !Genesis->S->Seen.Contains("DiveHint") && !bFloor && Genesis->ToastTime <= 0.f) // over two metres and a half
 	{
 		Genesis->S->Seen.Add("DiveHint");
-		Genesis->Feedback(WWKeyName(WWKey("Crouch")) + Genesis->Tr(TEXT(" basılı saxla: suya baş vur"), TEXT(" held: dive"), TEXT(" basılı tut: dal")));
+		Genesis->Feedback(WWKeySays("Crouch") + Genesis->Tr(TEXT(" basılı saxla: suya baş vur"), TEXT(" held: dive"), TEXT(" basılı tut: dal")));
 		Genesis->ToastTime = 6.f;
 	}
 #if !UE_BUILD_SHIPPING
@@ -1110,11 +1138,12 @@ void AWWCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	UseAction->bTriggerWhenPaused = true;
 	OptionActions.Reset(); FixedKeys.Reset(); OwnKeys.Reset();
 	OwnKeys = { { "Jump", JumpAction }, { "Strike", UseAction }, { "Tool", ToolAction }, { "Run", SprintAction } };
-	static const FKey OptionKeys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight };
+	static const FKey OptionKeys[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
 	for (int32 i = 0; i < UE_ARRAY_COUNT(OptionKeys); ++i)
 	{
 		UInputAction* A = MakeAction(*FString::Printf(TEXT("IA_Option%d"), i + 1), EInputActionValueType::Boolean);
 		OptionActions.Add(A);
+		A->bTriggerWhenPaused = i < 2; // these two answer a friend, also over the open menu
 		FixedKeys.Emplace(OptionKeys[i], A);
 		EIC->BindAction(A, ETriggerEvent::Started, this, &AWWCharacter::Option, i);
 	}
@@ -1231,7 +1260,8 @@ void AWWCharacter::Move(const FInputActionValue& V)
 	if (Slide > 0.f || Haul > 0.f) return; // a slide goes where it was started
 	if (Genesis && Genesis->Frozen()) return;
 	if (bMenu || bPack || (bBuild && BuildPick < 0)) return;
-	const FVector2D A = V.Get<FVector2D>() * (bWorn ? .5 : 1.); // against the current the arms are the weaker
+	const FVector2D Stick = WWPad::Walk(); // a stick knows more ways than four keys, and slower ones
+	const FVector2D A = (Stick.IsNearlyZero() ? V.Get<FVector2D>() : Stick) * (bWorn ? .5 : 1.); // against the current the arms are the weaker
 	AddMovementInput(bUnder ? Camera->GetForwardVector() : GetActorForwardVector(), A.Y); // under water he goes where he looks
 	AddMovementInput(GetActorRightVector(), A.X);
 }
@@ -1276,7 +1306,7 @@ void AWWCharacter::ApplySpeed()
 
 void AWWCharacter::ServerSpeed_Implementation(float MaxSpeed)
 {
-	GetCharacterMovement()->MaxWalkSpeed = FMath::Clamp(MaxSpeed, WalkSpeed * .5f, SprintSpeed * (1.f + 0.06f * MaxHops) + 1.f);
+	GetCharacterMovement()->MaxWalkSpeed = FMath::Clamp(MaxSpeed, WalkSpeed * .15f, SprintSpeed * (1.f + 0.06f * MaxHops) + 1.f);
 }
 
 UObject* AWWCharacter::OwuiCall(const TCHAR* Name, const TCHAR* Spaced, UObject* Arg)
@@ -1430,7 +1460,7 @@ void AWWCharacter::SendReport(const FString& Text)
 		const bool bSent = bOk && Res.IsValid() && Res->GetResponseCode() == 200;
 		UE_LOG(LogTemp, Display, TEXT("WW report %s (%d)"), bSent ? TEXT("sent") : TEXT("FAILED"), Res.IsValid() ? Res->GetResponseCode() : 0);
 		if (bSent) ReportDraft.Reset();
-		ReportStatus = WWT(bSent ? TEXT("Report sent. Thank you!") : TEXT("Report could not be sent (no connection?). Your words are kept."));
+		ReportStatus = WWT(bSent ? TEXT("Report sent. Thank you") : TEXT("Report could not be sent (no connection?). Your words are kept."));
 		ReportStatusUntil = FPlatformTime::Seconds() + 5;
 	});
 	ReportDraft = Text;
@@ -1442,7 +1472,7 @@ void AWWCharacter::SendReport(const FString& Text)
 void AWWCharacter::MenuNav(int32 Rows, int32 Dir)
 {
 	if (!WWKeyWait.IsNone()) return;
-	if (Genesis) { Genesis->Command(Rows ? (Rows>0 ? 12:11) : (Dir>0 ? 3 : (bMenu || Genesis->bLobby) && !Genesis->bSlots ? 30 : 10)); return; } // 10 is the right mouse button too, and that goes back in a menu
+	if (Genesis) { Genesis->Command(Rows ? (Rows>0 ? 12:11) : (Dir>0 ? 3 : ((bMenu || Genesis->bLobby || Genesis->Felt->Up()) && !Genesis->bSlots) || Genesis->Learning() ? 30 : 10)); return; } // 10 is the right mouse button too, and that goes back in a menu
 	if (!bMenu) return;
 	const TArray<FWWSettingRow>& All = WWSettingRows();
 	for (int32 i = 0; Rows && i < All.Num(); ++i) // step over section headings
@@ -1488,7 +1518,7 @@ void AWWCharacter::Strike()
 
 void AWWCharacter::Option(int32 Index)
 {
-	if (Genesis) { Genesis->Option(Index); return; }
+	if (Genesis) { if (!Genesis->Lobby->Answer(Index) && !Genesis->Builder->Number(Index)) Genesis->Option(Index); return; } // the key may have been given to something
 	if (bMenu) return;
 	if (bBuild)
 	{

@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
 #include "Engine/DataAsset.h"
 #include "GameFramework/SaveGame.h"
 #include "WWInventoryComponent.h"
@@ -77,8 +78,10 @@ struct FGXUnit
 	UPROPERTY() bool Held = false; // GENESIS has stopped it: Rein
 	bool Live = false;
 	bool Busy = false; // it did something in the last step
+	bool Ready = false; // it has something to do, power or no power
+	float Idle = 99; // seconds since it last had: when it has run out it asks for no power
 	int32 Gone = 0, Sent = 0; // how many things it has put on a belt since the game was opened, and by which of its ways the last one went
-	float Calm = 1; // a turbine: what its neighbours leave of the wind. A trap: how little the machines near by frighten the game away
+	float Calm = 1; // a turbine: what its neighbours leave of the wind. A solar panel: 0 under a roof. A trap: how little the machines near by frighten the game away
 	float Demand = 0, Supply = 0, Stored = 0; // of its grid
 	int32 Circuit = -1;
 };
@@ -173,7 +176,7 @@ struct FGXTruck
 };
 
 USTRUCT()
-struct FGXWound // a tree that was cut and still stands
+struct FGXWound // a tree that was cut and still stands: its cuts, and after them every single blow (AWWResourceNode::Wounds)
 {
 	GENERATED_BODY()
 	UPROPERTY() FVector Tree = FVector::ZeroVector;
@@ -217,6 +220,8 @@ struct FGXPerson // of the save, what belongs to the one who plays and not to th
 	UPROPERTY() int32 Era = -1; // how far the world was when they left it: era, goals reached, places found
 	UPROPERTY() int32 Goals = 0;
 	UPROPERTY() int32 Places = 0;
+	UPROPERTY() int64 Seen = 0; // when they were last here, in seconds since 1970, and for how many seconds in all. Kept by the host alone (FGXCoop::Together)
+	UPROPERTY() float Together = 0;
 };
 
 UCLASS()
@@ -228,7 +233,7 @@ public:
 	// saves, but it opens nothing except a 1. The default stays 1: what equals the default is not written into the file, and the older
 	// game would then read its own 1. So Save sets it.
 	// 3: friends who have played in it, and what they carry (Guests). A game that does not know them would drop their things without a word.
-	static constexpr int32 Newest = 3;
+	static constexpr int32 Newest = 4;
 	UPROPERTY() int32 Version = 1;
 	UPROPERTY() int32 NextId = 1;
 	UPROPERTY() int32 Chapter = 0;
@@ -283,7 +288,8 @@ public:
 	UPROPERTY() int32 Mode = 0; // chosen with a new game: 0 as it was meant, 1 calm, 2 hard, 3 creative
 	bool Ample() const {return Mode==3;} // the creative game: every era is open, the pack is never empty and nothing hurts (GenesisStory.cpp, Provide)
 	bool bRests=false; // with two: whoever has not touched a key for five minutes sits, and neither hunger nor cold goes on
-	float Need() const {return Mode==1||Ample()||bRests?0.f:Mode==2?1.5f:1.f;} // how fast hunger and cold take hold
+	bool bAway=false;  // nobody is at the game just now, or has only just come back: nothing takes hold of him, and nothing hunts him (FGXNeeds)
+	float Need() const {return Mode==1||Ample()||bRests||bAway?0.f:Mode==2?1.5f:1.f;} // how fast hunger and cold take hold
 	float Pain() const {return Mode==1?.6f:Mode==2?1.5f:1.f;} // how much a blow or a fall takes
 	UPROPERTY() float Food = 100;
 	UPROPERTY() float Warmth = 100; // 0 to 100: snow, the high ground and wet clothes at night take it, a fire gives it back (GenesisCold.cpp)
@@ -317,6 +323,11 @@ public:
 	UPROPERTY() float Air = 60; // the valley's, 15 to 100: smoke brings it down, it comes back by itself. It is seen and heard, and slows nothing
 	UPROPERTY() int32 AirSaid = 0; // which of the two lines about it have been said; 4: that GENESIS cannot stop the smoke without the lights going out
 	UPROPERTY() FString Chess; // the game against the robot in the cellar, move by move, and how often who has won (GenesisChess.cpp)
+	UPROPERTY() FString Domino; // the same of the domino table (GenesisDomino.cpp)
+	UPROPERTY() FString Cards; // his patience and his game of Durak, move by move, and what was won (GenesisCards.cpp)
+	UPROPERTY() FString Parlour; // the lamps and candles he has seen to in his house, what he has had of its stores today, his best darts (GenesisHome.cpp)
+	UPROPERTY() bool Taught = false; // the board in his house keeps what he has learned (GenesisLearn.h); false: a save from before it
+	UPROPERTY() FName LearnPin; // the topic he has set himself as the next goal
 	float AirRate = 0; // what it gains a minute now
 	UPROPERTY() TArray<FGXPerson> Guests; // friends who have played in this world (GenesisCoop.cpp)
 	FGXPerson Person() const;
@@ -333,7 +344,9 @@ public:
 	TMap<int32,int32> Index;
 	TArray<TArray<int32>> Routes;
 	TArray<int32> Machines;
-	struct FGrid {float Supply=0, Firm=0, Demand=0, Stored=0, Room=0; int32 Cells=0; bool Tripped=false; int32 Makers=0;}; // Supply is what the generators can give, Firm what of it does not hang on the wind, Makers how many generators there are, running or not
+	struct FGrid {float Supply=0, Firm=0, Demand=0, Most=0, Stored=0, Room=0; int32 Cells=0; bool Tripped=false; int32 Makers=0;}; // Supply is what the generators can give, Firm what of it does not hang on the wind, Demand what is asked for now, Most what it would be with everything at work, Makers how many generators there are, running or not
+	static constexpr float RunsOut = 3; // seconds a machine still draws power after its last piece of work: else the numbers would jump with every plate
+	bool Works(const FGXUnit& U) const; // has it anything to do
 	TArray<FGrid> Grids;
 	const FGenesisDef* Def(FName Key) const;
 	void Connect();
@@ -377,7 +390,7 @@ public:
 	static constexpr float CharSeconds=180,CharNext=10; // so long after the last piece is done the first one burns, and then one after the other
 	static constexpr int32 CookMost=20; // pieces over a campfire
 	static constexpr int32 SmeltMost=10; // pieces a kiln holds
-	static constexpr int32 DroneLoad=100,TankRoom=400,BurnerRoom=20;
+	static constexpr int32 DroneLoad=100,TankRoom=400,BurnerRoom=20; // logs in the wood generator, or as much of anything else that burns
 	static constexpr float PipeMost=10; // units a second through a short full pipe
 	static float Speed(const FGXLink& L); // cm a second of a belt, by its mark
 	static float PerMinute(const FGXLink& L) {return 60*Speed(L)/BeltGap;}
@@ -385,6 +398,7 @@ public:
 	float Boost() const {int32 N=0;for (int32 D:OrderDone) N+=D;return 1+.05f*FMath::Min(N,10)+(Path==1?.25f:0);} // every order filled makes all machines a little faster
 	float Thrift() const {return PowerX*(Path==2?.7f:1)*(Gift(2)==1?.85f:1);} // what machines draw: less when the hand leads
 	float Pace(const FGXUnit& U) const {return U.Rate()*Boost()*((U.Kind=="Miner"&&Gift(1)==1)||(U.Kind=="Assembler"&&Gift(3)==1)?1.2f:1);}
+	float Sun() const {const float H=FMath::Fmod(8+Time/180,24.f);return H<6||H>18?0:FMath::Min(1.f,1.7f*FMath::Sin(UE_PI*(H-6)/12));} // of what a solar panel can give: nothing at night, all of it from half past eight to half past three
 	float Gale(const FGXUnit& U) const {return Wind()*U.Calm*(Gift(1)==2?1.25f:1);} // what of its power a turbine gives now
 	static TArray<FWWStack> MarkCost(int32 Mark,bool Light=false); // Light: the third mark with titanium in it takes half the motors and circuits
 	static int32 Packs(FName K) {return K=="BatteryH"?1:K=="Battery"?3:K=="BatteryS"?9:0;} // a battery, by how many of the small house ones it is worth
@@ -396,11 +410,14 @@ public:
 	void Did(FName K,int32 N=1) {WWStacks::Add(Made,K,N);}
 	void Migrate(); // a save from before the eras is put in the era it had reached
 	const FGenesisDef* Recipe(const FGXUnit& U) const;
-	const FGenesisDef* Smelts(const TArray<FWWStack>& Lies,FName First=NAME_None) const; // what a kiln makes next of what lies in it
-	int32 InKiln(const FGXUnit& U) const; // how many pieces that is
-	// The cost of a thing from the kiln names its ore first and its fuel last. Whatever burns with wood burns with coal too.
-	static bool Fires(const FGenesisDef& D,FName Fuel) {return D.Cost.Num()==2&&(Fuel==D.Cost[1].Item||(D.Cost[1].Item=="Wood"&&Fuel=="Coal"));}
-	static TArray<FWWStack> KilnPays(const FGenesisDef& D,const TArray<FWWStack>& Lies); // what one piece takes of what lies in it: coal where the wood has run out
+	const FGenesisDef* Smelts(const FGXUnit& U) const; // what a kiln makes now of what lies in it; nullptr: it has no ore, or nothing that burns under it (GenesisFuel.cpp)
+	bool Starved(const FGXUnit& U) const; // the ore is there, the fuel is not
+	void TendKiln(FGXUnit& U,float Step);
+	int32 InKiln(const FGXUnit& U) const; // how many pieces its ore and its fuel are enough for
+	// The cost of a thing from the kiln names its ore first and its fuel last. What melts over a log melts over anything that burns; what names coal wants coal.
+	static bool Fires(const FGenesisDef& D,FName Fuel);
+	static float KilnNeeds(const FGenesisDef& D); // seconds of fuel for one piece
+	static bool Burnt(const FGXUnit& From,const FGXUnit& To,FName K); // a belt between them may bring it into the fire of the second
 	// The two drawings that are earned after the end; a world whose GENESIS was woken before that was so has them.
 	bool Kept(FName K) const {return !Ample()&&((K=="Seed"&&!Milestones.Contains("Capsule")&&Milestones.Contains("AfterStory"))||(K=="Fusion"&&!Milestones.Contains("Reactor")&&Milestones.Contains("AfterStory")));}
 	bool Knows(const FGenesisDef& D) const {return D.Era<=Age()&&(!D.Page||Ample()||Found.Contains(D.Page-1))&&!Kept(D.Item);}
@@ -417,7 +434,27 @@ public:
 	static bool Lights(FName K) {return K=="Torch"||K=="ClayLamp";} // burns without current and is fed by hand (GenesisTorch.cpp). Its Fuel is in seconds, Open: put out
 	static constexpr float LightMost=2400,LightFirst=1200; // forty minutes at most, the length of a night; a new one burns for twenty
 	static float LightSeconds(FName K) {return K=="Wood"||K=="Burnt"?1200.f:K=="Meat"?1800.f:K=="Fish"||K=="FishBurnt"?900.f:600.f;}
-	static float BurnSeconds(FName K) {return K=="Wood"?300.f:120.f;} // one log or one branch on a campfire
+	static float BurnSeconds(FName K); // one piece of it on a campfire, 0: it does not burn. All fuel is in one table: FuelRules.h
+	static float Burning(const FGXUnit& U); // how long a campfire burns on with what lies in it
 	bool Validate();
+	int32 Lost=0; // how many things and lines the last Validate left out because they made no sense. Not saved
+	int32 Older=0; // so many minutes of play lay in a newer file that was passed over because it is damaged (OpenSave). Not saved
+	TArray<FString> LeftOut; // which, for the diary
 	void Test();
+	// The parts of it
+	void TestTorn();
+	void TestKiln(UGenesisSave* Sim);
+	void TestSorter();
+	void TestFood();
+	void TestDry();
+	void TestWays();
+	void TestParts();
+	void TestWater();
+	void TestAir();
+	void TestGifts();
+	void TestRest();
+	void TestPlants();
+	void TestBattery();
+	void TestEras();
+	void TestBelts();
 };

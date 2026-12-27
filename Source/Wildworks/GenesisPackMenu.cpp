@@ -1,6 +1,7 @@
 // The small menu beside a thing in the pack, in a chest or in the kiln. The right button opens it: a bar for how many, and under it what
 // can be done with so many. The bin asks through the same menu, because what is destroyed does not come back.
 #include "GenesisSession.h"
+#include "GenesisStove.h"
 #include "GenesisWare.h"
 #include "WWCharacter.h"
 #include "WWSettings.h"
@@ -11,7 +12,7 @@
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 namespace
 {
-	enum EMenuRow : int32 { MenuHold, MenuEat, MenuRoast, MenuOver, MenuDrop, MenuBin, MenuDestroy, MenuKeep };
+	enum EMenuRow : int32 { MenuHold, MenuEat, MenuRoast, MenuOver, MenuDrop, MenuBurn, MenuBin, MenuDestroy, MenuKeep };
 }
 /** What can be done with it, from the top down. */
 TArray<int32> UGenesisSession::PackMenuRows() const
@@ -29,6 +30,7 @@ TArray<int32> UGenesisSession::PackMenuRows() const
 		if (const auto* Dish1 = MealOf(PackMenu)) { Out.Add(MenuEat); if (Dish1->Health < 0) Out.Add(MenuRoast); }
 	}
 	if (!bPackMenuChest) Out.Add(MenuDrop);
+	if (!ChestOpen && Stove->Near(PackMenu)) Out.Add(MenuBurn); // below the rest, so that nobody burns a thing by haste
 	Out.Add(MenuBin);
 	return Out;
 }
@@ -68,6 +70,7 @@ void UGenesisSession::PackMenuDo(int32 Row1)
 	case MenuRoast: PutOn(); break;
 	case MenuOver: C->Sound(ChestMove(Item, bPackMenuChest ? -N : N) ? C->PickSounds : C->UiBack, .6f); break;
 	case MenuDrop: DropItem(N); break;
+	case MenuBurn: Stove->Burn(Item, N); break;
 	case MenuBin: PackTrash = Item; C->Sound(C->UiMove, .5f); return; // it asks first
 	case MenuDestroy:
 		if (!C->HasAuthority()) break;
@@ -167,8 +170,8 @@ void UGenesisSession::DrawPackMenu(FGXWare& Ware)
 		const int32 Id = Rows[I];
 		const FString Says = Id == MenuHold ? GX("Ələ götür", "Take in hand", "Eline al") : Id == MenuEat ? GX("Ye", "Eat", "Ye") : Id == MenuRoast ? GX("Qızart", "Roast", "Kızart")
 			: Id == MenuOver ? (bPackMenuChest ? GX("Çantaya götür", "Take to the pack", "Çantaya al") : bKiln ? GX("Sobaya qoy", "Put in the kiln", "Ocağa koy") : GX("Sandığa qoy", "Put in the chest", "Sandığa koy"))
-			: Id == MenuDrop ? GX("Yerə at", "Drop", "Yere at") : Id == MenuBin ? GX("Zibil qabına", "To the bin", "Çöpe") : Id == MenuDestroy ? GX("Sil", "Destroy", "Yok et") : GX("Saxla", "Keep", "Vazgeç");
-		const FName Of = Id == MenuHold ? "PackSignHand" : Id == MenuEat ? "PackSignEat" : Id == MenuRoast ? "PackSignEat" : Id == MenuOver ? "PackSignPack" : Id == MenuDrop ? "PackSignDown" : Id == MenuKeep ? "PackSignTick" : Id == MenuDestroy ? "PackSignBinOpen" : "PackSignBin";
+			: Id == MenuDrop ? GX("Yerə at", "Drop", "Yere at") : Id == MenuBurn ? GX("Oda at", "Put on the fire", "Ateşe at") : Id == MenuBin ? GX("Zibil qabına", "To the bin", "Çöpe") : Id == MenuDestroy ? GX("Sil", "Destroy", "Yok et") : GX("Saxla", "Keep", "Vazgeç");
+		const FName Of = Id == MenuHold ? "PackSignHand" : Id == MenuEat ? "PackSignEat" : Id == MenuRoast ? "PackSignEat" : Id == MenuOver ? "PackSignPack" : Id == MenuDrop ? "PackSignDown" : Id == MenuBurn ? "Campfire" : Id == MenuKeep ? "PackSignTick" : Id == MenuDestroy ? "PackSignBinOpen" : "PackSignBin";
 		const bool bCounts = Id != MenuHold && Id != MenuKeep;
 		Ware.Button(Of, bCounts ? Says + TEXT(": ") + Many : Says, B.Min.X, B.Min.Y, B.GetSize().X, 58, Over(B), Id == MenuDestroy ? ELook::Red : I == 0 && !bAsks ? ELook::Main : ELook::Plain, 20, 46, Id == MenuBin ? Warn : Text);
 	}

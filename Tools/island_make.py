@@ -5,7 +5,8 @@ and the pictures and tables Unreal reads. Numbers only (numpy, scipy, pillow), n
 out/height.r16      4033 x 4033, 16 bits: 32768 is Z 0, 128 steps a metre
 out/ground1.tga     1024 x 1024, how much of each ground there is: R old wood, G heath, B dry land, A sand
 out/ground2.tga     R wet, G rock, B snow, A river stones
-out/shore.png       1024 x 1024: R the land over the sea's level, 128 and 4 cm a step; G the water's depth, 20 cm a step (what the waves feel)
+out/shore.png       2048 x 2048, one channel: the land over the sea's level, 128 and 4 cm a step (what the waves and their foam feel)
+out/even.png        4036 x 4036, one channel, a pixel for each point of the land: where a bed of stones an arm's length across lies on the ground all round (white), and where it would stand out over it (black)
 out/maps.bin        1008 x 1008 bytes each: the biome's number, snow, wet, the lake from 1 (AWWIsland::Take)
 out/island.json     rivers, lakes, beds, places"""
 import json, lzma, sys
@@ -207,14 +208,33 @@ O = ROOT / 'out'; O.mkdir(parents=True, exist_ok=True)
 np.clip(np.round(32768 + h * 1.28), 0, 65535).astype('<u2').tofile(O / 'height.r16')
 gy, gx = np.gradient(h, 100.); steep = np.hypot(gx, gy)
 B = {n: k for k, n in enumerate(BIOMES)}
-def small(a, blur): a = nd.gaussian_filter(a.astype(np.float32), blur); return nd.map_coordinates(a, np.meshgrid(*[np.linspace(.5, 1023.5, 1024) * 4032 / 1024] * 2, indexing='ij'), order=1)
+def small(a, blur, n=1024): a = nd.gaussian_filter(a.astype(np.float32), blur); return nd.map_coordinates(a, np.meshgrid(*[np.linspace(.5, n - .5, n) * 4032 / n] * 2, indexing='ij'), order=1)
 sand = np.maximum((biome == B['Beach']) * 1., (h < SEA + 120) * (h > SEA - 4000) * (steep < .5) * (biome != B['Fen']) * 1.)
 g1 = [biome == B['OldWood'], biome == B['Heath'], biome == B['DryLand'], sand]
 g2 = [np.maximum(wet / 255., (biome == B['Fen']) * .35), np.maximum((biome == B['Mountain']) * .75, ease((steep - .62) / .35) * ~mine), snow / 255., stones]
 for name, g in (('ground1', g1), ('ground2', g2)):   # not PNG: Unreal paints over the colours of a PNG wherever its fourth channel is empty
     Image.fromarray(np.stack([np.clip(small(a, 2.5) * 255 + .5, 0, 255).astype(np.uint8) for a in g], -1), 'RGBA').save(O / f'{name}.tga')
-deep = small(h, 1.) - SEA
-Image.fromarray(np.stack([np.clip(128 + deep / 4, 0, 255), np.clip(-deep / 20, 0, 255), 0 * deep], -1).astype(np.uint8), 'RGB').save(O / 'shore.png')
+deep = small(h, .5, 2048) - SEA   # at four metres a pixel the line of the foam lay up to two metres beside the water's edge, in steps like the teeth of a saw
+Image.fromarray(np.clip(np.round(128 + deep / 4), 0, 255).astype(np.uint8), 'L').save(O / 'shore.png')
+def lean():   # the upright part of the land's normal at every metre, from the metre on either side of it
+    return 1 / np.sqrt(1 + np.square((np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 200) + np.square((np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 200))
+def even(reach=58., good=3., bad=6.):   # a bed is set square to the triangle of the land under it; past that triangle the land may fall away, and the stones hang in the air (over a quarter of the beds)
+    out = np.zeros((SIZE, SIZE), np.float32); g = np.pad(h, 2, mode='edge').astype(np.float32); z = {(j, i): g[2 + j:SIZE + 1 + j, 2 + i:SIZE + 1 + i] for j in range(-1, 3) for i in range(-1, 3)}
+    for low in (True, False):   # the cell's two triangles: beside the x axis, beside the y axis
+        x, y = (z[0, 1] - z[0, 0], z[1, 1] - z[0, 1]) if low else (z[1, 1] - z[1, 0], z[1, 0] - z[0, 0])
+        for u, v in ((.67, .33), (.9, .1)):
+            if not low: u, v = v, u
+            for a in np.arange(12) * np.pi / 6:
+                p, q = u + reach / 100 * np.cos(a), v + reach / 100 * np.sin(a); i, j = int(np.floor(p)), int(np.floor(q)); f, e = p - i, q - j
+                there = z[j, i] + (f * (z[j, i + 1] - z[j, i]) + e * (z[j + 1, i + 1] - z[j, i + 1]) if f > e else e * (z[j + 1, i] - z[j, i]) + f * (z[j + 1, i + 1] - z[j + 1, i]))
+                over = z[0, 0] + x * p + y * q - there
+                for m, n in ((0, 0), (0, 1), (1, 0), (1, 1)): part = out[m:SIZE - 1 + m, n:SIZE - 1 + n]; np.maximum(part, over, out=part)   # a corner speaks for every cell beside it
+    return np.clip((bad - out) / (bad - good), 0, 1)
+up = lean()
+Image.fromarray(np.clip(np.round(nd.map_coordinates(up, np.meshgrid(*[np.linspace(.5, 2047.5, 2048) * 4032 / 2048] * 2, indexing='ij'), order=1) * 255), 0, 255).astype(np.uint8), 'L').save(O / 'lean.png')
+flat = even() * np.clip((nd.minimum_filter(up, 3) - np.cos(np.radians(33))) / (np.cos(np.radians(29)) - np.cos(np.radians(33))), 0, 1)   # loose stones lie no steeper than this, at their middle and at their rim
+say('beds of stones may lie on %.0f%% of the land' % (flat[h > SEA].mean() * 100))
+Image.fromarray(np.pad(np.round(flat * 255).astype(np.uint8), (0, 3)), 'L').save(O / 'even.png'); del flat, up
 q = np.arange(1008) * 4 + 2
 b4 = biome[np.ix_(q, q)].copy(); h4 = h[np.ix_(q, q)]; b4[(h4 < SEA + 5)] = 0
 (O / 'maps.bin').write_bytes(b4.tobytes() + snow[np.ix_(q, q)].tobytes() + wet[np.ix_(q, q)].tobytes() + pond[np.ix_(q, q)].tobytes())

@@ -1,0 +1,2778 @@
+{
+ "Art/audio/nox/nox_brush_000.wav": {
+  "mark": "3495a5e0dfd37aad48bd89a7f2f56064251da495",
+  "before": -37.4,
+  "after": -35.6,
+  "peak_before": -19.0,
+  "peak_after": -13.8,
+  "how": "rumble under 65 Hz taken out; +5.2 dB"
+ },
+ "Art/audio/nox/nox_brush_001.wav": {
+  "mark": "392affdc16b27ec210db2c34c95d1a0b58e4fb37",
+  "before": -35.0,
+  "after": -34.8,
+  "peak_before": -18.3,
+  "peak_after": -14.3,
+  "how": "rumble under 65 Hz taken out; +3.7 dB"
+ },
+ "Art/audio/nox/nox_brush_002.wav": {
+  "mark": "2c4e38238e4c929a01e8b7567ff48e6422debcdc",
+  "before": -39.5,
+  "after": -36.0,
+  "peak_before": -23.8,
+  "peak_after": -17.7,
+  "how": "rumble under 65 Hz taken out; +6.4 dB"
+ },
+ "Art/audio/nox/nox_brush_003.wav": {
+  "mark": "82083510d9ad8dbc07a89a41438aab72f9235201",
+  "before": -32.8,
+  "after": -34.0,
+  "peak_before": -19.8,
+  "peak_after": -17.0,
+  "how": "rumble under 65 Hz taken out; +2.2 dB"
+ },
+ "Art/audio/nox/nox_brush_004.wav": {
+  "mark": "9104dad6cbf49ed4711d0ba7b0a8187f3e77653e",
+  "before": -34.0,
+  "after": -33.2,
+  "peak_before": -18.8,
+  "peak_after": -18.1,
+  "how": "+0.8 dB"
+ },
+ "Art/audio/nox/nox_brush_005.wav": {
+  "mark": "7b7ae2ae74a87b1c1020ba57ae756ef667daa144",
+  "before": -33.2,
+  "after": -32.9,
+  "peak_before": -10.8,
+  "peak_after": -10.5,
+  "how": "+0.2 dB"
+ },
+ "Art/audio/nox/nox_brush_006.wav": {
+  "mark": "d7e12f94757bb2eb9cdafa8eb363a49b02efb2a7",
+  "before": -33.3,
+  "after": -33.0,
+  "peak_before": -12.6,
+  "peak_after": -12.3,
+  "how": "+0.4 dB"
+ },
+ "Art/audio/nox/nox_brush_007.wav": {
+  "mark": "e7ccaf8f72bb1cf3fa95834ed4d0a2475afd93f7",
+  "before": -34.8,
+  "after": -34.0,
+  "peak_before": -15.1,
+  "peak_after": -13.3,
+  "how": "rumble under 65 Hz taken out; +2.2 dB"
+ },
+ "Art/audio/nox/nox_brush_008.wav": {
+  "mark": "c6cde215da0ff24f0c5c80f1e17fbc23028f2bd6",
+  "before": -39.6,
+  "after": -35.2,
+  "peak_before": -22.8,
+  "peak_after": -18.4,
+  "how": "+4.4 dB"
+ },
+ "Art/audio/nox/nox_dirt_jump_000.wav": {
+  "mark": "3c66c80c2fd285c15ec9f58527bce2ff1be34b03",
+  "before": -18.6,
+  "after": -22.0,
+  "peak_before": -2.5,
+  "peak_after": -5.9,
+  "how": "-3.4 dB"
+ },
+ "Art/audio/nox/nox_dirt_jump_001.wav": {
+  "mark": "b7eb0a01ebf2990fd204977ec42cc35d0c191ed6",
+  "before": -22.6,
+  "after": -23.4,
+  "peak_before": -6.9,
+  "peak_after": -7.7,
+  "how": "-0.7 dB"
+ },
+ "Art/audio/nox/nox_dirt_jump_002.wav": {
+  "mark": "3260a6b3ac430df6e03008c0f72586d9f41399da",
+  "before": -40.4,
+  "after": -22.0,
+  "peak_before": -27.9,
+  "peak_after": -5.7,
+  "how": "rumble under 65 Hz taken out; -40 dB, hardly heard: nox_dirt_jump_000.wav at 1.06 of its pitch in its place; -3.2 dB"
+ },
+ "Art/audio/nox/nox_dirt_jump_003.wav": {
+  "mark": "740d75c2ad1708c5d536738dee748264d201558a",
+  "before": -31.0,
+  "after": -23.3,
+  "peak_before": -16.1,
+  "peak_after": -7.8,
+  "how": "-31 dB, hardly heard: nox_dirt_jump_001.wav at 0.94 of its pitch in its place; -0.9 dB"
+ },
+ "Art/audio/nox/nox_dirt_jump_004.wav": {
+  "mark": "597c4854936cce6663c8fdf12429fc8464f091ee",
+  "before": -38.9,
+  "after": -21.9,
+  "peak_before": -22.6,
+  "peak_after": -6.6,
+  "how": "-39 dB, hardly heard: nox_dirt_jump_005.wav at 1.04 of its pitch in its place; -3.5 dB"
+ },
+ "Art/audio/nox/nox_dirt_jump_005.wav": {
+  "mark": "a1b0692bc060e4b890a9e010d5fcc048eb5d7f7c",
+  "before": -18.3,
+  "after": -21.9,
+  "peak_before": -3.2,
+  "peak_after": -6.7,
+  "how": "-3.6 dB"
+ },
+ "Art/audio/nox/nox_dirt_run_000.wav": {
+  "mark": "3f3d43367a0eb445cdf5e1a46f01b2d7a717a43e",
+  "before": -32.9,
+  "after": -28.0,
+  "peak_before": -21.6,
+  "peak_after": -16.6,
+  "how": "+5.0 dB"
+ },
+ "Art/audio/nox/nox_dirt_run_001.wav": {
+  "mark": "fc792bcc2d24ca1c74e8bc3d6568c1ff0d8aafd5",
+  "before": -38.0,
+  "after": -29.7,
+  "peak_before": -22.2,
+  "peak_after": -13.9,
+  "how": "+8.3 dB"
+ },
+ "Art/audio/nox/nox_dirt_run_002.wav": {
+  "mark": "ff735074482ea1f84cd9fbf3450dc7834b80bf33",
+  "before": -33.8,
+  "after": -28.2,
+  "peak_before": -15.1,
+  "peak_after": -9.5,
+  "how": "+5.5 dB"
+ },
+ "Art/audio/nox/nox_dirt_run_003.wav": {
+  "mark": "d0966561ca588956a364c079628c0a93bee124d8",
+  "before": -35.6,
+  "after": -28.9,
+  "peak_before": -20.9,
+  "peak_after": -14.3,
+  "how": "+6.7 dB"
+ },
+ "Art/audio/nox/nox_dirt_run_004.wav": {
+  "mark": "94e55097a0f04d74cda9dc37bd138b2a98e4bb61",
+  "before": -37.3,
+  "after": -29.5,
+  "peak_before": -22.2,
+  "peak_after": -14.4,
+  "how": "+7.8 dB"
+ },
+ "Art/audio/nox/nox_dirt_run_005.wav": {
+  "mark": "d2f245a29899441da1bb1ce1902c54929b1fc70e",
+  "before": -36.3,
+  "after": -29.1,
+  "peak_before": -20.6,
+  "peak_after": -13.4,
+  "how": "+7.2 dB"
+ },
+ "Art/audio/nox/nox_dirt_run_006.wav": {
+  "mark": "a4a4bec059f661ba7fffe13f86b5803d11335124",
+  "before": -38.0,
+  "after": -29.7,
+  "peak_before": -26.4,
+  "peak_after": -18.1,
+  "how": "+8.3 dB"
+ },
+ "Art/audio/nox/nox_dirt_run_007.wav": {
+  "mark": "53586d7b97eeb47fb8469896228bb70b9e8d3678",
+  "before": -31.7,
+  "after": -27.5,
+  "peak_before": -15.8,
+  "peak_after": -11.6,
+  "how": "+4.2 dB"
+ },
+ "Art/audio/nox/nox_dirt_walk_000.wav": {
+  "mark": "d443221c3edfcc4ecb06256cdc65b310937e2525",
+  "before": -33.0,
+  "after": -30.3,
+  "peak_before": -15.2,
+  "peak_after": -12.5,
+  "how": "+2.7 dB"
+ },
+ "Art/audio/nox/nox_dirt_walk_001.wav": {
+  "mark": "2e0e401ae784dfcd065fe21a4ea5f1dd0dacf309",
+  "before": -34.2,
+  "after": -30.8,
+  "peak_before": -19.0,
+  "peak_after": -15.5,
+  "how": "+3.5 dB"
+ },
+ "Art/audio/nox/nox_dirt_walk_002.wav": {
+  "mark": "3f727a583a4eac36c6e4827463f63b52d35a5287",
+  "before": -31.3,
+  "after": -29.7,
+  "peak_before": -16.3,
+  "peak_after": -14.7,
+  "how": "+1.5 dB"
+ },
+ "Art/audio/nox/nox_dirt_walk_003.wav": {
+  "mark": "bcbf72574d8b56c49e0fe6931203d70a0283c1c1",
+  "before": -35.6,
+  "after": -31.2,
+  "peak_before": -18.9,
+  "peak_after": -14.5,
+  "how": "+4.4 dB"
+ },
+ "Art/audio/nox/nox_dirt_walk_004.wav": {
+  "mark": "90bcda95d495977e50069c59c001239a4a421957",
+  "before": -33.2,
+  "after": -30.4,
+  "peak_before": -18.2,
+  "peak_after": -15.4,
+  "how": "+2.8 dB"
+ },
+ "Art/audio/nox/nox_dirt_walk_005.wav": {
+  "mark": "3975fd277cc8293d384df3b61c2d3326e7f6e5d1",
+  "before": -37.1,
+  "after": -31.8,
+  "peak_before": -19.6,
+  "peak_after": -14.2,
+  "how": "+5.4 dB"
+ },
+ "Art/audio/nox/nox_dirt_walk_006.wav": {
+  "mark": "5327ee42725b661471ad6bacac7c716d99407b1c",
+  "before": -39.9,
+  "after": -32.7,
+  "peak_before": -26.6,
+  "peak_after": -19.4,
+  "how": "+7.2 dB"
+ },
+ "Art/audio/nox/nox_dirt_walk_007.wav": {
+  "mark": "3143e233a501647af08d3d517ef9b1d71ba0b34e",
+  "before": -37.4,
+  "after": -31.9,
+  "peak_before": -22.0,
+  "peak_after": -16.5,
+  "how": "+5.5 dB"
+ },
+ "Art/audio/nox/nox_grass_jump_000.wav": {
+  "mark": "7f9277a695fd5ac81d63c12119230e25fb8b03fb",
+  "before": -31.6,
+  "after": -24.5,
+  "peak_before": -16.2,
+  "peak_after": -9.1,
+  "how": "+7.1 dB"
+ },
+ "Art/audio/nox/nox_grass_jump_001.wav": {
+  "mark": "a796e794b3d081beef8b2c212aa3cb0b135eff72",
+  "before": -31.2,
+  "after": -24.4,
+  "peak_before": -15.0,
+  "peak_after": -8.3,
+  "how": "+6.8 dB"
+ },
+ "Art/audio/nox/nox_grass_jump_002.wav": {
+  "mark": "4eb05180c16b219d08334b6ad80d15546b8c04fa",
+  "before": -32.8,
+  "after": -25.0,
+  "peak_before": -16.3,
+  "peak_after": -8.4,
+  "how": "+7.9 dB"
+ },
+ "Art/audio/nox/nox_grass_jump_003.wav": {
+  "mark": "07a7e5da552c207dcead61def97a67d6c06260bb",
+  "before": -33.3,
+  "after": -25.1,
+  "peak_before": -19.5,
+  "peak_after": -11.3,
+  "how": "+8.2 dB"
+ },
+ "Art/audio/nox/nox_grass_jump_004.wav": {
+  "mark": "71165ef088bb04a2f9b9f376c5a343bd5e7b2595",
+  "before": -29.0,
+  "after": -23.6,
+  "peak_before": -14.6,
+  "peak_after": -9.2,
+  "how": "+5.4 dB"
+ },
+ "Art/audio/nox/nox_grass_jump_005.wav": {
+  "mark": "989a94f41fa209fb5fa8a1599316cf1bf0a166fd",
+  "before": -24.6,
+  "after": -22.1,
+  "peak_before": -8.8,
+  "peak_after": -6.3,
+  "how": "+2.5 dB"
+ },
+ "Art/audio/nox/nox_grass_jump_006.wav": {
+  "mark": "7cf614cf3c39dfc468ffb72be33f7c36169c7848",
+  "before": -27.0,
+  "after": -22.9,
+  "peak_before": -12.8,
+  "peak_after": -8.7,
+  "how": "+4.1 dB"
+ },
+ "Art/audio/nox/nox_grass_jump_007.wav": {
+  "mark": "c6811af56a154e0bd089c72a26a23f01fa8c92c3",
+  "before": -25.7,
+  "after": -22.5,
+  "peak_before": -10.2,
+  "peak_after": -7.0,
+  "how": "+3.2 dB"
+ },
+ "Art/audio/nox/nox_grass_run_000.wav": {
+  "mark": "afcb355ba47209998a83f52538932debe36324a0",
+  "before": -38.9,
+  "after": -31.6,
+  "peak_before": -21.7,
+  "peak_after": -14.4,
+  "how": "+7.3 dB"
+ },
+ "Art/audio/nox/nox_grass_run_001.wav": {
+  "mark": "3cc27a7d4f582101f312c7445a5b674148819f37",
+  "before": -38.6,
+  "after": -31.5,
+  "peak_before": -20.2,
+  "peak_after": -13.1,
+  "how": "+7.1 dB"
+ },
+ "Art/audio/nox/nox_grass_run_002.wav": {
+  "mark": "c9fcd95b6f91010c47bcf9dac8bb540b67297b16",
+  "before": -33.3,
+  "after": -29.7,
+  "peak_before": -18.8,
+  "peak_after": -15.1,
+  "how": "+3.7 dB"
+ },
+ "Art/audio/nox/nox_grass_run_003.wav": {
+  "mark": "b24038509d6d9df0aa9f1b4eb4b6992d58266720",
+  "before": -31.9,
+  "after": -29.2,
+  "peak_before": -15.6,
+  "peak_after": -12.8,
+  "how": "+2.7 dB"
+ },
+ "Art/audio/nox/nox_grass_run_004.wav": {
+  "mark": "c82d1281e619ddd7f463dda7fb1ab1d29f4bda06",
+  "before": -32.8,
+  "after": -29.5,
+  "peak_before": -14.3,
+  "peak_after": -11.0,
+  "how": "+3.3 dB"
+ },
+ "Art/audio/nox/nox_grass_run_005.wav": {
+  "mark": "67db008f42c9bb85ed6a090843a19a54b8164e1f",
+  "before": -35.3,
+  "after": -30.3,
+  "peak_before": -17.9,
+  "peak_after": -12.9,
+  "how": "+4.9 dB"
+ },
+ "Art/audio/nox/nox_grass_run_006.wav": {
+  "mark": "fdac9244832f2dde35f98043dcc31fa5bd622bcf",
+  "before": -32.7,
+  "after": -29.5,
+  "peak_before": -17.5,
+  "peak_after": -14.2,
+  "how": "+3.3 dB"
+ },
+ "Art/audio/nox/nox_grass_run_007.wav": {
+  "mark": "0fb00433be859138e4982f30a8508b7752195250",
+  "before": -37.0,
+  "after": -30.9,
+  "peak_before": -21.3,
+  "peak_after": -15.2,
+  "how": "+6.1 dB"
+ },
+ "Art/audio/nox/nox_grass_walk_000.wav": {
+  "mark": "bd2f599610a95a7d4bb1fa498b65378228cb0a72",
+  "before": -33.4,
+  "after": -30.6,
+  "peak_before": -19.5,
+  "peak_after": -16.8,
+  "how": "+2.7 dB"
+ },
+ "Art/audio/nox/nox_grass_walk_001.wav": {
+  "mark": "2e58fb38ab00d0494f30128170154122bb3c44c8",
+  "before": -32.9,
+  "after": -30.5,
+  "peak_before": -19.3,
+  "peak_after": -16.9,
+  "how": "+2.4 dB"
+ },
+ "Art/audio/nox/nox_grass_walk_002.wav": {
+  "mark": "2fe17e4b7cd91e4d8f96e2539408cc6fab1ac182",
+  "before": -36.7,
+  "after": -31.8,
+  "peak_before": -12.7,
+  "peak_after": -7.8,
+  "how": "+4.9 dB"
+ },
+ "Art/audio/nox/nox_grass_walk_003.wav": {
+  "mark": "8e4a6b0141be17e32b8f788b486a75bf23336ea0",
+  "before": -40.7,
+  "after": -33.2,
+  "peak_before": -25.1,
+  "peak_after": -17.6,
+  "how": "+7.5 dB"
+ },
+ "Art/audio/nox/nox_grass_walk_004.wav": {
+  "mark": "afb503c551f4a15b8a8302b8569b3865b07a4ebe",
+  "before": -37.8,
+  "after": -32.2,
+  "peak_before": -22.7,
+  "peak_after": -17.1,
+  "how": "+5.6 dB"
+ },
+ "Art/audio/nox/nox_grass_walk_005.wav": {
+  "mark": "a6ac27fbc2a437c4970795d007f1717b3a7cb33f",
+  "before": -38.0,
+  "after": -32.3,
+  "peak_before": -23.3,
+  "peak_after": -17.6,
+  "how": "+5.8 dB"
+ },
+ "Art/audio/nox/nox_grass_walk_006.wav": {
+  "mark": "4bd7dd0ff12078e96781eddf0f791488e1a3b289",
+  "before": -39.4,
+  "after": -32.7,
+  "peak_before": -21.4,
+  "peak_after": -14.7,
+  "how": "+6.6 dB"
+ },
+ "Art/audio/nox/nox_grass_walk_007.wav": {
+  "mark": "9826c6023387de0f130ea4274bdd19485cb38398",
+  "before": -34.6,
+  "after": -31.1,
+  "peak_before": -20.8,
+  "peak_after": -17.3,
+  "how": "+3.5 dB"
+ },
+ "Art/audio/nox/nox_gravel_jump_000.wav": {
+  "mark": "38b5f7fea3771dca73c186aa9cee7d699500529d",
+  "before": -17.7,
+  "after": -19.5,
+  "peak_before": -1.2,
+  "peak_after": -3.0,
+  "how": "-1.8 dB"
+ },
+ "Art/audio/nox/nox_gravel_jump_001.wav": {
+  "mark": "48e8615c59ce09719d7d3b4cb4bbc0c08f0d9829",
+  "before": -22.1,
+  "after": -21.0,
+  "peak_before": -7.4,
+  "peak_after": -6.3,
+  "how": "+1.1 dB"
+ },
+ "Art/audio/nox/nox_gravel_jump_002.wav": {
+  "mark": "42161b69ad84fba3f7eb55300c8334a9e7805304",
+  "before": -24.5,
+  "after": -21.9,
+  "peak_before": -9.7,
+  "peak_after": -7.1,
+  "how": "+2.6 dB"
+ },
+ "Art/audio/nox/nox_gravel_jump_003.wav": {
+  "mark": "b215fc9f6037dea4a50e98e658cefd59da5f18a9",
+  "before": -31.1,
+  "after": -19.6,
+  "peak_before": -12.1,
+  "peak_after": -2.8,
+  "how": "rumble under 65 Hz taken out; -31 dB, hardly heard: nox_gravel_jump_000.wav at 1.06 of its pitch in its place; -1.7 dB"
+ },
+ "Art/audio/nox/nox_gravel_jump_004.wav": {
+  "mark": "0769f52be4c1e7925b42084820c3a8e9b26bb9ba",
+  "before": -35.4,
+  "after": -21.0,
+  "peak_before": -20.0,
+  "peak_after": -6.4,
+  "how": "rumble under 65 Hz taken out; -35 dB, hardly heard: nox_gravel_jump_001.wav at 0.94 of its pitch in its place; +0.9 dB"
+ },
+ "Art/audio/nox/nox_gravel_jump_005.wav": {
+  "mark": "b134589f4ff3b0851f5e67857609cd744d962cca",
+  "before": -32.8,
+  "after": -23.0,
+  "peak_before": -9.0,
+  "peak_after": -1.5,
+  "how": "+9.8 dB"
+ },
+ "Art/audio/nox/nox_gravel_run_000.wav": {
+  "mark": "be568e0e3425d96dcdb248c09c3f827f1fbd1052",
+  "before": -20.5,
+  "after": -25.8,
+  "peak_before": -13.6,
+  "peak_after": -10.0,
+  "how": "rumble under 65 Hz taken out; +2.9 dB"
+ },
+ "Art/audio/nox/nox_gravel_run_001.wav": {
+  "mark": "cd13a9d3d6ffcf1c242779a70c7f246c0b21e6a7",
+  "before": -25.4,
+  "after": -26.8,
+  "peak_before": -13.4,
+  "peak_after": -11.2,
+  "how": "rumble under 65 Hz taken out; +4.8 dB"
+ },
+ "Art/audio/nox/nox_gravel_run_002.wav": {
+  "mark": "58f5ed960bcbae747fccf46f5b51c0dd703f4480",
+  "before": -24.9,
+  "after": -25.0,
+  "peak_before": -8.4,
+  "peak_after": -6.9,
+  "how": "rumble under 65 Hz taken out; +1.4 dB"
+ },
+ "Art/audio/nox/nox_gravel_run_003.wav": {
+  "mark": "2e88ab730185a411bb1ca510044f67633fb11878",
+  "before": -27.3,
+  "after": -26.2,
+  "peak_before": -12.0,
+  "peak_after": -7.7,
+  "how": "rumble under 65 Hz taken out; +3.7 dB"
+ },
+ "Art/audio/nox/nox_gravel_run_004.wav": {
+  "mark": "04ca524b4da7f39b32ccc08b7522bffc5d86fd6f",
+  "before": -19.9,
+  "after": -26.0,
+  "peak_before": -10.1,
+  "peak_after": -5.7,
+  "how": "rumble under 65 Hz taken out; +3.2 dB"
+ },
+ "Art/audio/nox/nox_gravel_run_005.wav": {
+  "mark": "21a2a85ada051ae7b32aaed1f55a810550b179ee",
+  "before": -20.1,
+  "after": -26.4,
+  "peak_before": -12.1,
+  "peak_after": -8.0,
+  "how": "rumble under 65 Hz taken out; +4.1 dB"
+ },
+ "Art/audio/nox/nox_gravel_run_006.wav": {
+  "mark": "bcd4fea723ce90efdd3de6d82b2557c2324b3756",
+  "before": -26.2,
+  "after": -26.0,
+  "peak_before": -12.5,
+  "peak_after": -9.3,
+  "how": "rumble under 65 Hz taken out; +3.4 dB"
+ },
+ "Art/audio/nox/nox_gravel_run_007.wav": {
+  "mark": "4aec2e03eea8eec05dd65e5a6b5e260b3d5ba2da",
+  "before": -24.1,
+  "after": -25.2,
+  "peak_before": -6.5,
+  "peak_after": -3.4,
+  "how": "rumble under 65 Hz taken out; +1.8 dB"
+ },
+ "Art/audio/nox/nox_gravel_walk_000.wav": {
+  "mark": "82519bd9795cbe2f40827f820742bdb30beb439c",
+  "before": -28.0,
+  "after": -28.3,
+  "peak_before": -5.2,
+  "peak_after": -5.5,
+  "how": "-0.2 dB"
+ },
+ "Art/audio/nox/nox_gravel_walk_001.wav": {
+  "mark": "2cf536e9dc2a9e48d4e49b1801a7f1087c9e80d6",
+  "before": -26.4,
+  "after": -27.7,
+  "peak_before": -10.0,
+  "peak_after": -11.3,
+  "how": "-1.3 dB"
+ },
+ "Art/audio/nox/nox_gravel_walk_002.wav": {
+  "mark": "460c6f0abe74c32fe65dcf47648dd5a5d212da3d",
+  "before": -30.6,
+  "after": -29.5,
+  "peak_before": -16.7,
+  "peak_after": -14.5,
+  "how": "rumble under 65 Hz taken out; +2.0 dB"
+ },
+ "Art/audio/nox/nox_gravel_walk_003.wav": {
+  "mark": "e4ea77115fa4468da83f54348bbaa11fa3768790",
+  "before": -30.3,
+  "after": -29.1,
+  "peak_before": -12.6,
+  "peak_after": -11.4,
+  "how": "+1.2 dB"
+ },
+ "Art/audio/nox/nox_gravel_walk_004.wav": {
+  "mark": "31942ea88972daa14d8d73e49309abba2f6cfd4b",
+  "before": -31.4,
+  "after": -31.0,
+  "peak_before": -18.7,
+  "peak_after": -12.4,
+  "how": "rumble under 65 Hz taken out; +4.9 dB"
+ },
+ "Art/audio/nox/nox_gravel_walk_005.wav": {
+  "mark": "75c6365c642af635258415c57ad60c16c74815e8",
+  "before": -28.4,
+  "after": -28.4,
+  "peak_before": -11.1,
+  "peak_after": -11.1,
+  "how": "-0.0 dB"
+ },
+ "Art/audio/nox/nox_gravel_walk_006.wav": {
+  "mark": "7312b4a8f1691be25e7b1c3c5414760015c735fa",
+  "before": -29.3,
+  "after": -28.9,
+  "peak_before": -10.4,
+  "peak_after": -9.8,
+  "how": "rumble under 65 Hz taken out; +0.9 dB"
+ },
+ "Art/audio/nox/nox_gravel_walk_007.wav": {
+  "mark": "bcae42fc9ffea1350a7539232e78f2879db7778a",
+  "before": -31.7,
+  "after": -29.6,
+  "peak_before": -18.5,
+  "peak_after": -16.4,
+  "how": "+2.2 dB"
+ },
+ "Art/audio/nox/nox_leaves_jump_000.wav": {
+  "mark": "781e342a9b9b62a4c47115a880d7de7b1a27635b",
+  "before": -26.2,
+  "after": -24.2,
+  "peak_before": -8.8,
+  "peak_after": -6.8,
+  "how": "+2.0 dB"
+ },
+ "Art/audio/nox/nox_leaves_jump_001.wav": {
+  "mark": "46d1fe9cb4543fae0b86ffdb2a2cee8bd5ffdd0b",
+  "before": -24.9,
+  "after": -23.8,
+  "peak_before": -8.5,
+  "peak_after": -7.3,
+  "how": "+1.2 dB"
+ },
+ "Art/audio/nox/nox_leaves_jump_002.wav": {
+  "mark": "06e76a9e34d9406c43ad85ebd2cc92d33e2db7b7",
+  "before": -43.4,
+  "after": -24.3,
+  "peak_before": -26.8,
+  "peak_after": -6.7,
+  "how": "-43 dB, hardly heard: nox_leaves_jump_000.wav at 1.06 of its pitch in its place; +2.2 dB"
+ },
+ "Art/audio/nox/nox_leaves_jump_003.wav": {
+  "mark": "5256958b6b6dbbede2adbbaca174b426d2896340",
+  "before": -47.9,
+  "after": -23.7,
+  "peak_before": -27.1,
+  "peak_after": -7.6,
+  "how": "-48 dB, hardly heard: nox_leaves_jump_001.wav at 0.94 of its pitch in its place; +1.0 dB"
+ },
+ "Art/audio/nox/nox_leaves_run_000.wav": {
+  "mark": "6259e5cb8a4b8c67a111f7215811bb9e12de5418",
+  "before": -37.3,
+  "after": -29.9,
+  "peak_before": -18.7,
+  "peak_after": -11.3,
+  "how": "+7.4 dB"
+ },
+ "Art/audio/nox/nox_leaves_run_001.wav": {
+  "mark": "252ac1bb79302d1889b23a71fd25bd5588255747",
+  "before": -33.6,
+  "after": -28.6,
+  "peak_before": -15.5,
+  "peak_after": -10.6,
+  "how": "+5.0 dB"
+ },
+ "Art/audio/nox/nox_leaves_run_002.wav": {
+  "mark": "fbac3da7599cbacc28e789e051761d391d1177b7",
+  "before": -33.5,
+  "after": -28.6,
+  "peak_before": -16.3,
+  "peak_after": -11.4,
+  "how": "+4.9 dB"
+ },
+ "Art/audio/nox/nox_leaves_run_003.wav": {
+  "mark": "de05e4b3fb9885d8c3916562b604c272654d88c5",
+  "before": -35.8,
+  "after": -29.4,
+  "peak_before": -19.4,
+  "peak_after": -13.0,
+  "how": "+6.4 dB"
+ },
+ "Art/audio/nox/nox_leaves_run_004.wav": {
+  "mark": "bfdf3ed1bde46e84fcbfe57093204d8a35e0f9fe",
+  "before": -35.1,
+  "after": -29.1,
+  "peak_before": -19.1,
+  "peak_after": -13.2,
+  "how": "+6.0 dB"
+ },
+ "Art/audio/nox/nox_leaves_run_005.wav": {
+  "mark": "b7b234efa108e950dd029b437ee6a0d23df9478c",
+  "before": -34.3,
+  "after": -28.9,
+  "peak_before": -13.6,
+  "peak_after": -8.1,
+  "how": "+5.5 dB"
+ },
+ "Art/audio/nox/nox_leaves_walk_000.wav": {
+  "mark": "3f87c09584483da2d0bdc73ea7c237b889ed1bdc",
+  "before": -33.3,
+  "after": -31.1,
+  "peak_before": -13.0,
+  "peak_after": -10.8,
+  "how": "+2.3 dB"
+ },
+ "Art/audio/nox/nox_leaves_walk_001.wav": {
+  "mark": "707ec0a1b55f1e7c7c1cea8bbda11942f0cc191f",
+  "before": -33.0,
+  "after": -30.9,
+  "peak_before": -14.9,
+  "peak_after": -12.9,
+  "how": "+2.1 dB"
+ },
+ "Art/audio/nox/nox_leaves_walk_002.wav": {
+  "mark": "c0ed4ef9912c564fee10c7bafd6786606ea98eae",
+  "before": -31.6,
+  "after": -30.4,
+  "peak_before": -11.1,
+  "peak_after": -10.0,
+  "how": "+1.1 dB"
+ },
+ "Art/audio/nox/nox_leaves_walk_003.wav": {
+  "mark": "395023a39b51fce6d197e404593d70c8a6622293",
+  "before": -30.5,
+  "after": -30.1,
+  "peak_before": -8.6,
+  "peak_after": -8.2,
+  "how": "+0.4 dB"
+ },
+ "Art/audio/nox/nox_leaves_walk_004.wav": {
+  "mark": "13dbad609bd7a73ad6064f4201f23ac2b12809dd",
+  "before": -35.1,
+  "after": -31.7,
+  "peak_before": -16.2,
+  "peak_after": -12.8,
+  "how": "+3.4 dB"
+ },
+ "Art/audio/nox/nox_leaves_walk_005.wav": {
+  "mark": "447853e54c9329555927659bec78c2f37d449ccb",
+  "before": -33.9,
+  "after": -31.3,
+  "peak_before": -13.8,
+  "peak_after": -11.2,
+  "how": "+2.7 dB"
+ },
+ "Art/audio/nox/nox_metal_jump_000.wav": {
+  "mark": "c7bbc927a1c6ff4e05e6f47444c501ec13acfced",
+  "before": -18.3,
+  "after": -19.0,
+  "peak_before": -2.1,
+  "peak_after": -2.9,
+  "how": "-0.8 dB"
+ },
+ "Art/audio/nox/nox_metal_jump_001.wav": {
+  "mark": "dca37a9388346d0827aa4d0a1ffbbce3bdb97c11",
+  "before": -18.1,
+  "after": -19.0,
+  "peak_before": -2.5,
+  "peak_after": -3.3,
+  "how": "-0.9 dB"
+ },
+ "Art/audio/nox/nox_metal_jump_002.wav": {
+  "mark": "da1bfe2f8f3d8ff2bd06ea4b10d521c19615bcc2",
+  "before": -17.7,
+  "after": -18.8,
+  "peak_before": -3.1,
+  "peak_after": -4.3,
+  "how": "-1.2 dB"
+ },
+ "Art/audio/nox/nox_metal_jump_003.wav": {
+  "mark": "5eda7b96b4bff319f7433076bf28c8a4a68238cf",
+  "before": -18.4,
+  "after": -19.1,
+  "peak_before": -0.5,
+  "peak_after": -1.5,
+  "how": "-0.7 dB"
+ },
+ "Art/audio/nox/nox_metal_jump_004.wav": {
+  "mark": "b231073b9f90dec3c995df6f297ed0e9c194c21f",
+  "before": -43.9,
+  "after": -19.1,
+  "peak_before": -30.0,
+  "peak_after": -2.7,
+  "how": "-44 dB, hardly heard: nox_metal_jump_000.wav at 1.06 of its pitch in its place; -0.6 dB"
+ },
+ "Art/audio/nox/nox_metal_jump_005.wav": {
+  "mark": "e46fcdb2a87bc723cfa45aec68ea0177a638ad99",
+  "before": -44.5,
+  "after": -18.9,
+  "peak_before": -30.6,
+  "peak_after": -3.5,
+  "how": "-44 dB, hardly heard: nox_metal_jump_001.wav at 0.94 of its pitch in its place; -1.0 dB"
+ },
+ "Art/audio/nox/nox_metal_jump_006.wav": {
+  "mark": "258d58e026fed746b9aaa402e403bec387575792",
+  "before": -45.0,
+  "after": -18.9,
+  "peak_before": -31.3,
+  "peak_after": -4.2,
+  "how": "-45 dB, hardly heard: nox_metal_jump_002.wav at 1.04 of its pitch in its place; -1.1 dB"
+ },
+ "Art/audio/nox/nox_metal_jump_007.wav": {
+  "mark": "ceee03acf2d2dfa2873c1be87ab2d75355150fdd",
+  "before": -44.1,
+  "after": -19.0,
+  "peak_before": -32.5,
+  "peak_after": -1.5,
+  "how": "-44 dB, hardly heard: nox_metal_jump_003.wav at 0.96 of its pitch in its place; -0.8 dB"
+ },
+ "Art/audio/nox/nox_metal_run_000.wav": {
+  "mark": "90107cb4c67cd84426e522fc95e70f60e44ec378",
+  "before": -30.9,
+  "after": -27.1,
+  "peak_before": -13.0,
+  "peak_after": -9.1,
+  "how": "+3.8 dB"
+ },
+ "Art/audio/nox/nox_metal_run_001.wav": {
+  "mark": "0e8e0882210332c20b1ab1f840164bce1a0d0c8a",
+  "before": -35.0,
+  "after": -28.5,
+  "peak_before": -16.5,
+  "peak_after": -10.0,
+  "how": "+6.5 dB"
+ },
+ "Art/audio/nox/nox_metal_run_002.wav": {
+  "mark": "f3926c2776d8349add745dcbc40962d852b27b42",
+  "before": -29.9,
+  "after": -26.7,
+  "peak_before": -12.7,
+  "peak_after": -9.5,
+  "how": "+3.2 dB"
+ },
+ "Art/audio/nox/nox_metal_run_003.wav": {
+  "mark": "706f1672db7bae1d6c8072ff10a844e9185eaf21",
+  "before": -34.0,
+  "after": -28.2,
+  "peak_before": -19.3,
+  "peak_after": -13.4,
+  "how": "+5.8 dB"
+ },
+ "Art/audio/nox/nox_metal_run_004.wav": {
+  "mark": "d83be1a0762c8bc2442502c8c22f1c79d21bee64",
+  "before": -26.1,
+  "after": -25.4,
+  "peak_before": -8.8,
+  "peak_after": -8.1,
+  "how": "+0.7 dB"
+ },
+ "Art/audio/nox/nox_metal_run_005.wav": {
+  "mark": "64ffdd7e885f0d82c561e2d47707bf007ac3d8e3",
+  "before": -31.1,
+  "after": -27.2,
+  "peak_before": -14.2,
+  "peak_after": -10.2,
+  "how": "+4.0 dB"
+ },
+ "Art/audio/nox/nox_metal_run_006.wav": {
+  "mark": "f35d14eec5c2cafe087e9384cd678736aea842b1",
+  "before": -30.5,
+  "after": -26.9,
+  "peak_before": -16.6,
+  "peak_after": -13.1,
+  "how": "+3.6 dB"
+ },
+ "Art/audio/nox/nox_metal_run_007.wav": {
+  "mark": "2084b9504fc953e40c04f6bd3ad083f821800d68",
+  "before": -26.7,
+  "after": -25.6,
+  "peak_before": -6.8,
+  "peak_after": -5.7,
+  "how": "+1.1 dB"
+ },
+ "Art/audio/nox/nox_metal_walk_000.wav": {
+  "mark": "e16e162b0a23feddb17ec3666db802221ba14d44",
+  "before": -37.1,
+  "after": -30.9,
+  "peak_before": -21.1,
+  "peak_after": -14.9,
+  "how": "+6.2 dB"
+ },
+ "Art/audio/nox/nox_metal_walk_001.wav": {
+  "mark": "6525d6a9b6731a02b9d6b077bc9945f1a2db5dc7",
+  "before": -33.8,
+  "after": -29.8,
+  "peak_before": -14.6,
+  "peak_after": -10.5,
+  "how": "+4.0 dB"
+ },
+ "Art/audio/nox/nox_metal_walk_002.wav": {
+  "mark": "8afe066bfc54a6663a074d6d3fd5e4087449f079",
+  "before": -32.2,
+  "after": -29.2,
+  "peak_before": -12.4,
+  "peak_after": -9.5,
+  "how": "+3.0 dB"
+ },
+ "Art/audio/nox/nox_metal_walk_003.wav": {
+  "mark": "206d679688b01f3828d252e8305d47f90f3199ec",
+  "before": -35.6,
+  "after": -30.4,
+  "peak_before": -18.8,
+  "peak_after": -13.6,
+  "how": "+5.2 dB"
+ },
+ "Art/audio/nox/nox_metal_walk_004.wav": {
+  "mark": "c7d8650986c84db81764a9a3f1d7dd858485b1e1",
+  "before": -31.0,
+  "after": -28.8,
+  "peak_before": -13.3,
+  "peak_after": -11.2,
+  "how": "+2.2 dB"
+ },
+ "Art/audio/nox/nox_metal_walk_005.wav": {
+  "mark": "2a212c4fb100da766a272776f61a727c546feea3",
+  "before": -29.1,
+  "after": -28.1,
+  "peak_before": -13.8,
+  "peak_after": -12.8,
+  "how": "+0.9 dB"
+ },
+ "Art/audio/nox/nox_metal_walk_006.wav": {
+  "mark": "c662c0ba34b386f6862bd1ac6223914e0ddf837b",
+  "before": -29.4,
+  "after": -28.3,
+  "peak_before": -9.6,
+  "peak_after": -8.4,
+  "how": "+1.2 dB"
+ },
+ "Art/audio/nox/nox_metal_walk_007.wav": {
+  "mark": "098c7276d536650de61f2b70a3ae384d09110b34",
+  "before": -26.0,
+  "after": -27.0,
+  "peak_before": -8.4,
+  "peak_after": -9.5,
+  "how": "-1.1 dB"
+ },
+ "Art/audio/nox/nox_mud_jump_000.wav": {
+  "mark": "3cc6a5d2c9a5241b38591a8585340a8cc24eb0d2",
+  "before": -25.8,
+  "after": -24.0,
+  "peak_before": -4.1,
+  "peak_after": -2.3,
+  "how": "+1.8 dB"
+ },
+ "Art/audio/nox/nox_mud_jump_001.wav": {
+  "mark": "085d24a0c723c54dfd8fc133d613c578d724fb63",
+  "before": -26.9,
+  "after": -24.4,
+  "peak_before": -12.8,
+  "peak_after": -10.3,
+  "how": "+2.5 dB"
+ },
+ "Art/audio/nox/nox_mud_jump_002.wav": {
+  "mark": "2bfb22fb29bf2c551bc8050079824dcba0920460",
+  "before": -22.7,
+  "after": -22.9,
+  "peak_before": -5.8,
+  "peak_after": -6.1,
+  "how": "-0.2 dB"
+ },
+ "Art/audio/nox/nox_mud_jump_003.wav": {
+  "mark": "1bb87dca82e2f20dde7baa1a4d9765ed77387fb7",
+  "before": -27.6,
+  "after": -24.6,
+  "peak_before": -6.6,
+  "peak_after": -3.6,
+  "how": "+3.0 dB"
+ },
+ "Art/audio/nox/nox_mud_jump_004.wav": {
+  "mark": "c894a2850c95c4b4c9383ceea9137b9e454fc381",
+  "before": -25.6,
+  "after": -23.9,
+  "peak_before": -9.7,
+  "peak_after": -8.0,
+  "how": "+1.7 dB"
+ },
+ "Art/audio/nox/nox_mud_run_000.wav": {
+  "mark": "dbb0509a8362d45b9f7e0170fe20a3d3d9c5bf8e",
+  "before": -32.4,
+  "after": -28.4,
+  "peak_before": -15.1,
+  "peak_after": -8.8,
+  "how": "rumble under 65 Hz taken out; +6.9 dB"
+ },
+ "Art/audio/nox/nox_mud_run_001.wav": {
+  "mark": "4bbe0a73e3aa8145e9a21ee6f77e98c1b51a9363",
+  "before": -26.2,
+  "after": -26.2,
+  "peak_before": -1.1,
+  "peak_after": -1.5,
+  "how": "rumble under 65 Hz taken out; +1.3 dB"
+ },
+ "Art/audio/nox/nox_mud_run_002.wav": {
+  "mark": "aaf1bf8854001d4d36cc088877877a4975b5ca8e",
+  "before": -27.6,
+  "after": -27.5,
+  "peak_before": -15.0,
+  "peak_after": -9.4,
+  "how": "rumble under 65 Hz taken out; +5.2 dB"
+ },
+ "Art/audio/nox/nox_mud_run_003.wav": {
+  "mark": "75213269a247592aca5ed4796af87b7fe2fa1b14",
+  "before": -26.7,
+  "after": -28.1,
+  "peak_before": -13.0,
+  "peak_after": -6.1,
+  "how": "rumble under 65 Hz taken out; +6.4 dB"
+ },
+ "Art/audio/nox/nox_mud_run_004.wav": {
+  "mark": "30ca12016e6b0e7c5d85e7fee08d273d3ca40fb0",
+  "before": -33.1,
+  "after": -28.0,
+  "peak_before": -15.5,
+  "peak_after": -8.7,
+  "how": "rumble under 65 Hz taken out; +6.1 dB"
+ },
+ "Art/audio/nox/nox_mud_run_005.wav": {
+  "mark": "75a7fd4d84dada4c94fc8393526adab63f3908b9",
+  "before": -30.8,
+  "after": -27.6,
+  "peak_before": -11.4,
+  "peak_after": -5.8,
+  "how": "rumble under 65 Hz taken out; +5.3 dB"
+ },
+ "Art/audio/nox/nox_mud_run_006.wav": {
+  "mark": "1f3ba1f0364c8b0371cab8f9db6e7d1b273ac814",
+  "before": -33.1,
+  "after": -28.7,
+  "peak_before": -15.5,
+  "peak_after": -9.1,
+  "how": "rumble under 65 Hz taken out; +7.5 dB"
+ },
+ "Art/audio/nox/nox_mud_walk_000.wav": {
+  "mark": "7d7835dbe7b736cd765e9bbf5a790339c3e3a340",
+  "before": -33.4,
+  "after": -30.6,
+  "peak_before": -19.0,
+  "peak_after": -15.5,
+  "how": "rumble under 65 Hz taken out; +4.1 dB"
+ },
+ "Art/audio/nox/nox_mud_walk_001.wav": {
+  "mark": "8879c2a8a9711dff25d3f7769b5bd71909e33594",
+  "before": -35.7,
+  "after": -31.0,
+  "peak_before": -20.1,
+  "peak_after": -15.4,
+  "how": "+4.7 dB"
+ },
+ "Art/audio/nox/nox_mud_walk_002.wav": {
+  "mark": "1a0b9c82e2eb98d9c430163421c0f7e4801d0c11",
+  "before": -35.0,
+  "after": -30.7,
+  "peak_before": -20.7,
+  "peak_after": -16.4,
+  "how": "+4.3 dB"
+ },
+ "Art/audio/nox/nox_mud_walk_003.wav": {
+  "mark": "8919810651ab4ac3db912073d7d0a67d953bfe8b",
+  "before": -34.1,
+  "after": -31.6,
+  "peak_before": -16.7,
+  "peak_after": -10.5,
+  "how": "rumble under 65 Hz taken out; +5.9 dB"
+ },
+ "Art/audio/nox/nox_mud_walk_004.wav": {
+  "mark": "5ff215ae5abdb0b474d727e1a05b8b4c2635962c",
+  "before": -37.3,
+  "after": -32.7,
+  "peak_before": -24.3,
+  "peak_after": -16.4,
+  "how": "rumble under 65 Hz taken out; +8.1 dB"
+ },
+ "Art/audio/nox/nox_mud_walk_005.wav": {
+  "mark": "380c526dff03bbffbaa4ab5ceb2fb78bf1c220ca",
+  "before": -36.0,
+  "after": -31.0,
+  "peak_before": -17.1,
+  "peak_after": -12.2,
+  "how": "+4.9 dB"
+ },
+ "Art/audio/nox/nox_mud_walk_006.wav": {
+  "mark": "96bab7a93230487a31379c720e086ffe96759263",
+  "before": -36.0,
+  "after": -32.2,
+  "peak_before": -23.4,
+  "peak_after": -15.7,
+  "how": "rumble under 65 Hz taken out; +7.0 dB"
+ },
+ "Art/audio/nox/nox_mud_walk_007.wav": {
+  "mark": "48ebb3b51a1a6003927ed6202a2568c2ebffc09d",
+  "before": -34.7,
+  "after": -30.6,
+  "peak_before": -20.2,
+  "peak_after": -16.1,
+  "how": "+4.1 dB"
+ },
+ "Art/audio/nox/nox_rock_jump_000.wav": {
+  "mark": "90f5e2d214531452f2625f670baac807151b731b",
+  "before": -14.6,
+  "after": -17.3,
+  "peak_before": -0.0,
+  "peak_after": -2.7,
+  "how": "-2.7 dB"
+ },
+ "Art/audio/nox/nox_rock_jump_001.wav": {
+  "mark": "1c1db9cc7e83324e781f09c48e3fa7109f6a8462",
+  "before": -15.8,
+  "after": -17.7,
+  "peak_before": -0.0,
+  "peak_after": -1.9,
+  "how": "-1.9 dB"
+ },
+ "Art/audio/nox/nox_rock_jump_002.wav": {
+  "mark": "8336d6587e3857be16975d904bad907610957569",
+  "before": -21.6,
+  "after": -19.7,
+  "peak_before": -5.7,
+  "peak_after": -3.8,
+  "how": "+1.9 dB"
+ },
+ "Art/audio/nox/nox_rock_jump_003.wav": {
+  "mark": "88ba7c48996d22a6a15b0723ef131e82b29cad62",
+  "before": -18.3,
+  "after": -18.6,
+  "peak_before": -0.0,
+  "peak_after": -1.5,
+  "how": "-0.3 dB"
+ },
+ "Art/audio/nox/nox_rock_jump_004.wav": {
+  "mark": "ac5b74bfd44371cf379a7de248236e7821c890c3",
+  "before": -18.5,
+  "after": -18.7,
+  "peak_before": -0.0,
+  "peak_after": -1.5,
+  "how": "-0.1 dB"
+ },
+ "Art/audio/nox/nox_rock_jump_005.wav": {
+  "mark": "ac5c1535f7b07ed3dee17b411ff3994a7adf7984",
+  "before": -17.6,
+  "after": -18.4,
+  "peak_before": -0.0,
+  "peak_after": -1.5,
+  "how": "-0.7 dB"
+ },
+ "Art/audio/nox/nox_rock_jump_006.wav": {
+  "mark": "ebd2bf6ea1a391c70a232acb13cba53b14a327f2",
+  "before": -37.0,
+  "after": -17.4,
+  "peak_before": -28.2,
+  "peak_after": -2.5,
+  "how": "rumble under 65 Hz taken out; -37 dB, hardly heard: nox_rock_jump_000.wav at 1.06 of its pitch in its place; -2.5 dB"
+ },
+ "Art/audio/nox/nox_rock_jump_007.wav": {
+  "mark": "f3f0c2231676c13ff3ccfba0769bd97a6664a38c",
+  "before": -34.2,
+  "after": -17.6,
+  "peak_before": -22.6,
+  "peak_after": -2.0,
+  "how": "rumble under 65 Hz taken out; -34 dB, hardly heard: nox_rock_jump_001.wav at 0.94 of its pitch in its place; -2.0 dB"
+ },
+ "Art/audio/nox/nox_rock_run_000.wav": {
+  "mark": "a4097603bb55c52a6b7341a4f081f8f2df0f3ac9",
+  "before": -32.7,
+  "after": -27.8,
+  "peak_before": -15.4,
+  "peak_after": -8.4,
+  "how": "rumble under 65 Hz taken out; +6.8 dB"
+ },
+ "Art/audio/nox/nox_rock_run_001.wav": {
+  "mark": "8ac3df83ce48909039c2d532e6cbdaaae8f29846",
+  "before": -30.0,
+  "after": -26.2,
+  "peak_before": -10.3,
+  "peak_after": -6.5,
+  "how": "+3.8 dB"
+ },
+ "Art/audio/nox/nox_rock_run_002.wav": {
+  "mark": "b16eaf9640d14c33307e0dfbec2956ca6ab37fa7",
+  "before": -29.7,
+  "after": -26.1,
+  "peak_before": -9.9,
+  "peak_after": -6.3,
+  "how": "+3.6 dB"
+ },
+ "Art/audio/nox/nox_rock_run_003.wav": {
+  "mark": "ceb2403eef075c8a6b3e1ff4e1823352baa856b4",
+  "before": -26.2,
+  "after": -25.0,
+  "peak_before": -10.0,
+  "peak_after": -8.8,
+  "how": "+1.2 dB"
+ },
+ "Art/audio/nox/nox_rock_run_004.wav": {
+  "mark": "8e5e1f21679584a41bb5940c7b41ceb08e1c598e",
+  "before": -32.2,
+  "after": -27.9,
+  "peak_before": -18.4,
+  "peak_after": -11.0,
+  "how": "rumble under 65 Hz taken out; +7.0 dB"
+ },
+ "Art/audio/nox/nox_rock_run_005.wav": {
+  "mark": "e02f39a208cb3b2e21411188871c74b26505a7a3",
+  "before": -33.7,
+  "after": -28.0,
+  "peak_before": -18.0,
+  "peak_after": -10.6,
+  "how": "rumble under 65 Hz taken out; +7.2 dB"
+ },
+ "Art/audio/nox/nox_rock_run_006.wav": {
+  "mark": "7e8575d6132202ba83018b2b85f718a40489ebf3",
+  "before": -31.5,
+  "after": -27.1,
+  "peak_before": -14.4,
+  "peak_after": -8.6,
+  "how": "rumble under 65 Hz taken out; +5.4 dB"
+ },
+ "Art/audio/nox/nox_rock_run_007.wav": {
+  "mark": "dc52917424c1b064a0cbeb6d3e4ad26dc0cbdcbd",
+  "before": -32.0,
+  "after": -26.9,
+  "peak_before": -16.2,
+  "peak_after": -11.1,
+  "how": "+5.1 dB"
+ },
+ "Art/audio/nox/nox_rock_walk_000.wav": {
+  "mark": "33bcc7ed44b2180921c25454ab3eb5a3ce6be317",
+  "before": -27.6,
+  "after": -28.8,
+  "peak_before": -14.6,
+  "peak_after": -12.8,
+  "how": "rumble under 65 Hz taken out; +1.3 dB"
+ },
+ "Art/audio/nox/nox_rock_walk_001.wav": {
+  "mark": "58f8e53277348b574d5caeeb14ab63911177f012",
+  "before": -32.0,
+  "after": -29.5,
+  "peak_before": -15.4,
+  "peak_after": -12.8,
+  "how": "+2.5 dB"
+ },
+ "Art/audio/nox/nox_rock_walk_002.wav": {
+  "mark": "f136b7da4647086d952e6375bf7662d16afedced",
+  "before": -26.6,
+  "after": -27.6,
+  "peak_before": -10.8,
+  "peak_after": -11.8,
+  "how": "-1.0 dB"
+ },
+ "Art/audio/nox/nox_rock_walk_003.wav": {
+  "mark": "cde1e478e245c7f4bd86bf23263130566c23b4d8",
+  "before": -31.1,
+  "after": -29.2,
+  "peak_before": -12.8,
+  "peak_after": -10.9,
+  "how": "+2.0 dB"
+ },
+ "Art/audio/nox/nox_rock_walk_004.wav": {
+  "mark": "39eb17d2007c23111a55adf9548b32b00a88989a",
+  "before": -27.4,
+  "after": -27.9,
+  "peak_before": -12.6,
+  "peak_after": -13.0,
+  "how": "-0.4 dB"
+ },
+ "Art/audio/nox/nox_rock_walk_005.wav": {
+  "mark": "c72c027aa2857e3bd56463514d321cd9db1b0414",
+  "before": -28.2,
+  "after": -28.1,
+  "peak_before": -12.4,
+  "peak_after": -12.4,
+  "how": "+0.0 dB"
+ },
+ "Art/audio/nox/nox_rock_walk_006.wav": {
+  "mark": "9442beba5a36cef9c93908ef398de68921877595",
+  "before": -26.4,
+  "after": -27.5,
+  "peak_before": -6.4,
+  "peak_after": -7.5,
+  "how": "-1.1 dB"
+ },
+ "Art/audio/nox/nox_rock_walk_007.wav": {
+  "mark": "ae4c1b2f49d1e15bba862039d7aa3f7e9c644c84",
+  "before": -25.8,
+  "after": -27.3,
+  "peak_before": -5.7,
+  "peak_after": -7.2,
+  "how": "-1.5 dB"
+ },
+ "Art/audio/nox/nox_sand_jump_000.wav": {
+  "mark": "664162d854f9eff9bfa5c0a4e85e6e22f4c8f3b4",
+  "before": -25.2,
+  "after": -26.5,
+  "peak_before": -12.3,
+  "peak_after": -13.6,
+  "how": "-1.3 dB"
+ },
+ "Art/audio/nox/nox_sand_jump_001.wav": {
+  "mark": "8aa022d40d33e8a02adae85257499d4a4f71509c",
+  "before": -26.1,
+  "after": -26.8,
+  "peak_before": -5.9,
+  "peak_after": -6.6,
+  "how": "-0.7 dB"
+ },
+ "Art/audio/nox/nox_sand_jump_002.wav": {
+  "mark": "8c5fea94da418870331a84df7cc6ffc52ef6b119",
+  "before": -27.1,
+  "after": -27.2,
+  "peak_before": -11.6,
+  "peak_after": -11.7,
+  "how": "-0.1 dB"
+ },
+ "Art/audio/nox/nox_sand_jump_003.wav": {
+  "mark": "696f348442ab2e25f0cc082c69098f71d1d4b092",
+  "before": -26.2,
+  "after": -26.8,
+  "peak_before": -9.7,
+  "peak_after": -10.4,
+  "how": "-0.7 dB"
+ },
+ "Art/audio/nox/nox_sand_jump_004.wav": {
+  "mark": "7eb4a2faa244d10577d3b8f60910d2e37886b605",
+  "before": -29.1,
+  "after": -27.9,
+  "peak_before": -10.4,
+  "peak_after": -9.1,
+  "how": "+1.3 dB"
+ },
+ "Art/audio/nox/nox_sand_jump_005.wav": {
+  "mark": "4f3e93ccd5753cd3613b59062c35a796be1bb7b7",
+  "before": -38.0,
+  "after": -26.5,
+  "peak_before": -22.5,
+  "peak_after": -13.5,
+  "how": "-38 dB, hardly heard: nox_sand_jump_000.wav at 1.06 of its pitch in its place; -1.3 dB"
+ },
+ "Art/audio/nox/nox_sand_jump_006.wav": {
+  "mark": "c86e5995347d0bdb345de6f63fd50cdd32d8b682",
+  "before": -33.7,
+  "after": -29.0,
+  "peak_before": -20.7,
+  "peak_after": -16.0,
+  "how": "+4.7 dB"
+ },
+ "Art/audio/nox/nox_sand_jump_007.wav": {
+  "mark": "ae201159e59194e7f3dbc4965714f6cab486c6bd",
+  "before": -35.0,
+  "after": -29.0,
+  "peak_before": -13.9,
+  "peak_after": -7.8,
+  "how": "+6.0 dB"
+ },
+ "Art/audio/nox/nox_sand_run_000.wav": {
+  "mark": "8cfceea1e28e08de91616137d8ece5d8b063348a",
+  "before": -34.6,
+  "after": -32.4,
+  "peak_before": -21.1,
+  "peak_after": -18.9,
+  "how": "+2.2 dB"
+ },
+ "Art/audio/nox/nox_sand_run_001.wav": {
+  "mark": "5128a8b739f21ac3f499b0d3d6d24b2311b19c6e",
+  "before": -34.0,
+  "after": -32.2,
+  "peak_before": -19.4,
+  "peak_after": -17.6,
+  "how": "+1.8 dB"
+ },
+ "Art/audio/nox/nox_sand_run_002.wav": {
+  "mark": "850499a35fc2ae879be7caa46676ede9af2fb0db",
+  "before": -32.8,
+  "after": -31.7,
+  "peak_before": -17.3,
+  "peak_after": -16.3,
+  "how": "+1.0 dB"
+ },
+ "Art/audio/nox/nox_sand_run_003.wav": {
+  "mark": "d96296f565a0b479afd9635c030afa1572264bb1",
+  "before": -34.3,
+  "after": -32.3,
+  "peak_before": -22.4,
+  "peak_after": -20.3,
+  "how": "+2.0 dB"
+ },
+ "Art/audio/nox/nox_sand_run_004.wav": {
+  "mark": "cc9d7b6367ce21e162d420bdb8188a9df448545e",
+  "before": -32.8,
+  "after": -31.7,
+  "peak_before": -17.5,
+  "peak_after": -16.4,
+  "how": "+1.0 dB"
+ },
+ "Art/audio/nox/nox_sand_run_005.wav": {
+  "mark": "9f70004295fd6c72d9ffe125f302fcd5a6c7c5c3",
+  "before": -32.9,
+  "after": -31.8,
+  "peak_before": -14.7,
+  "peak_after": -13.6,
+  "how": "+1.1 dB"
+ },
+ "Art/audio/nox/nox_sand_run_006.wav": {
+  "mark": "0946b4400f65797105c11c01dcacabeace654184",
+  "before": -33.9,
+  "after": -32.1,
+  "peak_before": -21.7,
+  "peak_after": -20.0,
+  "how": "+1.7 dB"
+ },
+ "Art/audio/nox/nox_sand_run_007.wav": {
+  "mark": "222d50b2c787ac3285c51995e94f541febd11cc7",
+  "before": -33.1,
+  "after": -31.9,
+  "peak_before": -19.0,
+  "peak_after": -17.8,
+  "how": "+1.2 dB"
+ },
+ "Art/audio/nox/nox_sand_walk_000.wav": {
+  "mark": "9208ae50973645534de61bc04ac7217673e45323",
+  "before": -39.8,
+  "after": -35.7,
+  "peak_before": -26.5,
+  "peak_after": -22.3,
+  "how": "+4.2 dB"
+ },
+ "Art/audio/nox/nox_sand_walk_001.wav": {
+  "mark": "16c8582b2f910d189610064b38a2ec9f7f2be3f4",
+  "before": -39.1,
+  "after": -35.4,
+  "peak_before": -25.7,
+  "peak_after": -22.0,
+  "how": "+3.7 dB"
+ },
+ "Art/audio/nox/nox_sand_walk_002.wav": {
+  "mark": "9aa3acb9d57b372e871e653b3a46fc49ddb8051d",
+  "before": -37.1,
+  "after": -34.7,
+  "peak_before": -24.4,
+  "peak_after": -22.0,
+  "how": "+2.4 dB"
+ },
+ "Art/audio/nox/nox_sand_walk_003.wav": {
+  "mark": "3d8198a49aec79816a4a99c9e71d89dc910c581b",
+  "before": -36.8,
+  "after": -34.6,
+  "peak_before": -23.4,
+  "peak_after": -21.1,
+  "how": "+2.2 dB"
+ },
+ "Art/audio/nox/nox_sand_walk_004.wav": {
+  "mark": "c0c8739743f4cbb4f98ac269f2d3322a74e96a61",
+  "before": -38.6,
+  "after": -35.2,
+  "peak_before": -22.9,
+  "peak_after": -19.5,
+  "how": "+3.4 dB"
+ },
+ "Art/audio/nox/nox_sand_walk_005.wav": {
+  "mark": "41203e163129940c33b1d463652a80371f2458d8",
+  "before": -37.4,
+  "after": -34.8,
+  "peak_before": -22.2,
+  "peak_after": -19.6,
+  "how": "+2.6 dB"
+ },
+ "Art/audio/nox/nox_sand_walk_006.wav": {
+  "mark": "26e68b8ba856d087a92bbb650031d975e3e2107f",
+  "before": -35.9,
+  "after": -34.3,
+  "peak_before": -23.0,
+  "peak_after": -21.4,
+  "how": "+1.6 dB"
+ },
+ "Art/audio/nox/nox_sand_walk_007.wav": {
+  "mark": "d4e415e9c0107f14a58157cc2794676a9745d91e",
+  "before": -39.0,
+  "after": -35.4,
+  "peak_before": -25.4,
+  "peak_after": -21.8,
+  "how": "+3.7 dB"
+ },
+ "Art/audio/nox/nox_water_jump_000.wav": {
+  "mark": "7bc49ade2d7f18de7c661b28d4490fb6cd3cf38c",
+  "before": -13.8,
+  "after": -15.2,
+  "peak_before": -1.0,
+  "peak_after": -2.3,
+  "how": "-1.3 dB"
+ },
+ "Art/audio/nox/nox_water_jump_001.wav": {
+  "mark": "cb761ec563369dcdd7d75393a8a920a09fea8fb0",
+  "before": -16.0,
+  "after": -15.9,
+  "peak_before": -4.3,
+  "peak_after": -4.3,
+  "how": "+0.1 dB"
+ },
+ "Art/audio/nox/nox_water_jump_002.wav": {
+  "mark": "a9794e6806c064b4f3d580c0d6b7a9f6f00402c3",
+  "before": -11.8,
+  "after": -14.5,
+  "peak_before": -1.0,
+  "peak_after": -3.7,
+  "how": "-2.7 dB"
+ },
+ "Art/audio/nox/nox_water_jump_003.wav": {
+  "mark": "5e61e096c75112928718a5ffb5371ac40d739567",
+  "before": -18.9,
+  "after": -17.0,
+  "peak_before": -1.0,
+  "peak_after": -1.5,
+  "how": "+2.0 dB"
+ },
+ "Art/audio/nox/nox_water_jump_004.wav": {
+  "mark": "f784b9c3c731c2a710e50e200b5ca675ad366c00",
+  "before": -16.4,
+  "after": -16.1,
+  "peak_before": -1.0,
+  "peak_after": -1.5,
+  "how": "+0.3 dB"
+ },
+ "Art/audio/nox/nox_water_jump_005.wav": {
+  "mark": "dd3b09a71dfff7c85176a095b3488ef73e3acc6f",
+  "before": -16.5,
+  "after": -16.1,
+  "peak_before": -1.0,
+  "peak_after": -1.5,
+  "how": "+0.4 dB"
+ },
+ "Art/audio/nox/nox_water_jump_006.wav": {
+  "mark": "3377e971a8cbfe0b499f0dc4e8dbad7bcc5c9e15",
+  "before": -16.7,
+  "after": -16.2,
+  "peak_before": -1.0,
+  "peak_after": -1.5,
+  "how": "+0.6 dB"
+ },
+ "Art/audio/nox/nox_water_jump_007.wav": {
+  "mark": "8dddf31147c1e4ee8e2d0a421874d84f4581ac74",
+  "before": -15.0,
+  "after": -15.6,
+  "peak_before": -1.0,
+  "peak_after": -1.6,
+  "how": "-0.6 dB"
+ },
+ "Art/audio/nox/nox_water_run_000.wav": {
+  "mark": "8a64e39ca03fade7478b1e3e90a4bbf5d03569f9",
+  "before": -18.6,
+  "after": -23.7,
+  "peak_before": -4.6,
+  "peak_after": -9.8,
+  "how": "-5.1 dB"
+ },
+ "Art/audio/nox/nox_water_run_001.wav": {
+  "mark": "35660f470704f5e89b79c1757e7fb0c29cafd276",
+  "before": -18.6,
+  "after": -23.7,
+  "peak_before": -2.0,
+  "peak_after": -7.1,
+  "how": "-5.1 dB"
+ },
+ "Art/audio/nox/nox_water_run_002.wav": {
+  "mark": "3363570394364ce41d178d804fd9edd74209747d",
+  "before": -21.9,
+  "after": -24.9,
+  "peak_before": -7.1,
+  "peak_after": -10.0,
+  "how": "-2.9 dB"
+ },
+ "Art/audio/nox/nox_water_run_003.wav": {
+  "mark": "9bd274c307ba38d954b995371d121a2eed434744",
+  "before": -19.5,
+  "after": -24.0,
+  "peak_before": -4.5,
+  "peak_after": -9.0,
+  "how": "-4.5 dB"
+ },
+ "Art/audio/nox/nox_water_run_004.wav": {
+  "mark": "cd83b6aa4232f9fc48f1945b2b2f482576fee5b6",
+  "before": -24.1,
+  "after": -25.6,
+  "peak_before": -10.3,
+  "peak_after": -11.8,
+  "how": "-1.5 dB"
+ },
+ "Art/audio/nox/nox_water_walk_000.wav": {
+  "mark": "830a1177da3b4ef770cb75c93396a480c803a621",
+  "before": -31.6,
+  "after": -30.4,
+  "peak_before": -8.9,
+  "peak_after": -7.7,
+  "how": "+1.2 dB"
+ },
+ "Art/audio/nox/nox_water_walk_001.wav": {
+  "mark": "a2e66ef3f18b4b36b1fb247483c8ff601056ce0b",
+  "before": -33.3,
+  "after": -31.0,
+  "peak_before": -12.3,
+  "peak_after": -10.1,
+  "how": "+2.3 dB"
+ },
+ "Art/audio/nox/nox_water_walk_002.wav": {
+  "mark": "620e5108f14e5f56fe32ef250cf3d9e0dd08da95",
+  "before": -35.9,
+  "after": -31.9,
+  "peak_before": -12.8,
+  "peak_after": -8.8,
+  "how": "+4.0 dB"
+ },
+ "Art/audio/nox/nox_water_walk_003.wav": {
+  "mark": "fd01aae999c1a1b29b4a4dac8a002299c6d9916e",
+  "before": -31.4,
+  "after": -30.4,
+  "peak_before": -9.9,
+  "peak_after": -8.8,
+  "how": "+1.1 dB"
+ },
+ "Art/audio/nox/nox_water_walk_004.wav": {
+  "mark": "b49eb13fd487efa930be47a700f1f20a60225e2f",
+  "before": -33.9,
+  "after": -31.2,
+  "peak_before": -11.8,
+  "peak_after": -9.2,
+  "how": "+2.7 dB"
+ },
+ "Art/audio/nox/nox_water_walk_005.wav": {
+  "mark": "d7fccec3c1a5063d86d07c598d2b4edb9c3b8b02",
+  "before": -33.2,
+  "after": -31.0,
+  "peak_before": -13.7,
+  "peak_after": -11.5,
+  "how": "+2.2 dB"
+ },
+ "Art/audio/nox/nox_water_walk_006.wav": {
+  "mark": "90ceebbbb5724bb905e101ce485be723b0c130c2",
+  "before": -34.5,
+  "after": -31.4,
+  "peak_before": -8.0,
+  "peak_after": -5.0,
+  "how": "+3.0 dB"
+ },
+ "Art/audio/nox/nox_water_walk_007.wav": {
+  "mark": "f5ca1cf90230c7c2be4f523bccde88df344d0ff6",
+  "before": -32.4,
+  "after": -30.7,
+  "peak_before": -7.4,
+  "peak_after": -5.7,
+  "how": "+1.7 dB"
+ },
+ "Art/audio/nox/nox_wood_jump_000.wav": {
+  "mark": "db9d2c32294c634655f434b98219938c8ecf6353",
+  "before": -20.1,
+  "after": -19.8,
+  "peak_before": -3.5,
+  "peak_after": -3.3,
+  "how": "+0.3 dB"
+ },
+ "Art/audio/nox/nox_wood_jump_001.wav": {
+  "mark": "366b2abc0a6b7c10d789a3f1e1326fe61bb7faab",
+  "before": -21.3,
+  "after": -20.2,
+  "peak_before": -5.1,
+  "peak_after": -4.0,
+  "how": "+1.1 dB"
+ },
+ "Art/audio/nox/nox_wood_jump_002.wav": {
+  "mark": "5ad26e40b5dd5898a6b44c30a1e2f41bc88a0ca8",
+  "before": -46.9,
+  "after": -19.9,
+  "peak_before": -35.9,
+  "peak_after": -3.1,
+  "how": "-47 dB, hardly heard: nox_wood_jump_000.wav at 1.06 of its pitch in its place; +0.4 dB"
+ },
+ "Art/audio/nox/nox_wood_jump_003.wav": {
+  "mark": "5106773590724e88c44ee1ddf2d2bfcb4fb33247",
+  "before": -40.6,
+  "after": -20.1,
+  "peak_before": -29.7,
+  "peak_after": -4.1,
+  "how": "rumble under 65 Hz taken out; -41 dB, hardly heard: nox_wood_jump_001.wav at 0.94 of its pitch in its place; +0.9 dB"
+ },
+ "Art/audio/nox/nox_wood_run_000.wav": {
+  "mark": "52e691a50d3538acf438a5dea181c3d4dcc58cfe",
+  "before": -25.7,
+  "after": -25.7,
+  "peak_before": -5.9,
+  "peak_after": -6.0,
+  "how": "-0.1 dB"
+ },
+ "Art/audio/nox/nox_wood_run_001.wav": {
+  "mark": "db1632197d5a7887694a64fe65ff9cf4519b1d4c",
+  "before": -28.3,
+  "after": -26.7,
+  "peak_before": -13.3,
+  "peak_after": -11.6,
+  "how": "+1.7 dB"
+ },
+ "Art/audio/nox/nox_wood_run_002.wav": {
+  "mark": "dc4eae20581a84774a0c0e4ad0a095db39eb6568",
+  "before": -25.7,
+  "after": -25.8,
+  "peak_before": -5.6,
+  "peak_after": -5.6,
+  "how": "-0.0 dB"
+ },
+ "Art/audio/nox/nox_wood_run_003.wav": {
+  "mark": "2ab17fc46a48fa55f4012d49e01476da4b8d5243",
+  "before": -28.4,
+  "after": -26.7,
+  "peak_before": -10.5,
+  "peak_after": -8.8,
+  "how": "+1.7 dB"
+ },
+ "Art/audio/nox/nox_wood_run_004.wav": {
+  "mark": "d3051e0c0c2a307c1601609a433b33192ddcff04",
+  "before": -25.0,
+  "after": -25.5,
+  "peak_before": -9.9,
+  "peak_after": -10.4,
+  "how": "-0.5 dB"
+ },
+ "Art/audio/nox/nox_wood_run_005.wav": {
+  "mark": "6e7ba8f432c55953574bf1818509e8cea44e9d6e",
+  "before": -24.3,
+  "after": -25.3,
+  "peak_before": -6.7,
+  "peak_after": -7.7,
+  "how": "-1.0 dB"
+ },
+ "Art/audio/nox/nox_wood_run_006.wav": {
+  "mark": "998479ca51d753e7f08b959024300686e6e1945f",
+  "before": -29.6,
+  "after": -27.1,
+  "peak_before": -12.0,
+  "peak_after": -9.5,
+  "how": "+2.5 dB"
+ },
+ "Art/audio/nox/nox_wood_run_007.wav": {
+  "mark": "376116b6ee4f98a6db77f0eeb8cd357e90d2763b",
+  "before": -27.1,
+  "after": -26.2,
+  "peak_before": -12.6,
+  "peak_after": -11.7,
+  "how": "+0.8 dB"
+ },
+ "Art/audio/nox/nox_wood_walk_000.wav": {
+  "mark": "837340f4a9d4f65631dc7be83212095de4f5b87c",
+  "before": -30.7,
+  "after": -29.4,
+  "peak_before": -17.5,
+  "peak_after": -16.1,
+  "how": "+1.4 dB"
+ },
+ "Art/audio/nox/nox_wood_walk_001.wav": {
+  "mark": "6cce496554a98f9082e0d1988d6211144fb4bbf5",
+  "before": -24.9,
+  "after": -27.3,
+  "peak_before": -7.1,
+  "peak_after": -9.5,
+  "how": "-2.4 dB"
+ },
+ "Art/audio/nox/nox_wood_walk_002.wav": {
+  "mark": "ed4b0f51210b4dfd6338f0da8ff8bc897e85b116",
+  "before": -27.3,
+  "after": -28.1,
+  "peak_before": -11.6,
+  "peak_after": -12.5,
+  "how": "-0.9 dB"
+ },
+ "Art/audio/nox/nox_wood_walk_003.wav": {
+  "mark": "33418bbfdcbfd9e87bd85b9cdabd00cd08ae4b88",
+  "before": -24.6,
+  "after": -27.2,
+  "peak_before": -8.9,
+  "peak_after": -11.5,
+  "how": "-2.6 dB"
+ },
+ "Art/audio/nox/nox_wood_walk_004.wav": {
+  "mark": "c437b181d1804b93d13c536cf50ada8d9c31070b",
+  "before": -28.7,
+  "after": -28.6,
+  "peak_before": -12.4,
+  "peak_after": -12.3,
+  "how": "+0.1 dB"
+ },
+ "Art/audio/nox/nox_wood_walk_005.wav": {
+  "mark": "30b91dd00f5fe0ece253e8e53d75e8cae5d6aee1",
+  "before": -31.5,
+  "after": -29.6,
+  "peak_before": -13.7,
+  "peak_after": -11.8,
+  "how": "+1.9 dB"
+ },
+ "Art/audio/nox/nox_wood_walk_006.wav": {
+  "mark": "ced7f5e62f87e70eb35124d68f53333bb4052338",
+  "before": -34.7,
+  "after": -30.7,
+  "peak_before": -16.5,
+  "peak_after": -12.6,
+  "how": "+3.9 dB"
+ },
+ "Art/audio/nox/nox_wood_walk_007.wav": {
+  "mark": "07aae3557d0b11532c41f51f500483ac98f32ab7",
+  "before": -31.8,
+  "after": -29.7,
+  "peak_before": -16.9,
+  "peak_after": -14.8,
+  "how": "+2.1 dB"
+ },
+ "Art/audio/real/chess_clock_000.flac": {
+  "mark": "b8782ea9a367c637001737cd70a2f603694a43ea",
+  "before": -17.6,
+  "after": -17.6,
+  "peak_before": -3.1,
+  "peak_after": -3.1,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/chess_clock_001.flac": {
+  "mark": "52a19fab3c8f7658fddf82d10ab736d7b5e3b5db",
+  "before": -18.0,
+  "after": -18.0,
+  "peak_before": -3.1,
+  "peak_after": -3.1,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/chess_put_000.flac": {
+  "mark": "e5e7c96a4f8c2a2a22a51b8de1ea0ad29ef73e5c",
+  "before": -15.5,
+  "after": -15.6,
+  "peak_before": -1.9,
+  "peak_after": -2.9,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/chess_put_001.flac": {
+  "mark": "34120b4c5aa173b989e504147de9d6625299cb1e",
+  "before": -16.9,
+  "after": -16.9,
+  "peak_before": -1.9,
+  "peak_after": -1.9,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/chess_put_002.flac": {
+  "mark": "a0d3931f5885332c47225c0f33832997c5dde7a7",
+  "before": -16.1,
+  "after": -16.2,
+  "peak_before": -1.9,
+  "peak_after": -1.9,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/chess_put_003.flac": {
+  "mark": "8cab6a5aedd2d6e7dfe3d738198d53fa90383ffd",
+  "before": -15.2,
+  "after": -15.3,
+  "peak_before": -1.9,
+  "peak_after": -2.3,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/domino_put_000.flac": {
+  "mark": "05afb4dffedaa2e9e0009b971f405b031ce76c88",
+  "before": -15.2,
+  "after": -15.2,
+  "peak_before": -1.9,
+  "peak_after": -1.9,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/domino_put_001.flac": {
+  "mark": "d9eae33ac9e91c718fb45a9bff1a1f06d81fa3b2",
+  "before": -16.5,
+  "after": -16.5,
+  "peak_before": -1.9,
+  "peak_after": -1.9,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/domino_put_002.flac": {
+  "mark": "73c944c3e7d4a8e98e43ff41815994897049cbbf",
+  "before": -12.9,
+  "after": -12.9,
+  "peak_before": -1.9,
+  "peak_after": -1.9,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/domino_put_003.flac": {
+  "mark": "6d188931c077e2ca221406bf0f6558a4e3215ec5",
+  "before": -15.6,
+  "after": -15.6,
+  "peak_before": -1.9,
+  "peak_after": -1.9,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/domino_put_004.flac": {
+  "mark": "3ad019982e6e6c9c9caac95a0d0c3a910ee83f80",
+  "before": -14.9,
+  "after": -14.9,
+  "peak_before": -1.9,
+  "peak_after": -1.9,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/domino_tick_000.flac": {
+  "mark": "b0d7b50046f9de96a3c1b9a5543ac241fe4d3b02",
+  "before": -22.0,
+  "after": -22.2,
+  "peak_before": -5.2,
+  "peak_after": -5.2,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/domino_tick_001.flac": {
+  "mark": "5d111f38fb498824f56df1e8a53cbe2ee76f2e5c",
+  "before": -20.7,
+  "after": -21.0,
+  "peak_before": -5.2,
+  "peak_after": -5.4,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/domino_tick_002.flac": {
+  "mark": "fed57f169409e06c87c96d34010befcace8fa285",
+  "before": -22.6,
+  "after": -22.7,
+  "peak_before": -5.2,
+  "peak_after": -5.2,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/domino_tick_003.flac": {
+  "mark": "223dbc3586eaf9d78317d3e641a72bf83e0b2cc6",
+  "before": -23.0,
+  "after": -23.2,
+  "peak_before": -5.2,
+  "peak_after": -5.2,
+  "how": "its cut ends rounded"
+ },
+ "Art/audio/real/gen_start_000.flac": {
+  "mark": "dd16467d0a0cc9aac32680fd92fdccbeceedfee4",
+  "before": -12.3,
+  "after": -12.3,
+  "peak_before": -2.2,
+  "peak_after": -2.4,
+  "how": "goes out over the half second in which the loop comes in"
+ },
+ "Art/audio/real/gen_stop_000.flac": {
+  "mark": "fc3a3b84449b191f094ad2be14ba307a16dece57",
+  "before": -12.1,
+  "after": -12.1,
+  "peak_before": -1.6,
+  "peak_after": -1.6,
+  "how": "comes in over 60 ms, not at full strength at once"
+ },
+ "Art/audio/real/snow_fall_000.flac": {
+  "mark": "2329bae546bfc3293d02da8ada9d7a6f98ac15f3",
+  "before": -15.0,
+  "after": -19.0,
+  "peak_before": -2.9,
+  "peak_after": -6.9,
+  "how": "-4.0 dB"
+ },
+ "Art/audio/real/snow_fall_001.flac": {
+  "mark": "5b6108aef00aed502cf1fce9f1b79d3f805d69e6",
+  "before": -15.0,
+  "after": -19.0,
+  "peak_before": -5.5,
+  "peak_after": -9.6,
+  "how": "-4.0 dB"
+ },
+ "Art/audio/real/snow_fall_002.flac": {
+  "mark": "f32bf348a664ad4f98285a9f6e2811ab2b50dc9a",
+  "before": -13.0,
+  "after": -18.3,
+  "peak_before": -3.3,
+  "peak_after": -8.6,
+  "how": "-5.3 dB"
+ },
+ "Art/audio/real/snow_step_000.flac": {
+  "mark": "d4c7f672540f413056fd42fd2c8c2ae495ed42ac",
+  "before": -14.8,
+  "after": -27.0,
+  "peak_before": -4.3,
+  "peak_after": -16.4,
+  "how": "-12.1 dB"
+ },
+ "Art/audio/real/snow_step_001.flac": {
+  "mark": "f32cfbd8a83d99d599d35ec13b6c1345a07b4401",
+  "before": -14.6,
+  "after": -26.9,
+  "peak_before": -1.1,
+  "peak_after": -13.4,
+  "how": "-12.2 dB"
+ },
+ "Art/audio/real/snow_step_002.flac": {
+  "mark": "cb77db68a195056017c6271f405d0271256a1b68",
+  "before": -15.0,
+  "after": -27.0,
+  "peak_before": -3.5,
+  "peak_after": -15.6,
+  "how": "-12.0 dB"
+ },
+ "Art/audio/real/snow_step_003.flac": {
+  "mark": "8bf407eca578aa6a5d9b2787cbf9b343a994f3aa",
+  "before": -15.0,
+  "after": -27.0,
+  "peak_before": -3.7,
+  "peak_after": -15.7,
+  "how": "-12.0 dB"
+ },
+ "Art/audio/real/snow_step_004.flac": {
+  "mark": "70911b8917903e8ee08126019d0cdacf0fe389a5",
+  "before": -15.0,
+  "after": -27.0,
+  "peak_before": -3.0,
+  "peak_after": -15.1,
+  "how": "-12.0 dB"
+ },
+ "Art/audio/real/snow_step_005.flac": {
+  "mark": "6141ad6b89f29abb0af794a45e8eb4a5f0b1d3bd",
+  "before": -14.7,
+  "after": -26.9,
+  "peak_before": -3.1,
+  "peak_after": -15.2,
+  "how": "-12.2 dB"
+ },
+ "Art/audio/real/snow_step_006.flac": {
+  "mark": "eb0e7b05cff4b2cc7656f6e9b78cbe3e74a36aca",
+  "before": -15.0,
+  "after": -27.0,
+  "peak_before": -1.1,
+  "peak_after": -13.1,
+  "how": "-12.0 dB"
+ },
+ "Art/audio/real/snow_step_007.flac": {
+  "mark": "32f884f79002ebda2725d39c7dfe8ec617dab303",
+  "before": -14.9,
+  "after": -27.0,
+  "peak_before": -3.6,
+  "peak_after": -15.7,
+  "how": "-12.1 dB"
+ },
+ "Art/audio/real/wolf_snap_000.flac": {
+  "mark": "cc93d50bcda82fc438b95beff020eddeb2dae193",
+  "before": -7.5,
+  "after": -10.0,
+  "peak_before": -1.1,
+  "peak_after": -3.6,
+  "how": "silence before it cut; -2.5 dB"
+ },
+ "Art/audio/real/wolf_snap_001.flac": {
+  "mark": "7c27adee16f09c2bebdb07c9843bd6bdfe5c1030",
+  "before": -7.5,
+  "after": -10.0,
+  "peak_before": -1.1,
+  "peak_after": -3.6,
+  "how": "silence before it cut; -2.5 dB"
+ },
+ "Art/audio/real/wolf_snap_002.flac": {
+  "mark": "64d0c6bfe0f442f500949e68cb582fc364e88bf3",
+  "before": -8.7,
+  "after": -10.4,
+  "peak_before": -1.1,
+  "peak_after": -2.8,
+  "how": "silence before it cut; -1.7 dB"
+ },
+ "Art/audio/run_000.wav": {
+  "mark": "ad330d1957b3d31ec8773ed9253d495f0e4f893b",
+  "before": -17.8,
+  "after": -19.4,
+  "peak_before": -0.6,
+  "peak_after": -2.1,
+  "how": "-1.6 dB"
+ },
+ "Art/audio/run_001.wav": {
+  "mark": "906637593f1910124241db5300858ca7c6c212cb",
+  "before": -15.9,
+  "after": -18.7,
+  "peak_before": -0.0,
+  "peak_after": -2.9,
+  "how": "-2.8 dB"
+ },
+ "Art/audio/run_002.wav": {
+  "mark": "ed185fa59900376e33fbe72db86b729aae087f8a",
+  "before": -20.3,
+  "after": -20.3,
+  "peak_before": -1.9,
+  "peak_after": -1.9,
+  "how": "+0.1 dB"
+ },
+ "Art/audio/run_003.wav": {
+  "mark": "5debadb1cd6457c660f74dbc9a798cb2cdbee28a",
+  "before": -17.3,
+  "after": -19.2,
+  "peak_before": -0.0,
+  "peak_after": -1.9,
+  "how": "-1.9 dB"
+ },
+ "Art/audio/run_004.wav": {
+  "mark": "a9bbf3fcb4ad084ac8f8b4c102dd4abd78e482c3",
+  "before": -21.6,
+  "after": -20.7,
+  "peak_before": -5.3,
+  "peak_after": -4.4,
+  "how": "+0.9 dB"
+ },
+ "Art/audio/run_005.wav": {
+  "mark": "4d7ee65d2f293ff9efb75dc11a7451d469a20950",
+  "before": -24.0,
+  "after": -21.5,
+  "peak_before": -6.2,
+  "peak_after": -3.7,
+  "how": "+2.4 dB"
+ },
+ "Art/audio/run_006.wav": {
+  "mark": "cbb2eee641c920a61d6da41ce2d90d193573334e",
+  "before": -19.9,
+  "after": -20.1,
+  "peak_before": -3.4,
+  "peak_after": -3.6,
+  "how": "-0.2 dB"
+ },
+ "Art/audio/run_007.wav": {
+  "mark": "28bd568eb2653ede07acd52276bb25b834f313a5",
+  "before": -19.3,
+  "after": -19.9,
+  "peak_before": -0.6,
+  "peak_after": -1.5,
+  "how": "-0.6 dB"
+ },
+ "Art/audio/run_008.wav": {
+  "mark": "1013a70c971f5e3e83e46760b10cee87255f7237",
+  "before": -14.4,
+  "after": -18.2,
+  "peak_before": -0.0,
+  "peak_after": -3.8,
+  "how": "-3.8 dB"
+ },
+ "Art/audio/run_009.wav": {
+  "mark": "ade58992bd2aae1007a557db20305616a94de6c4",
+  "before": -22.2,
+  "after": -20.9,
+  "peak_before": -7.1,
+  "peak_after": -5.8,
+  "how": "+1.3 dB"
+ },
+ "Art/audio/slide_000.wav": {
+  "mark": "bb37a304bb373eb3fb7ffee85a96b5ff99049b3f",
+  "before": -20.7,
+  "after": -21.1,
+  "peak_before": -4.0,
+  "peak_after": -4.5,
+  "how": "-0.4 dB"
+ },
+ "Art/audio/slide_001.wav": {
+  "mark": "aed5b120635ec0dba1d8f590ad1232f88d3a6669",
+  "before": -25.4,
+  "after": -22.8,
+  "peak_before": -10.4,
+  "peak_after": -7.8,
+  "how": "+2.6 dB"
+ },
+ "Art/audio/slide_002.wav": {
+  "mark": "766ddf5f5eae586d71921ea367525ee5d93f8511",
+  "before": -26.7,
+  "after": -23.2,
+  "peak_before": -11.7,
+  "peak_after": -8.2,
+  "how": "+3.4 dB"
+ },
+ "Art/audio/slide_003.wav": {
+  "mark": "177026e7dfc7613e1ae3629c196e1338844ec2b9",
+  "before": -33.4,
+  "after": -25.0,
+  "peak_before": -16.2,
+  "peak_after": -7.8,
+  "how": "+8.4 dB"
+ },
+ "Art/audio/ui_select_000.wav": {
+  "mark": "28152122256cbd56dccaba635b9541a5a6f837fd",
+  "before": -8.3,
+  "after": -19.0,
+  "peak_before": -0.9,
+  "peak_after": -11.6,
+  "how": "-10.7 dB"
+ },
+ "Art/genesis/self/again_stone_2_AZ.flac": {
+  "mark": "99285b366de59822311b8cd07e03a646256ebd58",
+  "before": -17.1,
+  "after": -16.5,
+  "peak_before": -5.9,
+  "peak_after": -5.3,
+  "how": "a line at -21.7 LUFS brought to -21"
+ },
+ "Art/genesis/self/again_stone_3_AZ.flac": {
+  "mark": "b5fb57e51b270bb865302cb2799e1a2fdfa9a9c6",
+  "before": -16.1,
+  "after": -14.2,
+  "peak_before": -5.8,
+  "peak_after": -3.9,
+  "how": "a line at -22.9 LUFS brought to -21"
+ },
+ "Art/genesis/self/boar_warns_1_AZ.flac": {
+  "mark": "8cffb905df02608ab3eae0bf709ceec9386218a8",
+  "before": -16.8,
+  "after": -14.5,
+  "peak_before": -7.2,
+  "peak_after": -5.0,
+  "how": "a line at -23.2 LUFS brought to -21"
+ },
+ "Art/genesis/self/boar_warns_2_AZ.flac": {
+  "mark": "2d1f086a2164a7db2f921fea2ab7a205ab4a62c5",
+  "before": -17.6,
+  "after": -14.8,
+  "peak_before": -5.5,
+  "peak_after": -2.7,
+  "how": "a line at -23.8 LUFS brought to -21"
+ },
+ "Art/genesis/self/build_bed_1_AZ.flac": {
+  "mark": "1ce5dd4e8c92df36ba625a7e300b882a667e0aab",
+  "before": -16.9,
+  "after": -15.9,
+  "peak_before": -5.7,
+  "peak_after": -4.7,
+  "how": "a line at -22.0 LUFS brought to -21"
+ },
+ "Art/genesis/self/build_fusion_2_AZ.flac": {
+  "mark": "f09c026258d481e7c76a7d5eecab3fc4e45c1e6c",
+  "before": -16.5,
+  "after": -15.8,
+  "peak_before": -7.6,
+  "peak_after": -6.8,
+  "how": "a line at -21.7 LUFS brought to -21"
+ },
+ "Art/genesis/self/build_roofpeak_1_AZ.flac": {
+  "mark": "264b1dcc0dfd72d4b67c9f94972c46f99f51fc09",
+  "before": -16.5,
+  "after": -16.0,
+  "peak_before": -5.3,
+  "peak_after": -4.8,
+  "how": "a line at -21.5 LUFS brought to -21"
+ },
+ "Art/genesis/self/build_server_1_AZ.flac": {
+  "mark": "ba06524e1b79d99acf0aa1ce280facb022e3cb14",
+  "before": -15.3,
+  "after": -14.3,
+  "peak_before": -6.8,
+  "peak_after": -5.8,
+  "how": "a line at -22.0 LUFS brought to -21"
+ },
+ "Art/genesis/self/build_wire_1_AZ.flac": {
+  "mark": "5068db863756aed2a7adccee1bdb39fbb09a57cc",
+  "before": -15.6,
+  "after": -14.9,
+  "peak_before": -3.7,
+  "peak_after": -3.0,
+  "how": "a line at -21.7 LUFS brought to -21"
+ },
+ "Art/genesis/self/chop_5_AZ.flac": {
+  "mark": "1ad0ec911f43122f731cce9a23e047d2ef096f84",
+  "before": -15.8,
+  "after": -14.8,
+  "peak_before": -7.2,
+  "peak_after": -6.2,
+  "how": "a line at -22.0 LUFS brought to -21"
+ },
+ "Art/genesis/self/dark_mine_1_AZ.flac": {
+  "mark": "de6d820b436e86e6d1e1f9450770a4f1da9c0c5d",
+  "before": -16.6,
+  "after": -15.1,
+  "peak_before": -6.0,
+  "peak_after": -4.6,
+  "how": "a line at -22.4 LUFS brought to -21"
+ },
+ "Art/genesis/self/die_1_AZ.flac": {
+  "mark": "ede5cf9b6c8d6080776fbb00bc37be6b8120746c",
+  "before": -17.2,
+  "after": -16.4,
+  "peak_before": -6.3,
+  "peak_after": -5.5,
+  "how": "a line at -21.8 LUFS brought to -21"
+ },
+ "Art/genesis/self/die_2_AZ.flac": {
+  "mark": "0666ef73beffc92e0f7b18aa359f9599d46f3cda",
+  "before": -16.1,
+  "after": -14.9,
+  "peak_before": -5.6,
+  "peak_after": -4.4,
+  "how": "a line at -22.2 LUFS brought to -21"
+ },
+ "Art/genesis/self/era_7_1_AZ.flac": {
+  "mark": "0f8c9002354b5627bccc322f73571942a9d42510",
+  "before": -16.5,
+  "after": -15.4,
+  "peak_before": -5.3,
+  "peak_after": -4.2,
+  "how": "a line at -22.1 LUFS brought to -21"
+ },
+ "Art/genesis/self/fire_3_AZ.flac": {
+  "mark": "b7923bc113ef97aab180c5406c9e3a45c9b64f4b",
+  "before": -15.7,
+  "after": -14.7,
+  "peak_before": -5.3,
+  "peak_after": -4.3,
+  "how": "a line at -22.0 LUFS brought to -21"
+ },
+ "Art/genesis/self/first_kill_1_AZ.flac": {
+  "mark": "66aeb2cba59818bff36bcad4b9ff7df181c04f3b",
+  "before": -15.6,
+  "after": -14.6,
+  "peak_before": -7.4,
+  "peak_after": -6.4,
+  "how": "a line at -22.0 LUFS brought to -21"
+ },
+ "Art/genesis/self/friend_out_1_AZ.flac": {
+  "mark": "d2617018f5b209d600eb04500734a48c676e4701",
+  "before": -15.6,
+  "after": -14.5,
+  "peak_before": -5.4,
+  "peak_after": -4.3,
+  "how": "a line at -22.1 LUFS brought to -21"
+ },
+ "Art/genesis/self/goal_neuralchip_1_AZ.flac": {
+  "mark": "9258abd5fecb0894a804dc8ba0d6c627816f0a6a",
+  "before": -15.7,
+  "after": -14.7,
+  "peak_before": -6.3,
+  "peak_after": -5.3,
+  "how": "a line at -22.0 LUFS brought to -21"
+ },
+ "Art/genesis/self/goal_pick_1_AZ.flac": {
+  "mark": "130d3a46d397b324fcf3afe4fc57f33064d4b522",
+  "before": -16.2,
+  "after": -14.7,
+  "peak_before": -4.6,
+  "peak_after": -3.1,
+  "how": "a line at -22.5 LUFS brought to -21"
+ },
+ "Art/genesis/self/goal_plastic_1_AZ.flac": {
+  "mark": "d171008e4f3429b845061f17661c2ff51fc252b8",
+  "before": -15.5,
+  "after": -14.5,
+  "peak_before": -3.8,
+  "peak_after": -2.9,
+  "how": "a line at -22.0 LUFS brought to -21"
+ },
+ "Art/genesis/self/goal_rope_1_AZ.flac": {
+  "mark": "54f547b8f0ff02d81674ad5b45a4fd08b0eb43ed",
+  "before": -15.9,
+  "after": -15.1,
+  "peak_before": -3.8,
+  "peak_after": -2.9,
+  "how": "a line at -21.9 LUFS brought to -21"
+ },
+ "Art/genesis/self/hunt_hit_2_AZ.flac": {
+  "mark": "11999d0df398d6477c4ff6c1c9be578580314635",
+  "before": -15.9,
+  "after": -14.8,
+  "peak_before": -5.3,
+  "peak_after": -4.2,
+  "how": "a line at -22.1 LUFS brought to -21"
+ },
+ "Art/genesis/self/hunt_hit_4_AZ.flac": {
+  "mark": "fde932c83da8dda8061b2194eb4f6e5ad747ddcf",
+  "before": -16.9,
+  "after": -15.7,
+  "peak_before": -7.9,
+  "peak_after": -6.6,
+  "how": "a line at -22.3 LUFS brought to -21"
+ },
+ "Art/genesis/self/hunt_kill_2_AZ.flac": {
+  "mark": "21c77a2e419525c8d18db4bc29dfe463c4c47fe0",
+  "before": -17.0,
+  "after": -15.9,
+  "peak_before": -6.1,
+  "peak_after": -5.0,
+  "how": "a line at -22.1 LUFS brought to -21"
+ },
+ "Art/genesis/self/hunt_start_1_AZ.flac": {
+  "mark": "cd66215d0af62fcec45b58fb103903518d60c96f",
+  "before": -16.3,
+  "after": -14.5,
+  "peak_before": -6.0,
+  "peak_after": -4.2,
+  "how": "a line at -22.8 LUFS brought to -21"
+ },
+ "Art/genesis/self/hunt_start_2_AZ.flac": {
+  "mark": "72bb64a18703ffd0cf411ca7a6b1c7c032de824c",
+  "before": -18.1,
+  "after": -15.4,
+  "peak_before": -6.6,
+  "peak_after": -3.9,
+  "how": "a line at -23.7 LUFS brought to -21"
+ },
+ "Art/genesis/self/lonely_3_AZ.flac": {
+  "mark": "c0913a04114fe7c1bd35af8027368cace7a81be0",
+  "before": -16.6,
+  "after": -15.1,
+  "peak_before": -5.4,
+  "peak_after": -4.0,
+  "how": "a line at -22.5 LUFS brought to -21"
+ },
+ "Art/genesis/self/make_circuit_1_AZ.flac": {
+  "mark": "610d7d69978059bbd66076d9b1f040e63d4b5159",
+  "before": -15.6,
+  "after": -14.3,
+  "peak_before": -4.3,
+  "peak_after": -2.9,
+  "how": "a line at -22.4 LUFS brought to -21"
+ },
+ "Art/genesis/self/make_computer_2_AZ.flac": {
+  "mark": "005782aa11912dab0da6b98afecc51d9bea8d359",
+  "before": -17.0,
+  "after": -16.5,
+  "peak_before": -6.1,
+  "peak_after": -5.5,
+  "how": "a line at -21.6 LUFS brought to -21"
+ },
+ "Art/genesis/self/make_copper_1_AZ.flac": {
+  "mark": "3170b595f02d60fdb48a73bedbd3aeca49318924",
+  "before": -16.9,
+  "after": -15.9,
+  "peak_before": -6.7,
+  "peak_after": -5.6,
+  "how": "a line at -22.1 LUFS brought to -21"
+ },
+ "Art/genesis/self/make_glass_1_AZ.flac": {
+  "mark": "28b4078232ee3154439cd9b08e40ee4a93a113ad",
+  "before": -16.5,
+  "after": -14.9,
+  "peak_before": -6.0,
+  "peak_after": -4.4,
+  "how": "a line at -22.6 LUFS brought to -21"
+ },
+ "Art/genesis/self/morning_1_AZ.flac": {
+  "mark": "f69e364db3216526b879fb8a1959f11c9236067e",
+  "before": -17.0,
+  "after": -15.8,
+  "peak_before": -8.1,
+  "peak_after": -6.8,
+  "how": "a line at -22.3 LUFS brought to -21"
+ },
+ "Art/genesis/self/night_1_AZ.flac": {
+  "mark": "b47bd8a35f48fe6fd3f0a8e68b89344efd37b4f1",
+  "before": -16.7,
+  "after": -14.3,
+  "peak_before": -6.6,
+  "peak_after": -4.2,
+  "how": "a line at -23.4 LUFS brought to -21"
+ },
+ "Art/genesis/self/night_2_AZ.flac": {
+  "mark": "16d979c693f743494700e13c9a1a3a40ad579229",
+  "before": -15.8,
+  "after": -15.1,
+  "peak_before": -8.3,
+  "peak_after": -7.7,
+  "how": "a line at -21.6 LUFS brought to -21"
+ },
+ "Art/genesis/self/see_boar_1_AZ.flac": {
+  "mark": "2a3237010be0ff032acb44923a6e8831e6d05137",
+  "before": -16.8,
+  "after": -15.9,
+  "peak_before": -7.1,
+  "peak_after": -6.1,
+  "how": "a line at -22.0 LUFS brought to -21"
+ },
+ "Art/genesis/self/see_lake_1_AZ.flac": {
+  "mark": "fc23d0268458561fb0984835827bfaa12084e1d0",
+  "before": -17.2,
+  "after": -15.8,
+  "peak_before": -6.9,
+  "peak_after": -5.6,
+  "how": "a line at -22.4 LUFS brought to -21"
+ },
+ "Art/genesis/self/see_mine_1_AZ.flac": {
+  "mark": "754a2ed660b1e568bc785acd87c3627f3345df2c",
+  "before": -16.3,
+  "after": -15.5,
+  "peak_before": -5.5,
+  "peak_after": -4.8,
+  "how": "a line at -21.7 LUFS brought to -21"
+ },
+ "Art/genesis/self/see_oil_1_AZ.flac": {
+  "mark": "b157ae07ec33e5f1f576366c3721f1a2e510c8f2",
+  "before": -16.1,
+  "after": -15.4,
+  "peak_before": -5.9,
+  "peak_after": -5.3,
+  "how": "a line at -21.6 LUFS brought to -21"
+ },
+ "Art/genesis/self/see_wolf_1_AZ.flac": {
+  "mark": "f3846d87c632003298f3d7509081602b045fb449",
+  "before": -17.3,
+  "after": -16.2,
+  "peak_before": -7.8,
+  "peak_after": -6.7,
+  "how": "a line at -22.1 LUFS brought to -21"
+ },
+ "Art/genesis/self/see_wolf_2_AZ.flac": {
+  "mark": "ca55d160d09e65f3308190499bc3ee1c9a0a671b",
+  "before": -17.2,
+  "after": -16.0,
+  "peak_before": -4.2,
+  "peak_after": -3.1,
+  "how": "a line at -22.2 LUFS brought to -21"
+ },
+ "Art/genesis/self/story_cup_1_AZ.flac": {
+  "mark": "847aae987c047019b14c9f7d590bc5f2c61ad430",
+  "before": -16.7,
+  "after": -16.1,
+  "peak_before": -6.2,
+  "peak_after": -5.6,
+  "how": "a line at -21.6 LUFS brought to -21"
+ },
+ "Art/genesis/self/story_knock_1_AZ.flac": {
+  "mark": "a7f7d5b256199855a6fce42ce82fc698cc720933",
+  "before": -16.1,
+  "after": -14.8,
+  "peak_before": -8.8,
+  "peak_after": -7.5,
+  "how": "a line at -22.3 LUFS brought to -21"
+ },
+ "Art/genesis/self/story_lasttape_1_AZ.flac": {
+  "mark": "d2a1eea2493d575acfd72a940d1e4e4374d5328e",
+  "before": -15.0,
+  "after": -14.4,
+  "peak_before": -6.6,
+  "peak_after": -6.0,
+  "how": "a line at -21.5 LUFS brought to -21"
+ },
+ "Art/genesis/self/story_logbook_1_AZ.flac": {
+  "mark": "bb41ebc32cf2f1875904ac45689a1aabf4e69f1d",
+  "before": -14.7,
+  "after": -11.8,
+  "peak_before": -5.0,
+  "peak_after": -2.2,
+  "how": "a line at -23.9 LUFS brought to -21"
+ },
+ "Art/genesis/self/story_ownvoice_1_AZ.flac": {
+  "mark": "58e5381dd4be6239012b6135bca3244d6a63690e",
+  "before": -17.8,
+  "after": -15.0,
+  "peak_before": -10.3,
+  "peak_after": -7.5,
+  "how": "a line at -23.8 LUFS brought to -21"
+ },
+ "Art/genesis/self/story_relay_1_AZ.flac": {
+  "mark": "cafbe0330075be197e37e9851b07070a6a850ebe",
+  "before": -15.1,
+  "after": -14.2,
+  "peak_before": -9.4,
+  "peak_after": -8.5,
+  "how": "a line at -21.9 LUFS brought to -21"
+ },
+ "Art/genesis/self/take_leaf_1_AZ.flac": {
+  "mark": "c7e06fe7e1349943771068083d70af14810b689a",
+  "before": -15.4,
+  "after": -14.7,
+  "peak_before": -5.5,
+  "peak_after": -4.7,
+  "how": "a line at -21.7 LUFS brought to -21"
+ },
+ "Art/genesis/self/take_quartz_1_AZ.flac": {
+  "mark": "a6b4d29e3c38a8d5f33161b20a3536734294f240",
+  "before": -16.8,
+  "after": -16.3,
+  "peak_before": -6.8,
+  "peak_after": -6.2,
+  "how": "a line at -21.6 LUFS brought to -21"
+ },
+ "Art/genesis/self/take_roast_1_AZ.flac": {
+  "mark": "9f8b6ca2f636de0ea0c2f215be7476c61477314e",
+  "before": -15.0,
+  "after": -13.7,
+  "peak_before": -5.3,
+  "peak_after": -4.1,
+  "how": "a line at -22.2 LUFS brought to -21"
+ },
+ "Art/genesis/self/take_seed_1_AZ.flac": {
+  "mark": "626b116228bfba4ec10c85cfbf201f189e17129d",
+  "before": -14.9,
+  "after": -13.6,
+  "peak_before": -3.8,
+  "peak_after": -2.5,
+  "how": "a line at -22.3 LUFS brought to -21"
+ },
+ "Art/genesis/self/take_water_1_AZ.flac": {
+  "mark": "270d72a0ea05f7335e1f6f13712472c4b82d103b",
+  "before": -16.0,
+  "after": -15.4,
+  "peak_before": -5.6,
+  "peak_after": -5.0,
+  "how": "a line at -21.6 LUFS brought to -21"
+ },
+ "Art/genesis/self/wolf_near_3_AZ.flac": {
+  "mark": "cfa707382c5d8cab2dd7ee8c57321424780b0744",
+  "before": -15.8,
+  "after": -15.1,
+  "peak_before": -7.8,
+  "peak_after": -7.1,
+  "how": "a line at -21.7 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D004_AZ.flac": {
+  "mark": "7ff93142f930a549fb67de6a37167014ec3c2a04",
+  "before": -17.0,
+  "after": -14.3,
+  "peak_before": -7.4,
+  "peak_after": -4.7,
+  "how": "a line at -23.7 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D006_AZ.flac": {
+  "mark": "6a6d5f7161de12d312d7213fc51a2b62eacda3fe",
+  "before": -15.7,
+  "after": -13.1,
+  "peak_before": -3.5,
+  "peak_after": -1.5,
+  "how": "a line at -23.7 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D022_AZ.flac": {
+  "mark": "d7ce27eee8579be66c178fce16e0be7be502fdae",
+  "before": -15.0,
+  "after": -13.3,
+  "peak_before": -1.4,
+  "peak_after": -1.5,
+  "how": "a line at -23.4 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D024_AZ.flac": {
+  "mark": "a20d2c606bb01e3cb6de7117cebbf1a40e00e0eb",
+  "before": -15.5,
+  "after": -13.4,
+  "peak_before": -7.2,
+  "peak_after": -5.0,
+  "how": "a line at -23.2 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D028_AZ.flac": {
+  "mark": "29ccf4dcf24608f78ca0ff1ea5636eb8d8746154",
+  "before": -12.9,
+  "after": -15.4,
+  "peak_before": -2.5,
+  "peak_after": -4.9,
+  "how": "a line at -14.5 LUFS brought to -17"
+ },
+ "Art/genesis/tale/D037_AZ.flac": {
+  "mark": "9e4e16a7c04c1c80ccb621a3f45638f75f8a4b50",
+  "before": -17.6,
+  "after": -17.0,
+  "peak_before": -6.7,
+  "peak_after": -6.1,
+  "how": "a line at -21.6 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D041_AZ.flac": {
+  "mark": "957c9ae3e6f008f6c841d4a3f0430a729ba53f60",
+  "before": -17.1,
+  "after": -15.6,
+  "peak_before": -5.5,
+  "peak_after": -3.9,
+  "how": "a line at -22.5 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D051_AZ.flac": {
+  "mark": "d151a77f975deda8e5f586ead1ebd401bd54af8c",
+  "before": -16.3,
+  "after": -14.1,
+  "peak_before": -5.8,
+  "peak_after": -3.6,
+  "how": "a line at -23.2 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D059_AZ.flac": {
+  "mark": "8ae5c82c2340c563880f9deb2ee3ca22de786d0d",
+  "before": -17.1,
+  "after": -16.0,
+  "peak_before": -6.3,
+  "peak_after": -5.1,
+  "how": "a line at -22.2 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D082_AZ.flac": {
+  "mark": "a7db05b12980835bc2b4d45f96fc478635367efd",
+  "before": -16.1,
+  "after": -14.5,
+  "peak_before": -5.1,
+  "peak_after": -3.5,
+  "how": "a line at -22.6 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D090_AZ.flac": {
+  "mark": "2b6be3c9361ebb857f26f6bec49614d4ddfa704d",
+  "before": -16.0,
+  "after": -15.3,
+  "peak_before": -6.8,
+  "peak_after": -6.2,
+  "how": "a line at -21.7 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D100_AZ.flac": {
+  "mark": "ba46f3c372bee514dfff9819380cabfb256a5c79",
+  "before": -17.7,
+  "after": -16.0,
+  "peak_before": -8.5,
+  "peak_after": -6.8,
+  "how": "a line at -22.7 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D101_AZ.flac": {
+  "mark": "edb75132fd92985d97e054003e7ff15ba31e2851",
+  "before": -15.3,
+  "after": -14.1,
+  "peak_before": -7.1,
+  "peak_after": -5.8,
+  "how": "a line at -22.3 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D108_AZ.flac": {
+  "mark": "9001872004ad092d59b97fb61e0f9d5cd3b5005b",
+  "before": -16.3,
+  "after": -15.7,
+  "peak_before": -7.4,
+  "peak_after": -6.8,
+  "how": "a line at -21.7 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D117_AZ.flac": {
+  "mark": "dd2dbcac781c66d89ed62bec2de64ed5cf260782",
+  "before": -14.6,
+  "after": -13.9,
+  "peak_before": -2.1,
+  "peak_after": -1.5,
+  "how": "a line at -21.6 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D123_AZ.flac": {
+  "mark": "ced7103c3ab64ca08cb482d604d845193b12ceec",
+  "before": -16.8,
+  "after": -15.7,
+  "peak_before": -5.5,
+  "peak_after": -4.4,
+  "how": "a line at -22.1 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D167_AZ.flac": {
+  "mark": "03695ce2defa76b65e9c5412180f1103c71da85b",
+  "before": -12.5,
+  "after": -11.4,
+  "peak_before": -2.9,
+  "peak_after": -1.8,
+  "how": "a line at -22.1 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D169_AZ.flac": {
+  "mark": "255fa326ce2510e45572635cec8d0d65ae1229d1",
+  "before": -16.5,
+  "after": -13.1,
+  "peak_before": -6.4,
+  "peak_after": -3.1,
+  "how": "a line at -24.3 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D170_AZ.flac": {
+  "mark": "336d6c29314141edc8c7740d2c1ad9dafe08219c",
+  "before": -17.9,
+  "after": -17.0,
+  "peak_before": -7.7,
+  "peak_after": -6.8,
+  "how": "a line at -21.9 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D175_AZ.flac": {
+  "mark": "3d4d77c808317337bafd64808bdd50e6bde75cab",
+  "before": -16.5,
+  "after": -14.7,
+  "peak_before": -6.2,
+  "peak_after": -4.4,
+  "how": "a line at -22.8 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D182_AZ.flac": {
+  "mark": "bc969a91e7b592aac02d9c468172811fc7da29ce",
+  "before": -15.4,
+  "after": -13.9,
+  "peak_before": -6.2,
+  "peak_after": -4.6,
+  "how": "a line at -22.5 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D183_AZ.flac": {
+  "mark": "54eb8378c568218be36affedf2e96bfe40f617a9",
+  "before": -17.0,
+  "after": -16.4,
+  "peak_before": -4.5,
+  "peak_after": -3.9,
+  "how": "a line at -21.6 LUFS brought to -21"
+ },
+ "Art/genesis/tale/D186_AZ.flac": {
+  "mark": "5fc6d8e035793bc42e4e3dd9edab6172603def0e",
+  "before": -16.2,
+  "after": -14.0,
+  "peak_before": -6.3,
+  "peak_after": -4.1,
+  "how": "a line at -23.2 LUFS brought to -21"
+ }
+}

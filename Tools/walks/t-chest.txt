@@ -1,0 +1,48 @@
+# 153, 152, 159 and 246: a chest that is full, one kind out of it and in again, taking it down, Escape out of its window.
+# Wildworks /Game/Maps/AnimQA -genesis -gxskip -gxkit -gxnofilm -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+world
+wait 3
+face 0 0
+put Chest 4
+load Chest Stone 380
+near Chest 1.4
+wait 1
+tap E
+wait 1
+expect pack = 1
+mark has:Wood
+tap Two
+wait 1
+# 153: 400 is all it holds, and it says that there is no room left
+expect toast has Yer qalmayıb
+# 246: Escape closes the chest and does not open the pause
+tap Escape
+wait 1
+expect pack = 0
+expect menu = 0
+tap E
+wait 1
+mark has:Stone bin:Chest:Stone
+# 152: a click on its first cell (the stone) takes that kind alone
+click 222 317
+wait 1
+expect +has:Stone >= 380
+expect bin:Chest:Stone = 0
+tap Escape
+wait 1
+expect pack = 0
+load Chest Stone 20
+wait 1
+mark unit:Chest
+tap X
+wait 1
+# 159: a tap does not take it down, it says that the key has to be held
+expect +unit:Chest = 0
+expect toast has basılı saxla
+mark has:Stone
+hold X 3
+wait 1
+expect unit:Chest = 0
+# 159: and what lay in it is in the pack
+expect +has:Stone >= 20
+quit

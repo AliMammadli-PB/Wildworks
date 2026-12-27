@@ -12,10 +12,14 @@ pieces.clear()
 bigworks.APART['BatteryHBig'] = dict(Ready='BatteryHReady', **CHARGE('BatteryH'))
 @piece('BatteryHBig', 2048)
 def f():
-    X, y0, y1, z0, T = 46, -23, 34, 12, 152   # the frame, a finger behind the covers
+    X, y0, y1, z0, T = 46, -23, 31, 12, 152   # the frame, a finger behind the covers
     # it stands on two runners with four feet, off the damp floor
     for x in (-34, 34): soft(box((x, 3, 8), (14, 56, 8), S('dark')), .8, 2); [lathe((x, y, 0), [(6.4, 0), (6.4, 1.6), (5, 2.4), (2.2, 2.8), (2.2, 5)], S('rubber'), 'z', 28) for y in (-17, 24)]
-    frame(-X, X, y0, y1, z0, T, 6); box((0, (y0 + y1) / 2, (z0 + T) / 2), (2 * X - 4, y1 - y0 - 4, T - z0 - 4), S('ink')); soft(box((0, y1 - .2, (z0 + T) / 2), (2 * X + 2, 2.4, T - z0), S('paint2')), .6, 2)   # the back: one flat sheet
+    frame(-X, X, y0, y1, z0, T, 6); box((0, (y0 + y1) / 2, (z0 + T) / 2), (2 * X - 4, y1 - y0 - 4, T - z0 - 4), S('ink'))
+    # the back, flat at 35 against the wall: a sheet between two vents, the plate where a cable comes in from behind, the maker's plate
+    wall('left', (X, y1, z0), [2 * X], [(30, ['vent']), (T - z0 - 54, ['plain:paint2']), (24, ['vent'])]); yb = y1 + 2.4; soft(box((-20, yb + .5, 62), (30, 1.6, 20), S('dark')), .4, 2)
+    for x in (-27, -13): lathe((x, yb + 1.1, 62), [(5.2, 0), (5.2, .5), (3.6, .5), (3.6, -.4)], S('zinc'), 'y', 6); lathe((x, yb + .9, 62), [(3.4, 0), (3.4, .3)], S('rubber'), 'y', 24)
+    [bolt((-20 + i * 12.6, yb + 1.1, 62 + k * 7.6), 'y', S('zinc'), .5) for i in (-1, 1) for k in (-1, 1)]; plate_((22, yb + .4, 66), 'left', 24, 13, ('WILDWORKS', ''), ('HOUSE BATTERY', ''), ('6000 kWs', '400 V')); sign((22, yb + .5, 92), pi / 2, 12); [bolt((x, yb, z), 'y', S('zinc'), .6) for x in (-41, 41) for z in (47, 86, 124)]
     # the front: a wide door over a vent, and beside it the narrow panel with all one looks at and touches
     m = 13; h = T - z0; low = 30; wall('right', (-X, y0, z0), [X + m], [(low, ['vent']), (h - low, ['door'])])
     px = (m + X) / 2; w = X - m; soft(box((px, y0 - 2, z0 + h / 2), (w - 1.2, 6, h - 1.2), S('panel')), 1., 3); yf = y0 - 5

@@ -98,6 +98,10 @@ def shining():
     now = new('LinearInterpolate')
     for a, out, b, into in ((dark, '', on, 'Alpha'), (dark, '', dim, 'Alpha'), (t, 'RGB', now, 'A'), (low, 'RGB', now, 'B'), (dark, '', now, 'Alpha'), (now, '', glow, 'A'), (on, '', glow, 'B'), (now, '', skin, 'A'), (dim, '', skin, 'B')): assert lib.connect_material_expressions(a, out, b, into), into
     for a, p in ((glow, P.MP_EMISSIVE_COLOR), (skin, P.MP_BASE_COLOR), (rough, P.MP_ROUGHNESS)): assert lib.connect_material_property(a, '', p), p
+    # what GlowRest marks in its alpha stays dimly lit without power too: the ring round the number, so that a machine is found at night. 'Rest' says how strongly (1: a third of what it is with power)
+    stay, still, faint, both, much = new('Multiply'), new('Multiply'), new('Multiply'), new('Add'), new('ScalarParameter', parameter_name='Rest', default_value=1.)
+    for a, out, b, into in ((low, 'A', stay, 'A'), (dark, '', stay, 'B'), (stay, '', still, 'A'), (much, '', still, 'B'), (low, 'RGB', faint, 'A'), (still, '', faint, 'B'), (glow, '', both, 'A'), (faint, '', both, 'B')): assert lib.connect_material_expressions(a, out, b, into), into
+    assert lib.connect_material_property(both, '', P.MP_EMISSIVE_COLOR)
     lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 wears['Glow'] = shining()
 def pane():

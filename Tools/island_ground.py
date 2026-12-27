@@ -30,6 +30,14 @@ def bring(file, dest, kind, srgb, wrap=True):
     return a
 
 
+def level():
+    """Where the beds of stones lie on the land all round, how the land leans, and how high it stands over the sea (island_make.py). Read point by point while the grass is baked, so whole and without smaller copies."""
+    out = {}
+    for n in ('even', 'lean', 'shore'):   # shore as island_water.py brings it
+        a = out[n] = bring(ROOT / f'Art/island/out/{n}.png', DEST, TC.TC_GRAYSCALE, False, wrap=False)
+        if n != 'shore': a.set_editor_property('mip_gen_settings', u.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        a.set_editor_property('never_stream', True); eal.save_loaded_asset(a, False)
+    return out
 def pictures(again=False):
     """The arrays and the two maps, made when they are missing (or again, when the pictures have changed)."""
     out, src = {}, sorted((ROOT / 'Art/island/ready').glob('*_c.png'))
@@ -44,6 +52,7 @@ def pictures(again=False):
             eal.save_loaded_asset(a, False); u.log_warning(f'WWI {name}: {len(slices)} surfaces')
         out[part] = a
     for n in ('ground1', 'ground2'): out[n] = bring(ROOT / f'Art/island/out/{n}.tga', DEST, TC.TC_BC7, False, wrap=False)
+    out.update(level())
     out['noise'] = u.load_asset('/Game/Genesis/Plains/GroundNoise'); assert out['noise'], 'run Tools/plains_ground.py first'
     return out
 
@@ -112,10 +121,12 @@ float grain=sandy*saturate(1-(Depth-260)/700);
   col*=lerp(1,g,grain*.85); nor.xy+=mul(float2x2(.82,-.57,.57,.82),gn.xy)*grain*.6; o.g=lerp(o.g,ga2.g,grain*.8); o.r*=lerp(1,ga2.r,grain*.5);
 }
 { float3 sc=saturate(col*1.22); col=lerp(col,lerp(dot(sc,.3333)*float3(.96,1,1.05),sc,.35),sn); }   // snow is white, blue in its hollows; the scans carry a brown grain
-float cl=RAMP(1-N.z+(b-.5)*.14,.23,.1)*(1-sand);
+// Sand lies no steeper than 34 degrees: on the beach the rock comes out sooner than inland (from 33 degrees, whole at 42; inland 40 and 48), and is as whole there. It was held back by as much
+// as the map said beach, so that a bank of fifty degrees wore half its pebbles, laid on from above and drawn out
+float cl=RAMP(1-N.z+(b-.5)*.14,lerp(.23,.16,sand),.1);
 [branch] if(cl>.01)   // steep: rock, from the east, from the south, and from above with its beds laid across the slope. From the sides alone a slope of forty degrees was drawn askew, in long streaks
 {
-  float e=dry>.4?12:10, z=420, sx=N.x<0?-1:1, sy=N.y<0?-1:1; float3 k3=pow(abs(N)+1e-3,6); k3/=dot(k3,1);
+  float e=10, z=420, sx=N.x<0?-1:1, sy=N.y<0?-1:1; float3 k3=pow(abs(N)+1e-3,6); k3/=dot(k3,1);
   float side=k3.x/(k3.x+k3.y); float4 k4=float4(k3.xy,k3.z*side,k3.z*(1-side)), s4=-9;
   float2 u4[4]={float2(P.y,-Z)/z, float2(P.x,-Z)/z+.45, float2(P.y,sx*P.x)/z+.2, float2(P.x,sy*P.y)/z+.65}, x4[4]={float2(DX.y,-DZ.x)/z, float2(DX.x,-DZ.x)/z, float2(DX.y,sx*DX.x)/z, float2(DX.x,sy*DX.y)/z}, y4[4]={float2(DY.y,-DZ.y)/z, float2(DY.x,-DZ.y)/z, float2(DY.y,sx*DY.x)/z, float2(DY.x,sy*DY.y)/z};
   float wave=(Nz.SampleLevel(NzSampler,P/9000,6).g-.5)*.9+(Nz.SampleLevel(NzSampler,P/1900,6).g-.5)*.12; u4[0].y+=wave; u4[1].y+=wave;   // only the large swell of the noise: its fine part folded the rock into streaks. the beds of the rock rise and sink: dead level, the same four metres drew stripes round every hill
@@ -131,16 +142,23 @@ float cl=RAMP(1-N.z+(b-.5)*.14,.23,.1)*(1-sand);
     float3 b1=UnpackNormalMap(B.SampleGrad(BSampler,float3(v,e),vx,vy)).xyz;
     r1+=r4[g4]*f4[g4]; b3+=(g4==0||g4==2?float3(b1.y*sx,b1.x,b1.z):float3(b1.x,b1.y*sy,b1.z))*f4[g4];   // down the picture is down the slope
   }
-  b3=normalize(b3); if(e<11) c1=CALM(c1);
+  b3=normalize(b3); c1=CALM(c1);
+  // in the dry land the same rock is stained by its iron. A second picture stood there, of loose earth: it hung on walls of seventy degrees, and began at a line as sharp as a knife that ran down the cliff in spikes.
+  // The stain has no edge, and is told apart from the sides: read from above, a spot of a metre is a streak of four on such a wall
+  float3 blot=Nz.SampleLevel(NzSampler,float2(P.y,Z)/1700,1).rgb*k3.x+Nz.SampleLevel(NzSampler,float2(P.x,Z)/1700,1).rgb*k3.y+Nz.SampleLevel(NzSampler,P/1700,1).rgb*k3.z;
+  float iron=smoothstep(.12,.8,dry+(blot.r-.5)*.7)*(.65+.7*blot.g);
+  float grey=dot(c1,float3(.3,.5,.2)); c1=lerp(c1,lerp(grey.xxx,c1,.55)*float3(1.52,1.06,.70),saturate(iron));
   float g=saturate(cl+(r1.b-o.b)*2*cl*(1-cl));
   col=lerp(col,c1*lerp(.8,1.12,n60.r),g); nor=lerp(nor,b3*float3(1.3,1.3,1),g); o=lerp(o,r1,g);
 }
 col*=lerp(lerp(.84,1,sn),lerp(1.12,1.03,sn),Nz.SampleGrad(NzSampler,P/41000,DX/41000,DY/41000).r*.6+n60.g*.4);
-float soak=saturate(max(max(bank,fen*.75*RAMP(wet,.3,.3)),sand*RAMP(-Z,1330,50)))*(1-sn);   // wet ground is darker and shines
+// what the sea wets, sand or rock: in tongues, here half a metre up and there nearly two. It was one level line, and none at all where the map says no beach
+float surf=RAMP(-Z+(n12.g-.5)*150+(n3.b-.5)*50+(n60.r-.5)*70,1330,45)*(1-fen);
+float soak=saturate(max(max(bank,fen*.75*RAMP(wet,.3,.3))*(1-.6*cl),surf*(1-.25*cl)))*(1-sn);   // wet ground is darker and shines; rock drinks little of the rain, but the waves keep it wet
 float pool=fen*RAMP(.55-o.b+wet*.25,.38,.08)*RAMP(n12.g,.44,.1);
 col*=lerp(1,.52,soak); col=lerp(col,float3(.012,.011,.008),pool*.8);
 nor=lerp(nor,float3(0,0,1),max(pool,far*.45));
-float rainy=saturate(Wet)*(1-sn);
+float rainy=saturate(Wet)*(1-sn), still=pool;   // still: standing water, the only thing here as smooth as a mirror
 [branch] if(rainy>.02)   // what rain does besides making it dark (that is done for every ground alike, further on): mud, puddles, water running down
 {
   float level=RAMP(N.z,.962,.03)*(1-saturate(cl*3)), dip=n12.g*.5+n3.b*.34+(1-o.b)*.26;   // where water gathers
@@ -158,20 +176,26 @@ float rainy=saturate(Wet)*(1-sn);
     float age=frac(T*.9+h.z), now=floor(T*.9+h.z); float2 v=frac(cell)-(.3+.4*frac(h.xy+now*float2(.37,.71))); float l=length(v), e=(l-age*.3)/.035;
     ring+=v/max(l,.01)*exp(-e*e)*sin(e*3)*(1-age)*step(h.x,Rain);
   }
-  col=lerp(col,col*.42,pud); o.g=lerp(o.g,.09,pud); o.r=lerp(o.r,1,pud); nor=lerp(nor,float3(ring*.45*saturate(1-Depth/1600),1),pud);
+  col=lerp(col,col*.42,pud); o.g=lerp(o.g,.09,pud); o.r=lerp(o.r,1,pud); nor=lerp(nor,float3(ring*.45*saturate(1-Depth/1600),1),pud); still=max(still,pud);
   float run=saturate(cl*2)*rainy; [branch] if(run>.05)   // a film of water runs down the rock
   {
     float2 side=float2(dot(P,normalize(float2(-N.y,N.x)+1e-4)),Z); float f1=Nz.SampleLevel(NzSampler,float2(side.x/210,(side.y+T*70)/2600),0).g, f2=Nz.SampleLevel(NzSampler,float2(side.x/90,(side.y+T*110)/900),0).r;
-    float g=RAMP(f1*.6+f2*.4,.47,.12)*run; o.g=lerp(o.g,.16,g); col*=1-.28*g;
+    float g=RAMP(f1*.6+f2*.4,.57,.1)*run; o.g=lerp(o.g,.6,g); col*=1-.28*g;   // narrow runs. The rain's own shine (x .42) comes on top: at .16 it made them .07, foil
   }
 }
-Nor=normalize(nor); Arh=float3(o.r,lerp(lerp(o.g,o.g*.55,soak),.06,pool),1);
+Nor=normalize(nor); Arh=float3(o.r,lerp(max(lerp(o.g,o.g*.55,soak),.57*rainy*(1-still)),.06,pool),1);   // x .42 in full rain: nothing but standing water is smoother than .24
 return col;'''
 GRASS = LAND.replace('NZ(9000)', 'Nz.SampleLevel(NzSampler,P/9000,0).rgb').replace('NZ(1900)', 'Nz.SampleLevel(NzSampler,P/1900,0).rgb').replace('NZ(520)', 'Nz.SampleLevel(NzSampler,P/520,0).rgb') + '''
-float soft=(1-hi)*(1-saturate(snow*1.6))*(1-stones)*(1-RAMP(wet,.86,.1)*(1-fen)), bare=1-RAMP(snow,.12,.2);
-float shingle=saturate(sand*(1-hi)*RAMP(b,.58,.075)+RAMP(stones,.3,.3))*bare*RAMP(N.z,.86,.05);   // where GROUND shows its pebbles (w[19]): the same stones, standing up, and the last of them a step or two out on the sand
-float scree=saturate(hi*(1-dry)*(1-RAMP(a,.48,.12))*RAMP(n12.r,.36,.18))*bare*RAMP(N.z,.8,.05);   // and its rubble (w[11]), with paths left between; the steep rock is a wall and carries none
-Two=float4(oldw*.9*RAMP(b,.4,.15)*soft, oldw*.8*soft+fen*.15*soft, (hi*.7+heath*.5*RAMP(b,.5,.15)+dry*.6*RAMP(a,.58,.08)+sand*.35*RAMP(b,.6,.08))*(1-saturate(snow*2))+stones*.9, shingle);
+// How the land leans and how high it stands over the sea, from pictures of it. While the grass is baked the engine reads the height from another place of the same piece (see BakeLandscape), and the normal
+// with it: beds of pebbles lay on a wall of seventy-five degrees
+float lean=Lean.SampleLevel(LeanSampler,at,0).r, up=(Shore.SampleLevel(ShoreSampler,at,0).r*255-128)*4;
+float bed=Even.Load(int3(int2(floor(P/100+.5))+2016,0)).r;   // may a bed of stones lie here: the land goes on level under its rim, and is no steeper than loose stones lie
+// where GROUND lays rock over a steep place (its cl) no tuft holds: they hung there in the air, the outer half of each over the drop
+float crag=RAMP(1-lean+(b-.5)*.14,lerp(.20,.13,sand),.08);
+float soft=(1-hi)*(1-saturate(snow*1.6))*(1-stones)*(1-RAMP(wet,.86,.1)*(1-fen))*(1-crag)*(1-RAMP(75-up,0,30)), bare=1-RAMP(snow,.12,.2);
+float shingle=saturate(sand*(1-hi)*RAMP(b,.58,.075)+RAMP(stones,.3,.3))*bare*bed;   // where GROUND shows its pebbles (w[19]): the same stones, standing up, and the last of them a step or two out on the sand
+float scree=saturate(hi*(1-dry)*(1-RAMP(a,.48,.12))*RAMP(n12.r,.36,.18))*bare*bed;   // and its rubble (w[11]), with paths left between; the steep rock is a wall and carries none
+Two=float4(oldw*.9*RAMP(b,.4,.15)*soft, oldw*.8*soft+fen*.15*soft, (hi*.7+heath*.5*RAMP(b,.5,.15)+dry*.6*RAMP(a,.58,.08)+sand*.35*RAMP(b,.6,.08))*(1-saturate(snow*2))*(1-crag)+stones*.9*(1-crag), shingle);
 Walk=float4(saturate(oldw*(1-hi)),saturate(max(fen,bank*(1-stones))),saturate(hi),saturate(max(sand,dry*(1-hi)*(1-.7*RAMP(a,.62,.06)))));
 return float4(meadow*(1-.8*RAMP(n60.g,.7,.06))+fen*.35+heath*.3+oldw*.4*RAMP(b,.6,.1), meadow*RAMP(n60.g,.42,.14)*(1-RAMP(n60.g,.66,.05))+fen*.6*RAMP(b,.45,.15), heath*.8*RAMP(a,.38,.2)+sand*.2*RAMP(b,.55,.1)+dry*.05, 0)*soft+float4(0,0,0,scree);'''
 
@@ -211,8 +235,8 @@ def layer(m):
     c = custom(m, GROUND, KIND.CMOT_FLOAT3, ['P', 'Z', 'N', 'DX', 'DY', 'DZ', 'Depth', 'Wet', 'Rain', 'T', 'G1', 'G2', 'Nz', 'C', 'B', 'A'], [('Nor', KIND.CMOT_FLOAT3), ('Arh', KIND.CMOT_FLOAT3)])
     for src, n in ((xy, 'P'), (z, 'Z'), (node(m, u.MaterialExpressionVertexNormalWS), 'N'), (mask(m, dx, 'rg'), 'DX'), (mask(m, dy, 'rg'), 'DY'), (dz, 'DZ'), (depth, 'Depth'), (rained(m), 'Wet'), (rained(m, 'Rain'), 'Rain'), (node(m, u.MaterialExpressionTime), 'T'), (g1, 'G1'), (g2, 'G2'), (nz, 'Nz'),
                    (obj('c', ST.SAMPLERTYPE_COLOR), 'C'), (obj('n', ST.SAMPLERTYPE_NORMAL), 'B'), (obj('arh', ST.SAMPLERTYPE_LINEAR_COLOR), 'A')): link(src, c, n)
-    g = custom(m, GRASS, KIND.CMOT_FLOAT4, ['P', 'N', 'G1', 'G2', 'Nz'], [('Two', KIND.CMOT_FLOAT4), ('Walk', KIND.CMOT_FLOAT4)])
-    for src, n in ((xy, 'P'), (node(m, u.MaterialExpressionVertexNormalWS), 'N'), (g1, 'G1'), (g2, 'G2'), (nz, 'Nz')): link(src, g, n)
+    g = custom(m, GRASS, KIND.CMOT_FLOAT4, ['P', 'G1', 'G2', 'Nz', 'Even', 'Lean', 'Shore'], [('Two', KIND.CMOT_FLOAT4), ('Walk', KIND.CMOT_FLOAT4)])
+    for src, n in ((xy, 'P'), (g1, 'G1'), (g2, 'G2'), (nz, 'Nz'), *((obj(k, ST.SAMPLERTYPE_LINEAR_GRAYSCALE), k.capitalize()) for k in ('even', 'lean', 'shore'))): link(src, g, n)
     first = str(lib.get_material_expression_output_names(c)[0]) if hasattr(lib, 'get_material_expression_output_names') else 'return'
     plants = dict(IsleShort=mask(m, g, 'r', first), IsleTall=mask(m, g, 'g', first), IsleDry=mask(m, g, 'b', first), IsleFloor=mask(m, g, 'r', 'Two'), IsleLitter=mask(m, g, 'g', 'Two'), IslePebble=mask(m, g, 'b', 'Two'), IsleShingle=mask(m, g, 'a', 'Two'), IsleScree=mask(m, g, 'a', first))
     walk = dict(Leaves=mask(m, g, 'r', 'Walk'), Mud=mask(m, g, 'g', 'Walk'), Rock=mask(m, g, 'b', 'Walk'), Sand=mask(m, g, 'a', 'Walk'))

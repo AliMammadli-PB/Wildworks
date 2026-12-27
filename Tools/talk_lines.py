@@ -27,7 +27,8 @@ SCENES = {
 # The first half hour (GenesisFriends.cpp). Nigar's first call is heard in two halves, cut from one recording: 3.25 s into Art/genesis/tale/D030_AZ.flac.
 HALVES = {'D030a': {'az': 'Əli! Mən şərqdə... əlimi tərpədə bilirəm.', 'en': "Ali! I'm east of... I can move my hand.", 'tr': 'Ali! Ben doğuda... elimi oynatabiliyorum.'},
           'D030b': {'az': 'Rauf qarlı dağa düşdü. Eşidirsənsə...', 'en': 'Rauf landed on the snowy mountain. If you can hear...', 'tr': 'Rauf karlı dağa düştü. Duyuyorsan...'}}
-WORDS = {'word.smoke': 'D041', 'word.handle': 'D038', 'word.promise': 'lonely_3', 'word.search': 'lonely_1'}
+WORDS = {'word.smoke': 'D041', 'word.handle': 'D038', 'word.promise': 'lonely_3', 'word.search': 'lonely_1',
+         'tape.hangar': 'D014 D015 D016 story_tape_hangar', 'tape.glass': 'D018 story_tape_glass', 'tape.table': 'D012 D013 story_tape_table', 'tape.last': 'D028 story_tape_last'}   # his answer last; the others recorded for the opening film, most of them cut from it
 if len(sys.argv) > 3:
     said, places, own = {x['id']: x for x in load(sys.argv[1])}, load(sys.argv[2]), {x['id']: x for x in load(sys.argv[3])}
     upto = int(sys.argv[4]) if len(sys.argv) > 4 else 5
@@ -62,7 +63,7 @@ if len(sys.argv) > 3:
         for p in scenes['call.start']:
             if p['id'] == 'D030': p.update(id='D030a', **HALVES['D030a'])
         scenes['call.rest'] = [{'id': 'D030b', 'who': 'Nigar', 'after': False, **HALVES['D030b']}]
-    for key, i in WORDS.items(): scenes[key] = [part(i, False)]
+    for key, ids in WORDS.items(): scenes[key] = [part(i, False) for i in ids.split()]
     if 'note.orange_canopy' in scenes: scenes['note.orange_canopy'].insert(0, part('story_knot_1', True))
     pages, notes = {e['id']: e['play'] for e in places if e['kind'] in ('note', 'page') and e['play'] and due(e)}, {n['id']: n for n in load(ROOT / 'Tools/notes.json')}
     sign = {'NİGAR': ' N.', 'RAUF': ' R.'}

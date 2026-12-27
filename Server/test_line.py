@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plays three games against line.py.   python3 test_line.py"""
+"""Plays some games against line.py, the older ones among them.   python3 test_line.py"""
 import asyncio, base64, json, os, struct, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +31,10 @@ class Client:
     async def until(self, t):
         while (m := await self.get())["t"] != t: pass
         return m
+
+    async def friend(self, name, **how):
+        """Until that friend is seen like this."""
+        while not any(f["name"] == name and all(f[k] == v for k, v in how.items()) for f in (await self.until("you"))["friends"]): pass
 
     async def quiet(self):
         try: return await self.get(.3)
@@ -72,8 +76,9 @@ async def play():
     b.say("join", name="Kənan"); ok((await b.until("no"))["why"] == "nobody", "asking alone does not open the door")
     a.say("yes", name="Leyla"); m = await b.until("you")
     while not m["friends"]: m = await b.until("you")
-    ok(m["friends"] == [{"name": "Kənan", "on": True, "open": True}], "a friend is seen, and that the world is open")
+    ok([{k: f[k] for k in ("name", "on", "open")} for f in m["friends"]] == [{"name": "Kənan", "on": True, "open": True}], "a friend is seen, and that the world is open")
     a.say("call", name="Leyla"); ok((await b.until("called"))["name"] == "Kənan", "a friend can be called")
+    b.say("nay", name="Kənan"); ok((await a.until("nay"))["name"] == "Leyla", "and can say that they are not coming")
     b.say("join", name="Kənan"); await b.until("line"); ok((await a.until("line"))["friend"] is True, "and comes in by name")
     b.say("drop"); await a.until("gone")
     a.say("shut"); m = await b.until("you"); ok(m["friends"][0]["open"] is False, "the friend sees when it is closed")
@@ -93,6 +98,74 @@ async def play():
     d.put(2, b"x" * 200000); ok(await d.quiet_end(), "a frame that is too long ends the talk")
 
 
+async def dead_partner():
+    """One whose line has died takes the healthy one with it no longer."""
+    sys.path.insert(0, HERE)
+    from line import Game, Hall
+    class Pipe:
+        shut = False
+        def close(self): self.shut = True
+    with tempfile.TemporaryDirectory() as d:
+        hall = Hall(os.path.join(d, "t.db")); a, b = [Game(hall, None, Pipe(), "10.0.0.9") for _ in range(2)]
+        a.other, b.other, said, frames = b, a, [], [(2, b"x"), (2, b"y"), None]
+        async def frame(): return frames.pop(0)
+        async def stuck(kind, data): raise asyncio.TimeoutError
+        async def say(t, **m): said.append(t)
+        a.frame, a.say, b.send = frame, say, stuck
+        await a.run()
+        ok(said == ["gone"] and not a.w.shut and b.w.shut and a.other is None and b.other is None, "a dead line is let go, and the one at the other end stays")
+        for i in range(20001): hall.tries[(str(i), "x")] = [float(i)]
+        for _ in range(3): hall.often("me", "join", 2, 60)
+        ok(hall.often("me", "join", 2, 60) and len(hall.tries) < 20001, "a crowd does not lift the limits of the others")
+        hall.book.db.close()
+
+
+async def lobby():
+    """Four at one table: one on the line, two more in the room; beside them a game of the older kind that knows none of it."""
+    who = {}
+    for i, name in enumerate(("Ali-4821", "Mis-1234", "Leyla-7", "Rauf-0001", "Nigar-5")):
+        c = who[name] = await Client().up(f"10.1.0.{i + 1}")
+        c.say("hi", key=name * 6, name=name); you = await c.until("you")
+        ok.room = you.get("room")
+    a, b, c, d, old = who.values()
+    ok(ok.room == 4, "the greeting says that a lobby holds four")
+    for x, name in ((b, "Mis-1234"), (c, "Leyla-7"), (d, "Rauf-0001"), (old, "Nigar-5")):
+        x.say("ask", name="Ali-4821"); await a.until("asked"); a.say("yes", name=name); await x.friend("Ali-4821", on=True)
+    a.say("at", at="lobby"); await b.friend("Ali-4821", at="lobby"); a.say("at", at="<b>"); await b.friend("Ali-4821", at=""); ok(True, "friends see what one is at, and nothing that is no such place")
+    a.say("room", most=3); a.say("open"); await a.until("code")
+    b.say("enter", name="Ali-4821"); ok((await b.until("no"))["why"] == "full", "a room that was asked for before the world was open counts for nothing")
+    b.say("join", name="Ali-4821"); await b.until("line"); await a.until("line")
+    c.say("join", name="Ali-4821"); ok((await c.until("no"))["why"] == "full", "the line is for two")
+    c.say("enter", name="Ali-4821"); ok((await c.until("no"))["why"] == "full", "whose game has not asked for a room is not entered: an older one is never troubled")
+    a.say("room", most=3); await asyncio.sleep(.1)
+    c.say("enter", name="ali-4821"); m = await a.until("came"); ok((await c.until("in"))["name"] == "Ali-4821" and m["n"] == 1 and m["name"] == "Leyla-7" and m["friend"], "a third one comes into the lobby")
+    d.say("enter", name="Ali-4821"); m = await a.until("came"); await d.until("in"); ok(m["n"] == 2, "and a fourth")
+    old.say("enter", name="Ali-4821"); ok((await old.until("no"))["why"] == "full", "but not a fifth")
+    # what is said goes where it is to go, and nowhere else
+    a.say("p", n=1, d="QUJD"); ok(await c.until("p") == {"t": "p", "n": 0, "d": "QUJD"}, "the host speaks to one")
+    ok(await d.quiet() is None and await b.quiet() is None, "and only that one hears it")
+    a.say("p", n=0, d="QQ=="); ok((await c.until("p"))["d"] == (await d.until("p"))["d"] == "QQ==", "or to all of the room")
+    d.say("p", n=1, d="Qg=="); ok(await a.until("p") == {"t": "p", "n": 2, "d": "Qg=="}, "the others speak to the host, who knows from whom it is")
+    ok(await c.quiet() is None, "not to each other")
+    b.say("p", n=0, d="Qg=="); old.say("p", n=0, d="Qg=="); ok(await a.quiet() is None, "who is in no room is not heard in it")
+    for bad in ({"n": 1, "d": "x" * 9000}, {"n": 1, "d": 5}, {"n": 7, "d": "QQ=="}, {"n": "1", "d": "QQ=="}, {"n": 1}, {"n": 1, "d": "ə"}, {"n": True, "d": "QQ=="}): a.say("p", **bad)
+    ok(await c.quiet() is None, "pieces that are too long, or are none, go nowhere")
+    a.put(2, b"world"); ok(await b.get() == b"world", "the line of two goes on beside it"); b.put(2, b"yes"); ok(await a.get() == b"yes", "both ways")
+    t = time.time(); many = 400
+    for i in range(many): c.say("p", d=f"{i:04d}" + "A" * 1000)
+    got = [(await a.until("p"))["d"][:4] for i in range(many)]; took = time.time() - t
+    ok(got == [f"{i:04d}" for i in range(many)] and took > 2.5, f"who says too much is slowed down, and nothing is lost ({many} pieces in {took:.1f} s)")
+    # coming and going
+    a.say("out", n=2); await d.until("out"); d.say("p", d="QQ=="); ok(await a.quiet() is None, "the host can send one away")
+    c.w.close(); ok((await a.until("left"))["n"] == 1, "it is told when one falls out")
+    d.say("enter", name="Ali-4821"); ok((await a.until("came"))["n"] == 1, "and the place is free again"); await d.until("in")
+    b.say("drop"); await a.until("gone"); d.say("join", name="Ali-4821"); await d.until("line"); ok((await a.until("left"))["n"] == 1 and (await a.until("line"))["name"] == "Rauf-0001", "from the room one comes over to the line")
+    b.say("enter", name="Ali-4821"); await b.until("in"); a.say("shut"); await b.until("out"); ok(True, "a world that is closed has no lobby")
+    a.say("open"); a.say("room", most=3); await asyncio.sleep(.1); b.say("enter", name="Ali-4821"); await b.until("in"); a.w.close(); await b.until("out"); ok(True, "nor has a game that is gone")
+    a = await Client().up("10.1.0.1"); a.say("hi", key="Ali-4821" * 6); await a.until("you"); a.say("room", most=99); a.say("open"); a.say("room", most=99); await a.until("code"); await asyncio.sleep(.1)
+    b.say("block", name="Ali-4821"); await b.until("you"); b.say("enter", name="Ali-4821"); ok((await b.until("no"))["why"] == "nobody", "a room is for friends, or for who has the code")
+
+
 async def quiet_end(self):
     try:
         while True: await self.get(2)
@@ -103,6 +176,7 @@ Client.quiet_end = quiet_end
 with tempfile.TemporaryDirectory() as d:
     p = subprocess.Popen([sys.executable, os.path.join(HERE, "line.py"), str(PORT), os.path.join(d, "t.db")])
     try:
-        time.sleep(.6); asyncio.run(asyncio.wait_for(play(), 60))
-    finally: p.terminate()
+        time.sleep(.6); asyncio.run(dead_partner()); asyncio.run(asyncio.wait_for(play(), 60)); asyncio.run(asyncio.wait_for(lobby(), 60))
+    finally: p.terminate(); p.wait(10)  # Windows does not let go of t.db before
 print("LINE TEST", "FAIL" if ok.bad else "PASS")
+sys.exit(bool(ok.bad))

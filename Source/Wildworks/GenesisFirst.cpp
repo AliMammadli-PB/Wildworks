@@ -1,10 +1,16 @@
 // The first half hour, made plain: what the next step still needs, a word before hunger, the first ore that comes in by itself, a sign for
 // whoever has been standing at one goal for three minutes, and a log of the minutes for a trial. Plan: Oyun dizayneri's design/ilk-30/plan.md.
 #include "GenesisSession.h"
+#include "GenesisTables.h"
+#include "GenesisCards.h"
+#include "GenesisLearn.h"
+#include "GenesisCoop.h"
+#include "WWDiary.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWSettings.h"
 #include "WWSound.h"
+#include "Engine/World.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
@@ -18,6 +24,7 @@
 // make and for what is picked up from the ground: there the goal's own words are enough.
 TArray<UGenesisSession::FGXNeed> UGenesisSession::Needs(const FGXGoal& G) const
 {
+	if (Lore->Owns(G)) return Lore->Needs(G);
 	TArray<FGXNeed> Out;
 	if (G.Auto||Reached(G)>=G.Count) return Out;
 	const auto* D=S->Def(G.Item);
@@ -73,7 +80,7 @@ void UGenesisSession::ReachTick(bool bQuiet)
 		if (S->Seen.Contains(Met)||(bSidesRead&&(!bQuiet||ToastTime>0))) continue;
 		S->Seen.Add(Met);
 		if (!bSidesRead) continue;
-		Feedback(GX("Əlavə məqsəd hazırdır: çantaya +25 yer","Side goal done: the pack holds 25 more","Yan hedef tamam: çantaya +25 yer"));ToastTime=5;
+		Feedback(GX("Əlavə məqsəd hazırdır: çantaya +1 slot","Side goal done: one more slot in the pack","Yan hedef tamam: çantaya +1 slot"));ToastTime=5;
 		Chime();
 	}
 	bSidesRead=true;
@@ -117,7 +124,7 @@ void UGenesisSession::FirstTick()
 	if (bQuiet&&S->Need()>0&&S->Food<60&&S->Food>=25&&!S->Seen.Contains("EatSaid"))
 	{
 		S->Seen.Add("EatSaid");
-		Feedback(FString::Printf(TEXT("%s   "),*WWKeyName(WWKey("Eat")))+GX("Acmağa başlamısan. Giləmeyvə yığ və ye","You are getting hungry. Pick berries and eat","Acıkmaya başladın. Böğürtlen topla ve ye"));ToastTime=8;
+		Feedback(FString::Printf(TEXT("%s   "),*WWKeySays("Eat"))+GX("Acmağa başlamısan. Giləmeyvə yığ və ye","You are getting hungry. Pick berries and eat","Acıkmaya başladın. Böğürtlen topla ve ye"));ToastTime=8;
 	}
 	// The first ore that a belt lays into a chest: what all of it was for. Told by a chest that fills while no window is open.
 	if (!S->Seen.Contains("FirstHaul"))
@@ -148,10 +155,21 @@ float UGenesisSession::StillGlow() const
 }
 // For a trial with new players, in the packaged game too: -wwtrial writes the minutes of a play into Saved/trial.csv: real minutes since the start, the game's
 // day and hour, what happened. The file stays on this computer.
+// In a few words where the player is and what the world has to carry: with every line of the diary on how it goes (WWDiary.h). No names.
+FString UGenesisSession::Whereabouts() const
+{
+	if (!S||!C) return FString();
+	const FVector P=C->GetActorLocation()/100;
+	const float H=Hour();
+	return FString::Printf(TEXT("at %.0f %.0f %.0f m, day %d %02d:%02d, weather %d, era %d, %d buildings, %d links, %d things about%s%s"),P.X,P.Y,P.Z,int32((S->Time/180+8)/24)+1,int32(H),int32(H*60)%60,Weather,S->Era,S->Units.Num(),S->Links.Num(),Items.Num(),
+		Tables->bChess?TEXT(", at the chess board"):Tables->bDomino?TEXT(", at the dominoes"):Parlour->bCards?TEXT(", at the cards"):C->bMenu?TEXT(", in the menu"):C->bPack?TEXT(", in the pack"):C->bBuild?TEXT(", building"):Title?TEXT(", on the title"):C->bSwim?TEXT(", swimming"):TEXT(""),FGXCoop::Get().Two()?(bGuest?TEXT(", a friend's guest"):TEXT(", with a friend")):TEXT(""));
+}
 void UGenesisSession::Jot(const FString& What) const
 {
 	static const bool bOn=FParse::Param(FCommandLine::Get(),TEXT("wwtrial"));
-	if (!bOn||!S) return;
+	if (!S) return;
+	WWNote(TEXT("STORY %s | %s"),*What,*Whereabouts());
+	if (!bOn) return;
 	static const double From=FPlatformTime::Seconds();
 	const float H=Hour();
 	FFileHelper::SaveStringToFile(FString::Printf(TEXT("%.1f,%d,%02d:%02d,%s\n"),(FPlatformTime::Seconds()-From)/60,int32((S->Time/180+8)/24)+1,int32(H),int32(H*60)%60,*What),

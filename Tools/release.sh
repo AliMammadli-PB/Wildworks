@@ -11,9 +11,10 @@ mkdir -p "$OUT"
 
 if [ "${ONLY:-linux}" = linux ]; then
 	ENGINE="${UE_ROOT:-$HOME/UnrealEngine/UE_5.9}"; GAME="$OUT/Wildworks-Linux"
-	rm -rf "$OUT/Linux" "$GAME"
+	rm -rf "$OUT/Linux"
 	"$ENGINE/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$PROJECT/Wildworks.uproject" -platform=Linux -clientconfig=Shipping \
 		-build -cook -stage -pak -archive -archivedirectory="$OUT" -nop4 -utf8output -unattended > "$OUT/linux.log" 2>&1 || { tail -30 "$OUT/linux.log"; exit 1; }
+	rm -rf "$GAME.old"; [ ! -d "$GAME" ] || mv "$GAME" "$GAME.old"   # the last good one goes only when there is a new one
 	mv "$OUT/Linux" "$GAME"
 	cp "$TOOLS/launcher/Wildworks.sh" "$TOOLS/launcher/README.txt" "$GAME/"
 	rm -f "$GAME"/Manifest_*.txt "$GAME"/Wildworks/Binaries/Linux/*.debug "$GAME"/Wildworks/Binaries/Linux/*.sym   # debug symbols: 220 MB players never need
@@ -30,18 +31,19 @@ if [ "${ONLY:-windows}" = windows ]; then
 	WIN="$HOME/UnrealEngine/UE_5.9_Win"; GAME="$OUT/Wildworks-Windows"; Z='Z:'"${PROJECT//\//\\}"
 	export WINEPREFIX="$HOME/UnrealEngine/wineprefix" WINEDEBUG=-all UE_SDKS_ROOT='Z:\home\panda\UnrealEngine\AutoSDK'
 	DOTNET="$WIN/Engine/Binaries/ThirdParty/DotNet/10.0/win-x64/dotnet.exe"
-	rm -rf "$OUT/Windows" "$GAME"
+	rm -rf "$OUT/Windows"
 	( cd "$WIN/Engine/Source"
 	  for target in "Wildworks Win64 Shipping" "WildworksEditor Win64 Development"; do
 		wine "$DOTNET" ../Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll $target "-project=$Z\\Wildworks.uproject" -NoUBA > "$OUT/windows-build.log" 2>&1 || { tr -d '\r' < "$OUT/windows-build.log" | grep -E 'error|Result' | head -20; exit 1; }
 	  done )
 	( cd "$WIN" && wine "$DOTNET" Engine/Binaries/DotNET/AutomationTool/AutomationTool.dll BuildCookRun "-project=$Z\\Wildworks.uproject" -platform=Win64 -clientconfig=Shipping \
 		-nocompileeditor -cook -stage -pak -archive "-archivedirectory=Z:${OUT//\//\\}" -nop4 -utf8output -unattended > "$OUT/windows.log" 2>&1 ) || { tr -d '\r' < "$OUT/windows.log" | tail -30; exit 1; }
+	rm -rf "$GAME.old"; [ ! -d "$GAME" ] || mv "$GAME" "$GAME.old"
 	mv "$OUT/Windows" "$GAME"
 	rm -f "$GAME"/Manifest_*.txt; find "$GAME" -name '*.pdb' -delete
 	"$TOOLS/publish.sh" "$GAME" windows "$VERSION"
 	if [ -n "${FULL:-}" ]; then
-		"$TOOLS/launcher/build.sh"
+		# WildworksLauncher.exe is built on Windows (Tools\launcher\build.bat) and lies in the repository
 		rsync -a "$TOOLS/launcher/WildworksLauncher.exe" "$REMOTE/downloads/Wildworks-Setup.exe"
 	fi
 fi

@@ -6,6 +6,7 @@ $Root = Split-Path $PSScriptRoot -Parent
 if (Get-Process UnrealEditor -ErrorAction SilentlyContinue) { "The game or editor is open; close it first."; exit 1 }
 $UE = if ($env:UE_ROOT) { $env:UE_ROOT } else { "$env:USERPROFILE\Epic Games\UE_5.9" }
 $Settings = "$Root\Saved\Config\WindowsEditor\GameUserSettings.ini"
+if (Test-Path "$Settings.keep") { Move-Item "$Settings.keep" $Settings -Force }   # the last run was broken off: these are the player's own
 if (Test-Path $Settings) { Copy-Item $Settings "$Settings.keep" -Force }
 $Film = "$Root\Saved\AnimQA\film"
 if (Test-Path $Film) { Remove-Item "$Film\*.png" -Force }

@@ -1221,6 +1221,102 @@
    "tr": "Nigar... Rauf... Neredesiniz?"
   }
  ],
+ "tape.hangar": [
+  {
+   "id": "D014",
+   "who": "Nigar",
+   "after": false,
+   "az": "Bir dövrə vururuq, çəkirik, qayıdırıq. Enməyə yer görsəniz də mənə deməyin.",
+   "en": "One pass, get the pictures, fly home. Don't even tell me if you see a landing strip.",
+   "tr": "Bir tur atıp çekiyoruz, dönüyoruz. İnecek yer görseniz bile söylemeyin."
+  },
+  {
+   "id": "D015",
+   "who": "Rauf",
+   "after": false,
+   "az": "Bəs lap yaxşı yer olsa?",
+   "en": "Even a really good one?",
+   "tr": "Ya çok iyi bir yerse?"
+  },
+  {
+   "id": "D016",
+   "who": "Nigar",
+   "after": false,
+   "az": "Xüsusən onda.",
+   "en": "Especially then.",
+   "tr": "Hele o zaman."
+  },
+  {
+   "id": "story_tape_hangar",
+   "who": "Ali",
+   "after": false,
+   "az": "Yer tapdıq, Nigar. Səndən soruşmadan.",
+   "en": "We found a place, Nigar. Without asking you.",
+   "tr": "Yer bulduk, Nigar. Sana sormadan."
+  }
+ ],
+ "tape.glass": [
+  {
+   "id": "D018",
+   "who": "Rauf",
+   "after": false,
+   "az": "İç. Səhərdən əlində stəkan saxlayırsan, bir qurtum içməmisən.",
+   "en": "Drink up. You've held a glass all morning without taking a sip.",
+   "tr": "İç. Sabahtan beri bardak elinde, bir yudum almadın."
+  },
+  {
+   "id": "story_tape_glass",
+   "who": "Ali",
+   "after": false,
+   "az": "İçmədim, Rauf. İndi olsaydı, içərdim.",
+   "en": "I never drank it, Rauf. I would now.",
+   "tr": "İçmedim, Rauf. Şimdi olsaydı içerdim."
+  }
+ ],
+ "tape.table": [
+  {
+   "id": "D012",
+   "who": "Nigar",
+   "after": false,
+   "az": "Sən getməyə bilərsən. Biz şəkli çəkib gətirərik.",
+   "en": "You can sit this one out. We'll bring back pictures.",
+   "tr": "Gelmek zorunda değilsin. Fotoğrafını çekip getiririz."
+  },
+  {
+   "id": "D013",
+   "who": "Rauf",
+   "after": false,
+   "az": "Yaxşı. Üçümüz.",
+   "en": "All right. All three of us.",
+   "tr": "Peki. Üçümüz."
+  },
+  {
+   "id": "story_tape_table",
+   "who": "Ali",
+   "after": false,
+   "az": "Getməyə də bilərdim... Yox. Bilməzdim.",
+   "en": "I could have stayed... No. I couldn't.",
+   "tr": "Gitmeyebilirdim... Yok. Yapamazdım."
+  }
+ ],
+ "tape.last": [
+  {
+   "id": "D028",
+   "who": "Rauf",
+   "after": false,
+   "az": "Səsin gəldiyi yerdə görüşürük!",
+   "en": "Meet where the signal comes from!",
+   "tr": "Sesin geldiği yerde buluşalım!"
+  },
+  {
+   "id": "story_tape_last",
+   "who": "Ali",
+   "after": false,
+   "az": "Görüşərik. Sən orda ol, qalanı mənlik.",
+   "en": "We'll meet. You be there, the rest is on me.",
+   "tr": "Buluşuruz. Sen orada ol, gerisi bende."
+  }
+ ],
  "films": {
   "Opening": {
    "seconds": 205.5,

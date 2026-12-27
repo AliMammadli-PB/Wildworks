@@ -1,5 +1,9 @@
 // The chess engine by itself, without Unreal: counts out the rules (perft), and speaks UCI, so that it can be matched against other programs (match.py).
-// g++ -std=c++20 -O2 -ISource/Wildworks Tools/chess/chess_test.cpp Source/Wildworks/ChessBrain.cpp -o /tmp/chess
+// g++ -std=c++20 -O2 -ISource/Wildworks Tools/chess/chess_test.cpp Source/Wildworks/ChessBrain.cpp Source/Wildworks/ChessMaster.cpp -o /tmp/chess
+// MASTER=<a UCI program> in the environment: that one thinks at the strong level, as Caissa does in the game. Not on Windows.
+#include "wire.h"
+#include <cstdlib>
+#include <memory>
 #include "ChessBrain.h"
 #include <chrono>
 #include <cstdio>
@@ -34,6 +38,14 @@ int main(int Num,char** Args)
 {
 	if (Num>1&&std::string(Args[1])=="rules") return Rules();
 	FMind Mind;
+#ifndef _WIN32
+	if (const char* File=std::getenv("MASTER")) // that one plays at the strong level, as Caissa does in the game
+	{
+		auto Its=std::make_shared<FMaster>(std::make_unique<FTestWire>(File),1,true);
+		if (!Its->Ready()) {std::cerr<<"it does not start: "<<File<<std::endl;return 1;}
+		Mind.Elder=[Its](const FGame& Of,int Nodes,const std::atomic<bool>* Stop,FMove Not,FStudy& Out){return Its->Study(Of,Nodes,Stop,Not,Out);};
+	}
+#endif
 	FGame G;
 	G.Begin();
 	FLevel L=Level(2);
@@ -44,7 +56,7 @@ int main(int Num,char** Args)
 		std::istringstream In(Row);
 		std::string W;
 		In>>W;
-		if (W=="uci") std::cout<<"id name Wildworks robot\nid author Wildworks\noption name Level type spin default 2 min 0 max 2\noption name Nodes type spin default 0 min 0 max 100000000\noption name Fog type spin default 0 min 0 max 2000\noption name Slip type spin default 0 min 0 max 100\noption name Book type check default true\nuciok"<<std::endl;
+		if (W=="uci") std::cout<<"id name Wildworks robot\nid author Wildworks\noption name Level type spin default 2 min 0 max 2\noption name Nodes type spin default 0 min 0 max 100000000\noption name Elder type spin default 0 min 0 max 100000000\noption name Fog type spin default 0 min 0 max 2000\noption name Slip type spin default 0 min 0 max 100\noption name Book type check default true\nuciok"<<std::endl;
 		else if (W=="isready") std::cout<<"readyok"<<std::endl;
 		else if (W=="setoption")
 		{
@@ -52,6 +64,7 @@ int main(int Num,char** Args)
 			In>>N>>K>>N>>V;
 			if (K=="Level") L=Level(std::atoi(V.c_str()));
 			if (K=="Nodes"&&V!="0") L.Nodes=std::atoi(V.c_str());
+			if (K=="Elder"&&V!="0") L.Elder=std::atoi(V.c_str());
 			if (K=="Fog") L.Fog=std::atoi(V.c_str());
 			if (K=="Slip") L.Slip=std::atoi(V.c_str());
 			if (K=="Book") L.Book=V=="true";

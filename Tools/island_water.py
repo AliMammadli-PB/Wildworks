@@ -34,6 +34,14 @@ if(Rain>.02) [unroll] for(int r1=0;r1<3;r1++)   // rings where the drops fall; f
   slope+=e/max(r,.02)*sin(f*70)*exp(-abs(f)*22)*(1-t)*Rain*.42*saturate(1.6-Depth/1600);
 }
 '''
+# The back of a wave, seen low over the water, mirrors what lies under the water: the ray goes down, meets the bed or nothing at all, and would come back brown or black. In nature that back is hidden by the
+# wave before it, or mirrors the next one and through it the sky. So no ray goes lower than just over the horizon.
+MIRROR = '''if(V.z>0)
+{
+  float3 ray=reflect(-V,n); float low=.02+.06*saturate(1-V.z*2);
+  if(ray.z<low) { ray.z=low+(low-ray.z)*.25; n=normalize(normalize(ray)+V); }
+}
+return n;'''
 # What the bed under the water looks like: h is how deep it lies there, cm. The sun, broken by the waves, draws its net of light on it.
 BED = '''
 float3 d=-V; float ahead=max(dot(d,ResolvedView.ViewForward),.1), eye=PD/ahead, h=max(0,(SD/ahead-eye)*-d.z);
@@ -75,11 +83,11 @@ number = lambda m, name, v: node(m, u.MaterialExpressionScalarParameter, paramet
 def make():
     waves = u.load_asset('/Engine/EngineMaterials/WaterNormal') or u.load_asset('/Engine/Functions/Engine_MaterialFunctions02/ExampleContent/Textures/water_n')
     foam_tex = u.load_asset('/Game/Genesis/Stream/StreamNoise'); assert waves and foam_tex
-    shore_tex = bring(ROOT / 'Art/island/out/shore.png', DEST, TC.TC_BC7, False, wrap=False)
+    shore_tex = bring(ROOT / 'Art/island/out/shore.png', DEST, TC.TC_GRAYSCALE, False, wrap=False)   # packed, its steps of four centimetres would be lost
     pic = lambda m, t, k: node(m, u.MaterialExpressionTextureObject, texture=t, sampler_type=k)
 
     m = water('M_Sea'); clock, rough = number(m, 'Clock', 0.), number(m, 'Rough', .35)
-    shore, foam_, w = pic(m, shore_tex, ST.SAMPLERTYPE_LINEAR_COLOR), pic(m, foam_tex, ST.SAMPLERTYPE_MASKS), pic(m, waves, ST.SAMPLERTYPE_NORMAL)
+    shore, foam_, w = pic(m, shore_tex, ST.SAMPLERTYPE_LINEAR_GRAYSCALE), pic(m, foam_tex, ST.SAMPLERTYPE_MASKS), pic(m, waves, ST.SAMPLERTYPE_NORMAL)
     still = node(m, u.MaterialExpressionWorldPosition, world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
     down = node(m, u.MaterialExpressionTruncateLWC) if hasattr(u, 'MaterialExpressionTruncateLWC') else custom(m, 'return WSDemote(W);', KIND.CMOT_FLOAT3, ['W'])
     link(still, down, '' if hasattr(u, 'MaterialExpressionTruncateLWC') else 'W'); xy = mask(m, down, 'rg')
@@ -91,10 +99,14 @@ float2 g=float2(dot(H*k*cx,cos(ph)),dot(H*k*sy,cos(ph)))*rise;
 float calm=saturate((Depth-9000)/60000), wind=.35+.9*Rough;   // far out the picture would only flicker: there the water is rougher instead
 slope=slope*wind*lerp(1,.35,calm);
 float up=dot(H,sin(ph))/43.2;                                 // -1 in the troughs, 1 where all the crests meet
-float3 s=Shore.SampleLevel(ShoreSampler,P/403200+.5,0).rgb; float deep=(128-s.r*255)*4+dot(H,sin(ph))*rise;   // cm of water here
+float deep=(128-Shore.SampleLevel(ShoreSampler,P/403200+.5,0).r*255)*4+dot(H,sin(ph))*rise;   // cm of water here
+// Where it is shallow the depth is taken from the bed that is seen through the water: that is nought just where the water ends, on every stone and in every bay. The map is good to half a metre at best,
+// and its foam ran beside the edge in steps. Only where the map says shallow too, or whoever swims far out would have a white rim
+float3 look=-V; float ahead=max(dot(look,ResolvedView.ViewForward),.1), seen=max(0,(SD-Depth)/ahead*-look.z);
+deep=lerp(deep,seen,smoothstep(320,140,seen)*smoothstep(520,300,deep)*step(-250,deep));
 #define WWBED(x,y) Shore.SampleLevel(ShoreSampler,(P+float2(x,y))/403200+.5,0).r
 #define WWFOAM(size,go) F.SampleGrad(FSampler,q/size+go*Clock,DX/(100*size),DY/(100*size))
-float steep=length(float2(WWBED(400,0)-WWBED(-400,0),WWBED(0,400)-WWBED(0,-400)))*127.5, away=deep/max(steep,1.5);   // the bed's fall, cm a metre; so many metres from the waterline: told by depth alone, a flat shoal was one white sheet
+float steep=length(float2(WWBED(400,0)-WWBED(-400,0),WWBED(0,400)-WWBED(0,-400)))*127.5, away=deep/max(steep,4);   // the bed's fall, cm a metre; so many metres from the waterline: told by depth alone, a flat shoal was one white sheet
 float cloud=WWFOAM(23,0).b, gust=WWFOAM(7,float2(.02,0)).b;
 float lace=saturate((WWFOAM(1.3,float2(.013,0)).r*.55+WWFOAM(3.7,float2(0,.02)).r*.45-.12)/.62);
 // waves run up the shore one after the other: a thin front that goes in, and torn lace behind it
@@ -102,7 +114,8 @@ float fine=WWFOAM(.43,float2(.01,.004)).r, torn=saturate((lace*.62+fine*.38-.10)
 float run=frac((away+(cloud-.5)*5)/11+Clock*.075+WWFOAM(61,0).b*.8);
 float front=smoothstep(.02,.07,run)*(1-smoothstep(.07,.2,run)), trail=smoothstep(.05,.12,run)*(1-smoothstep(.12,.7,run));
 float wash=(front*.86+trail*.62*(1-front))*smoothstep(17,3,away)*smoothstep(-1,.6,away);
-float rim=smoothstep(1.6,.1,away)*(.42+.28*sin(Clock*.55+cloud*9));
+wash*=lerp(smoothstep(95,35,steep),1,smoothstep(1.2,.2,away))*lerp(1,smoothstep(.34,.6,gust),smoothstep(1,4,away));   // where the bed falls away nothing breaks before the rock itself; and the further out, the more gaps the front has: it lay there alone, one white thread along the whole coast
+float broad=lerp(.5,2.8,smoothstep(.3,.7,cloud*.6+gust*.4)), rim=smoothstep(broad,.1*broad,away)*(.42+.28*sin(Clock*.55+cloud*9));   // here a hand wide, there a few steps
 float caps=smoothstep(.86-.3*Rough,1.1,up+(cloud-.5)*.55+(gust-.5)*.5)*saturate(Rough*1.5-.35)*smoothstep(60,320,deep);
 float white=max(max(wash,rim),caps*.8)*(1-calm);
 Foam=smoothstep(1-white,1.42-white,torn)*saturate(white*3)*(.55+.45*saturate(fine*1.6));
@@ -110,8 +123,9 @@ Foam=smoothstep(1-white,1.42-white,torn)*saturate(white*3)*(.55+.45*saturate(fin
 float blur=saturate(log2(max(max(length(DX),length(DY)),.01)/1.2)/4);
 Foam=lerp(Foam,.75*white*white*(.55+1.1*gust),blur)*saturate(1-Depth/90000);
 Shine=lerp(lerp(.05,.2,calm),.7,Foam);
-return normalize(float3(-g*1.0-slope,1));''', KIND.CMOT_FLOAT3, ['P', 'Clock', 'Rough', 'Shore', 'W', 'F', 'DX', 'DY', 'Depth', 'Rain'], [('Foam', KIND.CMOT_FLOAT1), ('Shine', KIND.CMOT_FLOAT1)])
-    for a, n in ((xy, 'P'), (clock, 'Clock'), (rough, 'Rough'), (shore, 'Shore'), (number(m, 'Rain', 0.), 'Rain'), (w, 'W'), (foam_, 'F'), (link(xy, node(m, u.MaterialExpressionDDX)), 'DX'), (link(xy, node(m, u.MaterialExpressionDDY)), 'DY'), (node(m, u.MaterialExpressionPixelDepth), 'Depth')): link(a, face, n)
+float3 n=normalize(float3(-g-slope,1));
+''' + MIRROR, KIND.CMOT_FLOAT3, ['P', 'V', 'SD', 'Clock', 'Rough', 'Shore', 'W', 'F', 'DX', 'DY', 'Depth', 'Rain'], [('Foam', KIND.CMOT_FLOAT1), ('Shine', KIND.CMOT_FLOAT1)])
+    for a, n in ((xy, 'P'), (node(m, u.MaterialExpressionCameraVectorWS), 'V'), (node(m, u.MaterialExpressionSceneDepthWithoutWater), 'SD'), (clock, 'Clock'), (rough, 'Rough'), (shore, 'Shore'), (number(m, 'Rain', 0.), 'Rain'), (w, 'W'), (foam_, 'F'), (link(xy, node(m, u.MaterialExpressionDDX)), 'DX'), (link(xy, node(m, u.MaterialExpressionDDY)), 'DY'), (node(m, u.MaterialExpressionPixelDepth), 'Depth')): link(a, face, n)
     first = first_of(face)
     pin(face, P.MP_NORMAL, first); pin(face, P.MP_ROUGHNESS, 'Shine')
     foam = custom(m, 'return F;', KIND.CMOT_FLOAT1, ['F']); link(face, foam, 'F', 'Foam')
@@ -124,8 +138,9 @@ return normalize(float3(-g*1.0-slope,1));''', KIND.CMOT_FLOAT3, ['P', 'Clock', '
 float puff=F.SampleGrad(FSampler,q/61+float2(.012,.004)*Clock,DX/6100,DY/6100).b, calm=saturate((Depth-6000)/30000);   // breaths of wind cross it
 Shine=lerp(.03,.12,calm);
 float stir=.13+.45*smoothstep(.35,.75,puff)*(.4+Rough); stir=lerp(stir,1,saturate(Rain*1.5)*.6);
-return normalize(float3(-slope*stir*lerp(1,.4,calm),1));''', KIND.CMOT_FLOAT3, ['P', 'Clock', 'Rough', 'W', 'F', 'DX', 'DY', 'Depth', 'Rain'], [('Shine', KIND.CMOT_FLOAT1)])
-    for a, n in ((xy, 'P'), (clock, 'Clock'), (rough, 'Rough'), (number(m, 'Rain', 0.), 'Rain'), (w, 'W'), (foam_, 'F'), (link(xy, node(m, u.MaterialExpressionDDX)), 'DX'), (link(xy, node(m, u.MaterialExpressionDDY)), 'DY'), (node(m, u.MaterialExpressionPixelDepth), 'Depth')): link(a, face, n)
+float3 n=normalize(float3(-slope*stir*lerp(1,.4,calm),1));
+''' + MIRROR, KIND.CMOT_FLOAT3, ['P', 'V', 'Clock', 'Rough', 'W', 'F', 'DX', 'DY', 'Depth', 'Rain'], [('Shine', KIND.CMOT_FLOAT1)])
+    for a, n in ((xy, 'P'), (node(m, u.MaterialExpressionCameraVectorWS), 'V'), (clock, 'Clock'), (rough, 'Rough'), (number(m, 'Rain', 0.), 'Rain'), (w, 'W'), (foam_, 'F'), (link(xy, node(m, u.MaterialExpressionDDX)), 'DX'), (link(xy, node(m, u.MaterialExpressionDDY)), 'DY'), (node(m, u.MaterialExpressionPixelDepth), 'Depth')): link(a, face, n)
     pin(face, P.MP_NORMAL, first); pin(face, P.MP_ROUGHNESS, 'Shine')
     body(m, (.00034, .00042, .00022), (.0046, .0031, .0062), bed(m, xy, clock, foam_))   # the stones of the bed are seen a metre and a half down; below that it is green and brown, as a lake in a wood
     finish(m, node(m, u.MaterialExpressionConstant, r=0.))

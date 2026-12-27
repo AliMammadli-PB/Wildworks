@@ -72,10 +72,10 @@ FName UGenesisSession::LadderLook(const FGXUnit& U) const
 FString UGenesisSession::LadderSays() const
 {
 	const int32 Way=LadderKey();
-	const FString Use=WWKeyName(WWKey("Take"));
+	const FString Use=WWKeySays("Take");
 	if (Way==1) return Use+GX("    /    Dırmaş","    /    Climb","    /    Tırman");
 	if (Way==2) return Use+GX("    /    Nərdivanla aşağı en","    /    Climb down","    /    Merdivenden in");
-	if (Way==3&&LadderStage==WWLadder::On) return WWKeyName(WWKey("Jump"))+GX("    /    Burax","    /    Let go","    /    Bırak");
+	if (Way==3&&LadderStage==WWLadder::On) return WWKeySays("Jump")+GX("    /    Burax","    /    Let go","    /    Bırak");
 	return FString();
 }
 bool UGenesisSession::LadderUse()

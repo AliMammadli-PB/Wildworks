@@ -18,6 +18,8 @@ cp "$WORK/manifest-$PLATFORM.txt" manifest.txt
 ssh pos "mkdir -p /var/www/playmint-game/builds/$PLATFORM/objects"
 # ponytail: old objects are never deleted on the server; prune ones no manifest names when disk matters
 rsync -a --ignore-existing --info=progress2 "$OBJ/" "$REMOTE/builds/$PLATFORM/objects/"
+# the live list stays beside the new one, for publish.py --back
+ssh pos "cd /var/www/playmint-game/builds/$PLATFORM && if test -s manifest.txt; then was=\$(head -1 manifest.txt | cut -d' ' -f2); test \"\$was\" = '$VERSION' || cp -p manifest.txt \"manifest-\$was.txt\"; fi"
 rsync -a "$WORK/manifest-$PLATFORM.txt" "$REMOTE/builds/$PLATFORM/manifest.txt"
 ssh pos 'chmod -R a+rX /var/www/playmint-game'
 echo "published $PLATFORM $VERSION"

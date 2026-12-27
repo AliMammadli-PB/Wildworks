@@ -1,6 +1,8 @@
 """Brings the pieces a mined rock comes apart in (Art/blender/rubble.py, Art/genesis/rubble) into the game: /Game/Genesis/Rubble/GX_Rubble<Item>_00.. in the
-skin of the rock they are cut from, and M_Break<Item> for the fresh break inside. Run it after found_import, whose materials they wear.
-  UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/rubble_import.py -unattended -RenderOffscreen -nosound"""
+skin of the rock they are cut from, and M_Break<Item> for the fresh break inside. Run it after found_import, whose materials they wear,
+and before lighter: Nanite makes the box of the flat salt bed 6 cm wider, and then its pieces no longer seem to make it up.
+  UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/rubble_import.py -unattended -RenderOffscreen -nosound
+With -wwbreakonly only the materials M_Break<Item> are made anew; the pieces stay as they are."""
 import json, re, sys
 import unreal as u
 from pathlib import Path
@@ -30,9 +32,14 @@ def fresh(kind):   # the break: three pictures, nothing more
         e = lib.create_material_expression(m, u.MaterialExpressionTextureSample, -500, 280 * k); e.set_editor_property('texture', u.load_asset(f'{DEST}/T_Break{kind}_{part}')); e.set_editor_property('sampler_type', sort)
         for out, into in dict(Color=(('RGB', P.MP_BASE_COLOR),), Normal=(('RGB', P.MP_NORMAL),), ORM=(('R', P.MP_AMBIENT_OCCLUSION), ('G', P.MP_ROUGHNESS), ('B', P.MP_METALLIC)))[part]:
             assert lib.connect_material_property(e, out, into), f'{kind} {part} {out}'
+    m.set_editor_property('used_with_nanite', True)   # the pieces are Nanite: without it the packaged game drew their inside in the engine's grey
     lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 
 def meshes(path): return [d.get_asset() for d in reg.get_assets_by_path(path, recursive=True) if str(d.asset_class_path.asset_name) == 'StaticMesh']
+
+if '-wwbreakonly' in u.SystemLibrary.get_command_line():
+    for kind in told: assert fresh(kind).get_editor_property('used_with_nanite'), kind
+    u.log_warning(f'WW rubble: {len(told)} materials of the break made anew'); told = {}
 
 for kind, plan in told.items():
     rock = u.load_asset(f'/Game/Genesis/Found/GX_Outcrop{kind}/StaticMeshes/GX_Outcrop{kind}'); assert rock, f'run found_import first: no GX_Outcrop{kind}'

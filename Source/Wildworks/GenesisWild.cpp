@@ -3,6 +3,8 @@
 #include "GenesisSession.h"
 #include "WWDiary.h"
 #include "GenesisCoop.h"
+#include "GenesisNeeds.h"
+#include "GenesisCards.h"
 #include "WWAnimal.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
@@ -59,7 +61,7 @@ static void Sprouts(const TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>&
 	for (const auto& Weak:Of)
 	{
 		auto* T=Weak.Get();
-		if (!T||!T->GetStaticMesh()||!WWYoung(T->GetStaticMesh()->GetPathName())||!PatchNear(T,P,Reach)) continue;
+		if (!T||!T->GetStaticMesh()||!PatchNear(T,P,Reach)||!WWYoung(T->GetStaticMesh()->GetPathName())) continue; // the place first: a path is put together out of three names, for hundreds of handfuls
 		for (int32 I=0;I<T->GetInstanceCount();I++) if (FTransform X;T->GetInstanceTransform(I,X,true)&&FVector::DistSquared2D(X.GetLocation(),P)<Reach*Reach) Do(T,I,X);
 	}
 }
@@ -250,7 +252,7 @@ FString UGenesisSession::SideName(int32 I) const
 	return I==0?GX("Daşlı çöl","Stony heath","Taşlı bozkır"):I==1?GX("Qoca meşə","Old wood","Yaşlı orman"):I==2?GX("Bataqlıq","The fen","Bataklık"):I==3?GX("Çəmən","The meadow","Çayır")
 		:I==4?GX("Sahil","The shore","Kıyı"):I==5?GX("Quru torpaq","Dry land","Kurak topraklar"):I==6?GX("Dağ","The mountain","Dağ"):GX("Qarlıq","The snow","Karlı topraklar");
 }
-bool UGenesisSession::Prowl() const {return !bGetsReady&&Night()&&Alive()&&!Title&&!bFilm&&Intro<=0&&!C->bSwim&&FVector::DistSquared2D(C->GetActorLocation(),Origin)>9000.*9000;}
+bool UGenesisSession::Prowl() const {return !bGetsReady&&!S->bAway&&Night()&&Alive()&&!Title&&!bFilm&&Intro<=0&&!C->bSwim&&FVector::DistSquared2D(C->GetActorLocation(),Origin)>9000.*9000;}
 // ---- what is painted on the land and yet stands in the way: a stone its own size. Young trees do not: they bend (Bend).
 // What does not come up to the hip is pushed through, with a rustle (AWWCharacter::Greenery).
 void UGenesisSession::Stand(FVector Here)
@@ -293,7 +295,7 @@ void UGenesisSession::Stand(FVector Here)
 	for (const auto& Weak:Thicket)
 	{
 		const auto* Painted=Weak.Get();
-		if (!Painted||!Painted->GetStaticMesh()||!Painted->GetStaticMesh()->GetPathName().Contains(TEXT("rock"))||!Close(Painted,Here,1500)) continue;
+		if (!Painted||!Painted->GetStaticMesh()||!Close(Painted,Here,1500)||!Painted->GetStaticMesh()->GetPathName().Contains(TEXT("rock"))) continue; // the place first, as in Sprouts
 		for (int32 I:Painted->GetInstancesOverlappingSphere(Here,1500,true)) if (FTransform T;Painted->GetInstanceTransform(I,T,true)) Set(Painted->GetStaticMesh(),T);
 	}
 	for (int32 I=Used;I<Stems.Num();I++) if (Stems[I]->GetCollisionEnabled()!=ECollisionEnabled::NoCollision) Stems[I]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -450,6 +452,7 @@ bool UGenesisSession::Prune(FVector Eye,FVector Way,double Far)
 	if (!Look) return false;
 	FHitResult Before;FCollisionQueryParams Ask(NAME_None,false,C);
 	if (C->GetWorld()->LineTraceSingleByChannel(Before,Eye,Eye+Way*Best,ECC_Visibility,Ask)) return false; // a trunk or a wall stands before it
+	if (!FitsAll({{"Branch",2},{"Fiber",1}},"bag.full")) return true; // it stands
 	Topple(Look,Was,From,Which,One,Way); // it goes over away from the blow
 	Stow("Branch",2);Stow("Fiber",1);
 	S->Did("Branch",2);S->Did("Fiber",1);
@@ -720,7 +723,10 @@ void UGenesisSession::FindWild()
 		{
 			const float Size=R.FRandRange(.9f,1.9f),Heading=R.FRandRange(0.f,360.f);
 			const FVector P=Land(B.Pos+FRotator(0,22.5f*I+R.FRandRange(-8.f,8.f),0).Vector()*B.Radius*R.FRandRange(.96f,1.12f));
-			if (P.Z>-1000000) Spawn(Look,P-FVector(0,0,14*Size+Dip(P,85*Size)),Heading)->SetActorScale3D(FVector(Size));
+			if (P.Z<-1000000) continue;
+			auto* Big=Spawn(Look,P-FVector(0,0,14*Size+Dip(P,85*Size)),Heading);
+			Big->SetActorScale3D(FVector(Size));
+			Big->Tags.Add("Rich"); // a rim like the others, once the lodes are laid (HandStones)
 		}
 	}
 	if (FParse::Param(FCommandLine::Get(),TEXT("gxplaces"))) // dev: every place a save keeps, for Tools/vale_stream.py to go round
@@ -730,11 +736,10 @@ void UGenesisSession::FindWild()
 		for (const auto& D:Deposits) Out+=FString::Printf(TEXT("%s[%.0f,%.0f,%.0f]"),Out.IsEmpty()?TEXT(""):TEXT(","),D.Pos.X,D.Pos.Y,D.Radius);
 		FFileHelper::SaveStringToFile(TEXT("[")+Out+TEXT("]"),*(FPaths::ProjectSavedDir()/TEXT("vale_places.json")));
 	}
-	Camps();
-	MakeWay();
-	FindClay();
-	FindIsland();
-	ValeTrees();
+}
+void UGenesisSession::SeedWild()
+{
+	if (Slot!=GXVale) return;
 	for (int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++) Tidy(S->Units[I].Kind,Bodies[I].Body.Get(),false); // the island's own plants know the units (Taken)
 	FRandomStream R(2087);
 	for (int32 I=0;I<Herd();I++) SpawnBeast(R,2500);
@@ -808,11 +813,11 @@ void UGenesisSession::ValeTrees()
 }
 
 // Moss, needles, patches and young firs on the ground between them (the rows marked Vale in WWIsland.cpp).
-void UGenesisSession::ValeFloor()
+bool UGenesisSession::ValeFloor()
 {
 	const FWWStep Step1(TEXT("the vale's floor"));
 	auto* Isle=AWWIsland::Of(C);
-	if (!Isle||Slot!=GXVale||FParse::Param(FCommandLine::Get(),TEXT("gxoldvale"))) return;
+	if (!Isle||Slot!=GXVale||FParse::Param(FCommandLine::Get(),TEXT("gxoldvale"))) return true;
 	Isle->SideOf=[this](FVector P,float Draw)
 	{
 		float Share[4];
@@ -823,7 +828,7 @@ void UGenesisSession::ValeFloor()
 		for (int32 I=0;I<4;I++) if ((Left-=Share[I])<0) return Sides[I];
 		return EWWBiome::Vale;
 	};
-	Isle->Settle(C->GetActorLocation());
+	return Isle->Settle(C->GetActorLocation(),.025); // the rest in the next frame
 }
 
 // ---- the crew's places
@@ -1066,19 +1071,18 @@ void UGenesisSession::Danger(FName By,bool bSoon)
 }
 void UGenesisSession::WildTick(float Dt)
 {
+	const FWWStep Timed1(TEXT("the wild"));
 	if (!bPlaced||Title||Intro>0||!Alive()) return;
-	S->Fed=FMath::Max(0.f,S->Fed-Dt);
+	Care->Tick(Dt);
+	const float Counts=S->bAway?0:Dt; // what a meal gave does not run out while nobody is there
+	S->Fed=FMath::Max(0.f,S->Fed-Counts);
 	S->Food=FMath::Max(0.f,S->Food-Dt*S->Need()*(C->bSprint?1.4f:1.f)*(S->Fed>0?.5f:1.f)/27); // three quarters of an hour from full to empty
-	S->Strong=FMath::Max(0.f,S->Strong-Dt);
+	S->Strong=FMath::Max(0.f,S->Strong-Counts);
 	// Wounds close slowly, so that a meal and a fire are worth something after a fight; whoever plays it calm has it as easy as before. One of the two helps, not both together.
 	C->HealAfter=S->Mode==1?5.f:12.f;C->HealEach=S->Mode==1?6.f:1.5f;
-	C->Heal=(S->Strong>0||(bCampNear&&S->Food>25)?2.f:S->Food>25?1.f:S->Food>0?.35f:0.f)*(S->Mode==2?.6f:1.f);
+	C->Heal=(S->Strong>0||((bCampNear||Parlour->Sits())&&S->Food>25)?2.f:S->Food>25?1.f:S->Food>0?.35f:0.f)*(S->Mode==2?.6f:1.f);
 	ColdTick(Dt);
-	if (S->Food<=0)
-	{
-		C->Hurt(.5f*Dt);
-		if ((GroanClock+=Dt)>9) {GroanClock=0;C->Cry(false);} // it hurts, and is heard to
-	}
+	Care->Starve(Dt);
 	for (int32 I=Topples.Num()-1;I>=0;I--)
 	{
 		auto& Down=Topples[I];
@@ -1101,11 +1105,6 @@ void UGenesisSession::WildTick(float Dt)
 	if (bHangs) HangTick();
 	if (Slot==GXVale&&(PostClock+=Dt)>.35f) {PostClock=0;Stand(C->GetActorLocation());HangTick();}
 	if (bAsk&&Focus.Get()!=Station.Get()) bAsk=false;
-	if (const bool Now=S->Food<25;Now!=bHungry)
-	{
-		bHungry=Now;
-		if (Now) {Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Eat")),*GX("Ye. Aclıq yaraları sağaltmır, sonra canını alır","Eat. Hunger keeps wounds from closing, then it takes your health","Ye. Açlık yaraları kapatmaz, sonra canını alır")));ToastTime=6;}
-	}
 	LifeTick(Dt);
 	// Once a second, but not all of it in one frame: together it took as long as a whole frame has, and one was lost every second.
 	if ((WildClock+=Dt)>=1&&!WildPart) {WildClock=0;WildPart=1;}

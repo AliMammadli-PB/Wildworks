@@ -1,4 +1,4 @@
-WILDWORKS - test build (Linux, 64-bit)
+23:16 - test build (Linux, 64-bit)
 
 Run:   ./Wildworks.sh      (it updates the game by itself, then starts it)
 Needs: a Vulkan graphics card and driver, and curl.

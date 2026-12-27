@@ -16,17 +16,42 @@ def flangebolts(at, axis, w, h, s=1): bolts(at, axis, w, h, 2, 2, r=1., s=s)
 FACE = dict(front=0., left=pi / 2, back=pi, right=-pi / 2)
 def strip(a, b, face, kind='Calm', w=1.8): # the thin light that tells from afar how it does
     n = Vector((cos(FACE[face]), sin(FACE[face]), 0)); a, b = Vector(a), Vector(b); up = (0, 0, 1) if abs((b - a).normalized().z) < .5 else n; strut(a, b, sq(w + 2.4, 1.6) if up == n else [(-.8, -w / 2 - 1.2), (.8, -w / 2 - 1.2), (.8, w / 2 + 1.2), (-.8, w / 2 + 1.2)], S('ink'), up); d = (b - a).normalized() * 1.2; a, b = a + n * .7 + d, b + n * .7 - d; strut(a, b, sq(w, .6) if up == n else [(-.3, -w / 2), (.3, -w / 2), (.3, w / 2), (-.3, w / 2)], lit(kind), up)
-def title(t, at, face, h, mat='figure'): # slim figures, h tall
-    c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = h * .0137; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 8; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
-    me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); q = len(parts); up = {}
+def halo(loops, rim): # a band round each outline [(across, up)], the letter on its left: bright at the letter, nothing at its outer edge
+    V, F, fade = [], [], []
+    for q in loops:
+        n, m = len(q), len(V)
+        for k, a in enumerate(q):
+            u, v = (a - q[k - 1]).normalized(), (q[(k + 1) % n] - a).normalized(); w = Vector((u.y + v.y, -u.x - v.x)); w = w.normalized() if w.length > 1e-4 else Vector((v.y, -v.x)); w /= max(.5, w.dot(Vector((v.y, -v.x))))
+            for d, f in ((-.15, 1.), (rim, 0.)): e = a + w * d; V.append((.1, e.x, e.y)); fade.append(f)
+        F += [(m + 2 * k, m + 2 * k + 1, m + 2 * ((k + 1) % n) + 1, m + 2 * ((k + 1) % n)) for k in range(n)]
+    o = mesh(V, F, lit('Halo')); o.data.attributes.new('fade', 'FLOAT', 'POINT').data.foreach_set('value', fade)
+def outlines(faces, at): # the open edges of a flat mesh, walked with the face on the left
+    side = {(f[k - 1], f[k]) for f in faces for k in range(len(f))}; nxt = {a: b for a, b in side if (b, a) not in side}; out = []
+    while nxt:
+        a, b = nxt.popitem(); q = [a]
+        while b != q[0]: q.append(b); b = nxt.pop(b)
+        out.append([at(i) for i in q])
+    return out
+def title(t, at, face, h, mat='figure', rim=0.): # slim figures, h tall. The number of a machine has a dim light behind it, of the strip's green, so that it is read in shade and at night too
+    if not rim and mat == 'figure' and h >= 17 and len(t) == 2 and t.isdigit() and int(t) <= 26: title(t, at, face, h, None, max(1.3, h * .034))
+    c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = h * .0137; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 5 if rim else 8; o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o); q = len(parts); up = {}; P = lambda i: Vector((me.vertices[i].co.x * 100, me.vertices[i].co.y * 100))
     def root(i):
         while up.setdefault(i, i) != i: i = up[i]
         return i
     for e in me.edges: a, b = map(root, e.vertices); up[a] = b
-    for g in {root(i) for i in range(len(me.vertices))}: # a one is a bare bar in this face: it gets its stroke at the top, so that 11 is not two bars
-        X, Y = zip(*[(v.co.x * 100, v.co.y * 100) for v in me.vertices if root(v.index) == g]); w, x, y = max(X) - min(X), min(X), max(Y)
-        if w < h * .3 and max(Y) - min(Y) > h * .6: s = min(w, h * .14); mesh([(0, x + .2, y), (0, x - h * .15, y - h * .13), (0, x - h * .15, y - h * .13 - s), (0, x + .2, y - s * 1.05)], [(0, 1, 2, 3)], S(mat))
-    mesh([(0, v.co.x * 100, v.co.y * 100) for v in me.vertices], [tuple(p.vertices) for p in me.polygons], S(mat)); set_down(q, at, FACE[face])
+    bars = set()
+    for g in sorted({root(i) for i in range(len(me.vertices))}): # a one is a bare bar in this face: it is drawn anew with its stroke at the top, so that 11 is not two bars
+        X, Y = zip(*[P(v.index) for v in me.vertices if root(v.index) == g]); x, X1, y, y1 = min(X), max(X), max(Y), min(Y); w = X1 - x
+        if w < h * .3 and y - y1 > h * .6:
+            bars.add(g); s = min(w, h * .14); one_ = [Vector(k) for k in ((X1, y), (x, y), (x - h * .15, y - h * .13), (x - h * .15, y - h * .13 - s), (x, y - s * 1.05), (x, y1), (X1, y1))]
+            halo([one_], rim) if rim else mesh([(.4, *k) for k in one_], [tuple(range(7))], S(mat))
+    rest = [tuple(p.vertices) for p in me.polygons if root(p.vertices[0]) not in bars]
+    if rest and rim: halo(outlines(rest, P), rim)
+    elif rest: own = sorted({i for f in rest for i in f}); at_ = {v: k for k, v in enumerate(own)}; mesh([(.4, *P(i)) for i in own], [tuple(at_[i] for i in f) for f in rest], S(mat))
+    for o in parts[q:]: # a sheet has no inside, so mesh() may have turned its face to the wall, and the game does not draw a back
+        [p.flip() for p in [p for p in o.data.polygons if p.normal.x < 0]]; o.data.update()
+    set_down(q, at, FACE[face])
 def round_on(objs): # figures laid round a tank whose axis is Z through the middle: what was sideways becomes a way along its skin
     for o in objs:
         for v in o.data.vertices: r, a = v.co.x, v.co.y / v.co.x; v.co.x, v.co.y = r * cos(a), r * sin(a)

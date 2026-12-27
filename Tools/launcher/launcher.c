@@ -31,19 +31,25 @@
 #include <string.h>
 #include <math.h>
 #include <wchar.h>
+#include <sys/types.h>
+#include <sys/stat.h>
 
-#define APP L"Wildworks"
+#define APP L"Wildworks"    // the folder, the registry and the files: never changed, or the games people have are lost
+#define NAME L"23:16"      // what people read
+#define FILE_NAME L"23-16"  // the same where no colon may stand
 #define UNINSTALL_KEY L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Wildworks"
 #define WM_DONE (WM_APP + 1)
+#define WM_GAME (WM_APP + 2)
+#define WATCH_MS 180000   // so long the launcher stays behind the game, unseen
 #define MAX_FILES 4096
 
 // ---------------------------------------------------------------- text (en, az, tr always together)
 enum { T_TAG, T_WHERE, T_NEEDS, T_DESKTOP, T_INSTALL, T_CANCEL, T_RETRY, T_CLOSE, T_PLAY, T_CONNECT, T_CHECK, T_GET,
 	T_NEW, T_NEW_SIZE, T_UPDATE, T_UPTODATE, T_OFFLINE, T_REPAIR, T_SETTINGS, T_BACK,
-	T_S_LANG, T_S_SCREEN, T_S_AFTER, T_S_VERIFY, T_S_FOLDER, T_SCREEN0, T_SCREEN1, T_SCREEN2, T_AFTER0, T_AFTER1, T_E_NET, T_E_LIST, T_E_DISK, T_E_DAMAGED, T_E_START, T_E_BUSY, T_UN_ASK, T_UN_DONE, T_UN_LEFT, T_CHANGE, T_FREE, T_E_ROOM, T_E_FOLDER, T_UN_BUSY, T_FIRST, T_FIRST_SIZE, T_RUNTIME, T_E_ADMIN, T_COUNT };
+	T_S_LANG, T_S_SCREEN, T_S_AFTER, T_S_VERIFY, T_S_FOLDER, T_SCREEN0, T_SCREEN1, T_SCREEN2, T_AFTER0, T_AFTER1, T_E_NET, T_E_LIST, T_E_DISK, T_E_DAMAGED, T_E_START, T_E_BUSY, T_UN_ASK, T_UN_DONE, T_UN_LEFT, T_CHANGE, T_FREE, T_E_ROOM, T_E_FOLDER, T_UN_BUSY, T_FIRST, T_FIRST_SIZE, T_RUNTIME, T_E_ADMIN, T_E_CLOSED, T_COUNT };
 static const WCHAR* Text[T_COUNT][3] = {
 	{ L"Co-op factory game · test build", L"Birgə oynanan fabrik oyunu · test versiyası", L"Birlikte oynanan fabrika oyunu · test sürümü" },
-	{ L"Wildworks will be installed here:", L"Wildworks bura quraşdırılacaq:", L"Wildworks buraya kurulacak:" },
+	{ L"23:16 will be installed here:", L"23:16 bura quraşdırılacaq:", L"23:16 buraya kurulacak:" },
 	{ L"Needs an internet connection.", L"İnternet bağlantısı lazımdır.", L"İnternet bağlantısı gerekir." },
 	{ L"Create a desktop shortcut", L"Masaüstündə qısayol yarat", L"Masaüstü kısayolu oluştur" },
 	{ L"INSTALL", L"QURAŞDIR", L"KUR" },
@@ -53,11 +59,11 @@ static const WCHAR* Text[T_COUNT][3] = {
 	{ L"PLAY", L"OYNA", L"OYNA" },
 	{ L"Connecting to playmint.tr", L"playmint.tr ilə bağlantı qurulur", L"playmint.tr bağlantısı kuruluyor" },
 	{ L"Checking files", L"Fayllar yoxlanılır", L"Dosyalar denetleniyor" },
-	{ L"Downloading Wildworks %hs", L"Wildworks %hs yüklənir", L"Wildworks %hs indiriliyor" },
-	{ L"A new version of Wildworks is out", L"Wildworks-un yeni versiyası çıxıb", L"Wildworks'ün yeni sürümü çıktı" },
+	{ L"Downloading version %hs", L"Versiya %hs yüklənir", L"Sürüm %hs indiriliyor" },
+	{ L"A new version of 23:16 is out", L"23:16-nın yeni versiyası çıxıb", L"23:16'nın yeni sürümü çıktı" },
 	{ L"%hs  →  %hs      download: %s", L"%hs  →  %hs      yüklənəcək: %s", L"%hs  →  %hs      indirilecek: %s" },
 	{ L"UPDATE", L"GÜNCƏLLƏ", L"GÜNCELLE" },
-	{ L"Wildworks %hs is up to date.", L"Wildworks %hs · ən son versiyadır.", L"Wildworks %hs · güncel." },
+	{ L"Version %hs is up to date.", L"Versiya %hs · ən son versiyadır.", L"Sürüm %hs · güncel." },
 	{ L"No connection: the installed version will open.", L"Bağlantı yoxdur: quraşdırılmış versiya açılacaq.", L"Bağlantı yok: kurulu sürüm açılacak." },
 	{ L"Some game files are missing or damaged", L"Bəzi oyun faylları çatışmır və ya zədələnib", L"Bazı oyun dosyaları eksik veya bozuk" },
 	{ L"Settings", L"Ayarlar", L"Ayarlar" },
@@ -76,20 +82,21 @@ static const WCHAR* Text[T_COUNT][3] = {
 	{ L"The update list on the server is not valid. Try again in a few minutes.", L"Serverdəki yeniləmə siyahısı yararsızdır. Bir neçə dəqiqədən sonra yenidən cəhd et.", L"Sunucudaki güncelleme listesi geçersiz. Birkaç dakika sonra tekrar dene." },
 	{ L"Cannot write this file. Check free disk space:", L"Bu fayl yazıla bilmir. Diskdə boş yeri yoxla:", L"Bu dosya yazılamıyor. Boş disk alanını denetle:" },
 	{ L"A downloaded file arrived damaged three times:", L"Yüklənən fayl üç dəfə zədəli gəldi:", L"İndirilen dosya üç kez bozuk geldi:" },
-	{ L"Wildworks.exe did not start. Windows error", L"Wildworks.exe açılmadı. Windows xətası", L"Wildworks.exe açılmadı. Windows hatası" },
+	{ L"The game did not start. Windows error", L"Oyun açılmadı. Windows xətası", L"Oyun açılmadı. Windows hatası" },
 	{ L"Close the running game first, then try again:", L"Əvvəl açıq oyunu bağla, sonra yenidən cəhd et:", L"Önce açık oyunu kapat, sonra tekrar dene:" },
-	{ L"Remove Wildworks from this computer?\nYour saves are kept.", L"Wildworks bu kompüterdən silinsin?\nYaddaş faylların qalır.", L"Wildworks bu bilgisayardan kaldırılsın mı?\nKayıtların kalır." },
-	{ L"Wildworks was removed.", L"Wildworks silindi.", L"Wildworks kaldırıldı." },
-	{ L"Some files are in use and were left in:", L"Bəzi fayllar istifadədədir və burada qaldı:", L"Bazı dosyalar kullanımda ve burada kaldı:" },
+	{ L"Remove 23:16 from this computer?\nYour saves are kept.", L"23:16 bu kompüterdən silinsin?\nYaddaş faylların qalır.", L"23:16 bu bilgisayardan kaldırılsın mı?\nKayıtların kalır." },
+	{ L"23:16 was removed.", L"23:16 silindi.", L"23:16 kaldırıldı." },
+	{ L"What is in use or is not part of the game was left in:", L"İstifadədə olan və ya oyuna aid olmayan fayllar burada qaldı:", L"Kullanımda olan veya oyuna ait olmayan dosyalar burada kaldı:" },
 	{ L"Change", L"Dəyiş", L"Değiştir" },
 	{ L"Free space on this disk: %s", L"Bu diskdə boş yer: %s", L"Bu diskte boş alan: %s" },
 	{ L"Not enough free space on this disk. Still needed:", L"Bu diskdə boş yer çatmır. Hələ lazımdır:", L"Bu diskte yeterli boş alan yok. Hâlâ gereken:" },
-	{ L"Wildworks cannot write to this folder. Choose another one:", L"Wildworks bu qovluğa yaza bilmir. Başqa qovluq seç:", L"Wildworks bu klasöre yazamıyor. Başka bir klasör seç:" },
-	{ L"Wildworks is running. Close it, then remove it.", L"Wildworks açıqdır. Əvvəl onu bağla, sonra sil.", L"Wildworks açık. Önce kapat, sonra kaldır." },
-	{ L"Install Wildworks %hs", L"Wildworks %hs quraşdır", L"Wildworks %hs kur" },
+	{ L"23:16 cannot write to this folder. Choose another one:", L"23:16 bu qovluğa yaza bilmir. Başqa qovluq seç:", L"23:16 bu klasöre yazamıyor. Başka bir klasör seç:" },
+	{ L"23:16 is running. Close it, then remove it.", L"23:16 açıqdır. Əvvəl onu bağla, sonra sil.", L"23:16 açık. Önce kapat, sonra kaldır." },
+	{ L"Install 23:16, version %hs", L"23:16 quraşdır, versiya %hs", L"23:16 kur, sürüm %hs" },
 	{ L"download: %s", L"yüklənəcək: %s", L"indirilecek: %s" },
 	{ L"Installing Microsoft Visual C++", L"Microsoft Visual C++ quraşdırılır", L"Microsoft Visual C++ kuruluyor" },
 	{ L"Windows did not give permission for this folder. Try again and choose Yes, or choose another folder:", L"Windows bu qovluğa icazə vermədi. Yenidən cəhd et və \"Bəli\" seç, ya da başqa qovluq seç:", L"Windows bu klasöre izin vermedi. Tekrar dene ve \"Evet\"i seç ya da başka bir klasör seç:" },
+	{ L"The game closed by itself soon after it started. Update the graphics card's driver and try again.", L"Oyun açılandan az sonra öz-özünə bağlandı. Videokartın drayverini yenilə və yenidən cəhd et.", L"Oyun açıldıktan kısa süre sonra kendiliğinden kapandı. Ekran kartı sürücüsünü güncelle ve tekrar dene." },
 };
 static int Lang;
 static const WCHAR* T(int id) { return Text[id][Lang]; }
@@ -107,6 +114,7 @@ static const char* Base = "https://playmint.tr/game/builds/windows";
 static WCHAR Dir[MAX_PATH], Self[MAX_PATH];
 static HINTERNET Net;
 static FILE* Log;
+static HANDLE Game;   // the game this launcher started, for its first minutes
 
 enum { PAGE_WELCOME, PAGE_WORK, PAGE_ERROR, PAGE_READY, PAGE_ASK };
 static HWND Wnd; static int Page, SetupMode, Silent, WantDesktop = 1, Hover = -1, Dpi = 96;
@@ -124,11 +132,18 @@ static void Say(const WCHAR* status, const WCHAR* detail)
 	wcsncpy(Detail, detail ? detail : L"", 511);
 	LeaveCriticalSection(&Lock);
 }
+static void Full(const WCHAR* rel, WCHAR out[600]) { _snwprintf(out, 599, L"%s\\%s", Dir, rel); out[599] = 0; }
 static void Note(const char* f, ...)
 {
 	if (!Log) return;
 	SYSTEMTIME t; GetLocalTime(&t); va_list a; va_start(a, f);
 	fprintf(Log, "%02d:%02d:%02d ", t.wHour, t.wMinute, t.wSecond); vfprintf(Log, f, a); fputc('\n', Log); fflush(Log); va_end(a);
+}
+static void OpenLog(void)   // the starts before this one stay in it: a game that closed at once leaves no other trace
+{
+	WCHAR p[600]; struct _stat64 s; SYSTEMTIME t; Full(L"launcher.log", p);
+	Log = _wfopen(p, !_wstat64(p, &s) && s.st_size < 200000 ? L"ab" : L"wb"); GetLocalTime(&t);
+	Note("---- %04d-%02d-%02d", t.wYear, t.wMonth, t.wDay);
 }
 static int Fail(int text, const WCHAR* about, DWORD code)
 {
@@ -141,7 +156,6 @@ static int Fail(int text, const WCHAR* about, DWORD code)
 }
 
 // ---------------------------------------------------------------- files
-static void Full(const WCHAR* rel, WCHAR out[600]) { _snwprintf(out, 599, L"%s\\%s", Dir, rel); out[599] = 0; }
 
 // launcher.ini beside the game: the launcher's own settings.
 static void Options(int save)
@@ -474,6 +488,14 @@ static void DropOldParts(const Entry* e)
 }
 
 // Downloads one file into <path>.<sum>.part (continuing a part left by an earlier try), checks it, then moves it into place.
+// While it lies there, some files are of the new version and some of the old: such a game is not offered without the server.
+static void Halfway(int on)
+{
+	WCHAR p[600]; Full(L".updating", p);
+	if (!on) { DeleteFileW(p); return; }
+	HANDLE f = CreateFileW(p, GENERIC_WRITE, 0, 0, OPEN_ALWAYS, FILE_ATTRIBUTE_HIDDEN, 0);
+	if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
+}
 static int Fetch(Entry* e)
 {
 	WCHAR path[600], part[620]; char url[600], now[65]; int damaged = 0;
@@ -518,7 +540,7 @@ static int Fetch(Entry* e)
 		if (Sha256(part, now) && !strcmp(now, e->sum))
 		{
 			if (!MoveFileExW(part, path, MOVEFILE_REPLACE_EXISTING)) return Fail(T_E_BUSY, path, 0);
-			Remember(e); SaveSeen();
+			Halfway(1); Remember(e); SaveSeen();
 			return 1;
 		}
 		if (Cancel) return 0;
@@ -532,7 +554,8 @@ static int Fetch(Entry* e)
 static int Installed(void)
 {
 	WCHAR p[600]; INT64 a, b; Full(L"Wildworks.exe", p);
-	return Stat(p, &a, &b) && FindSeen(L"Wildworks.exe");
+	if (!Stat(p, &a, &b) || !FindSeen(L"Wildworks.exe")) return 0;
+	Full(L".updating", p); return GetFileAttributesW(p) == INVALID_FILE_ATTRIBUTES;
 }
 
 static UINT64 FileVersion(const WCHAR* path)   // 0 when it has none
@@ -577,6 +600,7 @@ static void Runtime(void)
 static void Register(void);
 // Returns 1 when the install matches the published version, or when the server cannot be reached but a game is installed;
 // 2 when a newer version is out and the player has not agreed to download it yet (the launcher never updates unasked).
+static int Running(const WCHAR* dir);
 static int Update(void)
 {
 	WCHAR text[300];
@@ -620,6 +644,7 @@ static int Update(void)
 			const INT64 room = FreeSpace(), want = disk - have + (200 << 20);
 			if (total > 0 && room >= 0 && room < want) { Size(want - room, more); return Fail(T_E_ROOM, more, 0); }
 		}
+		if (Running(Dir)) return Fail(T_E_BUSY, NAME, 0);   // before the first file is changed, not in the middle
 		_snwprintf(text, 299, T(T_GET), Version); Say(text, 0);
 		int done = 0;
 		for (int i = 0; i < NFiles; ++i) if (Files[i].need)
@@ -641,6 +666,7 @@ static int Update(void)
 	SaveSeen();
 	WCHAR p[600]; Full(L"manifest.txt", p); FILE* f = _wfopen(p, L"wb");
 	if (f) { fputs(ManifestText, f); fclose(f); }
+	Halfway(0);
 	Full(L".manifest.new", p); DeleteFileW(p);   // left by the 0.2.1 launcher
 	Renew();
 	if (need || SetupMode) Runtime();
@@ -648,6 +674,15 @@ static int Update(void)
 	return 1;
 }
 
+// The game writes a diary of its own (Saved\Logs), but one that closes before it has begun that tells nobody why. So its first minutes are watched from here.
+static DWORD WINAPI Watch(void* unused)
+{
+	DWORD code = 0; const ULONGLONG from = GetTickCount64(); const int over = WaitForSingleObject(Game, WATCH_MS) == WAIT_OBJECT_0; (void)unused;
+	if (over) { GetExitCodeProcess(Game, &code); Note("the game ended after %lu s, code 0x%08lx", (DWORD)((GetTickCount64() - from) / 1000), code); }
+	else Note("the game has run for %d s", WATCH_MS / 1000);
+	PostMessageW(Wnd, WM_GAME, code, 0);
+	return 0;
+}
 static int StartGame(void)
 {
 	WCHAR exe[600], cmd[700]; STARTUPINFOW si = { sizeof si }; PROCESS_INFORMATION pi; Full(L"Wildworks.exe", exe);
@@ -655,7 +690,9 @@ static int StartGame(void)
 	Note("starting %ls", cmd);
 	if (_wgetenv(L"WW_NO_RUN")) return 1;
 	if (!CreateProcessW(exe, cmd, 0, 0, FALSE, 0, 0, Dir, &si, &pi)) return Fail(T_E_START, exe, GetLastError());
-	CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+	CloseHandle(pi.hThread);
+	if (Game) CloseHandle(pi.hProcess);   // a second one beside the first is not watched
+	else { Game = pi.hProcess; CloseHandle(CreateThread(0, 0, Watch, 0, 0, 0)); }
 	return 1;
 }
 
@@ -671,11 +708,13 @@ static void Shortcut(int folder, const WCHAR* exe, int make)
 {
 	WCHAR where[MAX_PATH]; IShellLinkW* link; IPersistFile* file;
 	if (FAILED(SHGetFolderPathW(0, folder, 0, 0, where))) return;
-	wcscat(where, L"\\Wildworks.lnk");
+	WCHAR* end = where + wcslen(where);
+	wcscpy(end, L"\\" APP L".lnk"); DeleteFileW(where);   // of the time before the new name
+	wcscpy(end, L"\\" FILE_NAME L".lnk");
 	if (!make) { DeleteFileW(where); return; }
 	if (FAILED(CoCreateInstance(&CLSID_ShellLink, 0, CLSCTX_INPROC_SERVER, &IID_IShellLinkW, (void**)&link))) return;
 	IShellLinkW_SetPath(link, exe); IShellLinkW_SetWorkingDirectory(link, Dir); IShellLinkW_SetIconLocation(link, exe, 0);
-	IShellLinkW_SetDescription(link, APP);
+	IShellLinkW_SetDescription(link, NAME);
 	if (SUCCEEDED(IShellLinkW_QueryInterface(link, &IID_IPersistFile, (void**)&file))) { IPersistFile_Save(file, where, TRUE); IPersistFile_Release(file); }
 	IShellLinkW_Release(link);
 }
@@ -694,7 +733,7 @@ static void Register(void)
 	Full(L"WildworksLauncher.exe", exe);
 	for (int i = 0; i < NSeen; ++i) kb += (DWORD)(Seen[i].size / 1024);
 	#define STR(name, value) RegSetValueExW(k, name, 0, REG_SZ, (const BYTE*)(value), (DWORD)(wcslen(value) + 1) * sizeof(WCHAR))
-	STR(L"DisplayName", APP); STR(L"DisplayIcon", exe); STR(L"Publisher", L"Playmint"); STR(L"InstallLocation", Dir);
+	STR(L"DisplayName", NAME); STR(L"DisplayIcon", exe); STR(L"Publisher", L"Playmint"); STR(L"InstallLocation", Dir);
 	STR(L"URLInfoAbout", L"https://playmint.tr/game/");
 	_snwprintf(s, 699, L"\"%s\" --uninstall", exe); STR(L"UninstallString", s);
 	if (Version[0]) { _snwprintf(s, 699, L"%hs", Version); STR(L"DisplayVersion", s); }
@@ -704,12 +743,25 @@ static void Register(void)
 }
 
 // The folder the game goes to: always one of its own, because uninstalling removes the whole of it.
+// A folder of that name which holds something and not this game is somebody else's: the game gets one of its own inside it.
+static int Foreign(const WCHAR* dir)
+{
+	static const WCHAR* ours[] = { L"WildworksLauncher.exe", L"installed.txt", L"launcher.log" };
+	WCHAR p[MAX_PATH + 40]; WIN32_FIND_DATAW d; int any = 0;
+	for (int i = 0; i < 3; ++i) { _snwprintf(p, MAX_PATH + 39, L"%s\\%s", dir, ours[i]); if (GetFileAttributesW(p) != INVALID_FILE_ATTRIBUTES) return 0; }
+	_snwprintf(p, MAX_PATH + 39, L"%s\\*", dir); HANDLE h = FindFirstFileW(p, &d);
+	if (h == INVALID_HANDLE_VALUE) return 0;
+	do any |= wcscmp(d.cFileName, L".") && wcscmp(d.cFileName, L".."); while (!any && FindNextFileW(h, &d));
+	FindClose(h);
+	return any;
+}
 static void UseFolder(const WCHAR* p)
 {
 	WCHAR own[MAX_PATH]; const WCHAR* leaf;
 	if (wcslen(p) > 180) return;   // the game's own paths are long, and 260 is the end of them
 	wcscpy(own, p); PathRemoveBackslashW(own); leaf = PathFindFileNameW(own);
 	if (_wcsicmp(leaf, APP)) { PathAddBackslashW(own); wcscat(own, APP); }
+	while (Foreign(own) && wcslen(own) < 200) { PathAddBackslashW(own); wcscat(own, APP); }
 	wcscpy(Dir, own);
 }
 static void PickFolder(void)
@@ -780,7 +832,7 @@ static int Install(void)
 	Full(L"WildworksLauncher.exe", exe);
 	if (!Writable() && !(AskFolder() && Writable())) return Fail(T_E_ADMIN, Dir, 0);
 	if (GetFileAttributesW(Dir) == INVALID_FILE_ATTRIBUTES) return Fail(T_E_FOLDER, Dir, 0);
-	if (!Log) { WCHAR p[600]; Full(L"launcher.log", p); Log = _wfopen(p, L"wb"); }
+	if (!Log) OpenLog();
 	if (_wcsicmp(Self, exe) && !CopyFileW(Self, exe, FALSE) && GetLastError() != ERROR_SHARING_VIOLATION) return Fail(GetLastError() == ERROR_ACCESS_DENIED ? T_E_FOLDER : T_E_DISK, Dir, 0);
 	Shortcut(CSIDL_PROGRAMS, exe, 1); Shortcut(CSIDL_DESKTOPDIRECTORY, exe, WantDesktop);
 	Register();
@@ -788,31 +840,58 @@ static int Install(void)
 }
 
 // Windows cannot delete a running program, so "--uninstall" hands over to a copy of itself in %TEMP%.
+// Only what the game brought is taken away: its files by the two lists, and folders that are empty then. Whatever else lies there stays.
+static int Drop(const WCHAR* rel)   // 1: it is gone
+{
+	static Entry e; WCHAR p[600]; Full(rel, p); wcscpy(e.path, rel); DropOldParts(&e);
+	if (DeleteFileW(p) || GetFileAttributesW(p) == INVALID_FILE_ATTRIBUTES) return 1;
+	SetFileAttributesW(p, FILE_ATTRIBUTE_NORMAL);
+	return DeleteFileW(p);
+}
+static void DropFolders(const WCHAR* rel)   // the empty ones above a file
+{
+	WCHAR d[400], p[600], *cut; wcscpy(d, rel);
+	while ((cut = wcsrchr(d, L'\\')) != 0) { *cut = 0; Full(d, p); RemoveDirectoryW(p); }
+}
+static int DropGame(void)   // how many of its files could not be taken away yet
+{
+	static const WCHAR* own[] = { L"WildworksLauncher.exe", L"WildworksLauncher.old", L"installed.txt", L"manifest.txt", L".manifest.new", L".updating", L"launcher.ini", L"launcher.log" };
+	int left = 0;
+	for (int i = 0; i < NSeen; ++i) left += !Drop(Seen[i].path);
+	for (int i = 0; i < NFiles; ++i) left += !Drop(Files[i].path);
+	if (left) return left;
+	for (int i = 0; i < 8; ++i) left += !Drop(own[i]);
+	for (int i = 0; i < NSeen; ++i) DropFolders(Seen[i].path);
+	for (int i = 0; i < NFiles; ++i) DropFolders(Files[i].path);
+	RemoveDirectoryW(Dir);
+	return left;
+}
 static int Uninstall(const WCHAR* dir)
 {
 	WCHAR temp[MAX_PATH], cmd[900], probe[MAX_PATH + 40]; STARTUPINFOW si = { sizeof si }; PROCESS_INFORMATION pi;
 	if (!dir)
 	{
-		if (Running(Dir)) { MessageBoxW(0, T(T_UN_BUSY), APP, MB_OK | MB_ICONWARNING); return 0; }
-		if (MessageBoxW(0, T(T_UN_ASK), APP, MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return 0;
+		if (Running(Dir)) { MessageBoxW(0, T(T_UN_BUSY), NAME, MB_OK | MB_ICONWARNING); return 0; }
+		if (MessageBoxW(0, T(T_UN_ASK), NAME, MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return 0;
 		GetTempPathW(MAX_PATH - 30, temp); wcscat(temp, L"WildworksUninstall.exe");
 		if (!CopyFileW(Self, temp, FALSE)) return 1;
 		_snwprintf(cmd, 899, L"\"%s\" --uninstall-from \"%s\"", temp, Dir);
 		if (CreateProcessW(temp, cmd, 0, 0, FALSE, 0, 0, 0, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
 		return 0;
 	}
-	// Refuse anything that is not a Wildworks install folder: this deletes a whole tree.
+	// Refuse anything that is not a Wildworks install folder.
 	_snwprintf(probe, MAX_PATH + 39, L"%s\\WildworksLauncher.exe", dir);
 	const WCHAR* leaf = wcsrchr(dir, L'\\');
 	if (!leaf || _wcsicmp(leaf, L"\\Wildworks") || GetFileAttributesW(probe) == INVALID_FILE_ATTRIBUTES) return 1;
 	wcscpy(Dir, dir);
 	Shortcut(CSIDL_PROGRAMS, 0, 0); Shortcut(CSIDL_DESKTOPDIRECTORY, 0, 0);
 	RegDeleteKeyW(HKEY_CURRENT_USER, UNINSTALL_KEY);
-	WCHAR from[MAX_PATH + 2] = { 0 }; wcscpy(from, dir);   // double-null terminated list
-	SHFILEOPSTRUCTW op = { 0, FO_DELETE, from, 0, FOF_NO_UI };
-	for (int i = 0; i < 20; ++i) { Sleep(250); if (!SHFileOperationW(&op) || GetFileAttributesW(dir) == INVALID_FILE_ATTRIBUTES) break; }
-	if (GetFileAttributesW(dir) == INVALID_FILE_ATTRIBUTES) MessageBoxW(0, T(T_UN_DONE), APP, MB_OK | MB_ICONINFORMATION);
-	else { _snwprintf(cmd, 899, L"%s\n%s", T(T_UN_LEFT), dir); MessageBoxW(0, cmd, APP, MB_OK | MB_ICONWARNING); }
+	LoadSeen();
+	{ WCHAR p[600]; Full(L"manifest.txt", p); FILE* f = _wfopen(p, L"rb"); if (f) { ManifestText[fread(ManifestText, 1, sizeof ManifestText - 1, f)] = 0; fclose(f); if (Parse(ManifestText) < 0) NFiles = 0; } }
+	for (int i = 0; i < 20; ++i) { Sleep(250); if (!DropGame()) break; }
+	if (_wgetenv(L"WW_NO_RUN")) return 0;
+	if (GetFileAttributesW(dir) == INVALID_FILE_ATTRIBUTES) MessageBoxW(0, T(T_UN_DONE), NAME, MB_OK | MB_ICONINFORMATION);
+	else { _snwprintf(cmd, 899, L"%s\n%s", T(T_UN_LEFT), dir); MessageBoxW(0, cmd, NAME, MB_OK | MB_ICONWARNING); }
 	return 0;
 }
 
@@ -919,7 +998,7 @@ static void Paint(HDC dc)
 	Scene(dc, (GetTickCount64() - Born) / 1000.0);
 	Fill(dc, 0, bar, W, BAR, INK); Fill(dc, 0, bar, W, 2, LINE);
 	DrawIconEx(dc, S(40), S(32), (HICON)LoadImageW(GetModuleHandleW(0), MAKEINTRESOURCEW(1), IMAGE_ICON, S(56), S(56), LR_SHARED), S(56), S(56), 0, 0, DI_NORMAL);
-	Label(dc, L"WILDWORKS", 112, 28, 500, 44, 34, 700, BONE, DT_SINGLELINE);
+	Label(dc, NAME, 112, 28, 500, 44, 34, 700, BONE, DT_SINGLELINE);
 	Label(dc, T(T_TAG), 114, 72, 500, 20, 13, 400, MIST, DT_SINGLELINE);
 	for (int i = 0; i < B_COUNT; ++i) SetRectEmpty(&Hit[i]);
 	if (Opt)
@@ -1027,6 +1106,7 @@ static void Press(int id)
 	{
 		if (!StartGame()) Page = PAGE_ERROR;
 		else if (OptKeep) ShowWindow(Wnd, SW_MINIMIZE);
+		else if (Game) ShowWindow(Wnd, SW_HIDE);
 		else DestroyWindow(Wnd);
 	}
 }
@@ -1088,6 +1168,15 @@ static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
 		Page = !wp ? PAGE_ERROR : wp == 2 ? PAGE_ASK : PAGE_READY;
 		FlashWindow(w, TRUE);
 		return 0;
+	case WM_GAME:   // its first minutes are over, or it is
+		CloseHandle(Game); Game = 0;
+		if (wp)
+		{
+			WCHAR about[700], log[600]; Full(L"launcher.log", log); _snwprintf(about, 699, L"0x%08lX\n%s", (DWORD)wp, log); about[699] = 0;
+			Fail(T_E_CLOSED, about, 0); Opt = 0; Page = PAGE_ERROR; ShowWindow(w, SW_SHOWNORMAL); FlashWindow(w, TRUE);
+		}
+		else if (!IsWindowVisible(w)) DestroyWindow(w);
+		return 0;
 	case WM_CLOSE:
 		if (Page == PAGE_WORK) { Cancel = 1; Say(T(T_CANCEL), 0); return 0; }   // the worker answers with WM_DONE; parts stay for next time
 		DestroyWindow(w); return 0;
@@ -1096,6 +1185,25 @@ static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
 	return DefWindowProcW(w, m, wp, lp);
 }
 
+static int Lay(const WCHAR* rel, const char* text) {WCHAR p[600]; Full(rel, p); FILE* f = _wfopen(p, L"wb"); if (!f) return 0; fputs(text, f); fclose(f); return 1;}
+static int Lies(const WCHAR* rel) {WCHAR p[600]; Full(rel, p); return GetFileAttributesW(p) != INVALID_FILE_ATTRIBUTES;}
+// Uninstalling takes the game's files and leaves what somebody else has put beside them; a strange folder of our name is not moved into.
+static int LeavesOthers(void)
+{
+	WCHAR kept[MAX_PATH], top[MAX_PATH], p[600]; int ok; const int seen = NSeen;
+	GetTempPathW(MAX_PATH - 60, top); wcscat(top, L"ww-selftest-dir"); wcscpy(kept, Dir);
+	CreateDirectoryW(top, 0); _snwprintf(Dir, MAX_PATH - 1, L"%s\\Wildworks", top); CreateDirectoryW(Dir, 0);
+	Lay(L"mine.txt", "x"); UseFolder(top); ok = wcsstr(Dir, L"\\Wildworks\\Wildworks") != 0;
+	_snwprintf(Dir, MAX_PATH - 1, L"%s\\Wildworks", top); Full(L"Engine", p); CreateDirectoryW(p, 0); Full(L"Pictures", p); CreateDirectoryW(p, 0);
+	ok &= Lay(L"Wildworks.exe", "x") && Lay(L"Engine\\a.dll", "x") && Lay(L"Pictures\\cat.png", "x");
+	Lay(L"installed.txt", "00 1 1 Wildworks.exe\n00 1 1 Engine\\a.dll\n"); UseFolder(top); ok &= !wcsstr(Dir, L"\\Wildworks\\Wildworks");
+	LoadSeen(); while (NFiles) free(Files[--NFiles].parts);
+	ok &= Installed(); Halfway(1); ok &= !Installed(); Halfway(0); ok &= Installed(); Halfway(1);
+	ok &= NSeen == 2 && !DropGame() && !Lies(L"Wildworks.exe") && !Lies(L"Engine") && !Lies(L"installed.txt") && Lies(L"mine.txt") && Lies(L"Pictures\\cat.png");
+	Full(L"mine.txt", p); DeleteFileW(p); Full(L"Pictures\\cat.png", p); DeleteFileW(p); Full(L"Pictures", p); RemoveDirectoryW(p); RemoveDirectoryW(Dir); RemoveDirectoryW(top);
+	wcscpy(Dir, kept); NSeen = seen;
+	return ok;
+}
 static int SelfTest(void)
 {
 	char h[65]; WCHAR tmp[MAX_PATH]; GetTempPathW(MAX_PATH - 20, tmp); wcscat(tmp, L"ww-selftest.tmp");
@@ -1111,7 +1219,7 @@ static int SelfTest(void)
 	list[8] = 2; list[12] = 3; list[32] = 5; int n = 0; INT64 whole; Part* two = ReadParts(list, 52, &n, &whole);
 	const int listed = two && n == 2 && whole == 8 && two[1].at == 3 && !ReadParts(list, 51, &n, &whole); free(two);
 	Digest16("abc", 3, d);
-	return !(into && same && root && listed && !memcmp(d, sum16, 16) && FreeSpace() > 0 && !strcmp(h, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+	return !(LeavesOthers() && into && same && root && listed && !memcmp(d, sum16, 16) && FreeSpace() > 0 && !strcmp(h, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
 		&& SafePath("Engine/a.dll") && !SafePath("../x") && !SafePath("C:\\x") && !SafePath("/x") && !SafePath("")
 		&& Parse(good) == 2 && !strcmp(Version, "1.2") && !wcscmp(Files[1].path, L"Engine\\a b.dll")
 		&& Parse(empty) == -1 && Parse(cut) == -1 && Parse(nogame) == -1 && Parse(escape) == -1);
@@ -1137,7 +1245,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)
 	if (SetupMode)
 	{
 		if (_wgetenv(L"WW_INSTALL_DIR")) wcsncpy(Dir, _wgetenv(L"WW_INSTALL_DIR"), MAX_PATH - 1);   // for testing
-		else { SHGetFolderPathW(0, CSIDL_PROGRAM_FILES, 0, 0, Dir); wcscat(Dir, L"\\Wildworks"); }   // never ...\Local\Wildworks: the game keeps its saves there
+		else { WCHAR p[MAX_PATH]; SHGetFolderPathW(0, CSIDL_PROGRAM_FILES, 0, 0, p); UseFolder(p); }   // never ...\Local\Wildworks: the game keeps its saves there
 		WCHAR was[MAX_PATH]; DWORD n = sizeof was;   // installed before and still there: the same place again
 		if (!_wgetenv(L"WW_INSTALL_DIR") && !RegGetValueW(HKEY_CURRENT_USER, UNINSTALL_KEY, L"InstallLocation", RRF_RT_REG_SZ, 0, was, &n) && was[0] && GetFileAttributesW(was) != INVALID_FILE_ATTRIBUTES) UseFolder(was);
 	}
@@ -1155,13 +1263,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)
 	static char base[600];
 	if (_wgetenv(L"WW_UPDATE_URL")) { WideCharToMultiByte(CP_UTF8, 0, _wgetenv(L"WW_UPDATE_URL"), -1, base, 600, 0, 0); Base = base; }
 	Net = InternetOpenA("WildworksLauncher", INTERNET_OPEN_TYPE_PRECONFIG, 0, 0, 0);
-	if (!SetupMode) { WCHAR p[600]; Full(L"launcher.log", p); Log = _wfopen(p, L"wb"); Full(L"WildworksLauncher.old", p); DeleteFileW(p); }
+	if (!SetupMode) { WCHAR p[600]; OpenLog(); Full(L"WildworksLauncher.old", p); DeleteFileW(p); }
 
 	WNDCLASSW wc = { 0 }; wc.lpfnWndProc = Proc; wc.hInstance = inst; wc.lpszClassName = L"WildworksLauncher";
 	wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1)); wc.hCursor = LoadCursorW(0, IDC_ARROW);
 	RegisterClassW(&wc);
 	const DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
-	Wnd = CreateWindowExW(0, wc.lpszClassName, APP, style, CW_USEDEFAULT, CW_USEDEFAULT, W, H, 0, 0, inst, 0);
+	Wnd = CreateWindowExW(0, wc.lpszClassName, NAME, style, CW_USEDEFAULT, CW_USEDEFAULT, W, H, 0, 0, inst, 0);
 	Dpi = GetDpiForWindow(Wnd);
 	RECT r = { 0, 0, S(W), S(H) }, area; AdjustWindowRectExForDpi(&r, style, FALSE, 0, Dpi);
 	SystemParametersInfoW(SPI_GETWORKAREA, 0, &area, 0);

@@ -1,13 +1,16 @@
 // The coach by itself, without Unreal: reads a PGN file, goes through the game and prints what it thinks and what the robot would say.
-// g++ -std=c++20 -O2 -ISource/Wildworks Tools/chess/coach_test.cpp Source/Wildworks/ChessCoach.cpp Source/Wildworks/ChessBrain.cpp -o /tmp/coach
+// g++ -std=c++20 -O2 -ISource/Wildworks Tools/chess/coach_test.cpp Source/Wildworks/ChessCoach.cpp Source/Wildworks/ChessBrain.cpp Source/Wildworks/ChessMaster.cpp -o /tmp/coach
 // /tmp/coach game.pgn [positions to look at for each move] [language 0-2] [-t: one line for each move, for coach_match.py]
+// MASTER=<a UCI program> in the environment: that one thinks, as Caissa does in the game (Tools/chess/caissa.sh). Not on Windows.
 #include "ChessCoach.h"
+#include "ChessMaster.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <sstream>
+#include "wire.h"
 using namespace WWChess;
 int main(int Num,char** Arg)
 {
@@ -20,7 +23,16 @@ int main(int Num,char** Arg)
 	const int Nodes=Num>2?std::atoi(Arg[2]):250000,Language=Num>3?std::atoi(Arg[3]):0;
 	const bool bTable=Num>4&&!std::strcmp(Arg[4],"-t");
 	const auto From=std::chrono::steady_clock::now();
-	Review(R,Nodes,nullptr,nullptr);
+	FElder Elder;
+#ifndef _WIN32
+	if (const char* File=std::getenv("MASTER"))
+	{
+		auto Its=std::make_shared<FMaster>(std::make_unique<FTestWire>(File),bTable?1:4);
+		std::fprintf(stderr,"master %s\n",Its->Ready()?"ready":"silent");
+		Elder=[Its](const FGame& G,int Num1,const std::atomic<bool>* Stop,FMove Not,FStudy& Out){return Its->Study(G,Num1,Stop,Not,Out);};
+	}
+#endif
+	Review(R,Nodes,nullptr,nullptr,bTable?1:4,Elder);
 	const double Took=std::chrono::duration<double>(std::chrono::steady_clock::now()-From).count();
 	static const char* const Names[]={"-","book","forced","brilliant","great","best","fine","good","slip","missed","error","blunder"};
 	const bool bRobot=R.White.compare(0,5,"Robot")==0||R.Black.compare(0,5,"Robot")==0;

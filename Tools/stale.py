@@ -56,6 +56,11 @@ if __name__ == '__main__':
     if absent: print(f'WW stale: {len(absent)} files are not here (git lfs pull) and were not looked at')
     for f, v in stale.items(): print(f'WW stale: {f.stem}: {len(v)} of {len(came[f])} assets are from another state of the file: {", ".join(sorted(a.stem for a in v)[:4])}{" ..." if len(v) > 4 else ""}')
     if drop:
+        # What was changed in the editor and is not committed has no other copy.
+        mine = subprocess.run(['git', 'status', '--porcelain', '-z', '--', 'Content/Genesis'], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', check=True).stdout.split('\0')
+        mine = {(ROOT / n[3:]).resolve() for n in mine if n and 'D' not in n[:2]}
+        own = [a for f in stale for a in came[f] if a.resolve() in mine]
+        if own: sys.exit('WW stale: nothing taken away, these are not committed: ' + ', '.join(a.stem for a in own[:12]))
         for f in stale:
             for a in came[f]: a.unlink()
         if stale:

@@ -318,6 +318,7 @@ def main(folder):
         lakes=[dict(name=k, pos=cm(x, y, z), radius=r * 100, depth=d * 100) for k, (x, y, r, z, d) in LAKES.items()],
         rivers=[dict(name=k, points=run(*RIVERS[k])) for k in RIVERS])
     (out / 'island_places.json').write_text(json.dumps(data, indent=1, ensure_ascii=False))
+    Path('/tmp/isl').mkdir(parents=True, exist_ok=True)
     np.savez_compressed('/tmp/isl/last.npz', h=h.astype('f4'), water=water.astype('f4'), b=b, slope=slope.astype('f4'), snow=snow.astype('f4'), wet=wet.astype('f4'))
     # can everything be reached on foot? (the game's character climbs 44 degrees; a boat is needed for Lamp Rock only)
     gy, gx = np.gradient(h, STEP); walk = (np.degrees(np.arctan(np.hypot(gx, gy))) < 42) & (h > SEA - 1.2); lab, _ = nd.label(walk)

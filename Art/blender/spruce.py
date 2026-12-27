@@ -19,13 +19,15 @@ def needles():
     return once('spruceneedles', make)
 def bark(): m = once('sprucebark', lambda: ph('bark_brown_02', (.62, .55, .50), .45)); m.name = 'GX_SpruceTrunk'; return m
 unit = lambda v: v / (N.linalg.norm(v, axis=-1, keepdims=True) + 1e-9)
+def facing(V, T, M): # two sided: on the back the renderer turns the normal over. Its front has to be where its normal looks; half of the needles had it the other way round and stood dark in the sun
+    back = (N.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]) * M[T].sum(1)).sum(1) < 0; return N.where(back[:, None], T[:, ::-1], T)
 class Net:
     def __init__(f): f.V, f.T, f.U, f.M, f.k = [], [], [], [], 0
     def add(f, V, T, U, M): f.V.append(V.reshape(-1, 3)); f.T.append(T.reshape(-1, 3) + f.k); f.U.append(U.reshape(-1, 2)); f.M.append(M.reshape(-1, 3)); f.k += len(f.V[-1])
     def blades(f, A, B, side, w, col, v0, v1, M): # one triangle each, from A to B
         n = len(A); u = (N.asarray(col) + .5) / 8 * N.ones(n); s = side * N.reshape(w, (-1, 1)) / 2; f.add(N.stack([A - s, A + s, B], 1), N.arange(3 * n), N.stack([N.stack([u - .03, v0 * N.ones(n)], 1), N.stack([u + .03, v0 * N.ones(n)], 1), N.stack([u, v1 * N.ones(n)], 1)], 1), N.repeat(M, 3, 0))
     def done(f):
-        V, T, U, M = (N.concatenate(q) for q in (f.V, f.T, f.U, f.M)); me = bpy.data.meshes.new('needles'); me.from_pydata((V / 100).tolist(), [], T.tolist()); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', U[T.ravel()].astype('f').ravel()); me.materials.append(needles()); me.polygons.foreach_set('use_smooth', [True] * len(T)); me.normals_split_custom_set_from_vertices(unit(M).tolist()); o = bpy.data.objects.new('needles', me); sc.collection.objects.link(o); parts.append(o)
+        V, T, U, M = (N.concatenate(q) for q in (f.V, f.T, f.U, f.M)); T = facing(V, T, M); me = bpy.data.meshes.new('needles'); me.from_pydata((V / 100).tolist(), [], T.tolist()); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', U[T.ravel()].astype('f').ravel()); me.materials.append(needles()); me.polygons.foreach_set('use_smooth', [True] * len(T)); me.normals_split_custom_set_from_vertices(unit(M).tolist()); o = bpy.data.objects.new('needles', me); sc.collection.objects.link(o); parts.append(o)
 
 def spruce(seed, H, wide, foot, apart, twig_, per, snow=0., bare=0.): # H: height; wide: longest branch; foot: where the branches start; apart: between two twigs; per: needles on a twig
     r = N.random.default_rng(seed); f = Net(); R0 = H * .0135 + 1.5; bend = [r.normal(0, H * .006, 2) for _ in range(2)]; mid = lambda z: N.stack([bend[0][0] * N.sin(z / H * 3.) + bend[1][0] * N.sin(z / H * 6), bend[0][1] * N.sin(z / H * 3.) + bend[1][1] * N.sin(z / H * 6)], -1); up = N.array((0, 0, 1.))

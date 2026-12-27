@@ -1,0 +1,51 @@
+# Four minutes on foot in the world: walking, running, looking round, the pack, the menu and back. For the diary's frames.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+say
+wait 5
+turn 90 0
+turn 90 0
+turn 90 0
+turn 90 0
+down W
+wait 12
+turn 60 0
+wait 12
+turn -90 0
+down LeftShift
+wait 15
+turn 45 0
+wait 15
+turn 70 -5
+wait 15
+up LeftShift
+turn -30 5
+wait 15
+up W
+say
+tap Tab
+wait 4
+tap Tab
+wait 2
+tap Escape
+wait 4
+tap Escape
+wait 2
+turn 180 0
+down W
+down LeftShift
+wait 20
+turn -60 0
+wait 20
+turn 40 0
+wait 20
+up LeftShift
+wait 10
+up W
+turn 90 10
+turn 90 0
+turn 90 0
+turn 90 -10
+say
+wait 20
+quit

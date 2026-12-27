@@ -1,0 +1,17 @@
+# 55 and 184, the first half: saves with the axe in the hand. t-save-2 opens it again, with the same -saveddirsuffix.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=2 -gxhandfile=<this file>
+world
+wait 3
+stand 700 210 40
+tap Two
+wait 1
+expect held = Axe
+face 40 -35
+wait 2
+tap F5
+wait 2
+expect toast has Saxlanıldı
+say
+# 260: the weather, by its number: it is to be the same in the results of t-save-1 and t-save-2
+expect weather >= 0
+quit

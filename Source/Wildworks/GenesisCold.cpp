@@ -101,7 +101,7 @@ FString UGenesisSession::Why(const FGXUnit& U) const
 	const auto* D=S->Def(U.Kind);
 	if (U.Held) return GX("GENESIS: Bunu mən dayandırmışam. Filtr qoy, yaxud havanın {back} olmasını gözlə.","GENESIS: I stopped this one. Fit a filter, or wait until the air is back to {back}.","GENESIS: Bunu ben durdurdum. Filtre tak ya da havanın {back} olmasını bekle.").Replace(TEXT("{back}"),*FString::FromInt(int32(UGenesisSave::ReinBack)));
 	if (UGenesisSave::Store(U.Kind)) return S->Full(U,NAME_None)?GX("Doludur: boşalt və ya birini də qur","It is full: empty it or build another","Dolu: boşalt ya da bir tane daha kur"):FString();
-	if (!D||U.Busy||D->Power==0||((UGenesisSave::Relay(U.Kind)||UGenesisSave::Valve(U.Kind))&&U.Live)||UGenesisSave::Store(U.Kind)||UGenesisSave::Grid(U.Kind)||U.Kind=="Lamp"||U.Kind=="Windmill") return FString();
+	if (!D||U.Busy||D->Power==0||((UGenesisSave::Relay(U.Kind)||UGenesisSave::Valve(U.Kind))&&U.Live)||UGenesisSave::Store(U.Kind)||UGenesisSave::Grid(U.Kind)||U.Kind=="Lamp"||U.Kind=="Windmill"||U.Kind=="Solar") return FString();
 	if (U.Tripped) return FString(); // the panel has its own line for the fuse
 	auto Lacks=[&](const TArray<FName>& Any){FString R;for (FName K:Any) R+=(R.IsEmpty()?TEXT(""):TEXT(", "))+Name(K);return GX("Çatmır: ","Missing: ","Eksik: ")+R;};
 	auto Has1=[&](FName K){return WWStacks::Count(U.Input,K)>0;};
@@ -110,7 +110,8 @@ FString UGenesisSession::Why(const FGXUnit& U) const
 		if (U.Live) return GX("Dayanıb: heç kim enerji istəmir","Idle: nothing asks for power","Boşta: kimse enerji istemiyor");
 		TArray<FName> Out;
 		if (U.Kind=="CoalGen") {if (!Has1("Coal")) Out.Add("Coal");if (!Has1("Water")) Out.Add("Water");}
-		else Out.Add(U.Kind=="FuelGen"?FName("Fuel"):U.Kind=="Bio"?FName("Biomass"):U.Kind=="Burner"?FName("Wood"):FName("Water"));
+		else if (U.Kind=="Burner") return GX("Yanacaq yoxdur: odun, budaq, yarpaq və ya kömür","No fuel: wood, branches, leaves or coal","Yakıt yok: odun, dal, yaprak ya da kömür");
+		else Out.Add(U.Kind=="FuelGen"?FName("Fuel"):U.Kind=="Bio"?FName("Biomass"):FName("Water"));
 		return Out.IsEmpty()?FString():Lacks(Out);
 	}
 	if (!U.Live)
@@ -188,3 +189,4 @@ void UGenesisSession::ColdTest()
 	U.Output.Add({"Ingot",16});Expect(GivesE(U)==0,TEXT("with ingots ready, E takes"));Expect(!Why(U).Contains(Name(S->Recipe(U)->Feed[0].Item)),TEXT("a full one asks for a belt"));
 #endif
 }
+#undef GX

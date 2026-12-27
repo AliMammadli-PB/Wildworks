@@ -1,11 +1,13 @@
 // Plans: what the player sets down without having all the materials. It stands there as a drawing, tells what it still needs,
 // takes it piece by piece, and is the real building as soon as the last piece is in.
 #include "GenesisSession.h"
+#include "GenesisBuilder.h"
 #include "GenesisCoop.h"
 #include "GenesisPaint.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWInventoryComponent.h"
+#include "WWPad.h"
 #include "WWSettings.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -51,6 +53,7 @@ void UGenesisSession::Holo(AStaticMeshActor* A)
 	if (!Skin) Skin=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Genesis/M_Preview.M_Preview")); // not made yet
 	A->ForEachComponent<UStaticMeshComponent>(false,[&](UStaticMeshComponent* M)
 	{
+		M->bDisallowNanite=true; // Nanite draws nothing see-through: the big house's plan stood there in the engine's grey chequers. Said first, or every skin put on is looked at for Nanite and complained of
 		for (int32 I=0;I<M->GetNumMaterials();I++)
 		{
 			UTexture* Picture=nullptr;
@@ -61,7 +64,7 @@ void UGenesisSession::Holo(AStaticMeshActor* A)
 			MID->SetScalarParameterValue("Pictured",Picture?1.f:0.f);
 			M->SetMaterial(I,MID);
 		}
-		M->bDisallowNanite=true;M->MarkRenderStateDirty(); // Nanite draws nothing see-through: the big house's plan stood there in the engine's grey chequers
+		M->MarkRenderStateDirty();
 		M->SetCastShadow(false);
 		M->SetRenderCustomDepth(true); // by it the skin finds its nearest layer and the edges
 	});
@@ -110,10 +113,10 @@ bool UGenesisSession::Bears(int32 Id) const
 	EachPiece([&](const FGXUnit& U){bAny|=U.Parent==Id;});
 	return bAny;
 }
-// The nearest plan the look goes through, by its box: a plan has no body. One he stands in is not looked at.
-int32 UGenesisSession::FindSite(FVector Eye,FVector Way,double Far,FVector& On,FVector& Out) const
+// The nearest plan the look goes through, by its box: a plan has no body. One he stands in has no face to look at and is the last to be meant, if at all.
+int32 UGenesisSession::FindSite(FVector Eye,FVector Way,double Far,FVector& On,FVector& Out,bool bRound) const
 {
-	int32 Best=-1;
+	int32 Best=-1,Round=-1;
 	double Near=Far;
 	for (int32 I=0;I<S->Sites.Num();I++)
 	{
@@ -133,6 +136,7 @@ int32 UGenesisSession::FindSite(FVector Eye,FVector Way,double Far,FVector& On,F
 			if (T0>From) {From=T0;Face=A;}
 			To=FMath::Min(To,T1);
 		}
+		if (From<=0&&To>0&&Round<0) Round=I;
 		if (From<=0||From>To||From>=Near) continue;
 		Near=From;Best=I;
 		On=Eye+Way*From;
@@ -140,7 +144,9 @@ int32 UGenesisSession::FindSite(FVector Eye,FVector Way,double Far,FVector& On,F
 		N[Face]=-FMath::Sign(D[Face]);
 		Out=R.RotateVector(N);
 	}
-	return Best;
+	if (!bRound||Best>=0||Round<0) return Best;
+	On=Eye+Way*FMath::Min(Far,200.);Out=FVector::UpVector;
+	return Round;
 }
 void UGenesisSession::DraftOrNot()
 {
@@ -173,7 +179,7 @@ bool UGenesisSession::PlotFeed(bool bSay,bool bQuiet)
 	}
 	if (Left>0&&Next.IsNone())
 	{
-		if (bSay) Feedback(WhyNot(Lack));
+		if (bSay) {SelfLacks(Lack);Feedback(WhyNot(Lack));}
 		return false;
 	}
 	if (Left<=1)
@@ -200,6 +206,12 @@ bool UGenesisSession::PlotFeed(bool bSay,bool bQuiet)
 	if (S->Filled(P)) PlotDone(Plot);
 	else if (SiteBodies.IsValidIndex(Plot)) HoloTint(SiteBodies[Plot].Get(),GXC::HoloPlan,GXShare(P,D));
 	return true;
+}
+TArray<FWWStack> UGenesisSession::PlansLack() const
+{
+	TArray<FWWStack> Out;
+	for (const auto& P:S->Sites) if (const auto* D=S->Def(P.U.Kind)) for (const auto& T:D->Cost) if (const int32 N=S->Lacks(P,T.Item);N>0) WWStacks::Add(Out,T.Item,N);
+	return Out;
 }
 void UGenesisSession::PlotDone(int32 I)
 {
@@ -238,118 +250,71 @@ void UGenesisSession::PlotTick(float Dt,bool bHeld)
 }
 
 // ---- on the screen
-// The numbers over the plans near by, so that he sees from afar which one still waits.
-void UGenesisSession::DrawSites(AWWHUD& H,float W,float K)
-{
-	FGXPaint Paint(H,W,K);
-	const FVector Eye=C->Camera->GetComponentLocation();
-	for (int32 I=0;I<S->Sites.Num();I++)
-	{
-		const auto& P=S->Sites[I];
-		const auto* D=S->Def(P.U.Kind);
-		const double Away=FVector::Dist(P.U.Pos,Eye);
-		if (I==Plot||!D||Away>2500||!SiteBodies.IsValidIndex(I)||!SiteBodies[I].IsValid()) continue;
-		const FBox Whole=SiteBodies[I]->GetComponentsBoundingBox(true);
-		const FVector At=H.Project(FVector(Whole.GetCenter().X,Whole.GetCenter().Y,FMath::Min(Whole.Max.Z+25,Eye.Z+160)));
-		const float X=At.X/K,Y=At.Y/K,A=FMath::Clamp(float(2500-Away)/600,0.f,1.f);
-		if (At.Z<=0||X<60||X>W-60||Y<90||Y>640) continue;
-		const FString Said=FString::Printf(TEXT("%d / %d"),GXSum(P.Given),GXSum(D->Cost));
-		const float Wide=Paint.Long(Said,20,TEXT("SemiBold"))+22;
-		Paint.Box(X-Wide/2,Y-15,Wide,30,FGXPen::Faint(GXC::Panel,.85f*A));
-		Paint.Box(X-Wide/2,Y+13,Wide*GXShare(P,D),2,FGXPen::Faint(GXC::HoloPlan,A));
-		Paint.Write(Said,X,Y-1,20,FGXPen::Faint(GXC::Text,A),TEXT("SemiBold"),1);
-	}
-}
-// What is being placed, or the plan looked at: its name and how it stands with it, what it takes and what there is of that, and the keys.
+// What is being placed: its name and how it stands with it, what it takes and what there is of that, and the keys. What a plan still needs: FGXBuilder::DrawPlan.
 void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 {
-	struct FCell {FName Item;int32 Have,Need;FString More;};
+	struct FCell {FName Item;int32 Have,Need,All;}; // All: with what the plans that stand already ask for
 	struct FHint {TArray<FString> Caps;FString Say;}; // keys that do one thing, and what they do
-	const bool bPlan=!C->bBuild;
-	if (bPlan?!S->Sites.IsValidIndex(Plot):Building.IsNone()) return;
-	const FName Of=bPlan?S->Sites[Plot].U.Kind:Building;
+	if (!C->bBuild||Building.IsNone()) return;
+	const FName Of=Building;
 	const auto* D=S->Def(Of);
 	if (!D) return;
 	const bool bLink=D->Group=="Link",bLaid=UGenesisSave::Laid(Of);
-	const FString LeftM=TEXT("<click>"),WheelM=TEXT("<wheel>"),Turns=WWKeyName(WWKey("Turn")),Strikes=WWKey("Strike")==EKeys::LeftMouseButton?LeftM:WWKeyName(WWKey("Strike"));
+	const FString LeftM=TEXT("<click>"),WheelM=TEXT("<wheel>"),Turns=WWKeySays("Turn"),Strikes=WWKey("Strike")==EKeys::LeftMouseButton&&!WWPad::Used()?LeftM:WWKeySays("Strike");
 	FString State;
 	FLinearColor Mark=GXC::Copper;
 	TArray<FCell> Cells;
 	TArray<FHint> Keys;
-	if (bPlan)
+	const int32 Times=bLaid?1+BeltPosts.Num():1;
+	const auto Others=PlansLack();
+	for (const auto& T:D->Cost) Cells.Add({T.Item,Has(T.Item),T.Count*Times,T.Count*Times+WWStacks::Count(Others,T.Item)});
+	if (bLink)
 	{
-		const auto& P=S->Sites[Plot];
-		Mark=GXC::HoloPlan;
-		bool bCan=S->Filled(P); // its price came down: one press and it stands
-		for (const auto& T:D->Cost)
+		State=Of=="Wire"?StartId?GX("İkinci yuvanı seç","Select the second socket","İkinci prizi seç"):GX("Yuva seç","Select a socket","Priz seç")
+			:!StartId?GX("Çıxış və ya giriş seç","Select an output or an input","Çıkış veya giriş seç")
+			:StartOut?bLaid?GX("Giriş seç və ya yerə dirək qoy","Select an input, or set a post on the ground","Giriş seç veya yere direk koy"):GX("Giriş seç","Select an input","Giriş seç")
+			:bLaid?GX("Çıxış seç və ya yerə dirək qoy","Select an output, or set a post on the ground","Çıkış seç veya yere direk koy"):GX("Çıxış seç","Select an output","Çıkış seç");
+		// What is aimed at, how far it is and what speaks against it.
+		if (StartId&&Led.bOk&&Led.bSure)
 		{
-			const int32 Need=S->Lacks(P,T.Item),Own=Has(T.Item);
-			bCan|=Need>0&&Own>0;
-			Cells.Add({T.Item,T.Count-Need,T.Count,Need>0?FString::Printf(TEXT("%s %d"),*GX("səndə","you have","sende"),Own):FString()});
+			const auto* At=Ports.IsValidIndex(PortHot)&&S->Units.IsValidIndex(Ports[PortHot].At)?&S->Units[Ports[PortHot].At]:nullptr;
+			const int32* Begun=S->Index.Find(StartId);
+			const bool bHigh=At&&Begun&&At->Kind=="Tower"&&S->Units[*Begun].Kind=="Tower";
+			const double Long=!Led.Longs.IsEmpty()?Led.Longs.Last():At&&Begun?FVector::Dist(S->Units[*Begun].Pos,At->Pos):FVector::Dist(Led.A,Led.B),Most=bLaid?BeltMost:bHigh?10000:3000;
+			State=!Led.Met.IsEmpty()?Led.Met:(At?Name(At->Kind):bBendEnd?GX("Konveyer burada bitir","The belt ends here","Bant burada bitiyor"):GX("Dirək","A post","Direk"))+FString::Printf(TEXT("   %.0f / %.0f m"),Long/100,Most/100);
+			Mark=Led.Met.IsEmpty()?GXC::HoloFits:GXC::HoloBad;
 		}
-		State=bCan?GX("Plan: materialları əlavə et","A plan: add the materials","Plan: malzemeleri ekle"):GX("Plan: material çatmır","A plan: materials are missing","Plan: malzeme eksik");
-		if (bCan)
-		{
-			Keys.Add({{WWKeyName(WWKey("Take"))},GX("Bir-bir əlavə et","Add one","Tek tek ekle")});
-			Keys.Add({{Strikes},GX("Hamısını əlavə et","Add all","Hepsini ekle")});
-		}
-		Keys.Add({{WWKeyName(WWKey("Undo"))},GX("Sök","Take down","Sök")});
+		else if (!StartId&&Ports.IsValidIndex(PortHot)&&S->Units.IsValidIndex(Ports[PortHot].At)) State=Name(S->Units[Ports[PortHot].At].Kind)+TEXT("   ")+(Of=="Wire"?GX("Yuva","Socket","Priz"):Ports[PortHot].Out?GX("Çıxış","Output","Çıkış"):GX("Giriş","Input","Giriş"));
+		Keys.Add({{Strikes},GX("Seç","Select","Seç")});
+		if (bLaid&&StartId) Keys.Add({{WheelM},GX("Hündürlük","Height","Yükseklik")+FString::Printf(TEXT("  %.1f m"),(62+BeltUp)/100.f)});
+		if (bLaid&&StartId) Keys.Add({{WWKeySays("Run"),WheelM},GX("Dönmə","Turns","Dönüş")+TEXT("  ")+(BeltForm==1?GX("45° və 90°","45° and 90°","45° ve 90°"):BeltForm==2?GX("yalnız 90°","90° only","yalnızca 90°"):GX("sərbəst","free","serbest"))});
+		if (bLaid&&!BeltPosts.IsEmpty()) Keys.Add({{Turns},GX("Dirəyi geri al","Take the post back","Direği geri al")});
 	}
 	else
 	{
-		const int32 Times=bLaid?1+BeltPosts.Num():1;
-		for (const auto& T:D->Cost) Cells.Add({T.Item,Has(T.Item),T.Count*Times,FString()});
-		if (bLink)
-		{
-			State=Of=="Wire"?StartId?GX("İkinci yuvanı seç","Select the second socket","İkinci prizi seç"):GX("Yuva seç","Select a socket","Priz seç")
-				:!StartId?GX("Çıxış və ya giriş seç","Select an output or an input","Çıkış veya giriş seç")
-				:StartOut?bLaid?GX("Giriş seç və ya yerə dirək qoy","Select an input, or set a post on the ground","Giriş seç veya yere direk koy"):GX("Giriş seç","Select an input","Giriş seç")
-				:bLaid?GX("Çıxış seç və ya yerə dirək qoy","Select an output, or set a post on the ground","Çıkış seç veya yere direk koy"):GX("Çıxış seç","Select an output","Çıkış seç");
-			// What is aimed at, how far it is and what speaks against it.
-			if (StartId&&Led.bOk&&Led.bSure)
-			{
-				const auto* At=Ports.IsValidIndex(PortHot)&&S->Units.IsValidIndex(Ports[PortHot].At)?&S->Units[Ports[PortHot].At]:nullptr;
-				const int32* Begun=S->Index.Find(StartId);
-				const bool bHigh=At&&Begun&&At->Kind=="Tower"&&S->Units[*Begun].Kind=="Tower";
-				const double Long=!Led.Longs.IsEmpty()?Led.Longs.Last():At&&Begun?FVector::Dist(S->Units[*Begun].Pos,At->Pos):FVector::Dist(Led.A,Led.B),Most=bLaid?BeltMost:bHigh?10000:3000;
-				State=!Led.Met.IsEmpty()?Led.Met:(At?Name(At->Kind):bBendEnd?GX("Konveyer burada bitir","The belt ends here","Bant burada bitiyor"):GX("Dirək","A post","Direk"))+FString::Printf(TEXT("   %.0f / %.0f m"),Long/100,Most/100);
-				Mark=Led.Met.IsEmpty()?GXC::HoloFits:GXC::HoloBad;
-			}
-			else if (!StartId&&Ports.IsValidIndex(PortHot)&&S->Units.IsValidIndex(Ports[PortHot].At)) State=Name(S->Units[Ports[PortHot].At].Kind)+TEXT("   ")+(Of=="Wire"?GX("Yuva","Socket","Priz"):Ports[PortHot].Out?GX("Çıxış","Output","Çıkış"):GX("Giriş","Input","Giriş"));
-			Keys.Add({{Strikes},GX("Seç","Select","Seç")});
-			if (bLaid&&StartId) Keys.Add({{WheelM},GX("Hündürlük","Height","Yükseklik")+FString::Printf(TEXT("  %.1f m"),(62+BeltUp)/100.f)});
-			if (bLaid&&StartId) Keys.Add({{WWKeyName(WWKey("Run")),WheelM},GX("Dönmə","Turns","Dönüş")+TEXT("  ")+(BeltForm==1?GX("45° və 90°","45° and 90°","45° ve 90°"):BeltForm==2?GX("yalnız 90°","90° only","yalnızca 90°"):GX("sərbəst","free","serbest"))});
-			if (bLaid&&!BeltPosts.IsEmpty()) Keys.Add({{Turns},GX("Dirəyi geri al","Take the post back","Direği geri al")});
-		}
-		else
-		{
-			const bool bShown=Preview.IsValid()&&!Preview->IsHidden();
-			Mark=!bShown?GXC::Muted:!Valid?GXC::HoloBad:bDraft?GXC::HoloPlan:GXC::HoloFits;
-			State=!bShown?GX("Yer seç","Choose a place","Yer seç"):!Valid?WhyNotHere():bDraft?GX("Plan kimi qoyulur, materialı sonra əlavə edərsən","Goes down as a plan, add the materials later","Plan olarak konur, malzemeyi sonra eklersin"):GX("Qurula bilər","It fits here","Kurulabilir");
-			if (bShown&&Valid&&(D->Power!=0||UGenesisSave::Grid(Of))) State+=TEXT("     ")+ReachSays();
-			if (Valid) Keys.Add({{Strikes},bDraft?GX("Planı qoy","Set the plan","Planı koy"):GX("Qur","Build","Kur")});
-			Keys.Add({{WheelM,Turns},GX("Döndər","Turn","Döndür")});
-			const FString Runs=WWKeyName(WWKey("Run"));
-			if (Of=="Platform") Keys.Add({{Runs,WheelM},GX("Hündürlük","Height","Yükseklik")+(Raise>0?FString::Printf(TEXT("  +%d m"),Raise/100):FString())});
-			if (Of=="RoofSlope"||Of=="RoofPeak") Keys.Add({{Runs,WheelM},GX("Bir və ya iki tərəfə","One fall or two","Tek veya çift eğim")});
-		}
+		const bool bShown=Preview.IsValid()&&!Preview->IsHidden();
+		Mark=!bShown?GXC::Muted:!Valid?GXC::HoloBad:bDraft?GXC::HoloPlan:GXC::HoloFits;
+		State=!bShown?GX("Yer seç","Choose a place","Yer seç"):!Valid?WhyNotHere():bDraft?GX("Plan kimi qoyulur, materialı sonra əlavə edərsən","Goes down as a plan, add the materials later","Plan olarak konur, malzemeyi sonra eklersin"):GX("Qurula bilər","It fits here","Kurulabilir");
+		if (bShown&&Valid&&(D->Power!=0||UGenesisSave::Grid(Of))) State+=TEXT("     ")+ReachSays();
+		if (Valid) Keys.Add({{Strikes},bDraft?GX("Planı qoy","Set the plan","Planı koy"):GX("Qur","Build","Kur")});
+		Keys.Add({{WheelM,Turns},GX("Döndər","Turn","Döndür")});
+		const FString Runs=WWKeySays("Run");
+		if (Of=="Platform") Keys.Add({{Runs,WheelM},GX("Hündürlük","Height","Yükseklik")+(Raise>0?FString::Printf(TEXT("  +%d m"),Raise/100):FString())});
+		if (Of=="RoofSlope"||Of=="RoofPeak") Keys.Add({{Runs,WheelM},GX("Bir və ya iki tərəfə","One fall or two","Tek veya çift eğim")});
 	}
 
 	FGXPaint Paint(H,W,K);
 	const float Pad=26,Apart=34,Px=19,Small=17; // nothing smaller than 16
 	float Tile=48,Between=28,Digit=25;
-	bool bTight=false; // a house of seven things: closer together, and what he has of it stands under the number instead of the name
+	bool bTight=false; // a house of seven things: closer together
 	const TCHAR* const Bold=TEXT("SemiBold");
 	const FString Headline=Name(Of);
 	const float Head=FMath::Max(Paint.Long(Headline,34,Bold),Paint.Long(State,Px));
 	auto CapLong=[&](const FString& V){return V==LeftM||V==WheelM?24.f:FMath::Max(32.f,Paint.Long(V,19.2f,Bold)+18);};
 	auto HintLong=[&](const FHint& X){float L=4+Paint.Long(X.Say,Px);for (const auto& V:X.Caps) L+=CapLong(V)+6;return L;};
 	auto NumOf=[](const FCell& X){return FString::Printf(TEXT("%d / %d"),X.Have,X.Need);};
-	auto CellWide=[&](const FCell& X)
-	{
-		if (bTight) return Tile+9+FMath::Max(Paint.Long(NumOf(X),Digit,Bold),Paint.Long(X.More.IsEmpty()?Name(X.Item):X.More,Small));
-		return Tile+11+FMath::Max(Paint.Long(NumOf(X),Digit,Bold)+(X.More.IsEmpty()?0:9+Paint.Long(X.More,Small)),Paint.Long(Name(X.Item),Small));
-	};
+	auto NameOf=[&](const FCell& X){return Name(X.Item)+(X.All>X.Need?GX("   cəmi ","   in all ","   toplam ")+FString::FromInt(X.All):FString());};
+	auto CellWide=[&](const FCell& X){return Tile+(bTight?9:11)+FMath::Max(Paint.Long(NumOf(X),Digit,Bold),Paint.Long(NameOf(X),Small));};
 	float Tiles=0,Row=0;
 	for (const auto& X:Cells) Tiles+=Between+CellWide(X);
 	if (Head+Tiles+20+2*Pad>W-96)
@@ -362,7 +327,7 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 	const float Wide=FMath::Min(W-96,2*Pad+FMath::Max(Head+(bTiles&&!Cells.IsEmpty()?Tiles+20:0),Row)),High=146,Left=(W-Wide)/2;
 	// At the foot of the screen, off the view; on a narrow screen a wide one goes over his health and tool, not on them. What is said meanwhile stands above it (Lift).
 	const float Top=Left<510?700:1015-High;
-	if (Left>=510) BarAt=GFrameCounter;
+	if (Left>=510) {BarAt=GFrameCounter;BarTop=Top;}
 	Paint.Box(Left,Top,Wide,High,GXC::Panel);Paint.Box(Left,Top,4,High,Mark);
 	Paint.Write(Headline,Left+Pad,Top+34,34,GXC::Text,Bold);
 	Paint.Write(State,Left+Pad,Top+66,Px,Mark);
@@ -373,14 +338,11 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 		for (const auto& X:Cells)
 		{
 			const bool bEnough=X.Have>=X.Need;
-			const FString Num=NumOf(X);
 			Paint.Box(X0,Top+25,Tile,Tile,GXC::Hair);
 			Icon(H,X.Item,X0+Tile/2,Top+25+Tile/2,Tile-4,K);
-			if (bPlan) Paint.Box(X0,Top+25+Tile-3,Tile*float(X.Have)/FMath::Max(1,X.Need),3,bEnough?GXC::HoloFits:GXC::HoloPlan);
 			const float X2=X0+Tile+(bTight?9:11);
-			Paint.Write(Num,X2,Top+37,Digit,bEnough?GXC::HoloFits:bPlan?GXC::Text:GXC::HoloPlan,Bold); // too few is no "no": it goes down as a plan
-			if (!X.More.IsEmpty()&&!bTight) Paint.Write(X.More,X2+9+Paint.Long(Num,Digit,Bold),Top+38,Small,GXC::Smoky);
-			Paint.Write(bTight&&!X.More.IsEmpty()?X.More:Name(X.Item),X2,Top+64,Small,GXC::Smoky);
+			Paint.Write(NumOf(X),X2,Top+37,Digit,bEnough?GXC::HoloFits:GXC::HoloPlan,Bold); // too few is no "no": it goes down as a plan
+			Paint.Write(NameOf(X),X2,Top+64,Small,GXC::Smoky);
 			X0+=CellWide(X)+Between;
 		}
 	}
@@ -391,7 +353,6 @@ void UGenesisSession::DrawBuildBar(AWWHUD& H,float W,float K)
 		for (const auto& V:X.Caps) X1+=(V==LeftM||V==WheelM?Paint.Mouse(X1,Top+118,V==WheelM):Paint.Cap(V,X1,Top+118))+6;
 		X1+=4+Paint.Write(X.Say,X1+4,Top+118,Px,GXC::Smoky)+Apart;
 	}
-	if (Undoing>0) Paint.Box(Left,Top+High-3,Wide*FMath::Min(1.f,Undoing/UndoHold),3,GXC::HoloBad); // held long enough, it comes down
 }
 
 void UGenesisSession::PlotTest()
@@ -414,6 +375,7 @@ void UGenesisSession::PlotTest()
 	const FVector From=Home+FVector(-600,0,150);
 	Expect(FindSite(From,(Home+FVector(0,0,40)-From).GetSafeNormal(),1050,On,Out)==Plot&&FVector::Dist(On,Home)<200,TEXT("it is found by looking at it"));
 	Expect(FindSite(From,FVector(-1,0,0),1050,On,Out)<0,TEXT("and not by looking away"));
+	Expect(FindSite(Home+FVector(0,0,30),FVector(0,0,-1),1050,On,Out)<0&&FindSite(Home+FVector(0,0,30),FVector(0,0,-1),1050,On,Out,true)==Plot,TEXT("whoever stands in it means it when he looks at nothing else"));
 	Expect(PlotAt("Chest",Home+FVector(20,0,0),40,0)==Plot&&PlotAt("Chest",Home+FVector(700,0,0),0,0)<0&&PlotAt("Chest",Home,0,Id)<0,TEXT("its place is taken, the one beside it is free"));
 	const FString Met=InTheWay({Home+FVector(-110,0,25),Home+FVector(0,0,25),Home+FVector(110,0,25)},0,0);
 	Expect(Met.Contains(Name("Chest")),TEXT("no belt is led through it"));
@@ -443,7 +405,7 @@ void UGenesisSession::PlotTest()
 	auto* Old=NewObject<UGenesisSave>(C.Get());
 	Old->Catalog=S->Catalog;Old->NextId=5;
 	auto& Bad=Old->Sites.AddDefaulted_GetRef();
-	Bad.U.Id=9;Bad.U.Kind="Chest";Bad.Given=D->Cost;
+	Bad.U.Id=-9;Bad.U.Kind="Chest";Bad.Given=D->Cost;
 	Expect(Old->Validate()&&Old->Sites.IsEmpty()&&GXSum(Old->Bag)==All,TEXT("a plan that is thrown away when a game is loaded gives its materials back"));
 	// A wall planned on a planned floor waits for the floor.
 	AddSite("Base",Home+FVector(0,0,40),0,0);
@@ -456,8 +418,9 @@ void UGenesisSession::PlotTest()
 	Expect(S->Sites.Num()==Drawn+2,TEXT("a plan that bears another is not taken away under it"));
 	PlotDrop(S->Sites.Num()-1);PlotDrop(S->Sites.Num()-1);
 	Expect(S->Sites.Num()==Drawn&&SiteBodies.Num()==Drawn,TEXT("and all of it is gone again"));
-	Plot=WasPlot;Unit=WasUnit;ChestReach=Reach1;StoresAt=0;ToastTime=0;Action=0;Pending=NAME_None;
+	Plot=WasPlot;Unit=WasUnit;ChestReach=Reach1;StoresAt=0;Action=0;Pending=NAME_None;
 	C->Inventory->SetStacks(Bag);
+	Builder->Test();ToastTime=0;
 #endif
 }
 #undef GX

@@ -1,0 +1,27 @@
+# The stone axe at a tree: a blow off the mark brings nothing, blows at it fell it, and it lies still afterwards. Shows how a walk judges by itself.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 3
+give Axe 1
+tap One
+wait 2
+expect held = Axe
+near Tree 1.4
+say
+# 261: looked at from 35 degrees beside it the tree is not cut
+turn 35 0
+mark has:Wood
+tap LMB
+wait 2
+expect +has:Wood = 0
+turn -35 0
+mark has:Wood
+hold LMB 14
+wait 1
+expect +has:Wood >= 3
+hold LMB 30
+await 20 trees >= 1
+wait 8
+expect long = 0
+expect worst < 250
+quit

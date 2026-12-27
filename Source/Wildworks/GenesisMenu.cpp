@@ -3,8 +3,8 @@
 // The settings leave the right side of the screen free: what is changed is seen there at once, in the stopped game itself.
 #include "GenesisPaint.h"
 #include "GenesisCoop.h"
+#include "GenesisLobby.h"
 #include "WWCharacter.h"
-#include "WWLine.h"
 #include "WWSettings.h"
 #include "WWText.h"
 #include "Camera/CameraComponent.h"
@@ -146,8 +146,8 @@ void UGenesisSession::PauseChoose()
 	case LoadGame: OpenSlots(true);break;
 	case Options: OpenSettings(true);break;
 	case Report: C->OpenReport();break;
-	case TitleScreen: UGameplayStatics::OpenLevel(C,FName(TEXT("/Game/Maps/AnimQA")),true,TEXT("game=/Script/Wildworks.WWGameMode"));break; // no ?gxplay: the title screen. The game is written as the map ends
-	case Leave: FPlatformMisc::RequestExit(false);break;
+	case TitleScreen: if (MayLeave()) ToTitle();break;
+	case Leave: if (MayLeave()) FPlatformMisc::RequestExit(false);break;
 	}
 }
 void UGenesisSession::SettingsPage(int32 Way)
@@ -167,13 +167,14 @@ void UGenesisSession::OpenPage(int32 Head)
 void UGenesisSession::Turn(int32 I,int32 Way)
 {
 	const auto& Rows=WWSettingRows();
-	if (!Rows.IsValidIndex(I)||!Rows[I].Change||!Way) return;
+	if (!Rows.IsValidIndex(I)||!Rows[I].Change||!Way||(Way==MIN_int32&&!Rows[I].Reset)) return;
 	auto* Set=UWWUserSettings::Get();
-	if (Rows[I].Idle&&Rows[I].Idle()) {C->Sound(C->UiBack,.4f);return;}
+	if (Way!=MIN_int32&&Rows[I].Idle&&Rows[I].Idle()) {C->Sound(C->UiBack,.4f);return;}
 	const FIntPoint Had=Set->GetScreenResolution();
 	const EWindowMode::Type Mode=Set->GetFullscreenMode();
 	const FIntVector Show=Set->Shown();
-	if (Rows[I].Pick&&GXRolled.Row==I) {const int32 At=GXRolled.At;GXRolled.Row=-1;if (At!=GXRolled.Now) Rows[I].Pick(At);}
+	if (Way==MIN_int32) Rows[I].Reset(); // back to its first value: asked about like any other change
+	else if (Rows[I].Pick&&GXRolled.Row==I) {const int32 At=GXRolled.At;GXRolled.Row=-1;if (At!=GXRolled.Now) Rows[I].Pick(At);}
 	else Rows[I].Change(Way);
 	C->Sound(C->UiMove,.45f);
 	if (Rows[I].bAsk&&(Had!=Set->GetScreenResolution()||Mode!=Set->GetFullscreenMode()||Show!=Set->Shown()))
@@ -256,7 +257,7 @@ bool UGenesisSession::MenuKey(int32 Key)
 	else if (Key==9) {if (bOnce||Row.Switch) Turn(C->MenuRow,1);}
 	else if (Key==27) SettingsPage(-1);
 	else if (Key==28) SettingsPage(1);
-	else if (Key==29&&Row.Reset) {Row.Reset();C->Sound(C->UiMove,.5f);}
+	else if (Key==29&&Row.Reset) Turn(C->MenuRow,MIN_int32);
 	return true;
 }
 void UGenesisSession::MenuClick(float X,float Y,float W)
@@ -306,6 +307,7 @@ bool UGenesisSession::MouseMoved(const AWWHUD& H,float K,FVector2D& P)
 	float X,Y;
 	if (!PC||!WWMouse(PC,X,Y)) return false;
 	P=FVector2D(X,Y)/K;
+	if (Lobby->EdgeOver(P)) return false; // the friends' panel lies over the page there
 	const bool bMoved=FVector2D::DistSquared(P,MouseWas)>4;
 	if (bMoved) MouseWas=P;
 	return bMoved;
@@ -349,13 +351,16 @@ void UGenesisSession::DrawPause(AWWHUD& H,float W,float K)
 	const bool bRuns=Co.Two()&&!Co.bBreak; // with a friend in it the world does not wait for a menu
 	P.Write(bRuns?GX("Oyun davam edir","The game goes on","Oyun devam ediyor"):GX("Oyun dayanıb","The game is stopped","Oyun durdu"),98,136,26,Copper,TEXT("SemiBold"));
 	P.Write(bRuns?GX("Menyu","Menu","Menü"):GX("Fasilə","Paused","Mola"),96,196,84,Text,TEXT("Bold"));
-	const FString Names[]={GX("Oyuna qayıt","Back to the game","Oyuna dön"),GX("Dostunla paylaş / LAN","Play with a friend / LAN","Arkadaşınla paylaş / LAN"),GX("Yadda saxla","Save game","Oyunu kaydet"),GX("Oyunu yüklə","Load game","Oyunu yükle"),GX("Ayarlar","Settings","Ayarlar"),GX("Problem bildir","Report a problem","Sorun bildir"),GX("Baş menyu","Main menu","Ana menü"),GX("Oyundan çıx","Quit the game","Oyundan çık")};
+	const FString Names[]={GX("Oyuna qayıt","Back to the game","Oyuna dön"),GX("Dostlar","Friends","Arkadaşlar"),GX("Yadda saxla","Save game","Oyunu kaydet"),GX("Oyunu yüklə","Load game","Oyunu yükle"),GX("Ayarlar","Settings","Ayarlar"),GX("Problem bildir","Report a problem","Sorun bildir"),GX("Baş menyu","Main menu","Ana menü"),GX("Oyundan çıx","Quit the game","Oyundan çık")};
 	for (int32 I=0;I<PauseRows;I++) DrawChoice(P,PauseBox(I),Names[I],I==PauseRow);
+	SaveTick(); // the one written as this menu opened: the world stands still and does not ask
+	if (bSaveBad) P.Squeeze(bUnsaved?GX("Saxlanılmadı: diskə yazmaq alınmır. Yer aç, ya da bir də bas, saxlamadan çıxacaqsan","Not saved: the disk cannot be written to. Make room, or press again to go without saving","Kaydedilmedi: diske yazılamıyor. Yer aç ya da bir daha bas, kaydetmeden çıkarsın")
+		:GX("Saxlanılmadı: diskə yazmaq alınmır. Yer aç, sonra yenidən saxla","Not saved: the disk cannot be written to. Make room, then save again","Kaydedilmedi: diske yazılamıyor. Yer aç, sonra yeniden kaydet"),98,268,22,W*.6-130,Red);
 
-	if (Co.Role!=FGXCoop::ERole::Alone||!FWWLine::Get().Asks.IsEmpty())
+	if (const FString News=Lobby->News();!News.IsEmpty())
 	{
 		const FBox2D B=PauseBox(Share);
-		P.Squeeze(Co.Role!=FGXCoop::ERole::Alone?Co.Says():GX("Yeni dostluq istəyi var","There is a friend request","Yeni arkadaşlık isteği var"),B.Max.X+20,B.GetCenter().Y,20,FMath::Max(120.,W-96-528-B.Max.X-50),Co.Asks()?Copper:Green);
+		P.Squeeze(News,B.Max.X+20,B.GetCenter().Y,20,FMath::Max(120.,W-96-528-B.Max.X-50),Co.Two()?Green:Copper);
 	}
 
 	// Where the game stands.
@@ -380,7 +385,7 @@ void UGenesisSession::DrawPause(AWWHUD& H,float W,float K)
 		P.Write(Done?GX("Hazır","Done","Tamam"):FString::Printf(TEXT("%d / %d"),Have,Need),Right,Y+21,19,Done?Green:Smoky,nullptr,2);
 	}
 	P.Box(In,Y,Wide-68,1,Dim);
-	P.Write(bGuest?GX("Dostunun kompüterində saxlanır","It is kept on your friend's PC","Arkadaşının bilgisayarında saklanır"):NoSave?GX("Sınaq rejimi: saxlanmır","Test mode: nothing is saved","Deneme modu: kaydedilmez"):FString::Printf(TEXT("Slot %d:  %s"),SlotNo,*GX("oyun saxlanıldı","the game is saved","oyun kaydedildi")),In,Y+29,19,NoSave&&!bGuest?Red:Green);
+	P.Write(bGuest?GX("Dostunun kompüterində saxlanır","It is kept on your friend's PC","Arkadaşının bilgisayarında saklanır"):NoSave?GX("Sınaq rejimi: saxlanmır","Test mode: nothing is saved","Deneme modu: kaydedilmez"):FString::Printf(TEXT("Slot %d:  %s"),SlotNo,bSaveBad?*GX("oyun saxlanılmadı","the game is not saved","oyun kaydedilmedi"):*GX("oyun saxlanıldı","the game is saved","oyun kaydedildi")),In,Y+29,19,(NoSave&&!bGuest)||bSaveBad?Red:Green);
 	DrawTaps(P,96,{{TEXT("Up|Down"),GX("Seç","Select","Seç"),0},{TEXT("Enter"),GX("Təsdiq","Confirm","Onayla"),9},{TEXT("Esc"),GX("Oyuna qayıt","Back to the game","Oyuna dön"),15}});
 }
 void UGenesisSession::DrawChoice(FGXPaint& P,const FBox2D& B,const FString& Says,bool On)

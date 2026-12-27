@@ -1,0 +1,32 @@
+# 281: blows at many heights bring no more wood than the tree has.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+tap Two
+wait 1
+expect held = Axe
+near Tree 1.2
+mark has:Wood trees
+tap LMB
+wait 1.6
+turn 0 -14
+tap LMB
+wait 1.6
+turn 0 7
+tap LMB
+wait 1.6
+turn 0 14
+tap LMB
+wait 1.6
+turn 0 7
+tap LMB
+wait 1.6
+turn 0 -14
+hold LMB 45
+await 20 +trees >= 1
+wait 6
+say
+# 281: a tree of eight blows, the thickest but the giants, has 16
+expect +has:Wood >= 4
+expect +has:Wood <= 16
+quit

@@ -1,0 +1,7 @@
+# 32: after a quarter of an hour of play the game saves by itself and says so. Sixteen minutes, the only long one.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+set food 100
+await 960 toast has Avtomatik saxlanıldı
+quit

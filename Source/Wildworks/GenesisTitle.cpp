@@ -6,6 +6,7 @@
 #include "WWText.h"
 #include "WWSettings.h"
 #include "GenesisCoop.h"
+#include "GenesisLobby.h"
 #include "WWVersion.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -70,8 +71,9 @@ void UGenesisSession::Play(int32 Index, bool Fresh, int32 N, bool bBefore)
 		return;
 	}
 	// game=: the map's own world settings name another game mode, and a URL option outranks them.
-	UGameplayStatics::OpenLevel(C, FName(Maps[Index].Level), true, Fresh ? FString::Printf(TEXT("game=/Script/Wildworks.WWGameMode?gxplay?gxfresh?gxslot=%d?gxmode=%d?gxcost=%d?gxpower=%d"), N, TitleMode, TitleCost, TitlePower)
-		: FString::Printf(TEXT("game=/Script/Wildworks.WWGameMode?gxplay?gxslot=%d%s"), N, bBefore ? TEXT("?gxbefore") : TEXT("")));
+	const FString Asks = Fresh ? FString::Printf(TEXT("game=/Script/Wildworks.WWGameMode?gxplay?gxfresh?gxslot=%d?gxmode=%d?gxcost=%d?gxpower=%d"), N, TitleMode, TitleCost, TitlePower)
+		: FString::Printf(TEXT("game=/Script/Wildworks.WWGameMode?gxplay?gxslot=%d%s"), N, bBefore ? TEXT("?gxbefore") : TEXT(""));
+	UWWUserSettings::Calm([Who = TWeakObjectPtr<AWWCharacter>(C), Level = FName(Maps[Index].Level), Asks] { if (Who.IsValid()) UGameplayStatics::OpenLevel(Who.Get(), Level, true, Asks); }); // out of play the made-up frames end first
 }
 
 void UGenesisSession::TitleTurn(int32 Way)
@@ -164,14 +166,14 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 	{
 		P.Across(0, W * .3, 0, 1080, Hex(0x060A10, .93f), Hex(0x060A10, .69f)); P.Across(W * .3, W * .62, 0, 1080, Hex(0x060A10, .69f), Hex(0x060A10, 0));
 		P.Down(0, W, 842, 1080, Hex(0x060A10, 0), Hex(0x060A10, .8f));
-		P.Write(TEXT("WILDWORKS"), 92, 160, 124, Text, TEXT("Bold"));
+		P.Write(TEXT("23:16"), 92, 160, 124, Text, TEXT("Bold"));
 		P.Across(98, 652, 284, 286, Copper, Hex(0xF28A3C, 0));
         float X = 98;
-		for (const TCHAR* Letter = TEXT("GENESIS"); *Letter; Letter++) X += P.Write(FString::Chr(*Letter), X, 240, 30, Copper, TEXT("SemiBold")) + 13;
+		for (const TCHAR Letter : Tr(TEXT("YEDDİ DİŞ ADASI"), TEXT("ISLE OF SEVEN TEETH"), TEXT("YEDİ DİŞ ADASI"))) X += P.Write(FString::Chr(Letter), X, 240, 30, Copper, TEXT("SemiBold")) + 13;
 		static const TCHAR* Names[][3] = {
 			{ TEXT("Davam et"), TEXT("Continue"), TEXT("Devam et") }, { TEXT("Yeni oyun"), TEXT("New game"), TEXT("Yeni oyun") },
 			{ TEXT("Oyunu yüklə"), TEXT("Load game"), TEXT("Oyunu yükle") },
-			{ TEXT("Birgə oyna"), TEXT("Play together"), TEXT("Birlikte oyna") }, { TEXT("Ayarlar"), TEXT("Settings"), TEXT("Ayarlar") },
+			{ TEXT("Dostlar"), TEXT("Friends"), TEXT("Arkadaşlar") }, { TEXT("Ayarlar"), TEXT("Settings"), TEXT("Ayarlar") },
 			{ TEXT("Problem bildir"), TEXT("Report a problem"), TEXT("Sorun bildir") },
 			{ TEXT("Çıxış"), TEXT("Quit"), TEXT("Çıkış") } };
 		const TArray<int32> Rows = TitleRows();
@@ -182,7 +184,12 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 			const FBox2D R = RowBox(I, Last > 0);
 			const FString Says = Tr(Names[Rows[I]][0], Names[Rows[I]][1], Names[Rows[I]][2]);
 			const bool On = I == TitleRow;
-			if (Rows[I] != Continue) { DrawChoice(P, R, Says, On); continue; }
+			if (Rows[I] != Continue)
+			{
+				DrawChoice(P, R, Says, On);
+				if (Rows[I] == JoinFriend) P.Squeeze(Lobby->News(), R.Max.X + 20, R.GetCenter().Y, 20, 620, Copper);
+				continue;
+			}
 			const FGXKept& G = Kept[Last - 1];
 			const FBox2D Seen(R.Min, FVector2D(R.Min.X + 224, R.Max.Y));
 			UTexture2D* Art = SlotArt.IsValidIndex(Last - 1) ? SlotArt[Last - 1].Get() : nullptr;

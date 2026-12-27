@@ -8,6 +8,10 @@
 #include "Widgets/Layout/SBox.h"
 #include "WWSettings.h"
 #include "WWDiary.h"
+#include "WWPad.h"
+#include "WWLoading.h"
+#include "Algo/AnyOf.h"
+#include "Misc/CommandLine.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Widgets/Layout/SBorder.h"
@@ -21,15 +25,15 @@
 
 // How far the map load has come. The stage is real: the engine reports each one as it starts. The share inside a stage
 // is the clock against how long the last load took on this computer, since the engine gives no count while it works.
-// The load ends at 85 %: the last 15 % is the game furnishing the world, drawn by the HUD (GenesisHUD.cpp).
+// The load ends at half the bar: the other half is the game furnishing the world and making its picture ready, drawn by the HUD (GenesisHUD.cpp). Only the way back to the title has nothing after it.
 static std::atomic<int32> WWStage{0};
 static double WWStart=0;
-static float WWUsual=120;
+static float WWUsual=120, WWEnd=.5f;
 static float WWLoadShare()
 {
-	static const float Floor[]={0,.02f,.12f,.82f,.85f};
+	static const float Floor[]={.01f,.03f,.14f,.96f,1};
 	const int32 Stage=FMath::Clamp(WWStage.load(),0,3);
-	return FMath::Clamp(.85f*float(FPlatformTime::Seconds()-WWStart)/FMath::Max(WWUsual,5.f),Floor[Stage],Floor[Stage+1]);
+	return WWEnd*FMath::Clamp(float(FPlatformTime::Seconds()-WWStart)/FMath::Max(WWUsual,5.f),Floor[Stage],Floor[Stage+1]);
 }
 
 // Launchers up to 0.9.4 cannot renew themselves. The new one comes with the game's files, in Launcher/, and is put in the
@@ -47,6 +51,31 @@ static void WWRenewLauncher()
 #endif
 }
 
+// The switches our tests are played with (-gx..., -ww...) do nothing in the game that players get; only these few of the settings can be asked for, when a picture will not come.
+static void WWPlainStart()
+{
+#if UE_BUILD_SHIPPING
+	static const TCHAR* Kept[]={TEXT("-wwlang="),TEXT("-wwpreset="),TEXT("-wwscale="),TEXT("-wwnohz")};
+	const FString Was=FCommandLine::Get();
+	FString Now,Word;
+	bool bQuoted=false;
+	auto Take=[&]
+	{
+		const bool bOurs=Word.StartsWith(TEXT("-gx"))||Word.StartsWith(TEXT("-ww"));
+		if (!bOurs||Algo::AnyOf(Kept,[&](const TCHAR* K){return Word.StartsWith(K);})) Now+=Word+TEXT(" ");
+		Word.Reset();
+	};
+	for (const TCHAR One:Was)
+	{
+		if (One==TEXT('"')) bQuoted=!bQuoted;
+		if (FChar::IsWhitespace(One)&&!bQuoted) Take(); else Word+=One;
+	}
+	Take();
+	Now.TrimEndInline();
+	FCommandLine::Set(*Now);
+#endif
+}
+
 // A loading screen for every map load. Electric Dreams takes about two minutes when started from source, and a black
 // window for that long looks like a hang.
 class FWildworksModule : public FDefaultGameModuleImpl
@@ -56,7 +85,10 @@ class FWildworksModule : public FDefaultGameModuleImpl
 	FSlateBrush Back,Mark;
 	virtual void StartupModule() override
 	{
+		WWPlainStart();
 		WWDiary::Open();
+		WWLoading::Open();
+		WWPad::Plug();
 		WWRenewLauncher();
 		FWorldDelegates::OnPreWorldInitialization.AddLambda([](UWorld*,const UWorld::InitializationValues){ if(WWStage.load()<1)WWStage=1; });
 		FWorldDelegates::OnPostWorldInitialization.AddLambda([](UWorld*,const UWorld::InitializationValues){ if(WWStage.load()<2)WWStage=2; });
@@ -67,8 +99,10 @@ class FWildworksModule : public FDefaultGameModuleImpl
 			if(Took>20&&GConfig){GConfig->SetFloat(TEXT("Wildworks"),TEXT("LoadSeconds"),Took,GGameUserSettingsIni);GConfig->Flush(false,GGameUserSettingsIni);} // the small title map is not the measure
 		});
 		// This delegate runs before the movie player's PreLoadMap handler, even on first travel.
-		FCoreUObjectDelegates::PreLoadMapWithContext.AddLambda([this](const FWorldContext&,const FString&)
+		FCoreUObjectDelegates::PreLoadMapWithContext.AddLambda([this](const FWorldContext&,const FString& Level)
 		{
+			static bool bAgain=false; // the first load of the program is followed by the title's own wait (UGenesisSession::Opening)
+			WWEnd=bAgain&&Level.Contains(TEXT("AnimQA"))?1.f:.5f;bAgain=true;
 			WWStage=0; WWStart=FPlatformTime::Seconds();
 			if(GConfig)GConfig->GetFloat(TEXT("Wildworks"),TEXT("LoadSeconds"),WWUsual,GGameUserSettingsIni);
 			if (!IsMoviePlayerEnabled()) return;
@@ -112,6 +146,7 @@ class FWildworksModule : public FDefaultGameModuleImpl
 					]
 				];
 			GetMoviePlayer()->SetupLoadingScreen(Screen);
+			WWLoading::Show(true); // its light and its music; the HUD ends it (UGenesisSession::Draw)
 		});
 	}
 };

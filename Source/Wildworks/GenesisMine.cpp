@@ -14,6 +14,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
@@ -191,7 +192,7 @@ void UGenesisSession::MineUse(int32 What)
 	{
 		if (!S->Milestones.Contains("PumpMended"))
 		{
-			for (const auto& N:WWMine::Mend) if (C->Inventory->CountOf(N.Key)<N.Value) {Feedback(GX("Nasos paslanıb. Dişli, kabel və beton lazımdır","The pump has rusted fast. It needs gears, cable and concrete","Pompa paslanmış. Dişli, kablo ve beton gerek"));return;}
+			for (const auto& N:WWMine::Mend) if (C->Inventory->CountOf(N.Key)<N.Value) {SelfLacks(N.Key);Feedback(GX("Nasos paslanıb. Dişli, kabel və beton lazımdır","The pump has rusted fast. It needs gears, cable and concrete","Pompa paslanmış. Dişli, kablo ve beton gerek"));return;}
 			for (const auto& N:WWMine::Mend) C->Inventory->Add(N.Key,-N.Value);
 			S->Milestones.Add("PumpMended");
 			C->Sound(C->ForgeSounds,.9f);Save();
@@ -199,6 +200,7 @@ void UGenesisSession::MineUse(int32 What)
 		const float Spare=SpareAt(MineMouth,false);
 		if (Spare<WWMine::Needs)
 		{
+			SelfLacks("Power");
 			Feedback(Spare<0?GX("Nasos hazırdır, güc yoxdur. Yuxarıda, şaxtanın girişinə 20 m-dən yaxın elektrik dirəyi qoy və şəbəkəyə bağla","The pump is ready but has no power. Up at the entrance, put a power pole within 20 m and wire it","Pompa hazır ama güç yok. Yukarıda, girişe 20 m içinde bir elektrik direği koy ve bağla")
 				:FString::Printf(TEXT("%s   %.0f / %.0f kW"),*GX("Boş güc çatmır","Not enough spare power","Boş güç yetersiz"),Spare,WWMine::Needs));
 			ToastTime=8;return;
@@ -236,7 +238,8 @@ void UGenesisSession::MineTick(float Dt)
 {
 	if (!bMine||!Alive())
 	{
-		if (FMath::Abs(MineGo)==2) {if (MineHum) MineHum->Stop();MineHum=nullptr;if (MineCage.IsValid()) MineCage->SetActorLocation(MineFoot.GetLocation());}
+		if (FMath::Abs(MineGo)==2) {if (MineHum) MineHum->Stop();MineHum=nullptr;if (MineCage.IsValid()) MineCage->SetActorLocation(MineFoot.GetLocation());
+			if (bMine&&Faint>0) C->SetActorLocation(MineFoot.TransformPosition(FVector(0,0,10))+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+2),false,nullptr,ETeleportType::TeleportPhysics);} // the cage takes him along, he does not fall down the shaft
 		MineGo=0;return;
 	}
 	HangBadge();
@@ -391,3 +394,4 @@ void UGenesisSession::MineTest()
 	}
 #endif
 }
+#undef GX

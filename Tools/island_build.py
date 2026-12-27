@@ -155,7 +155,7 @@ def lie(x, y, yaw, reach):   # how the ground tilts under something that long: p
     return math.degrees(math.atan2(f[1] - f[0], 2 * reach)), math.degrees(math.atan2(s[0] - s[1], 2 * reach))
 spot = {p['kind']: p['pos'] for p in isle['places']}
 PX, PY = spot['Plane'][:2]; PYAW = math.degrees(math.atan2(.350, .937)); tilt, lean = lie(PX, PY, PYAW, 350); pz = height(PX, PY); c, s_ = math.cos(math.radians(PYAW)), math.sin(math.radians(PYAW)); on = lambda f, r: (PX + c * f - s_ * r, PY + s_ * f + c * r)
-for name in ('PlaneHull', 'PlaneWing', 'PlaneTail', 'PlaneDoor', 'PlaneProp'): thing(name, PX, PY, PYAW, z=pz - 6, pitch=tilt, roll=lean)   # one origin for all five
+for name in ('PlaneHull', 'PlaneHullPanes', 'PlaneWing', 'PlaneTail', 'PlaneDoor', 'PlaneProp'): thing(name, PX, PY, PYAW, z=pz - 6, pitch=tilt, roll=lean)   # one origin for all six
 thing('PlaneTorn', *on(-150, -700), PYAW + 40, 4); thing('PlaneWheel', *on(-620, 130), PYAW - 65, 5)
 for name, kind, yaw in (('CanopySnow', 'ChuteBlue', 24.), ('CanopyHeath', 'ChuteOrange', 160.)):
     x, y = spot[kind][:2]; tilt, lean = lie(x, y, yaw, 250); thing(name, x, y, yaw, z=height(x, y) + 2, pitch=tilt, roll=lean, solid=False)

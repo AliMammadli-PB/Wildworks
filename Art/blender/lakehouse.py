@@ -24,6 +24,7 @@ DOORWAY, PANES = (-46., 46., -30., 190.), (-346., -254., 88., 172.)       # from
 BACK, SIDE = (-420., -340., 92., 168.), (-40., 40., 92., 162.)            # in the wall at -X along Y; in the far end along X
 
 PANE = []
+LAMP = []      # the chimney of the oil lamp: glass, so it goes with the panes
 def peel(k): return once(f'peeled{k}', lambda: ph('bark_brown_02', ((1.62, 1.46, 1.27), (1.33, 1.19, 1.03), (1.80, 1.68, 1.52), (1.46, 1.25, 1.01))[k], (.62, .55, .72, .45)[k]))   # barked logs, each gone its own way
 def log(a, b, r=R, seed=0.):
     a, b = Vector(a), Vector(b); n = max(2, round((b - a).length / 60)); L = (b - a).length; s = random.uniform(0, 99); thin_ = random.choice((-1, 1)); bow = rnd(-1.1, 1.1); side = (b - a).cross(Vector((0, 0, 1))); side = side.normalized() if side.length > 1 else Vector((1, 0, 0))
@@ -190,7 +191,7 @@ def inside():
         for y in (-434, -314): board((x, y, 0), (x, y, top - 4), 8, 8, (1, 0, 0), 'Beam', .7, 0)
         board((x, -430, top - 10), (x, -318, top - 10), 11, 3.4, (1, 0, 0), 'Beam', .4, 0); board((x, -430, 16), (x, -318, 16), 7, 4, (1, 0, 0), 'Beam', .4, 0)
     [board((-70, y, top - 10), (10, y, top - 10), 11, 3.4, (0, 1, 0), 'Beam', .4, 0) for y in (-436, -312)]
-    o = [q for q in scan('vintage_oil_lamp', tris=5000, skip=('flame',))]; [put(q, (-66, -420, top), (0, 0, 0), .62) for q in o]; turned((-12, -414, top), [(3.6, 0), (4, .4), (4, 8), (3.7, 8), (3.7, .8), (.1, .8)], rusty('MugTin', (150, 150, 140), .28, 1024), n=20); turned((-58, -352, top), [(5, 0), (11, 3), (13.4, 7), (13, 7), (10.4, 3.6), (4.6, .9), (.1, .8)], cut_(), n=28); pipe([(-57, -353, top + 3), (-46, -340, top + 9)], .7, cut_(), 6, (.2, 60))
+    o = [q for q in scan('vintage_oil_lamp', tris=5000, skip=('flame',))]; [put(q, (-66, -420, top), (0, 0, 0), .62) for q in o]; LAMP[:] = [q for q in o if 'glass' in q.data.materials[0].name]; parts[:] = [q for q in parts if q not in LAMP]; turned((-12, -414, top), [(3.6, 0), (4, .4), (4, 8), (3.7, 8), (3.7, .8), (.1, .8)], rusty('MugTin', (150, 150, 140), .28, 1024), n=20); turned((-58, -352, top), [(5, 0), (11, 3), (13.4, 7), (13, 7), (10.4, 3.6), (4.6, .9), (.1, .8)], cut_(), n=28); pipe([(-57, -353, top + 3), (-46, -340, top + 9)], .7, cut_(), 6, (.2, 60))
     cloth = once('bandage', lambda: ph('rough_linen', (1.5, 1.48, 1.40), .7)); turned((6, -392, top), [(4, 0), (4.4, .6), (4.4, 6.6), (4, 7), (1.2, 7), (1.1, 5.4)], cloth, n=20); q = path((9.6, -390, top + .25), (15, -376, top + .6), (10, -360, top + .25), (17, -346, top + .3), n=5); V = [p + Vector((0, 0, h)) + Vector((3, 1, 0)) * e for p in q for h, e in ((0, -1), (.12, 1))]; F = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(q) - 1)]; solid(V, F, cloth, 60); solid([v - Vector((0, 0, .08)) for v in V], [g[::-1] for g in F], cloth, 60)
     turned((58, -372, 40), [(.1, 0), (15.5, 0), (17.4, .8), (17.6, 3.6), (16.6, 4.6), (.1, 4.2)], cut_(), n=32)      # a stool on three legs let into its seat
     for q in (.5, 2.6, 4.7): pipe([(58 + cos(q) * 16.5, -372 + sin(q) * 16.5, 0), (58 + cos(q) * 10, -372 + sin(q) * 10, 41)], lambda t: 1.9 + .5 * t, cut_(), 10, (.3, 60), lumps=.04)
@@ -215,6 +216,7 @@ def inside():
 def f(): # the glass alone, with the origin of the house: so the house itself can be Nanite
     if not PANE: pieces['LakeHouse'](); parts.clear()
     [shape('pane', q, [(0, 1, 2, 3)], once('pane', window_glass), [[(0, 0), (1, 0), (1, 1), (0, 1)]]) for q in PANE[:3]]
+    for q in LAMP: q.data.materials.clear(); q.data.materials.append(once('pane', window_glass)); parts.append(q)      # and that of the lamp on the table
 
 @piece('LakeWinch')
 def f(): # one stands at the crank and hauls the cart in over the water; the small gear has lost four of its teeth

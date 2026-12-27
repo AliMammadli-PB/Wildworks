@@ -5,9 +5,11 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from places import *
-from house import nail
+from house import nail, cutend, endmap, shape
 from island import n2
 from power import soften, black_, turned, angle_, flange, bolt, sharp, bare, grey, green, yellow, red, steel, rubber
+import bmesh, goods
+from mathutils import noise
 import numpy as N
 from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
@@ -47,7 +49,19 @@ def lumps_(list_, seed): # fallen rock: scanned boulders in the stone of the min
         for p in o.data.polygons:
             a = max(range(3), key=lambda i: abs(p.normal[i])); i0, i1 = ((1, 2), (0, 2), (0, 1))[a]
             for l in p.loop_indices: c = o.data.vertices[o.data.loops[l].vertex_index].co; u[l].uv = (c[i0] / 2.4, c[i1] / 2.4)
-def post(a, b, r=10.5): return pipe([Vector(a), (Vector(a) + Vector(b)) / 2 + Vector((rnd(-1, 1), rnd(-1, 1), 0)), Vector(b)], lambda t: r * (1 - .06 * t), logwood(), 14, (1.4, 80), ends=once('cut', lambda: acg('TreeEnd001')), lumps=.06)
+def post(a, b, r=10.5): # its sawn ends show the heart, the rings and the cracks of dry wood
+    n = len(parts); o = pipe([Vector(a), (Vector(a) + Vector(b)) / 2 + Vector((rnd(-1, 1), rnd(-1, 1), 0)), Vector(b)], lambda t: r * (1 - .06 * t), logwood(), 20, (1.4, 80), ends=once('cutpost', lambda: cutend((1.02, .92, .80))), lumps=.06)
+    for e in parts[n + 1:]:
+        at = endmap()
+        for l in e.data.uv_layers.active.data: l.uv = at((l.uv[0] - .5) / .86, (l.uv[1] - .5) / .86)
+    g = random.Random(n); way = (Vector(b) - Vector(a)).normalized(); u = way.orthogonal().normalized(); v = way.cross(u)       # the saw tears the bark: loose fibres stand over the cut
+    for c, s, r_ in ((Vector(a), -1, r), (Vector(b), 1, r * .94)):
+        t = g.uniform(0, 1)
+        while t < 2 * pi:
+            w = g.uniform(.10, .34); long = g.choice((.8, 1.5, 2.4, 4.6)) * g.uniform(.7, 1.3); ring = lambda k, rr, z: c + (u * cos(k) + v * math.sin(k)) * rr + way * s * z; k1 = t + w * g.uniform(.25, .75)
+            V = [ring(t, r_ * 1.02, -4), ring(t + w, r_ * 1.02, -4), ring(t + w, r_ * .9, -4), ring(t, r_ * .9, -4), ring(t + .02, r_ * 1.0, .3), ring(t + w - .02, r_ * 1.0, .3), ring(t + w - .02, r_ * .91, .2), ring(t + .02, r_ * .91, .2), ring(k1, r_ * g.uniform(.95, 1.08), long)]
+            F = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 8), (5, 6, 8), (6, 7, 8), (7, 4, 8)]; F = F if s > 0 else [f[::-1] for f in F]; q = lambda i: (1.4 * (t + w * (i in (1, 2, 5, 6))) / (2 * pi), (V[i] - c).dot(way) / 80); shape('fibre', V, F, logwood(), [[q(i) for i in f] for f in F]); t += w + g.choice((.02, .3, .7, 1.1))
+    return o
 
 pieces['MineStraight'] = lambda: rock(along, W4, ((0, 1), (0, -1)), 11)
 pieces['MineStraight2'] = lambda: rock(along, W4, ((0, 1), (0, -1)), 47)
@@ -112,41 +126,72 @@ def railbend(): # from -X to +Y, as MineBend
     for i in range(5): t = (i + .5) / 5 * pi / 2; p = at(200, t); sleeper((p[0], p[1], 2.4), (cos(t), sin(t), 0))
     for r in (200 - G_, 200 + G_): railbar([at(r, t * pi / 40) for t in range(21)], bare())
 pieces['MineRailsBend'] = railbend
+# ---- the iron of the tub and of the cage, baked: rust sits where water stays (corners, seams, round rivets, the lower rim), bare steel shows where ore, hands, boots and wheels rub, paint is left where nothing touches it
+def zone(o, inside=0., rub=0., sort=0.): goods.tag(o, 'zone', [(inside, rub, sort)] * len(o.data.vertices)); return o
+def worn_iron(tone, wet, run=0., touch=None, turns=False): # turns: it rolls, so no side of it is the one that dust falls on; tone: what is left of its paint; wet(g): how far water stays there, 0..1; run: rust runs down from rivets in these columns, cm from one to the next; touch(g): where hands and boots reach, besides what is tagged
+    def make(g):
+        x, y, z = g.xyz; inside, rub, sort = g.attr('zone'); rub = g.top(rub, touch(g)) if touch else rub; a, b, f = g.fog(34, 6, .62), g.fog(6.5, 7, .68, off=4.), g.fog(.7, 6, .7); drip = g.fog(3.4, 6, .66, off=9., stretch=(1, 1, 9)); deep = g.sub(1, g.ramp(g.hollow(3.4), .30, .92)); near = g.sub(1, g.ramp(g.hollow(1.1), .35, .9)); n = g.new('NewGeometry'); q = g.new('SeparateXYZ'); g.put(q.inputs[0], n.outputs['Normal']); up = 0. if turns else g.ramp(q.outputs[2], .55, .9)
+        c = g.mix(a, tuple(v * .74 for v in tone), tuple(v * 1.12 for v in tone)); c = g.mix(g.mul(g.ramp(drip, .48, .72), .45), c, tuple(v * .55 + .035 for v in tone)); c = g.mix(g.mul(g.ramp(g.fog(11, 7, .7, .6, 3.), .52, .66), .5), c, tuple(.62 * v + .06 for v in tone)); fine_ = g.fog(.35, 3, .6, off=17., stretch=(1, 1, 22)); c = g.mix(g.mul(g.ramp(fine_, .66, .74), g.ramp(b, .5, .66), .55), c, tuple(v * .5 + .09 for v in tone)) # dull, weathered, scratched
+        lines = g.mul(g.ramp(g.do('PINGPONG', x, run / 2), 3.4, .6), g.ramp(drip, .40, .62), .42) if run else 0. # rust runs down along the straps and under their rivets
+        knock = g.mul(g.ramp(g.fog(7.5, 9, .74, .5, 41.), .575, .63), g.ramp(a, .36, .58, .35, 1.)); amount = g.add(g.mul(knock, .62), g.add(g.add(g.mul(deep, .46), g.mul(near, .30)), g.add(g.mul(wet(g), .40), g.add(g.mul(g.sub(a, .5), .85), g.add(g.mul(g.sub(drip, .5), .60), lines))))); rc, rm = goods.rust(g, g.add(amount, .10), 60., .05); rc = g.mix(g.ramp(b, .38, .68), g.hue(rc, .82, .52), rc); film = g.ramp(amount, .02, .42, 0., .55); c = g.mix(film, c, g.mix(b, (.115, .056, .030), (.19, .098, .052))) # round the rust its stain
+        c = g.mix(rm, c, rc)
+        slide = g.fog(2.2, 7, .66, off=31., stretch=(1, 1, 11)); score = g.fog(.28, 4, .6, off=5., stretch=(40, 1, 40) if turns else (1, 1, 40)); load = g.mul(inside, g.ramp(g.add(g.mul(slide, .8), g.add(g.mul(g.sub(b, .5), .45), g.sub(g.ramp(z, 90., 50., 0., .48), g.mul(deep, .75)))), .50, .60)) # ore slid down here
+        hand = g.mul(g.ramp(rub, .02, .12), g.ramp(g.add(g.add(b, g.mul(g.sub(rub, .95), .45)), g.add(g.mul(g.sub(f, .5), .22), g.mul(g.sub(a, .5), .8))), .46, .56)); rim = g.mul(g.edge(.55), g.ramp(g.add(b, g.mul(g.sub(f, .5), .4)), .40, .52)); bare_ = g.top(load, g.top(hand, rim)); k = g.ramp(bare_, .45, .55)
+        shine = g.mix(g.ramp(score, .35, .65), (.27, .252, .235), (.47, .45, .425)); shine = g.mix(g.mul(g.ramp(g.fog(8., 7, .66, off=52., stretch=(3, .4, 3) if turns else (1, 1, 3)), .46, .68), .35 if turns else .70), shine, (.215, .140, .095)); shine = g.mix(g.ramp(bare_, .98, .55, 0., .8), shine, (.150, .105, .078)); c = g.mix(k, c, shine); dust = g.mul(g.ramp(g.add(g.mul(up, .55), g.mul(deep, .35)), .35, .9), g.ramp(b, .36, .62), .62); c = g.mix(g.mul(dust, g.sub(1, hand)), c, g.mix(f, (.115, .088, .064), (.21, .165, .12)))
+        rough_ = g.mix(rm, g.ramp(a, .3, .7, .52, .68), .90); off_ = g.sub(1, k) if turns else 1.; rough_ = g.mix(k, rough_, g.ramp(g.add(score, g.mul(g.sub(b, .5), .4)), .3, .7, .30, .50)); return c, g.mix(dust, rough_, .92), k, g.add(g.mul(a, .55), g.add(g.mul(rm, g.add(.035, g.mul(f, .07)), off_), g.add(g.mul(k, -.03), g.add(g.mul(k, score, .02), g.mul(f, .012, off_)))))
+    return make
+def in_iron(kinds, name, size=4096, small=None): # what wears these tiled materials gets the recipe instead; that baked, wood and lamp as they were
+    rest = [o for o in parts if o.data.materials[0] not in kinds]; iron = [o for o in parts if o.data.materials[0] in kinds]
+    for o in iron: o.data.materials[0] = kinds[o.data.materials[0]]
+    parts[:] = iron; goods.bake(name, size=size, small=small, margin=.0015); parts.extend(rest)
 def tub(x0=54, x1=70, y0=30, y1=44, z0=36, z1=96):
-    out = [(x0, y0, z0), (x1, y1, z1)]; V = [(sx * a, sy * b, z) for a, b, z in out for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; soften(solid(V, QUADS_[1:], bare()), 1.5); I = [(x * .97, y * .95, z + (2 if z < 50 else 0)) for x, y, z in V]; solid(I, [(0, 1, 2, 3)] + [f_[::-1] for f_ in QUADS_[2:]], bare())
-    for s in (-1, 1): soften(box((0, s * (y1 + 1), z1), (2 * x1 + 7, 6, 5), bare()), 1); soften(box((s * (x1 + 1), 0, z1), (6, 2 * y1 + 7, 5), bare()), 1)
+    out = [(x0, y0, z0), (x1, y1, z1)]; V = [(sx * a, sy * b, z) for a, b, z in out for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; soften(solid(V, QUADS_[1:], bare()), 1.5); I = [(x * .97, y * .95, z + (2 if z < 50 else 0)) for x, y, z in V]; zone(solid(I, [(0, 1, 2, 3)] + [f_[::-1] for f_ in QUADS_[2:]], bare()), 1.)
+    for s in (-1, 1): zone(soften(box((0, s * (y1 + 1), z1), (2 * x1 + 7, 6, 5), bare()), 1), 0, .85); zone(soften(box((s * (x1 + 1), 0, z1), (6, 2 * y1 + 7, 5), bare()), 1), 0, .85)
     for x in (-36, 0, 36): # straps with rivets
         for s in (-1, 1): a, b = Vector((x, s * (y0 + .6), z0 + 1)), Vector((x * 1.12, s * (y1 + .6), z1 - 2)); m = (a + b) / 2; box(m, (6, 1.2, (b - a).length), bare(), (-s * math.atan2(y1 - y0, z1 - z0), 0, 0)); [bolt(a.lerp(b, t) + Vector((0, s * .5, 0)), (0, s, -.25), .9) for t in (.12, .37, .62, .87)]
     for s in (-1, 1): a, b = Vector((s * (x0 + .6), 0, z0 + 1)), Vector((s * (x1 + .6), 0, z1 - 2)); box((a + b) / 2, (1.2, 7, (b - a).length), bare(), (0, s * math.atan2(x1 - x0, z1 - z0), 0))
 def cart():
     tub()
     for s in (-1, 1): soften(box((0, s * 19, 30), (128, 7, 11), bare()), .8); [soften(box((x, s * 19, 21), (13, 9, 11), bare()), 1) for x in (-38, 38)]
-    for s in (-1, 1): soften(box((s * 66, 0, 30), (7, 58, 13), bare()), 1); turned((s * 69, 0, 30), [(5, 0), (5, 4), (9, 5), (9.5, 8), (8, 9.5)], bare(), (s, 0, 0), 20); pipe(path((s * 72, -14, 26), (s * 80, -14, 22), (s * 82, -9, 21), (s * 76, -6, 23)), 1.2, bare(), 8)
-    pipe(path((-71, -26, 90), (-86, -26, 100), (-88, -20, 101), (-88, 20, 101), (-86, 26, 100), (-71, 26, 90), n=5), 1.6, bare(), 8)
+    for s in (-1, 1): soften(box((s * 66, 0, 30), (7, 58, 13), bare()), 1); turned((s * 69, 0, 30), [(5, 0), (5, 4), (9, 5), (9.5, 8), (8, 9.5)], bare(), (s, 0, 0), 20); pipe(path((s * 72, -14, 26), (s * 80, -14, 22), (s * 82, -9, 21), (s * 76, -6, 23)), 1.2, bare(), 8); zone(parts[-1], 0, .9)
+    pipe(path((-71, -26, 90), (-86, -26, 100), (-88, -20, 101), (-88, 20, 101), (-86, 26, 100), (-71, 26, 90), n=5), 1.6, bare(), 8); zone(parts[-1], 0, 1.)
+    for o in parts: # nineteen years of loading: the sheets are no longer flat, and all that is riveted to them went with them
+        b = bmesh.new(); b.from_mesh(o.data)
+        for ax, at_ in ((0, (-37, -18, 0, 18, 37)), (1, (0,)), (2, (56, 76))):
+            if max(v.co[ax] for v in b.verts) - min(v.co[ax] for v in b.verts) > .40: [bmesh.ops.bisect_plane(b, geom=[*b.verts, *b.edges, *b.faces], plane_co=[c * .01 if i == ax else 0 for i in range(3)], plane_no=[i == ax for i in range(3)]) for c in at_]
+        for v in b.verts:
+            p = v.co * 100; k = min(1., max(0., (p.z - 40) / 25)); q = p * .034; d = k * 1.7 * noise.noise(q + Vector((3, 7, 1))); e = k * 1.7 * noise.noise(q + Vector((9, 2, 5))); v.co = Vector((p.x + (d if abs(p.x) > 48 else 0) * min(1, (abs(p.x) - 48) / 12 if abs(p.x) > 48 else 0), p.y + (e if abs(p.y) > 26 else 0), p.z + k * .7 * noise.noise(q * 1.4))) * .01
+        b.to_mesh(o.data); b.free()
+    in_iron({bare(): goods.stuff('wagon', worn_iron((.082, .098, .098), lambda g: g.ramp(g.xyz[2], 58., 34.), 38.), .25)}, 'MineCart', 2048)
 pieces['MineCart'] = cart
-def axle(): rod((0, -36, 0), (0, 36, 0), 2.6, bare(), 12); [turned((0, s * 25.5, 0), [(15.4, 0), (15.6, 1.2), (13.2, 2.4), (12.8, 9), (11, 9), (10.4, 6), (5.5, 5.4), (5.2, 11), (3, 11.4)], bare(), (0, s, 0), 32) for s in (-1, 1)]
+def axle(): # the tub's paint and rust; the tread runs bright on the rail, the foot of its flange too, and the axle where it turns in its boxes
+    turned_ = [turned((0, s * 25.5, 0), [(15.4, 0), (15.6, 1.2), (13.2, 2.4), (12.8, 9), (11, 9), (10.4, 6), (5.5, 5.4), (5.2, 11), (3, 11.4)], bare(), (0, s, 0), 32) for s in (-1, 1)]; rod((0, -36, 0), (0, 36, 0), 2.6, bare(), 12)
+    def tread(g): x, y, z = g.xyz; r = g.do('SQRT', g.add(g.mul(x, x), g.mul(z, z))); w = g.do('ABSOLUTE', y); return g.top(g.mul(g.ramp(r, 12.45, 12.75), g.ramp(w, 27.0, 27.6), g.ramp(w, 34.45, 34.0), 1.45), g.mul(g.ramp(r, 13.4, 13.0), g.ramp(r, 2.4, 2.5), g.ramp(r, 2.8, 2.7), g.ramp(w, 24.5, 23.), g.ramp(w, 15., 17.), .85))
+    in_iron({bare(): goods.stuff('wagon wheel', worn_iron((.082, .098, .098), lambda g: g.ramp(g.fog(16, 5, .6, off=3.), .40, .62, .55, 1.25), touch=tread, turns=True), .12)}, 'MineCartAxle', 2048)
 pieces['MineCartAxle'] = axle
 def ore(): o = paint(heap(tris=5200, size=1.9), pale, 'TubStone', 1024); o.data.transform(Matrix.Translation((0, 0, .72)) @ Matrix.Diagonal((1.42, .92, .8, 1)))
 pieces['MineCartLoad'] = ore
 def cage(): # it runs between the guides of the shaft: they are at -Y and +Y, one gets in at -X and +X
-    X, Y, Z = 82, 84, 232; m = red()
+    X, Y, Z = 82, 84, 232; low = lambda g: g.top(g.ramp(g.xyz[2], 30., 3., .42, 1.1), g.ramp(g.xyz[2], 218., 234., 0., .9)); reach = lambda g: g.mul(g.ramp(g.do('ABSOLUTE', g.sub(g.xyz[2], 122.)), 46., 12.), .8)
+    kind = lambda name, *q, **k: goods.stuff(name, worn_iron(*q, **k), .2); m = kind('cage red', (.150, .030, .021), low, touch=lambda g: g.top(reach(g), g.ramp(g.xyz[2], 12., 5., 0., .8))); sheet = kind('cage sheets', (.105, .120, .098), lambda g: g.top(g.ramp(g.xyz[2], 46., 8., .42, 1.2), g.ramp(g.xyz[2], 84., 100., 0., .9)), touch=lambda g: g.ramp(g.xyz[2], 40., 14., 0., .62)); zinc = kind('cage zinc', (.205, .208, .200), lambda g: g.ramp(g.xyz[2], 134., 110., 1.0, 1.5)); shoe = kind('cage shoes', (.045, .043, .040), low); lid = kind('cage roof', (.088, .094, .086), lambda g: g.ramp(g.fog(38, 5, .6, off=3.), .47, .62, 0., 1.1)); greasy = kind('cage hanger', (.040, .036, .032), lambda g: g.ramp(g.xyz[2], 246., 232.)); bars = kind('cage gate', (.115, .120, .112), low, touch=reach); boxed = kind('cage switch', (.34, .225, .035), lambda g: g.ramp(g.xyz[2], 145., 138.), touch=lambda g: g.ramp(g.xyz[2], 158., 161., 0., .55)); go, halt = kind('cage go', (.035, .115, .045), lambda g: 0.), kind('cage halt', (.24, .026, .020), lambda g: 0.);
     for sx in (-1, 1):
         for sy in (-1, 1): angle_((sx * X, sy * Y, 0), (sx * X, sy * Y, Z), 8, m, .9, (-sx, -sy))
     for z in (4, Z - 4): [soften(box((0, s * Y, z), (2 * X, 5, 9), m), .6) for s in (-1, 1)]; [soften(box((s * X, 0, z), (5, 2 * Y, 9), m), .6) for s in (-1, 1)]
     for s in (-1, 1): # sides: a rail, mesh of flat iron, shoes on the guide
-        box((0, s * Y, 104), (2 * X, 2, 6), m); box((0, s * (Y - 1), 54), (2 * X - 6, .5, 92), bare())
-        for i in range(17): a = -X + 6 + i * 9.6; rod((a, s * (Y - 1), 108), (a, s * (Y - 1), Z - 8), .45, bare(), 6)
-        for i in range(12): z = 116 + i * 9.6; rod((-X + 4, s * (Y - .4), z), (X - 4, s * (Y - .4), z), .45, bare(), 6)
-        for z in (16, Z - 16): [soften(box((e * 9.5, s * (Y + 8), z), (4, 18, 18), bare()), .7) for e in (-1, 1)]; box((0, s * (Y + 1), z), (26, 3, 20), bare()); [bolt((e * 9.5, s * (Y + 3), z + d), (0, s, 0), 1.2) for e in (-1, 1) for d in (-5, 5)]
-    [board((-X + 2, y, 8), (X - 2, y, 8), d - .8, 4, (0, 0, 1), 'Beam', .4, .3) for y, d in widths(-Y + 3, Y - 3, 19)]; [box((0, s * G_, 10.6), (2 * X - 2, 6, 1.4), bare()) for s in (-1, 1)]; [box((0, s * (G_ - 5), 12.4), (2 * X - 2, 1.2, 4.6), bare()) for s in (-1, 1)]
-    solid([(-X, -Y, Z), (X, -Y, Z), (X, Y, Z), (-X, Y, Z), (-X, -Y, Z + 1.4), (X, -Y, Z + 1.4), (X, Y, Z + 1.4), (-X, Y, Z + 1.4)], QUADS_, bare())
+        box((0, s * Y, 104), (2 * X, 2, 6), m); box((0, s * (Y - 1), 54), (2 * X - 6, .5, 92), sheet)
+        for i in range(17): a = -X + 6 + i * 9.6; rod((a, s * (Y - 1), 108), (a, s * (Y - 1), Z - 8), .45, zinc, 6)
+        for i in range(12): z = 116 + i * 9.6; rod((-X + 4, s * (Y - .4), z), (X - 4, s * (Y - .4), z), .45, zinc, 6)
+        for z in (16, Z - 16): [zone(soften(box((e * 9.5, s * (Y + 8), z), (4, 18, 18), shoe), .7), 0, .95) for e in (-1, 1)]; box((0, s * (Y + 1), z), (26, 3, 20), shoe); [bolt((e * 9.5, s * (Y + 3), z + d), (0, s, 0), 1.2) for e in (-1, 1) for d in (-5, 5)]
+    [board((-X + 2, y, 8), (X - 2, y, 8), d - .8, 4, (0, 0, 1), 'Beam', .4, .3) for y, d in widths(-Y + 3, Y - 3, 19)]; [zone(box((0, s * G_, 10.6), (2 * X - 2, 6, 1.4), shoe), 0, 1.25) for s in (-1, 1)]; [zone(box((0, s * (G_ - 5), 12.4), (2 * X - 2, 1.2, 4.6), shoe), 0, .8) for s in (-1, 1)]
+    solid([(-X, -Y, Z), (X, -Y, Z), (X, Y, Z), (-X, Y, Z), (-X, -Y, Z + 1.4), (X, -Y, Z + 1.4), (X, Y, Z + 1.4), (-X, Y, Z + 1.4)], QUADS_, lid)
     for sx in (-1, 1): # a folding gate, pushed aside
-        for i in range(6): rod((sx * (X + 3), -Y + 7 + i * 3.2, 14), (sx * (X + 3), -Y + 7 + i * 3.2, 178), .8, bare(), 6)
-        for z in (30, 80, 130, 170): box((sx * (X + 3), -Y + 15, z), (1.4, 18, 2.4), bare())
-        rod((sx * (X + 3), -Y, 182), (sx * (X + 3), Y, 182), 1.3, bare())
-    for sx in (-1, 1): [rod((sx * (X - 6), sy * (Y - 6), Z + 1), (0, 0, Z + 62), 1.7, bare(), 8) for sy in (-1, 1)]
-    turned((0, 0, Z + 56), [(5, 0), (6, 2), (6, 12), (3.4, 15), (3.2, 30)], bare(), n=20); soften(box((30, Y - 7, 150), (15, 8, 22), yellow()), 1); turned((30, Y - 11, 154), [(3.2, 0), (3.2, 2.5), (2.4, 3.4)], green(), (0, -1, 0), 16); turned((30, Y - 11, 145), [(3.2, 0), (3.2, 2.5), (2.4, 3.4)], red(), (0, -1, 0), 16)
+        for i in range(6): rod((sx * (X + 3), -Y + 7 + i * 3.2, 14), (sx * (X + 3), -Y + 7 + i * 3.2, 178), .8, bars, 6)
+        for z in (30, 80, 130, 170): box((sx * (X + 3), -Y + 15, z), (1.4, 18, 2.4), bars)
+        rod((sx * (X + 3), -Y, 182), (sx * (X + 3), Y, 182), 1.3, bars); zone(parts[-1], 0, .9)
+    for sx in (-1, 1): [rod((sx * (X - 6), sy * (Y - 6), Z + 1), (0, 0, Z + 62), 1.7, greasy, 8) for sy in (-1, 1)]
+    turned((0, 0, Z + 56), [(5, 0), (6, 2), (6, 12), (3.4, 15), (3.2, 30)], greasy, n=20); soften(box((30, Y - 7, 150), (15, 8, 22), boxed), 1); turned((30, Y - 11, 154), [(3.2, 0), (3.2, 2.5), (2.4, 3.4)], go, (0, -1, 0), 16); zone(parts[-1], 0, .9); turned((30, Y - 11, 145), [(3.2, 0), (3.2, 2.5), (2.4, 3.4)], halt, (0, -1, 0), 16); zone(parts[-1], 0, .9)
     turned((0, 0, Z - 1), [(11, 0), (11, -3), (8, -8), (0.5, -10)][::-1], once('lampwhite', lambda: flat('MineLamp', (.9, .82, .62), .4, 0, 0.)), n=20)
+    in_iron({bare(): shoe, **{k: k for k in (m, sheet, zinc, shoe, lid, greasy, bars, boxed, go, halt)}}, 'MineLift')
 pieces['MineLift'] = cage
 def pump(): # a motor turns a wheel in a snail of iron; the water comes from below and goes up the wall behind (-X)
     [soften(box((0, s * 21, 6), (150, 9, 12), bare()), 1) for s in (-1, 1)]; [soften(box((x, 0, 7), (9, 40, 8), bare()), .8) for x in (-66, 0, 66)]

@@ -79,6 +79,8 @@ public:
 	EWWBiome Biome(FVector P) const { return EWWBiome(FMath::Min<int32>(Read(0, P), int32(EWWBiome::Num) - 1)); }
 	float Snow(FVector P) const { return Read(1, P) / 255.f; }
 	float Wet(FVector P) const { return Read(2, P) / 255.f; }
+	/** What a foot stands on there, when the landscape itself cannot say it: the rule of the ground's own picture (Walk in Tools/island_ground.py). None is grass, or leaves under a tree. */
+	FName Walked(FVector P, FVector Up) const;
 	/** The level of the still water over a place, the sea's with its waves; Nowhere on dry land. */
 	double Surface(FVector P) const;
 	/** How far under it a point is, cm; 0 when it is dry. */
@@ -104,8 +106,10 @@ public:
 	TFunction<EWWBiome(FVector, float)> SideOf;
 	/** Told of every handful of plants that is set out while the player walks. */
 	TFunction<void(UInstancedStaticMeshComponent*)> OnTile;
-	/** Sets out everything round a place at once, however long it takes. */
-	void Settle(FVector At);
+	/** Sets out everything round a place at once, however long it takes; or as much as so many seconds allow, and is true when that was all. */
+	bool Settle(FVector At, double For = 1e9);
+	/** The models its BeginPlay reads, to have them read from the disk before. */
+	static void Wants(TArray<FSoftObjectPath>& Into);
 	/** Something is built here: the low plants under it go, and with bTrees whatever stands in the way overhead too. */
 	void Mow(const FBox& Under, bool bTrees = false);
 	/** Sets out more of one tree, where the caller has found room. They stay as long as the map does. */
@@ -138,7 +142,10 @@ private:
 	int32 ShapeLevel = -1;
 	float LogClock = 12.f; // the first time when the start is over
 	using FTile = TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>>;
-	void Plant(int32 Kind, FIntPoint Tile);
+	/** Sets out one tile, or as much of it as there is time for until that second; true when it stands whole. Asked again, it goes on where it stopped (Begun). */
+	bool Plant(int32 Kind, FIntPoint Tile, double Until = 1e300);
+	void Finish(); // the begun tile at once
+	struct FBegun { int32 Kind = -1, Row = 0, Laid = 0; FIntPoint Tile = FIntPoint::ZeroValue; TArray<TArray<FTransform>> Mesh; } Begun;
 	void PlantGroups(int32 Kind, FIntPoint Tile, FTile& Mine);
 	void Set(UStaticMesh* Mesh, const TArray<FTransform>& At, bool bHard, bool bShade, float Cull, FTile& Mine);
 	/** The way up from ground this wide, not from one step of it: a slab laid by one step hangs over the next. */

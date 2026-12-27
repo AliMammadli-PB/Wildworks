@@ -3,6 +3,7 @@
 // Its voice are pieces joined together (/Game/Genesis/Coach, Tools/coach_voice.py): a sentence, the name of a piece, a square. They exist in Azerbaijani; what
 // stands beside the board is in the language of the subtitles.
 #include "GenesisChess.h"
+#include "GenesisTables.h"
 #include "GenesisPaint.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
@@ -18,7 +19,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Sound/SoundBase.h"
-#define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
+#define GX(A,E,T) Home.Tr(TEXT(A),TEXT(E),TEXT(T))
 
 namespace WWLesson
 {
@@ -71,7 +72,7 @@ namespace WWLesson
 	bool Notable(const WWChess::FReview& R,int32 I,int32 Me)
 	{
 		const auto& S=R.Steps[size_t(I)];
-		if (S.Grade==EGrade::Brilliant||S.Grade==EGrade::Great||(S.Book<0&&I>0&&R.Steps[size_t(I)-1].Book>=0)) return true;
+		if (S.Grade==EGrade::Brilliant||S.Grade==EGrade::Great||(S.Book==-1&&I>0&&R.Steps[size_t(I)-1].Book!=-1)) return true;
 		return S.Grade>=(S.Before.Turn==Me?EGrade::Slip:EGrade::Missed);
 	}
 	int32 NextWrong(const WWChess::FReview& R,int32 From,int32 Me) // the move, or -1
@@ -91,22 +92,27 @@ namespace WWLesson
 		Co.Drop();
 		if (Co.Own.empty()) return;
 		Co.Live=MakeShared<FGXChessWork,ESPMode::ThreadSafe>();
-		if (!Co.Head) Co.Head=std::make_shared<WWChess::FMind>();
-		Co.Live->Head=Co.Head;Co.Live->Game=Co.R.Game(Co.At);
-		for (const auto M:Co.Own) Co.Live->Game.Do(M);
-		AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask,[Its=Co.Live]{Its->Found=Its->Head->Study(Its->Game,300000,&Its->bStop);Its->bDone=true;});
+		if (!Co.Head) {Co.Head=std::make_shared<WWChess::FMind>(21);Co.Head->Elder=Master();}
+		Co.Live->Head=Co.Head;Co.Live->R=Co.R;Co.Live->R.Steps.resize(size_t(Co.At));Co.Live->Own=Co.Own;
+		AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask,[Its=Co.Live]
+		{
+			// His moves before the last one only have to be known; that one is judged.
+			WWChess::FStudy Rough;
+			for (size_t I=0;I<Its->Own.size();I++) if (!WWChess::Try(Its->R,Its->Own[I],*Its->Head,I+1<Its->Own.size()?20000:1000000,&Its->bStop,I+1<Its->Own.size()?Rough:Its->Found)) return;
+			Its->bDone=true;
+		});
 	}
 	void Speak(FGXCoach& Co,const WWChess::FSpeech& What)
 	{
 		Co.Quiet();
 		Co.Says=What;
-		Co.bSpeaks=!What.empty()&&(Co.bVoice||Co.bTour);Co.Rest1=.25f;
+		Co.bSpeaks=!What.empty();Co.Rest1=.25f;
 	}
 	void Folder(FString& Out) {Out=FPaths::ProjectSavedDir()/TEXT("Chess");}
 }
 
 // ---- a game is taken up
-void UGenesisSession::ChessStudy(const FString& File)
+void FGXTables::ChessStudy(const FString& File)
 {
 	auto& X=*Chess;
 	auto& Co=X.Coach;
@@ -131,10 +137,10 @@ void UGenesisSession::ChessStudy(const FString& File)
 	Co.R=R;Co.File=File;Co.At=0;Co.Bar=50;Co.Says.clear();Co.Stage=0;Co.bOn=true;
 	Co.Work=MakeShared<FGXChessWork,ESPMode::ThreadSafe>();
 	Co.Work->R=R;
-	AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask,[Its=Co.Work]{Its->bDone=WWChess::Review(Its->R,250000,&Its->bStop,&Its->Seen1);});
+	AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask,[Its=Co.Work]{Its->bDone=WWChess::Review(Its->R,1000000,&Its->bStop,&Its->Seen1,WWLesson::Crew(),WWLesson::Master(),&WWLesson::Calm);});
 	C->Sound(C->UiSelect,.5f);
 }
-void UGenesisSession::ChessOld()
+void FGXTables::ChessOld()
 {
 	auto& Co=Chess->Coach;
 	Co.Close();
@@ -163,7 +169,7 @@ void UGenesisSession::ChessOld()
 }
 
 // ---- to and fro in it
-void UGenesisSession::ChessGo(int32 Ply,bool bTold)
+void FGXTables::ChessGo(int32 Ply,bool bTold)
 {
 	auto& X=*Chess;
 	auto& Co=X.Coach;
@@ -177,12 +183,12 @@ void UGenesisSession::ChessGo(int32 Ply,bool bTold)
 		const auto& S1=Co.R.Steps[size_t(Was)];
 		const bool bTakes=S1.Before.Side(S1.Move.To())>=0||S1.Move.Kind()==WWChess::Passing;
 		X.Slides=S1.Move;X.SlideAge=0;
-		Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,X.Eye.IsValid()?X.Eye->GetActorLocation()+X.Eye->GetActorForwardVector()*60:C->GetActorLocation(),bTakes?.6f:.45f,bTakes?.86f:1.05f,false);
+		Home.Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,X.Eye.IsValid()?X.Eye->GetActorLocation()+X.Eye->GetActorForwardVector()*60:C->GetActorLocation(),bTakes?.6f:.45f,bTakes?.86f:1.05f,false);
 	}
 	Co.Says.clear();
-	if (bTold&&Co.R.bDone&&Co.At>0) WWLesson::Speak(Co,WWChess::Speech(Co.R,Co.At-1,Co.Me,Co.bRobot));
+	if (bTold&&Co.R.bDone) WWLesson::Speak(Co,Co.At>0?WWChess::Speech(Co.R,Co.At-1,Co.Me,Co.bRobot):WWChess::Greeting(Co.R,Co.Me));
 }
-void UGenesisSession::ChessTry(WWChess::FMove M,bool bSlides)
+void FGXTables::ChessTry(WWChess::FMove M,bool bSlides)
 {
 	auto& X=*Chess;
 	auto& Co=X.Coach;
@@ -190,12 +196,13 @@ void UGenesisSession::ChessTry(WWChess::FMove M,bool bSlides)
 	const bool bTakes=B.Side(M.To())>=0||M.Kind()==WWChess::Passing;
 	Co.Quiet();Co.bTour=false;
 	Co.Own.push_back(M);
+	Co.bTried=false;
 	if (!Co.bFind) Co.Says.clear();
 	X.Slides=M;X.SlideAge=bSlides?0:9;
-	Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,X.Eye.IsValid()?X.Eye->GetActorLocation()+X.Eye->GetActorForwardVector()*60:C->GetActorLocation(),bTakes?.6f:.45f,bTakes?.86f:1.05f,false);
+	Home.Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,X.Eye.IsValid()?X.Eye->GetActorLocation()+X.Eye->GetActorForwardVector()*60:C->GetActorLocation(),bTakes?.6f:.45f,bTakes?.86f:1.05f,false);
 	WWLesson::Look(Co);
 }
-bool UGenesisSession::ChessAsk(int32 Which)
+bool FGXTables::ChessAsk(int32 Which)
 {
 	using namespace WWTable;
 	auto& X=*Chess;
@@ -204,25 +211,30 @@ bool UGenesisSession::ChessAsk(int32 Which)
 	if (Which==LStudy) {ChessStudy(FString());return true;}
 	if (Which==LOld) {ChessOld();return true;}
 	if (!Co.bOn) return false;
+	if (Which>Becomes&&Which<Becomes+int32(WWChess::King)) return false; // what the pawn becomes is asked here as in a game
 	if (Which==LClose) {Co.Close();X.LetGo();X.SlideAge=9;C->Sound(C->UiBack,.35f);}
 	else if (Which>=LJump) {Co.bTour=false;ChessGo(Which-LJump,true);}
 	else if (Which>=LRow) {if (Co.Old.IsValidIndex(Which-LRow)) {const FString File=Co.Old[Which-LRow].File;ChessStudy(File);}}
 	else if (Which==LNewer) Co.Page=FMath::Max(0,Co.Page-1);
 	else if (Which==LOlder) Co.Page++;
-	else if (Which==LFirst) {Co.bTour=false;ChessGo(0,false);}
+	else if (Which==LFirst) {Co.bTour=false;ChessGo(0,true);}
 	else if (Which==LEnd) {Co.bTour=false;ChessGo(N,true);}
 	else if (Which==LBack)
 	{
 		Co.bTour=false;
 		if (Co.Own.empty()) ChessGo(Co.At-1,true);
-		else {Co.Quiet();Co.Own.pop_back();X.LetGo();X.SlideAge=9;WWLesson::Look(Co);}
+		else
+		{
+			Co.Quiet();Co.Own.pop_back();Co.Says.clear();X.LetGo();X.SlideAge=9;
+			if (Co.Own.empty()) ChessGo(Co.At,true);else WWLesson::Look(Co);
+		}
 	}
 	else if (Which==LOn) {Co.bTour=false;if (Co.Own.empty()&&Co.At<N) ChessGo(Co.At+1,true);}
 	else if (Which==LTurn) {Co.Me=1-Co.Me;X.LetGo();X.SlideAge=9;C->Sound(C->UiMove,.3f);}
 	else if (Which==LMute)
 	{
 		Co.bVoice=!Co.bVoice;
-		if (!Co.bVoice) {if (auto* A=Co.Sound1.Get()) A->FadeOut(.08f,0);Co.Sound1.Reset();if (!Co.bTour) Co.bSpeaks=false;}
+		if (!Co.bVoice) {if (auto* A=Co.Sound1.Get()) A->FadeOut(.08f,0);Co.Sound1.Reset();}
 		C->Sound(C->UiMove,.35f);ChessKeep();
 	}
 	else if (!Co.R.bDone) return true;
@@ -246,7 +258,7 @@ bool UGenesisSession::ChessAsk(int32 Which)
 		if (Co.bTour) {Co.bTour=false;Co.Quiet();}
 		else
 		{
-			Co.bTour=true;
+			Co.bTour=true;X.LetGo();
 			if (Co.At>=N||!Co.Own.empty()) ChessGo(Co.At>=N?0:Co.At,false);
 			Co.Stage=Co.At?1:0;Co.Rest1=.1f;Co.bSpeaks=false;
 			if (!Co.At) WWLesson::Speak(Co,WWChess::Greeting(Co.R,Co.Me));
@@ -256,7 +268,7 @@ bool UGenesisSession::ChessAsk(int32 Which)
 }
 
 // ---- time goes by
-void UGenesisSession::ChessTeach(float Dt)
+void FGXTables::ChessTeach(float Dt)
 {
 	using namespace WWTable;
 	auto& X=*Chess;
@@ -281,7 +293,7 @@ void UGenesisSession::ChessTeach(float Dt)
 	}
 	if (Co.Live&&Co.Live->bDone)
 	{
-		Co.Sees=Co.Live->Found;Co.bSees=true;Co.Live.Reset();
+		Co.Sees=Co.Live->Found;Co.bSees=true;Co.Tried=Co.Live->R;Co.bTried=true;Co.Live.Reset();
 		if (Co.bFind&&!Co.Own.empty()&&Co.At<int32(Co.R.Steps.size()))
 		{
 			const auto& S1=Co.R.Steps[size_t(Co.At)];
@@ -290,7 +302,9 @@ void UGenesisSession::ChessTeach(float Dt)
 			{
 				Co.bFind=false;Co.Told1=1;
 				WWChess::FSpeech What{"found"};
-				if (Co.Own[0]==S1.Best&&!S1.For.empty()) What.push_back(S1.For);
+				// What it is good for, and the plan: as it would be told of a good move, without the praise.
+				if (Co.Tried.Steps.back().Grade>=WWChess::EGrade::Good) {if (Co.Own[0]==S1.Best&&!S1.For.empty()) What.push_back(S1.For);}
+				else for (const std::string& Id:WWChess::Speech(Co.Tried,int32(Co.Tried.Steps.size())-1,S1.Before.Turn,false)) if (Id.compare(0,4,"best")!=0&&Id.compare(0,4,"fine")!=0) What.push_back(Id);
 				WWLesson::Speak(Co,What);
 			}
 			else
@@ -299,27 +313,45 @@ void UGenesisSession::ChessTeach(float Dt)
 				WWLesson::Speak(Co,{"notyet"});
 			}
 		}
+		else if (!Co.Own.empty())
+		{
+			// Whatever he tries, for either side, it says what it thinks of it and what the answer is.
+			const auto& S1=Co.Tried.Steps.back();
+			auto What=WWChess::Speech(Co.Tried,int32(Co.Tried.Steps.size())-1,S1.Before.Turn,false);
+			if (S1.Grade<WWChess::EGrade::Good&&!Co.Sees.Best.None()) {What.push_back("answers");WWChess::Say(What,Co.Board(),Co.Sees.Best);}
+			WWLesson::Speak(Co,What);
+		}
 	}
 	// The bar glides to where it should be.
-	const int32 Shown=Co.At-(Co.Before()?1:0);
+	const int32 Shown=Co.At;
 	double Wants=!Co.R.bDone?50:Shown>0?Co.R.Steps[size_t(Shown)-1].Win:Co.R.First;
 	if (!Co.Own.empty()) {const auto B=Co.Board();Wants=Co.bSees?(B.Turn?100-WWChess::Chances(Co.Sees.Score):WWChess::Chances(Co.Sees.Score)):Co.Bar;}
 	Co.Bar=FMath::FInterpTo(Co.Bar,float(Wants),Dt,6.f);
 
 	// It speaks, one piece after the other; in the round it goes on by itself when it has said what there is to say.
 	if (!Co.bSpeaks&&!Co.bTour) return;
+	if (X.Chosen>=0||!X.Pawn1.None()) return; // he holds a piece: the board stays as it is until he has put it down
 	if ((Co.Rest1-=Dt)>0) return;
 	if (Co.bSpeaks&&Co.Clip<int32(Co.Says.size()))
 	{
 		const std::string Id=Co.Says[size_t(Co.Clip++)];
-		auto* Wave=Spoken(TEXT("Coach"),Text(Id));
+		if (Id[0]=='#') // the board goes along with it
+		{
+			Co.Show=WWChess::Scene(Co.Of(),Co.OfMove(),Id);
+			X.LetGo();X.Slides=Co.Show.Last;X.SlideAge=Co.Show.Last.None()?9:0;
+			if (!Co.Show.Last.None()) Home.Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,X.Eye.IsValid()?X.Eye->GetActorLocation()+X.Eye->GetActorForwardVector()*60:C->GetActorLocation(),.35f,1.05f,false);
+			Co.Rest1=Co.Show.Last.None()?.05f:.12f;
+			return;
+		}
+		auto* Wave=Home.Spoken(TEXT("Coach"),Text(Id));
 		float Long=0;
 		if (Wave&&Co.bVoice&&WWTalk>0) {Co.Sound1=UGameplayStatics::SpawnSound2D(C,Wave,WWTalk,1,0,nullptr,false,true);Long=Wave->GetDuration();}
 		else Long=.3f+.055f*Text(WWChess::Words({Id},0)).Len(); // time to read it
-		Co.Rest1=Long+WWLesson::Breath(Id);
+		const bool bGoesOn=Co.Clip+1<int32(Co.Says.size())&&Co.Says[size_t(Co.Clip)][0]=='#'&&Co.Says[size_t(Co.Clip)]!="#."; // the next move of a line
+		Co.Rest1=Long+(bGoesOn?.16f:WWLesson::Breath(Id));
 		return;
 	}
-	if (Co.bSpeaks) {Co.bSpeaks=false;Co.Sound1.Reset();if (Co.bTour) Co.Rest1=.5f;return;}
+	if (Co.bSpeaks) {Co.bSpeaks=false;Co.Show=WWChess::FScene();Co.Sound1.Reset();if (Co.bTour) Co.Rest1=.5f;return;}
 	const int32 N=int32(Co.R.Steps.size());
 	if (Co.Stage==0) Co.Stage=1;
 	if (Co.Stage==1&&Co.At<N)
@@ -334,7 +366,7 @@ void UGenesisSession::ChessTeach(float Dt)
 }
 
 // ---- how it looks
-void UGenesisSession::ChessMarks(FGXPaint& P)
+void FGXTables::ChessMarks(FGXPaint& P)
 {
 	using namespace WWTable;
 	const auto& X=*Chess;
@@ -353,7 +385,7 @@ void UGenesisSession::ChessMarks(FGXPaint& P)
 	};
 	const FLinearColor Good1=GXC::Hex(0x7FB52E,.86f),Bad=GXC::Hex(0xD8402E,.80f),Own1=GXC::Hex(0x4C93D0,.82f);
 	const bool bBefore=Co.Before();
-	if (Co.R.bDone&&!Co.bFind)
+	if (Co.R.bDone&&!Co.bFind&&!bBefore)
 	{
 		if (!Co.Own.empty()) {if (Co.bSees) Points1(Co.Sees.Best,Own1);}
 		else if (Co.At>0)
@@ -378,7 +410,7 @@ void UGenesisSession::ChessMarks(FGXPaint& P)
 	P.Box(Bar.Min.X,bBlack?Bar.Min.Y:Bar.Max.Y-White,Bar.GetSize().X,White,GXC::Hex(0xEDE6D8));
 	P.Box(Bar.Min.X,Bar.GetCenter().Y-1,Bar.GetSize().X,2,GXC::Hex(0xB5502A,.9f));
 	const auto B=Co.Board();
-	const int32 Shown=Co.At-(bBefore?1:0);
+	const int32 Shown=Co.At;
 	if (Co.R.bDone&&(Co.Own.empty()?Shown>0:Co.bSees))
 	{
 		const int32 Score=!Co.Own.empty()?(B.Turn?-Co.Sees.Score:Co.Sees.Score):Co.R.Steps[size_t(Shown)-1].Score;
@@ -387,7 +419,7 @@ void UGenesisSession::ChessMarks(FGXPaint& P)
 	}
 }
 // What is said stands beside the board, in the gap where the robot is seen. A narrow screen has none: there it lies over the end of the list of moves.
-void UGenesisSession::ChessBubble(FGXPaint& P,const FString& Who,const FString& Said)
+void FGXTables::ChessBubble(FGXPaint& P,const FString& Who,const FString& Said)
 {
 	using namespace WWTable;
 	const double Side=8*CellOf(P.W),From=BoardLeft+Side+28,To=P.W-PanelWide-40-20;
@@ -399,7 +431,7 @@ void UGenesisSession::ChessBubble(FGXPaint& P,const FString& Who,const FString& 
 	P.Write(Who,X0+22,Y0+22,17,GXC::Copper,TEXT("SemiBold"));
 	for (int32 I=0;I<Rows.Num();I++) P.Write(Rows[I],X0+22,Y0+52+I*29,21,GXC::Text);
 }
-void UGenesisSession::ChessReview(AWWHUD& H,FGXPaint& P,const FVector2D& Mouse,int32& On)
+void FGXTables::ChessReview(AWWHUD& H,FGXPaint& P,const FVector2D& Mouse,int32& On)
 {
 	using namespace WWTable;
 	auto& X=*Chess;
@@ -503,7 +535,14 @@ void UGenesisSession::ChessReview(AWWHUD& H,FGXPaint& P,const FVector2D& Mouse,i
 	{
 		int32 Book=-1;
 		for (int32 I=0;I<FMath::Max(1,Co.At)&&I<N;I++) if (R.Steps[size_t(I)].Book>=0) Book=R.Steps[size_t(I)].Book;
-		if (Book>=0) {const auto& O=WWChess::Opening(Book);P.Squeeze(UTF8_TO_TCHAR(O.Eco)+FString(TEXT("  "))+Tr(UTF8_TO_TCHAR(O.Az),UTF8_TO_TCHAR(O.En),UTF8_TO_TCHAR(O.En)),In,Y,18,float(Room),GXC::Muted);}
+		if (Book>=0)
+		{
+			const auto& O=WWChess::Opening(Book);
+			FString Named=UTF8_TO_TCHAR(O.Eco)+FString(TEXT("  "))+Home.Tr(UTF8_TO_TCHAR(O.Az),UTF8_TO_TCHAR(O.En),UTF8_TO_TCHAR(O.En));
+			// The longest names do not fit the panel: they lose their last variation.
+			for (int32 Cut=0;P.Long(Named,16)>Room&&(Named.FindLastChar(TEXT(','),Cut)||Named.FindLastChar(TEXT(' '),Cut));) Named=Named.Left(Cut);
+			P.Squeeze(Named,In,Y,18,float(Room),GXC::Muted);
+		}
 	}
 	// How many of each kind: the upper row is his, the lower one the other's.
 	Y+=30;
@@ -606,8 +645,25 @@ void UGenesisSession::ChessReview(AWWHUD& H,FGXPaint& P,const FVector2D& Mouse,i
 
 	if (!Co.Says.empty())
 	{
-		const FString Az=Text(WWChess::Words(Co.Says,0)),En=Text(WWChess::Words(Co.Says,1)),Tu=Text(WWChess::Words(Co.Says,2));
-		ChessBubble(P,GX("Robot","Robot","Robot"),Written(*Az,*En,*Tu));
+		// While it speaks, what belongs together: the mistake with its answer, then the better line with its plan. Afterwards all of it.
+		int32 From=0,To=int32(Co.Says.size());
+		if (Co.bSpeaks) for (int32 I=0;I<int32(Co.Says.size());I++) if (Co.Says[size_t(I)]=="#b0"||Co.Says[size_t(I)]=="#.") {if (I<Co.Clip) From=I;else {To=I;break;}}
+		if (From>=To-1&&From>0) From=0;
+		const WWChess::FSpeech Now1(Co.Says.begin()+From,Co.Says.begin()+To);
+		const FString Az=Text(WWChess::Words(Now1,0)),En=Text(WWChess::Words(Now1,1)),Tu=Text(WWChess::Words(Now1,2));
+		ChessBubble(P,GX("Robot","Robot","Robot"),UGenesisSession::Written(*Az,*En,*Tu));
 	}
 }
+#if !UE_BUILD_SHIPPING
+USceneComponent* FGXTables::ChessForWalk(int32 House)
+{
+	const auto* T=Chess?Chess->Of(House):nullptr;
+	if (!T) return nullptr;
+	// Paul Morphy's game in the Paris opera, 1858, as if the robot had been he: the other side makes the mistakes.
+	FString Where;
+	WWLesson::Folder(Where);
+	FFileHelper::SaveStringToFile(TEXT("[White \"Robot\"]\n[Black \"Player\"]\n[Result \"1-0\"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0\n"),*(Where/TEXT("walk.pgn")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	return T->Root.Get();
+}
+#endif
 #undef GX

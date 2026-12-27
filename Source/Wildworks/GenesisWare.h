@@ -57,12 +57,6 @@ struct FGXWare
 		if (!Nine("PackTag", Right - Wide - 3, Top + 3, Wide, 27, .15f, .3f, 7)) P.Box(Right - Wide - 3, Top + 3, Wide, 27, GXC::Copper);
 		P.Write(Says, Right - Wide / 2 - 3, Top + 16.5f, 19, GXC::OnEmber, nullptr, 1);
 	}
-	/** Below on the left in a cell: no more of it can be carried. */
-	void Full(const FString& Says, float X, float Bottom)
-	{
-		const float Wide = P.Long(Says, 16) + 14;
-		P.Box(X + 5, Bottom - 27, Wide, 22, GXC::Ink); P.Write(Says, X + 12, Bottom - 16, 16, GXC::Copper);
-	}
 	enum class ELook : uint8 { Plain, Main, Red };
 	/** Its face alone. Only one button of a window is the main one. */
 	void Face(float X, float Y, float Wide, float High, bool bLit, ELook Look = ELook::Plain)
@@ -146,7 +140,8 @@ struct FGXPackMenuLay
 struct FChestLay
 {
 	float L, T, Wd, H, Half, Pitch, S;
-	explicit FChestLay(float W)
+	int32 Fuels; // in the row of a kiln (FGXStove); a chest and the electric smelter have none
+	explicit FChestLay(float W, int32 Fuels1 = 0) : Fuels(Fuels1)
 	{
 		Wd = FMath::Min(1700.f, W - 60); L = (W - Wd) / 2; T = 110; H = 860; S = Wd / 1700;
 		Half = 797 * S; Pitch = 161 * S;
@@ -164,7 +159,7 @@ struct FChestLay
 	}
 	// 0..19 a cell of the chest, 100..119 of the pack, 200 and 201 their page buttons,
 	// 310 take all, 311 lay in what is there already, 312 and 313 sort, 320 the bin, 400 close, 500 beside the window, -1 nothing
-	// In a kiln or a smelter 30 and up: what it can make, of which there are so many.
+	// In a kiln or a smelter 30 and up: what it can make, of which there are so many. In a kiln 10 and up: its fuels.
 	int32 Hit(float X, float Y, bool bKiln, int32 Choices = 0) const
 	{
 		if (X < L || X > L + Wd || Y < T || Y > T + H) return 500;
@@ -180,6 +175,7 @@ struct FChestLay
 			if (Y >= T + 94 && Y < T + 130 && DX >= Half - 150) return 200 + Side;
 		}
 		if (bKiln) for (int32 I = 0; I < 3; I++) if (FGXPackMenuLay::On(Place(I), X, Y)) return I;
+		for (int32 I = 0; I < Fuels; I++) if (FGXPackMenuLay::On(FuelCell(I), X, Y)) return 10 + I;
 		for (int32 I = 0; I < Choices; I++) if (FGXPackMenuLay::On(Choice(I, Choices), X, Y)) return 30 + I;
 		return -1;
 	}
@@ -192,7 +188,15 @@ struct FChestLay
 	// The kiln has three places on its side instead of cells: 0 what is smelted, 1 what it burns, 2 what is done.
 	FBox2D Place(int32 I) const
 	{
-		const float Size = I < 2 ? 170 : 190, X = I < 2 ? Left(false) : Left(false) + Half - Size, Y = I == 0 ? T + 176 : I == 1 ? T + 440 : T + 294;
+		const bool bRow = Fuels > 0; // the row of fuels takes its height from them
+		const float Size = (I < 2 ? 170 : 190) - (bRow ? 20 : 0), X = I < 2 ? Left(false) : Left(false) + Half - Size, Y = T + (I == 0 ? (bRow ? 180 : 176) : I == 1 ? (bRow ? 396 : 440) : (bRow ? 262 : 294));
 		return FGXPackMenuLay::Made(X, Y, Size, Size);
+	}
+	float Hearth() const { return T + (Fuels ? 346 : 390); } // the middle of the picture between them
+	float FuelY() const { return T + 602; }
+	FBox2D FuelCell(int32 I) const
+	{
+		const float Pitch1 = FMath::Min(104.f, Half / FMath::Max(1, Fuels));
+		return FGXPackMenuLay::Made(Left(false) + I * Pitch1, FuelY(), Pitch1 - 6, 106);
 	}
 };

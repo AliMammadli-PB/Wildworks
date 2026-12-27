@@ -18,6 +18,7 @@
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "UnrealClient.h"
@@ -294,8 +295,9 @@ void AWWGameMode::SelfTest()
 	auto Craft = [&](FName Item, int32 Times) { const int32 I = WWRules::Recipes().IndexOfByPredicate([&](const FWWRecipe& R) { return R.Output == Item; }); while (Times-- > 0) Bench->Use(I, Inv); };
 
 	Expect(!Tree->Hit(Inv, EWWTool::Pickaxe) && Inv->CountOf("Wood") == 0, TEXT("a pickaxe does not cut a tree"));
-	Expect(Tree->Hit(Inv, EWWTool::Axe) && Inv->CountOf("Wood") == Tree->YieldPerHit, TEXT("an axe hit gives wood"));
+	Expect(Tree->Hit(Inv, EWWTool::Axe) && Inv->CountOf("Wood") == 0, TEXT("a tree that stands gives no wood"));
 	for (int32 i = 1; i < Tree->Hits; ++i) Tree->Hit(Inv, EWWTool::Axe);
+	Expect(Inv->CountOf("Wood") == Tree->YieldPerHit * Tree->Hits, TEXT("a felled tree gives all of it at once"));
 	Expect(Tree->bSpent && !Tree->Hit(Inv, EWWTool::Axe), TEXT("a felled tree gives nothing more"));
 
 	Inv->SetStacks({ { "Wood", 10 } });

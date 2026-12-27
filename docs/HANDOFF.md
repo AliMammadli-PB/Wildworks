@@ -1,7 +1,37 @@
-# Wildworks — davam üçün xülasə (2026-12-21)
+# Wildworks: davam üçün xülasə (son yeniləmə 2026-12-26)
 
 Bu faylı yeni Claude sessiyasına ver: "docs/HANDOFF.md oxu və davam et".
 İstifadəçi Azərbaycan/Türk dilində yazır; Azərbaycanca cavab ver.
+
+## 0.9.8 b16: kodun nöqsanları (`fix/source-review`, 26 dekabr, commit edilməyib)
+
+- **Şahmat və domino** sessiyadan ayrıldı: `FGXTables` (`GenesisTables.h`). Sessiyadan nə lazımdırsa, `Home`-dan istəyir.
+- **Gamepad** (`WWPad.*`): düymələr hərəkətin öz klavişini basır, ona görə klavişlər dəyişəndə də işləyir. Düymənin adı (`WWKeySays`) görünməz U+2060 işarəsi ilə bitir ki, başqa hərəkətin klavişi sanılmasın; ekrana çıxanda `WWDrawn` onu götürür. Sol çubuq yerimək, sağ çubuq baxmaq; pəncərə açıq olanda sol çubuq göstəricidir, A sol düymədir. LB saxlananda ikinci sıra.
+- **Ayarlar → Oyun**: rəng görmə (üç növ), rəng düzəlişi, altyazı və mesajların ölçüsü, düyməni saxlamadan qaçış. **İdarəetmə**: çubuğun dönmə sürəti.
+- **Birgə oyun**: gələn yerlər və ədədlər sonlu və xəritənin ölçüsündə olmalıdır, yoxsa xəbər götürülmür. Domino dostla paylaşılır; dostun oynadığı şahmat və domino masada da görünür (`ChessTick`/`DominoTick`: yaddaşdakı oyun dəyişibsə, yenidən oxunur), robot yalnız oturanın kompüterində gediş edir. `GXSpeech` 6: köhnə buraxılışla birləşmir.
+- **Oyunçuların buraxılışında** `-gx` və `-ww` açarları işləmir (`WWPlainStart`), 31 redaktor plagini oyuna girmir (`TargetAllowList`).
+- **Jurnal**: donma yalnız ardıcıl iki kadr arasında ölçülür.
+- **Yoxlamalar**: `Tools/quick.py`, GitHub-da `check.yml`.
+- **Oyunda yoxlanmayıb**: qayda sınaqları bu kodla axıra qədər işləməyib, gamepad əldə sınanmayıb.
+
+## 0.9.7 (budaq `try/b15`, 26 dekabr 2026: birləşdirilib, Windows-da hələ yığılmayıb)
+Saytda 0.9.6 (`98f40ccb`, main) var. Ali (26 dekabr): hər şey kompüterdə sınansın, problem qalmayanda sayta qoyulsun, ən sonda bütün mənbə main-ə göndərilsin.
+İçində nə var, qısaca (oyunçuya görünən siyahı: `Tools/site/index.html`, NEWS):
+- **Gündəlik (`WWDiary.*`)**: oyun nə vaxt, harada və niyə dayandı, çökmənin yeri, son hərəkət. Hər 0.5 s-dən uzun dayanma "STILL IN ONE FRAME" sətridir. `Tools/where.py <gündəlik> <exe və pdb qovluğu>` ünvanların adını deyir. Qeydlər yalnız F8 / "Problem bildir" ilə gedir.
+- **Açılış (`GenesisReady.cpp`)**: dünya şəkli tam hazır olanda açılır, faiz 1-100. Bahalı qrafika qrupları (Effects, Foliage) yalnız yükləmə şəklinin arxasında dəyişir: oyun vaxtı dəyişəndə hər şeyi yenidən qurur və 0.5-1 s dayandırır.
+- **Şahmat (`docs/CHESS.md`)**: analizi ayrıca proqram edir, `Content/Genesis/Chess/caissa.exe` (Caissa 2.0, MIT, özümüz yığmışıq: `Tools/chess/caissa.sh`). Susanda və ya açılmayanda öz mühərrikimiz davam edir. Güclü səviyyədə robotun əvəzinə də o oynayır (təxminən 3200 Elo).
+- **Domino, 101 və Telefon (`docs/DOMINO.md`)**, **otaq və dostluq (`docs/COOP.md`)**: dəvəti qəbul etmək oyunu başlatmır, yalnız host başladır.
+- **Sahil, qaya, kollar, taxtanın naxışı (`M_Timber`), qara platforma, yeni filiz qayaları, közlər, təkərlər.**
+
+**İdxal.** Dəyişmiş `.glb` yenidən gətiriləndə köhnə şəkillərini saxlayır. Əvvəl adları ilə `python Tools/stale.py --drop <adlar>`, sonra `found_import.py`, `found_skins.py`, `lumen_cards.py`, `real_import.py`, `audio_import.py`, `works_import.py`, `island_ground.py`, `plains_ground.py -wwisland`, `detail_import.py`, `stone.py`, ən sonda `lighter.py`. Sonra `stale.py --lost`. `stale.py --drop` adsız işlədilsə, ağcaqayınlar və mədənin girişi də silinib yenidən gətirilir.
+
+**Gizli sınaq.** Oyunu heç kim görmədən, siçana və klaviaturaya toxunmadan oynayır (Shipping-də yoxdur):
+- `Tools/walks/*.txt` gəzintilərdir: hərəsinin başında sınadığı şeyin izahı və oyunu açan sətir var. Əmrlərin və sorğuların siyahısı `Source/Wildworks/GenesisHand.cpp`-nin başındadır.
+- `powershell -File Tools\walks.ps1 -Exe <Wildworks.exe> [-Only walk,axe] [-Not domino]` hamısını növbə ilə oynadır, `result.txt`-də hər gəzinti üçün düz, səhv, çıxış kodu və uzun kadrlar yazılır.
+- `t-*.txt` Testerin nömrələridir (`tekrar-siyahisi.md`): 247 nömrədən 82-si. Qalanına ya şəkil, ya qulaq, ya da insan lazımdır.
+- Qaydaların sınağı əvvəlki kimidir: `Tools\check.ps1`, `Tools\coop.ps1 -Room [-Line]`.
+
+**Yığmaq və yayım.** `Tools\release.ps1 <versiya> [-Cooked] [-Publish]`, geri qaytarmaq: `python -I Tools\publish.py --back windows 0.9.6`. Eyni cook ilə yeni versiya oyunçuya təxminən 190 MB-dır, yeni cook ilə 10 GB-a qədər: ona görə model və material dəyişiklikləri bir cook-a yığılır.
 
 ## Yeni qrafika (`feature/new-look`, 0.9.3-dən ayrılıb, yalnız kod, kompilyasiya olunmayıb, FPS ölçülməyib)
 Ali (24 dekabr, 05:53 UTC): bitmiş bütün işlər son versiyaya yığılsın, sual verilməsin. Söndürmək: `-wwnomega -wwnostones`. Daşlar yalnız Küknar vadisinin kvadratından kənardadır (sahil, dağ).
@@ -191,7 +221,7 @@ Tester üçün: `-gxskip -gxera=N` boş yaddaşda oyunu N-ci dövrdə başladır
 
 ## Layihə
 - Birinci şəxsdən, döyüşsüz, co-op fabrik oyunu. Unreal Engine 5.9, C++.
-- Hazırkı rejim **Genesis**: ibtidai sağ qalma → fabrik → planetin bərpası.
+- Əvvəlcə `README.md`. Hazırkı rejim **Genesis**: ibtidai sağ qalma → fabrik → planetin bərpası.
 - Tam plan: `docs/WILDWORKS_PLAN.md`. Hekayə: `STORY.md`. Yaddaş qeydləri: `docs/memory/`.
 - Sayt: playmint.tr/game (canlı versiya: Windows 0.8.0, Linux 0.4.0, 2026-12-23). **İstifadəçi açıq deməyincə release etmə.**
 - Əvvəlki kompüter: CachyOS, i5-12450H, RTX 3050 6 GB, 1080p@144.
@@ -541,10 +571,16 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
   barmaq bucaqları ayrıca ölçülüb (`RoundBend`). Manşetin ucu yelləmənin bəzi anlarında ekranda görünür: yalnız bilək çəkildiyi üçündür.
 
 ## Çanta yenidən (feature/inventory, 0.9.2-dən sonrakı versiya) — YIĞILMAYIB, OYUNDA BAXILMAYIB
-- **Hədd:** bir əşyadan ən çox `ItemMost`=250 (GenesisSession.h), çantanın ümumi yeri əvvəlki kimi `PackRoom()`. Balta, külüng və fənər ümumi yeri tutmur.
+- **Slotlar (b22, Əlinin sözü):** hər slota bir əşyadan `SlotMost`=40 dənə sığır, 250 həddi yoxdur. `PackRoom()` slotların sayıdır: 30, hər dövr üçün +5,
+  Mis dövrünün hədiyyəsi +5, hər əlavə məqsəd +1. Çanta yalnız boş slot qalmayanda doludur (`PackUsed()`); balta, külüng və fənər də bir slot tutur.
+  Yaddaş dəyişməyib: hər əşya üçün bir say saxlanır, slotlara yalnız `PackSlots()` bölür, ona görə köhnə yaddaşda heç nə itmir. Sandığın həddi əvvəlkidir.
+- **Planların cəmi:** `PlansLack()` bütün planlarda çatmayanı toplayır. Birdən çox plan olanda aşağıdakı zolaq uzaqda cəmi, yaxında hər materialın yanında "cəmi N" yazır.
   `RoomFor(K)` neçə dənə sığdığını deyir, `Fits(N,K)` sığmayanda səbəbini yazır. Sığmayanı yerdən götürmək, kəsmək, qazmaq olmur.
-- **Verilən şey itmir:** oyunçuya nə verilirsə (söküntü, yük maşını, qeydin payı, ov, ağacın tacı) `Stow()` ilə verilir; sığmayan ayağının altındakı torbaya
-  düşür (`Spill()`, `Bag` növlü `Drops`, kompasda görünür). Yeni kodda birbaşa `Inventory->Add` işlətmə. Köhnə yaddaşda artıq olan qalır.
+- **Verilən şey itmir:** oyunçuya nə verilirsə (söküntü, yük maşını, qeydin payı, ov, ağacın tacı) `Stow()` ilə verilir; hamısı çantaya girir, yerə
+  heç nə düşmür (b21, Əlinin sözü; `Spill()` götürülüb). Gözləyə bilən hər şey əvvəlcə `FitsAll()` soruşur və yer yoxdursa yerində qalır: ağac (tacı ilə
+  birgə, ilk zərbədə), daş, kol, bina, xətt, plan, yük maşını, qayıq, sobanın seçimi.
+  Gözləyə bilməyən (ov, qeydin payı, dostun qaytardığı) çantanı
+  bir az həddən artıq doldurur və `bHeavy` işə düşür. Dolu çanta ilə vuranda "bag.full" deyilir: `Bite()`, `Prune()`, 45 saniyədə bir. Yeni kodda birbaşa `Inventory->Add` işlətmə. Köhnə yaddaşda artıq olan qalır.
 - **Pəncərə (GenesisCraft.cpp):** `PackTick()` sürükləməni aparır: xanaya, "Yerə at"/"Sil" düyməsinə, pəncərədən çölə (hamısı yerə), səhifə düyməsinin üstündə saxla.
   Miqdar 1/10/yarısı/hamısı (`PackMuch`). Silmək iki klikdir. Yerə atılan yığın bir əşyadır, sayı `Drop.Output[0].Count`-dadır.
 - **Sandıq (GenesisChest.cpp):** E sandığın pəncərəsini açır: solda sandıq (400), sağda çanta. Klik seçilən miqdarı, sürükləmək hamısını keçirir; `1` hamısını
@@ -586,4 +622,7 @@ Plan: oyun dizaynerinin yazısı `design/spec-after-0.7.0.md` (layihə qovluğun
 - **Zirzəmidə robotla şahmat (feature/b10-chess, 2026-12-25):** `GenesisChess.cpp` (göstərmək, oturmaq, siçan, panel, səs, save), `ChessTable.*` (fiqurlar və iki əl), `ChessArm.h` (qollar), `ChessBrain.*` (qaydalar və öz mühərrikimiz). Səviyyələr, ölçü və koordinatlar: `docs/CHESS.md`.
   Çağırışlar: `ChessDress` (evin `Hang`-ı, `At` = (-340, 80, -450), yaw 180), `ChessSays`, `ChessUse`, `ChessTick`, `ChessKey` (Command-ın başında), `ChessDraw`. `Frozen()` və `IsModal()` `bChess`-i bilir. Save: `UGenesisSave::Chess`.
 - **Şahmat analizi (feature/b10-chess, 2026-12-25):** `ChessCoach.*` (düşünür), `GenesisCoach.cpp` (göstərir, danışır), `GenesisChess.h` (ikisinin ortaq hissəsi). Robotun səsi `Art/genesis/coach` qovluğundadır və `Tools/audio_import.py` ilə `/Game/Genesis/Coach`-a gətirilməlidir. Oyun vaxtı yalnız Əli danışır. Oyunda yoxlanmayıb.
+  **b15 (feature/b15-chess, 2026-12-26):** variant lövhədə axıra kimi oynanır, plan deyilir, hər addımda və özü oynadığı gedişdən sonra robot danışır, analiz 4 dəfə çox mövqeyə baxır (bir neçə axında). 54 yeni səs faylı var, `Tools/audio_import.py` yenidən işləməlidir. Yığılmayıb, oyunda baxılmayıb.
+- **Zirzəmidə domino, "101" və "Telefon" (feature/b15-domino, 2026-12-26):** `GenesisDomino.cpp` (göstərmək, oturmaq, siçan, panel, səs, save), `DominoTable.*` (daşlar və robotun əlləri), `DominoGame.*` (qaydalar, düzülüş, robotun ağlı). Qaydalar və mənbələr: `docs/DOMINO.md`. Mühərriksiz yoxlama: `Tools/domino`.
+  Çağırışlar: `DominoDress` (evin `Hang`-ı, (75, 80, -450), yaw 0; köhnə save-də orada əşya varsa (-135, -300, -450)), `DominoSays`, `DominoUse`, `DominoTick`, `DominoKey`, `DominoDraw`. Save: `UGenesisSave::Domino` (co-op-da ötürülmür). İdxal: `found_import.py`, `real_import.py`. Modellər: `Art/blender/dominoset.py`.
   PC-də: `git lfs pull`, `Tools/found_import.py`, `Tools/real_import.py`. Yığılmayıb, oyunda baxılmayıb; qaydalar, 120 tam oyun və mühərrikin gücü oyundan kənarda yoxlanıb.

@@ -20,6 +20,7 @@ $Cases = [ordered]@{
 	escape    = "-gxkit -gxescbuild -wwshot=8"
 }
 $Settings = "$Root\Saved\Config\WindowsEditor\GameUserSettings.ini"
+if (Test-Path "$Settings.keep") { Move-Item "$Settings.keep" $Settings -Force }   # the last run was broken off: these are the player's own
 if (Test-Path $Settings) { Copy-Item $Settings "$Settings.keep" -Force }
 New-Item -ItemType Directory -Force "$Root\Saved\AnimQA" | Out-Null
 foreach ($Name in $Cases.Keys) {

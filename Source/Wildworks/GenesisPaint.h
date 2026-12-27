@@ -10,6 +10,7 @@
 #include "GenesisPen.h"
 #include "GenesisSession.h"
 #include "WWHUD.h"
+#include "WWSettings.h"
 
 namespace GXC
 {
@@ -59,9 +60,9 @@ struct FGXPaint
 		if (Weight) if (const UFont* Title = GXTitleFont()) return FSlateFontInfo(Title, Points, Weight);
 		return FSlateFontInfo(GEngine->GetLargeFont(), Points, Weight ? "Bold" : "Regular");
 	}
-	static FString Fit(const FString& V, const TCHAR* Weight) // the engine's font has no capital schwa of ours, but its Cyrillic twin
+	static FString Fit(const FString& V, const TCHAR* Weight) // the title font has every letter of ours
 	{
-		return Weight && GXTitleFont() ? V : V.Replace(TEXT("\x018F"), TEXT("\x04D8"), ESearchCase::CaseSensitive);
+		return Weight && GXTitleFont() ? V.Replace(TEXT("\x2060"), TEXT(""), ESearchCase::CaseSensitive) : WWDrawn(V);
 	}
 	float Long(const FString& V, float Px, const TCHAR* Weight = nullptr) const
 	{
@@ -77,6 +78,7 @@ struct FGXPaint
 		if (bDry) return Size.X / K;
 		FCanvasTextItem Item(FVector2D(FMath::RoundToDouble(X * K - Size.X * Align * .5), FMath::RoundToDouble(Y * K - Size.Y * .5)), FText::FromString(Now), F, V);
 		H.Canvas->DrawItem(Item);
+		WWWrote(Said);
 		return Size.X / K;
 	}
 	/** Smaller letters if it is wider than Most. */

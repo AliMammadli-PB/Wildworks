@@ -2,6 +2,7 @@
 // surf, ducks that leave the lake when somebody comes, trout in the shallows, frogs in the fen at night; an empty stomach that growls,
 // smoke that fills a shut house and makes one cough; lizards and crickets on the dry land; and the wind, which carries a hunter's smell.
 #include "GenesisSession.h"
+#include "WWDiary.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
@@ -111,17 +112,9 @@ bool UGenesisSession::Wade(FVector P,double& Top,double& Deep) const
 	return true;
 }
 
-void UGenesisSession::LifeTick(float Dt)
+// Who is there goes its way: birds, lizards, fish.
+void UGenesisSession::FlockTick(float Dt,const FVector& Me,const AWWIsland* Isle,float Pace1,bool Day,bool Deep1)
 {
-	if (Title||bFilm||!LifeReady()) return;
-	const FVector Me=C->GetActorLocation();
-	const auto* Isle=AWWIsland::Of(C);
-	const float Pace1=float(C->GetVelocity().Size2D()),Clock=Hour();
-	const bool Day=Clock>6&&Clock<19,Deep1=InMine(Me);
-	BodySays(Dt);
-	if (Deep1) Flock.Reset(); // none of them down there
-
-	// ---- who is there goes its way
 	const float Home=Isle?float(Isle->SeaLevel):0;
 	if (Isle) GullAt=GullAt.IsZero()?Isle->ShorePoint():FMath::VInterpConstantTo(GullAt,Isle->ShorePoint(),Dt,320);
 	for (int32 I=Flock.Num()-1;I>=0;I--)
@@ -194,10 +187,10 @@ void UGenesisSession::LifeTick(float Dt)
 		}
 		if (Gone) Flock.RemoveAtSwap(I);
 	}
-
-	// ---- who comes. Asked a few times a minute; none of it is ever saved.
-	GullRest-=Dt;DuckRest-=Dt;FishIn-=Dt;FrogIn-=Dt;OwlIn-=Dt;
-	const int32 On=GroundAt(Me);
+}
+// Gulls at the shore, ducks and fish on the lakes.
+void UGenesisSession::WaterLife(const FVector& Me,const AWWIsland* Isle,bool Day,bool Deep1)
+{
 	if (Isle&&Day&&!Deep1&&GullRest<=0)
 	{
 		GullRest=5;
@@ -255,6 +248,10 @@ void UGenesisSession::LifeTick(float Dt)
 				break;
 			}
 	}
+}
+// Lizards and crickets, frogs, an owl, and what sits in the heather.
+void UGenesisSession::LandLife(float Dt,const FVector& Me,const AWWIsland* Isle,float Pace1,float Clock,bool Day,bool Deep1,int32 On)
+{
 	// On the dry land something is always lying in the sun, and crickets sing until somebody comes near.
 	if (Isle&&On==5&&Day&&!Deep1&&Wet<.3f)
 	{
@@ -308,8 +305,10 @@ void UGenesisSession::LifeTick(float Dt)
 		if ((There==-1||There==0||There==1||There==3||There==6)&&FMath::Abs(P.Z-Me.Z)<400&&!InWater(P)&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return FVector::DistSquared2D(U.Pos,P)<2500.*2500;}))
 			Flush(P,GXGrouse,FMath::FRand()<.6f?1:FMath::FRand()<.6f?FMath::RandRange(2,3):FMath::RandRange(5,GXMost[GXGrouse]));
 	}
-
-	// ---- and all of it is drawn
+}
+// All of them as one picture.
+void UGenesisSession::DrawFlock()
+{
 	TArray<FTransform> Where[GXFliers];
 	for (const auto& B:Flock)
 	{
@@ -338,6 +337,29 @@ void UGenesisSession::LifeTick(float Dt)
 		while (Where[K].Num()<GXMost[K]) Where[K].Add(FTransform(FQuat::Identity,FVector(0,0,-90000),FVector(.01)));
 		Many->BatchUpdateInstancesTransforms(0,Where[K],true,true,false);
 	}
+}
+void UGenesisSession::LifeTick(float Dt)
+{
+	const FWWStep Timed1(TEXT("birds and fish"));
+	if (Title||bFilm||!LifeReady()) return;
+	const FVector Me=C->GetActorLocation();
+	const auto* Isle=AWWIsland::Of(C);
+	const float Pace1=float(C->GetVelocity().Size2D()),Clock=Hour();
+	const bool Day=Clock>6&&Clock<19,Deep1=InMine(Me);
+	BodySays(Dt);
+	if (Deep1) Flock.Reset(); // none of them down there
+
+	// ---- who is there goes its way
+	FlockTick(Dt,Me,Isle,Pace1,Day,Deep1);
+
+	// ---- who comes. Asked a few times a minute; none of it is ever saved.
+	GullRest-=Dt;DuckRest-=Dt;FishIn-=Dt;FrogIn-=Dt;OwlIn-=Dt;
+	const int32 On=GroundAt(Me);
+	WaterLife(Me,Isle,Day,Deep1);
+	LandLife(Dt,Me,Isle,Pace1,Clock,Day,Deep1,On);
+
+	// ---- and all of it is drawn
+	DrawFlock();
 }
 
 // ---- the body. A stomach under a fifth growls; smoke makes one cough, by a chimney without a filter and most of all in a shut house with a fire in it.
@@ -405,7 +427,7 @@ void UGenesisSession::Scented()
 {
 	if (bScented) return;
 	bScented=true;
-	Feedback(FString::Printf(TEXT("%s   %s"),*WWKeyName(WWKey("Page")),*GX("Külək iyini heyvana apardı. Ona küləyin əksinə yaxınlaş, pusula küləyi göstərir","The wind carried your smell to it. Come up against the wind, the compass shows it","Rüzgâr kokunu ona taşıdı. Rüzgâra karşı yaklaş, pusula rüzgârı gösterir")));
+	Feedback(FString::Printf(TEXT("%s   %s"),*WWKeySays("Page"),*GX("Külək iyini heyvana apardı. Ona küləyin əksinə yaxınlaş, pusula küləyi göstərir","The wind carried your smell to it. Come up against the wind, the compass shows it","Rüzgâr kokunu ona taşıdı. Rüzgâra karşı yaklaş, pusula rüzgârı gösterir")));
 	ToastTime=7;
 }
 
@@ -448,3 +470,4 @@ void UGenesisSession::LifeTest()
 	UE_LOG(LogTemp,Display,TEXT("GENESIS LIFE: %d ok, %d failed"),Good,Bad);
 #endif
 }
+#undef GX

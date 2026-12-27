@@ -32,9 +32,14 @@ struct FWWCut
 	float Rise = 0.f;                          // a gash uses the outline of the cut beside it: how far it lies above that one
 	/** How much higher the slanting cut is at P than at the trunk's axis. */
 	double Slant(double X, double Y) const {return Lean * ((Y - At.G) * Way.R - (X - At.R) * Way.G);}
+	/** Is P in the wedge it takes out of the trunk? */
+	bool Takes(const FVector& P) const;
 	/** The outline in the direction of Q, Up above the cut. */
 	float Rim(const FVector2D& Q, float Up) const;
 };
+
+/** One blow of the axe: where it met the bark, how its blade slanted there, and the cut it went into. */
+struct FWWBlow {FVector Place = FVector::ZeroVector; float Rises = 0.f; int32 Cut = 0;};
 
 /** A tree, rock or ore boulder: hit it with the right tool, it gives items, then it is spent until it regrows. */
 UCLASS()
@@ -45,8 +50,10 @@ class WILDWORKS_API AWWResourceNode : public AActor
 public:
 	int32 HitsRemaining() const {return HitsLeft;}
 	int32 Given() const {return Gave;} // what the last blow brought
-	/** The most the next blow can bring. */
-	int32 Owed() const {return RequiredTool == EWWTool::Axe && HitsLeft <= 1 ? FMath::Max(YieldPerHit * Hits - Paid, 0) : YieldPerHit;}
+	/** What the next blow will bring. A tree gives nothing while it stands and all it holds as it goes. */
+	int32 Owed() const {return RequiredTool != EWWTool::Axe ? YieldPerHit : HitsLeft <= 1 ? FMath::Max(YieldPerHit * Hits - Paid, 0) : 0;}
+	/** All that is still to come of a tree when it goes; of a stone, what one blow brings. */
+	int32 WholeYield() const {return RequiredTool != EWWTool::Axe ? YieldPerHit : FMath::Max(YieldPerHit * Hits - Paid, 0);}
 	/** True once the axe has opened a real notch in the trunk (see Carve). */
 	bool Carved() const {return !Cuts.IsEmpty() && !CutSkins.IsEmpty();}
 	bool Marked() const {return !Cuts.IsEmpty();} // cut into somewhere, whether its bark can show it or not
@@ -67,7 +74,8 @@ public:
 	void StayFelled(FVector Where = FVector::ZeroVector) {bSpent = true; Blow = Where; if (HasActorBegunPlay()) ShowSpent();}
 	/** Where it was cut, in its own space: goes into the save, so the stump is as high after loading as it was left. */
 	FVector CutPlace() const {return Cuts.IsEmpty() ? Blow : Cuts[Main()].Place;}
-	/** Every cut in a trunk that still stands and the blows in it; and the same put back after loading. */
+	/** Every cut in a trunk that still stands and the blows in it; and the same put back after loading. With Leans the single blows come after the
+	 *  cuts, in their order, each with -1 - (the number of its cut) for a count; and a count of 0 says how much wood was given while it stood. */
 	void Wounds(TArray<FVector>& Places, TArray<int32>& Blows, TArray<float>* Leans = nullptr) const;
 	void Wound(const TArray<FVector>& Places, const TArray<int32>& Blows, const TArray<float>& Leans = {});
 	void Twigs(UStaticMesh* Look, float Turn);
@@ -109,13 +117,18 @@ private:
 	UFUNCTION() void LogHit(UPrimitiveComponent* Self, AActor* Other, UPrimitiveComponent* OtherPart, FVector Impulse, const FHitResult& Hit);
 	void Release();
 	void Carve(FVector At, FVector Flat);
+	int32 Meets(const FVector& P, bool bNearest) const;
+	void Cleave(const FVector& P, int32 Into, TFunctionRef<float(const FWWCut&)> Slant);
 	void Gash(const FWWCut& In, const FVector& P, float Rises);
+	bool Swallowed(const FWWCut& Mark) const;
+	bool Keep(FWWCut&& Mark);
+	void Paint(int32 Which, const FVector& P, float Rises);
 	void Grown(FWWCut& Cut) const;
 	FVector2D MouthWay(const FWWCut& Cut, const FVector& P) const;
 	float LeanOf(const FWWCut& Cut, const FVector& Flat) const;
 	bool Open();
 	bool Stump();
-	void Deepen();
+	void Deepen(int32 Only = INDEX_NONE);
 	void Tell(class UMaterialInstanceDynamic* Skin) const;
 	int32 Main() const;
 	float DepthOf(const FWWCut& Cut, int32 Blows) const;
@@ -131,11 +144,11 @@ private:
 public:
 	bool SkirtGap(float& Most, float& Mean) const; // dev: how far the top of the roots stands off the bark, cm
 private:
-	class UDynamicMeshComponent* Wood(USceneComponent* On, UE::Geometry::FDynamicMesh3&& M);
-	void Trim(UE::Geometry::FDynamicMesh3& M, int32 Own, float Side) const;
+	class UDynamicMeshComponent* Wood(USceneComponent* On, UE::Geometry::FDynamicMesh3&& M, class UDynamicMeshComponent* Was = nullptr);
+	void Trim(UE::Geometry::FDynamicMesh3& M, const FWWCut* Own, float Side, int32 From = 0, int32 To = MAX_int32) const;
 	class UDynamicMeshComponent* Cap(UStaticMeshComponent* On, bool bLog);
-	class UDynamicMeshComponent* Face(USceneComponent* On, int32 Which, bool bUpper, float Side);
-	class UDynamicMeshComponent* GashFaces(USceneComponent* On, float Side);
+	class UDynamicMeshComponent* Face(USceneComponent* On, int32 Which, bool bUpper, float Side, class UDynamicMeshComponent* Was = nullptr);
+	class UDynamicMeshComponent* GashFaces(USceneComponent* On, float Side, class UDynamicMeshComponent* Was = nullptr);
 	bool Wedge(UE::Geometry::FDynamicMesh3& M, const FWWCut& Cut, bool bUpper, int32 Across, int32 Rows, int32 Fine) const;
 	void Heal();
 	void Thud();
@@ -171,16 +184,33 @@ private:
 	UPROPERTY() TObjectPtr<class UCapsuleComponent> Body;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Log;
 	float Landed = -1.f;  // seconds since the trunk first hit something hard, or -1
+	// What breaks off its crown as it comes down: its own boughs (Art/blender/limbs.py), each a small body that lies beside the trunk as long as that does.
+	UPROPERTY() TArray<TObjectPtr<UStaticMesh>> Boughs;               // the shapes, fetched while it falls
+	UPROPERTY() TArray<TObjectPtr<class UBoxComponent>> Limbs;        // the ones that lie about
+	TArray<float> Calm;                                               // how long each has lain still
+	int32 Due = 0, Snaps = 0;                                         // how many have still to break, and of how many
+	float NextSnap = 0.f;                                             // when the next one goes, seconds after the landing
+	FTransform Lay;       // how the crown lies on the trunk's body when it has swung out (Sway)
+	bool bSways = false;
+	void Shatter();
+	void Snap();
+	void Tumble(float Dt, bool bSinks);
+	void Sway();
+	void Roll(float Out);
 	TArray<FWWCut> Gashes; // the marks single blows left on and about the lips of a cut, each where the blade went in and slanting as it did
 	bool bSlants = false; // its bark can show a slanting cut (Tools/notch_fx.py, build 10)
-	TArray<FWWCut> Cuts;  // up to eight, each fed to the trunk's material, which stops drawing its wedge
+	int32 Slots = 16;     // how many cuts, and how many gashes besides, its bark can show
+	TArray<FWWCut> Cuts;  // each fed to the trunk's material, which stops drawing its wedge. None is ever taken back while the tree stands
+	TArray<FWWBlow> Struck; // every blow so far: what goes into the save
+	UPROPERTY() TArray<TObjectPtr<class UDecalComponent>> Marks; // painted ones, where the bark cannot be cut or has no room for one more
 	bool bToldStray = false;
 	int32 Last = 0;       // the one the last blow went into
 	int32 Settled = -1;   // the one that decided which way it goes
 	UPROPERTY() TArray<TObjectPtr<UMaterialInterface>> Whole; // the materials before the cut
 	UPROPERTY() TArray<TObjectPtr<class UMaterialInstanceDynamic>> CutSkins;
 	TArray<int32> CutSlots; // the material slots CutSkins are in
-	UPROPERTY() TArray<TObjectPtr<class UDynamicMeshComponent>> Faces;
+	UPROPERTY() TArray<TObjectPtr<class UDynamicMeshComponent>> Faces; // two to a cut, the lower and the upper one
+	UPROPERTY() TObjectPtr<class UDynamicMeshComponent> Nicks;         // and all the gashes' in one
 	FVector Blow = FVector::ZeroVector; // where it was cut, for a stump that was loaded
 	UPROPERTY() TArray<TObjectPtr<class UDynamicMeshComponent>> LogFaces; // bared wood on the felled trunk
 	float Closed = 0.f;     // how far over (radians) the mouth of the cut has shut and the trunk turns on its lip instead
@@ -193,11 +223,15 @@ private:
 	// A rock that is mined keeps its size and comes apart, in the pieces it was cut into beforehand (Art/blender/rubble.py, Tools/rubble_import.py).
 	UPROPERTY() TArray<TObjectPtr<UStaticMesh>> Bits;                // the shapes of its pieces
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Shards;     // the ones that still stand, each at its own number; none before the first blow
-	struct FWWLoose {TWeakObjectPtr<UStaticMeshComponent> Bit; float Age = 0.f, Life = 60.f, Sunk = -1.f; bool bMeetsRock = false;};
+	/** Way: which way it leaves the rock, a cm a second. Still: how long it has lain, -1 once it is laid to rest. Tilt: a piece that stands in the soil
+	 *  does not fall; it leans out over this axis, from where it was. */
+	struct FWWLoose {TWeakObjectPtr<UStaticMeshComponent> Bit; float Age = 0.f, Life = 60.f, Sunk = -1.f, Still = 0.f; bool bOut = false; FVector Way = FVector::ZeroVector, Tilt = FVector::ZeroVector, Foot = FVector::ZeroVector; FTransform Stood; float Tall = 0.f;};
 	TArray<FWWLoose> Rubble;                                        // what has come off and lies about
 	FTimerHandle RubbleClock;
 	void Wear(FVector At);
-	void Loosen(UStaticMeshComponent* Bit, const FVector& Flow, float Life, bool bSoft);
+	void Loosen(UStaticMeshComponent* Bit, const FVector& Flow, float Life, bool bSoft, bool bPiece);
+	bool Clear(const UStaticMeshComponent* Bit) const;
+	void Rouse(const FBox& Round);
 	UStaticMeshComponent* Crumb(FVector At, float Size, bool bFresh, UStaticMesh* Shape = nullptr);
 	void Settle();
 	void Mend();

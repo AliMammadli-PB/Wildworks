@@ -283,10 +283,8 @@ def crag(kind, how, name, size, turn=0., tris=9000):
     if how: paint(got, how, 'Outcrop' + name, 2048, big=4.5)
 @piece('OutcropStone')
 def f(): crag('boulder_01', None, 'Stone', (1.15, 1.05, 1.45))
-@piece('OutcropIronOre')
-def f(): crag('namaqualand_boulder_03', iron, 'IronOre', (.8, .72, 1.02))
-@piece('OutcropCopperOre')
-def f(): crag('namaqualand_boulder_04', copper, 'CopperOre', 1.)
+# OutcropIronOre: Art/blender/mended.py
+# OutcropCopperOre: Art/blender/mended.py
 @piece('OutcropCoal')
 def f(): crag('boulder_01', coal, 'Coal', (1.2, 1.2, 1.15), 2.)
 def dug(how, name, normal, clods=1., off=(3, 7, 1), high=74): # a low bank that has been dug: a slumped mound with a cut face and clods at its foot
@@ -297,7 +295,7 @@ def dug(how, name, normal, clods=1., off=(3, 7, 1), high=74): # a low bank that 
         return p
     o = lump(bank, None, (110, 60)); more = [spit((74 + rnd(-8, 20), y, 7), (rnd(22, 30), rnd(17, 24), rnd(13, 17)), (rnd(-.2, .2), rnd(-.2, .2), rnd(0, 3)), 1.) for y in (-52, -14, 26, 58)] if clods else []
     return paint([o] + more, how, name, 2048, own=False, normal=picture(SRC / normal, data=True), big=4.5)
-# OutcropClay: Art/blender/clay.py
+# OutcropClay: Art/blender/mended.py
 
 # ---- the foot of a tree: roots that leave the trunk, fork and go into the ground. For a trunk of 13 cm radius: scale by the tree's own
 def roots(n, seed):
@@ -472,9 +470,11 @@ def finish(name):
     used = [s.material for s in o.material_slots]; order = list(dict.fromkeys(used)); idx = [order.index(used[p.material_index]) for p in o.data.polygons]
     o.data.materials.clear(); [o.data.materials.append(m) for m in order]; o.data.polygons.foreach_set('material_index', idx)
     b = [Vector(c) * 100 for c in o.bound_box]; lo, hi = ([f(p[i] for p in b) for i in range(3)] for f in (min, max))
+    tone = o.data.color_attributes.get('Tone')
+    if tone: [setattr(c, 'color', (1, 1, 1, 1)) for c in tone.data if not c.color[3]]; o.data.color_attributes.active_color = tone      # what has no tone of its own (nails, stone) is white
     print(f'WW {name}: {sum(len(p.vertices) - 2 for p in o.data.polygons)} triangles, {" x ".join(f"{hi[i] - lo[i]:.0f}" for i in range(3))} cm, foot {lo[2]:.1f}, {len(order)} surfaces', flush=True)
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(OUT / f'GX_{name}.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_image_format='AUTO' if any('LeafSet' in m.name for m in order) else 'JPEG', export_jpeg_quality=90, **({'export_vertex_color': 'ACTIVE'} if 'Flap' in o.data.color_attributes else {}))
+    bpy.ops.export_scene.gltf(filepath=str(OUT / f'GX_{name}.glb'), export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_image_format='AUTO' if any('LeafSet' in m.name for m in order) else 'JPEG', export_jpeg_quality=90, **({'export_vertex_color': 'ACTIVE'} if 'Flap' in o.data.color_attributes or tone else {}))
     o.hide_render = True; o.hide_set(True); finished.append(o)
 def run(plain=('Outcrop', 'Roots')):
     """Makes the pieces asked for. plain: those that need no picture for the interface"""

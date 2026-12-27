@@ -4,7 +4,7 @@
 
 namespace WWFriends
 {
-	enum class ESay {None,Rest,Rauf,Smoke,Promise,Handle,Meet};
+	enum class ESay {None,Rest,Rauf,Smoke,Promise,Handle,Meet,Hangar,Glass,Table,Last};
 
 	struct FNow
 	{
@@ -15,6 +15,9 @@ namespace WWFriends
 		bool bTalks=true;    // he thinks aloud (a setting)
 		int Age=0;
 		bool bSearch=false;  // it has begun
+		float Other=1e6f;    // seconds since any other voice but these: the engineer's tapes, the observatory
+		float Laid=0;        // how much of his house is laid, 0..1
+		bool bDusk=false;    // six in the evening or later, or before the morning
 		bool bFire=false;    // he stands by a fire that burns
 		bool bPick=false;    // the pickaxe is in his hand
 		float House=-1;      // seconds since the house stood; below nought: there is none
@@ -24,7 +27,7 @@ namespace WWFriends
 		bool bAnyPage=false; // he has read one of theirs
 		bool bSnow=false;    // he knows that Rauf came down in the snow
 		bool bHurt=false;    // he knows that Rauf is hurt
-		bool bRest=false,bRauf=false,bSmoke=false,bPromise=false,bHandle=false,bMeet=false; // said before
+		bool bRest=false,bRauf=false,bSmoke=false,bPromise=false,bHandle=false,bMeet=false,bHangar=false,bGlass=false,bTable=false,bLast=false; // said before
 	};
 
 	// What is to be said now. News goes before his own thoughts; Rauf is never heard before it is known where he fell, and not before the machine works alone.
@@ -36,6 +39,15 @@ namespace WWFriends
 		if (N.bTalks&&N.bFire&&!N.bSmoke&&N.Age<=1&&!N.bSearch&&N.Still>=1.5f) return ESay::Smoke;
 		if (N.bTalks&&N.House>=0&&N.House<600&&!N.bPromise&&!N.bSearch&&N.Still>=4&&N.Alone>=180) return ESay::Promise;
 		if (N.bTalks&&N.bPick&&!N.bHandle&&N.Age<=1&&!N.bSearch&&N.Still>=12&&N.Alone>=180) return ESay::Handle;
+		// What the receiver kept from before the flight, a piece at a time: they fill the long hauling for the house, and the evening after it.
+		// Only until he looks for them. Rauf is heard here as he was that day; where he is now is still not known.
+		if (!N.bSearch&&!N.bSnow&&!N.bHurt&&!N.bAnyPage&&N.Still>=4&&N.Other>=45)
+		{
+			if (!N.bHangar) {if (N.Alone>=300||(N.Laid>=.1f&&N.Alone>=210)) return ESay::Hangar;}
+			else if (!N.bGlass) {if (N.Alone>=300) return ESay::Glass;}
+			else if (!N.bTable) {if (N.Alone>=480||(N.House>=0&&N.Alone>=300)) return ESay::Table;}
+			else if (!N.bLast&&N.bDusk&&N.Alone>=(N.House>=0?300:540)) return ESay::Last;
+		}
 		if (N.bTower&&!N.bMeet&&!N.bAnyPage&&N.Age<5) return ESay::Meet;
 		return ESay::None;
 	}

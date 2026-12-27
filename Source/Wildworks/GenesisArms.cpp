@@ -6,6 +6,7 @@
 // ponytail: the states are blended here in code, not in an Animation Blueprint asset; an anim graph cannot be built
 // without the editor open. Move it to a Blueprint if designers need to edit it.
 #include "GenesisSession.h"
+#include "WWDiary.h"
 #include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
@@ -501,6 +502,187 @@ void UGenesisSession::PoseFigure(const FQuat& Turn)
 	Figure->SetRelativeTransform(FTransform(Turn,FVector(65,-18,-30),FVector(.35)));
 }
 
+// Both feet under a man who stands, or who crouches with one knee forward.
+void UGenesisSession::PlantFeet(float Plant,const TArray<FTransform>& World)
+{
+	auto& B=*Rig;FGXPose& P=B.Pose;
+        for(int Foot:B.Feet)
+        {
+            if(Foot<0)continue;
+            const int Knee=B.Parent[Foot],Hip=Knee>=0?B.Parent[Knee]:-1;
+            if(Hip<0 || B.Parent[Hip]!=B.Pelvis || B.Pelvis<0)continue;
+            FTransform Upper=World[Hip],Lower=World[Knee],Ankle=World[Foot];
+            FVector Goal=Ankle.GetLocation();
+            // In the crouch clip the rear foot is balanced on the toes. Bring it
+            // under the knee and roll the heel down as the leg comes forward.
+            const bool Rear=Foot==B.Feet[0];
+            const double DuckWeight=double(Plant)*B.Duck;
+            Goal.Y=FMath::Lerp(Goal.Y,Rear?-1.-3.*B.Duck:2.+12.*B.Duck,double(Plant));
+            if(Rear)Goal.Z-=5.5*DuckWeight;
+            const FVector Pole=Upper.GetLocation()+FVector(0,100,-35);
+            AnimationCore::SolveTwoBoneIK(Upper,Lower,Ankle,Pole,Goal,false,1.,1.);
+            Ankle.SetRotation(FQuat(FVector::ForwardVector,Rear?.72*DuckWeight:0.)*World[Foot].GetRotation());
+            P[Hip]=Upper.GetRelativeTransform(World[B.Pelvis]);
+            P[Knee]=Lower.GetRelativeTransform(Upper);
+            P[Foot]=Ankle.GetRelativeTransform(Lower);
+        }
+}
+// The feet of a man on a ladder.
+void UGenesisSession::FeetOnRungs(float Rungs,const TArray<FTransform>& World,const FTransform& Faces,const FVector* Ankles)
+{
+	auto& B=*Rig;FGXPose& P=B.Pose;
+	for(int Side=0;Side<2&&Rungs>.001f;Side++)
+	{
+		const int Foot=B.Feet[Side],Knee=Foot>=0?B.Parent[Foot]:-1,Hip=Knee>=0?B.Parent[Knee]:-1;
+		if(Hip<0||B.Parent[Hip]!=B.Pelvis||B.Pelvis<0)continue;
+		const double On=RungUp[2+Side];
+		FTransform Upper=P[Hip]*World[B.Pelvis],Lower=P[Knee]*Upper,Ankle=P[Foot]*Lower;
+		const FQuat Flat=FQuat::Slerp(Ankle.GetRotation(),Faces.GetRotation()*B.RestCS[Foot].GetRotation(),On);
+		const FVector Goal=FMath::Lerp(Ankle.GetLocation(),Faces.TransformPosition(Ankles[Side]),On),Pole=Upper.GetLocation()+Faces.TransformVectorNoScale(FVector(Side?22:-22,100,20));
+		AnimationCore::SolveTwoBoneIK(Upper,Lower,Ankle,Pole,Goal,false,1.,1.);
+		Ankle.SetRotation(Flat);
+		P[Hip]=Upper.GetRelativeTransform(World[B.Pelvis]);
+		P[Knee]=Lower.GetRelativeTransform(Upper);
+		P[Foot]=Ankle.GetRelativeTransform(Lower);
+	}
+}
+// One arm: shoulder, elbow and wrist for the place its hand has, no joint further than a man's goes.
+void UGenesisSession::PoseArm(float Dt,int32 Side,const FTransform* Grip,const bool* OnShaft,const TArray<FTransform>& World,const FTransform& Faces,const FTransform& View,bool UsePick)
+{
+	auto& B=*Rig;FGXPose& P=B.Pose;
+	const int *J=B.Arm[Side],Clavicle=B.Parent[J[0]];
+	P[J[0]].SetScale3D(FVector(1));
+	// The centre of the curled fingers sits forward of the relaxed palm.
+	FTransform Palm=B.HandInGrip[Side];
+	const FVector Centre=UsePick?FVector(1.65,Side?-.30:.30,-.85):FVector(1.85,0,-.85);
+	Palm.AddToTranslation(-Centre*Curl[Side]);
+	const FVector Hold=(Grip[Side]*View).GetLocation(),Shaft=View.TransformVectorNoScale(Side&&EatUp>.01f?EatAlong:RungUp[Side]>.5f?Grip[Side].GetRotation().GetUpVector():C->ToolMesh->GetRelativeRotation().Quaternion().GetUpVector());
+	// Eyes turned up leave the shoulders behind them, and the hands stay before the eyes: the arms went past the face and their cut upper
+	// ends stood in the picture. Raised arms follow the eyes up, as shoulders lean back with the head; nothing but the arms is seen there.
+	const double UpBy=FMath::Asin(FMath::Clamp(double(View.TransformVectorNoScale(FVector::ForwardVector).Z),-1.,1.));
+	const FQuat LeanBack(View.TransformVectorNoScale(FVector::RightVector),-UpBy*FMath::SmoothStep(.05f,.45f,float(UpBy))*(1-Hanging[Side])*(1-RungUp[Side]));
+	const FVector Beside=World[J[0]].GetLocation()-View.GetLocation(),Follows=LeanBack.RotateVector(Beside)-Beside;
+	FVector Pole=View.TransformPosition(FVector(0,Side?-20:20,-70)); // under the shoulder: out at 47 the forearms came in sideways
+	// A hanging arm goes straight through that point: its elbow is behind the back, whichever way the eyes look.
+	if(Hanging[Side]>.001f)
+	{
+		const FTransform Trunk(FRotator(0,C->GetActorRotation().Yaw,0),C->Camera->GetComponentLocation());
+		Pole=FMath::Lerp(Pole,Trunk.GetRelativeTransform(Body->GetComponentTransform()).TransformPosition(FVector(-70,Side?-45:45,-70)),double(FMath::SmoothStep(0.f,.6f,Hanging[Side])));
+	}
+	if(RungUp[Side]>.001f)Pole=FMath::Lerp(Pole,World[J[0]].GetLocation()+Faces.TransformVectorNoScale(FVector(Side?25:-25,-20,-80)),double(RungUp[Side]));
+	FTransform Hand,Root,Joint,End;
+	FQuat Forearm;     // the forearm with its thumb side where the elbow's hinge puts it
+	FGXWrist Asked;    // what the hand's place asks of forearm and wrist
+	// How the bones lie in the T pose, and how the hand bone lies in the frame of its grip.
+	const float GuardBlend=FMath::SmoothStep(0.f,.22f,FistsUp);
+        const bool Bare=!OnShaft[Side] && (GuardBlend>0 || Hanging[Side]>.98f);
+        if(Bare && GuardBlend>0)
+        {
+            // Outward pole in the body's frame, independent of camera pitch.
+            Pole=FMath::Lerp(Pole,World[J[0]].GetLocation()+Follows+FVector(Side?20:-20,-23,-80),double(GuardBlend));
+        }
+        const FVector Forward1(0,1,0);
+	auto RestIn=[&](int I,int Next)
+	{
+		const FVector Way=B.RestCS[Next].GetLocation()-B.RestCS[I].GetLocation();
+		return FRotationMatrix::MakeFromXZ(Way,Forward1).ToQuat().Inverse()*B.RestCS[I].GetRotation();
+	};
+	const FQuat UpperIn=RestIn(J[0],J[1]),ForeIn=RestIn(J[1],J[2]),HandIn=B.HandInGrip[Side].GetRotation();
+	// The arm for a hand turned by Turn round the shaft and an elbow swung by Out about the line from shoulder to hand.
+	auto Solve=[&](double Turn1,double Out1,const FQuat& Give)
+	{
+		Hand=Palm*(Grip[Side]*View);
+		const FQuat Slid=Give*FQuat(Shaft,Turn1);
+		Hand=FTransform(Slid*Hand.GetRotation(),Hold+Slid.RotateVector(Hand.GetLocation()-Hold));
+		Root=World[J[0]];Joint=World[J[1]];End=World[J[2]];
+		Root.AddToTranslation(Follows);Joint.AddToTranslation(Follows);End.AddToTranslation(Follows);
+		// Follow long reaches with the shoulder before the elbow locks. Stretching the arm used to leave the wrist behind
+		// the tool at the end of a strike. With a tool the elbow stays bent, as anyone's is who works, and opens as the blow lands.
+		const FVector ToHand=Hand.GetLocation()-Root.GetLocation();
+		const double ReachLimit=(OnShaft[Side]?.9+.08*FMath::Max(ArmsOpen,RungUp[Side]):.96-.05*GuardBlend)*((Joint.GetLocation()-Root.GetLocation()).Size()+
+			(End.GetLocation()-Joint.GetLocation()).Size());
+		if(ToHand.Size()>ReachLimit)
+		{
+			FVector Follow=ToHand-ToHand.GetSafeNormal()*ReachLimit;
+                if(Bare)
+                {
+                    const FVector Allowed=Follow.GetClampedToMaxSize(3.+2.*GuardBlend);
+                    Hand.AddToTranslation(Allowed-Follow);
+                    Follow=Allowed;
+                }
+			Root.AddToTranslation(Follow);
+			Joint.AddToTranslation(Follow);
+			End.AddToTranslation(Follow);
+		}
+		// The elbow pole follows the camera so pitching down keeps the elbows out of view.
+		const FVector Reach1=(Hand.GetLocation()-Root.GetLocation()).GetSafeNormal();
+		const FVector Bend=FQuat(Reach1,Out1).RotateVector(Pole-Root.GetLocation());
+		AnimationCore::SolveTwoBoneIK(Root,Joint,End,Root.GetLocation()+Bend,Hand.GetLocation(),false,1.,1.);
+		// The solver turns each bone the shortest way and keeps the roll it had in the clip, so the crook of the elbow
+		// looked anywhere and the forearm was wrung by up to a half turn. The hinge says how they are rolled.
+		const FVector ToElbow=(Bend-Reach1*Bend.Dot(Reach1)).GetSafeNormal();
+		Root.SetRotation((LimbFrame(Joint.GetLocation()-Root.GetLocation(),ToElbow,Reach1)*UpperIn).GetNormalized());
+		Forearm=LimbFrame(End.GetLocation()-Joint.GetLocation(),ToElbow,Reach1);
+		Joint.SetRotation((Forearm*ForeIn).GetNormalized());
+		End.SetRotation(Hand.GetRotation());
+		Asked=ReadWrist(Forearm,Hand.GetRotation()*HandIn.Inverse(),Side);
+	};
+	// A closed hand is free to slide a little round the shaft, and any elbow to swing out or in: both look for the place
+	// where forearm and wrist are asked for what they can do.
+	double &Turn=B.Turn[Side],&Out=B.Out[Side];
+	{
+		const bool Round=OnShaft[Side];
+		auto Cost=[&](double T,double O)
+		{
+			Solve(T,O,FQuat::Identity);
+			return Strain(Asked)+.4*T*T+.12*O*O+(FMath::Abs(T)>.8?9:0)+(FMath::Abs(O)>1.1?9:0);
+		};
+		// The whole range is looked over each time, or after a blow the hand would stay where the nearest good place was;
+		// a place near the present one wins a tie. Then the hand goes there, no faster than a hand does.
+		double T=0,O=0,Best=1e9;const double Began=FPlatformTime::Seconds();
+		auto Try=[&](double T2,double O2){const double Now=Cost(T2,O2)+.05*(FMath::Square(T2-Turn)+FMath::Square(O2-Out));if(Now<Best){Best=Now;T=T2;O=O2;}};
+		const int Wide=Round?3:0;
+		for(int I=-Wide;I<=Wide;I++)for(int K=-4;K<=4;K++)Try(I*.26,K*.26);
+		for(double Step:{.13,.065,.03,.015}){const double T1=T,O1=O;if(Round){Try(T1+Step,O1);Try(T1-Step,O1);}Try(T1,O1+Step);Try(T1,O1-Step);}
+		const float Soft=FMath::Min(Dt,.025f),Rate=Round?22.f:12.f;Turn=FMath::FInterpTo(Turn,T,Soft,Rate);Out=FMath::FInterpTo(Out,O,Soft,Rate); // a slow frame must not snap the hand round
+		UE_LOG(LogTemp,VeryVerbose,TEXT("GENESIS slide %d blow %.2f turn %.0f to %.0f, elbow %.0f to %.0f, %.0f us"),Side,Action>0?1-Action/ActionLength:0.f,FMath::RadiansToDegrees(Turn),FMath::RadiansToDegrees(T),FMath::RadiansToDegrees(Out),FMath::RadiansToDegrees(O),(FPlatformTime::Seconds()-Began)*1e6);
+	}
+	if(Bare)Out=FMath::Clamp(Out,-.24,.24);
+        Solve(OnShaft[Side]?Turn:0,Out,FQuat::Identity);
+	if(!OnShaft[Side]&&InLine1[Side]>.001f)
+	{
+		// A hand that hangs goes on along its forearm, a little bent, whatever the swing of the arm does. A fist is held straighter still.
+		const double Held1=Pending=="Punch"?.85:.6;
+		Asked.Back*=1-Held1*InLine1[Side];Asked.Thumbward*=1-FMath::Max(.75,Held1)*InLine1[Side];
+		End.SetRotation((MakeWrist(Forearm,Asked,Side)*HandIn).GetNormalized());
+	}
+	if(const FGXWrist Can=WristWithin(Asked);Can.Turned!=Asked.Turned||Can.Back!=Asked.Back||Can.Thumbward!=Asked.Thumbward)
+	{
+		// What is still too much: on a shaft the grip gives, about the point of the shaft in the palm and not about the wrist,
+		// and by no more than a hand can lie aslant. An empty hand simply stops there.
+		const FQuat Stopped=(MakeWrist(Forearm,Can,Side)*HandIn).GetNormalized();
+		if(OnShaft[Side])
+		{
+			const FQuat Give=Stopped*End.GetRotation().Inverse();
+			const double Much=Give.GetAngle();
+			Solve(Turn,Out,FQuat::Slerp(FQuat::Identity,Give,Much>1e-4?FMath::Min(1.,.35/Much):1.));
+		}
+		else{End.SetRotation(Stopped);Asked=Can;}
+	}
+	B.Wrist[Side]=FVector(Asked.Back,Asked.Thumbward,Asked.Turned);
+	// The skin of a forearm turns with the hand, more and more towards the wrist and hardly at the elbow.
+	const FVector Axis1=Forearm.GetAxisX();
+	const double Roll1=FMath::DegreesToRadians(Asked.Turned)*(Side?1.:-1.);
+	if(!B.Along[Side].Num())Joint.SetRotation(FQuat(Axis1,.8*Roll1)*Joint.GetRotation());
+	for(int I=0;I<B.Along[Side].Num();I++)
+	{
+		const FTransform& Lies=B.RestLocal[B.Along[Side][I]];
+		P[B.Along[Side][I]]=FTransform((Joint.GetRotation().Inverse()*FQuat(Axis1,B.Share[Side][I]*Roll1)*Joint.GetRotation()*Lies.GetRotation()).GetNormalized(),Lies.GetTranslation(),Lies.GetScale3D());
+	}
+	P[J[0]]=Root.GetRelativeTransform(World[Clavicle]);
+	P[J[1]]=Joint.GetRelativeTransform(Root);
+	P[J[2]]=End.GetRelativeTransform(Joint);
+}
 void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown,const bool* OnShaft,bool Seen)
 {
 	auto& B=*Rig;
@@ -651,177 +833,15 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
     const float Plant=Ease(B.Standing,Landed && !C->bSwim && !bResting && C->Slide<=0 && V<8,10)*(1-Rungs);
     if(Plant>.001f && Landed && !C->bSwim)
     {
-        for(int Foot:B.Feet)
-        {
-            if(Foot<0)continue;
-            const int Knee=B.Parent[Foot],Hip=Knee>=0?B.Parent[Knee]:-1;
-            if(Hip<0 || B.Parent[Hip]!=B.Pelvis || B.Pelvis<0)continue;
-            FTransform Upper=World[Hip],Lower=World[Knee],Ankle=World[Foot];
-            FVector Goal=Ankle.GetLocation();
-            // In the crouch clip the rear foot is balanced on the toes. Bring it
-            // under the knee and roll the heel down as the leg comes forward.
-            const bool Rear=Foot==B.Feet[0];
-            const double DuckWeight=double(Plant)*B.Duck;
-            Goal.Y=FMath::Lerp(Goal.Y,Rear?-1.-3.*B.Duck:2.+12.*B.Duck,double(Plant));
-            if(Rear)Goal.Z-=5.5*DuckWeight;
-            const FVector Pole=Upper.GetLocation()+FVector(0,100,-35);
-            AnimationCore::SolveTwoBoneIK(Upper,Lower,Ankle,Pole,Goal,false,1.,1.);
-            Ankle.SetRotation(FQuat(FVector::ForwardVector,Rear?.72*DuckWeight:0.)*World[Foot].GetRotation());
-            P[Hip]=Upper.GetRelativeTransform(World[B.Pelvis]);
-            P[Knee]=Lower.GetRelativeTransform(Upper);
-            P[Foot]=Ankle.GetRelativeTransform(Lower);
-        }
+	PlantFeet(Plant,World);
     }
 	// The feet on their rungs.
-	for(int Side=0;Side<2&&Rungs>.001f;Side++)
-	{
-		const int Foot=B.Feet[Side],Knee=Foot>=0?B.Parent[Foot]:-1,Hip=Knee>=0?B.Parent[Knee]:-1;
-		if(Hip<0||B.Parent[Hip]!=B.Pelvis||B.Pelvis<0)continue;
-		const double On=RungUp[2+Side];
-		FTransform Upper=P[Hip]*World[B.Pelvis],Lower=P[Knee]*Upper,Ankle=P[Foot]*Lower;
-		const FQuat Flat=FQuat::Slerp(Ankle.GetRotation(),Faces.GetRotation()*B.RestCS[Foot].GetRotation(),On);
-		const FVector Goal=FMath::Lerp(Ankle.GetLocation(),Faces.TransformPosition(Ankles[Side]),On),Pole=Upper.GetLocation()+Faces.TransformVectorNoScale(FVector(Side?22:-22,100,20));
-		AnimationCore::SolveTwoBoneIK(Upper,Lower,Ankle,Pole,Goal,false,1.,1.);
-		Ankle.SetRotation(Flat);
-		P[Hip]=Upper.GetRelativeTransform(World[B.Pelvis]);
-		P[Knee]=Lower.GetRelativeTransform(Upper);
-		P[Foot]=Ankle.GetRelativeTransform(Lower);
-	}
+	FeetOnRungs(Rungs,World,Faces,Ankles);
 	for(int Side=0;Side<2;Side++)
 	{
-		const int *J=B.Arm[Side],Clavicle=B.Parent[J[0]];
+		const int *J=B.Arm[Side];
 		if(!Shown[Side]){P[J[0]].SetScale3D(FVector(.001));continue;} // an arm out of use is not drawn
-		P[J[0]].SetScale3D(FVector(1));
-		// The centre of the curled fingers sits forward of the relaxed palm.
-		FTransform Palm=B.HandInGrip[Side];
-		const FVector Centre=UsePick?FVector(1.65,Side?-.30:.30,-.85):FVector(1.85,0,-.85);
-		Palm.AddToTranslation(-Centre*Curl[Side]);
-		const FVector Hold=(Grip[Side]*View).GetLocation(),Shaft=View.TransformVectorNoScale(Side&&EatUp>.01f?EatAlong:RungUp[Side]>.5f?Grip[Side].GetRotation().GetUpVector():C->ToolMesh->GetRelativeRotation().Quaternion().GetUpVector());
-		// Eyes turned up leave the shoulders behind them, and the hands stay before the eyes: the arms went past the face and their cut upper
-		// ends stood in the picture. Raised arms follow the eyes up, as shoulders lean back with the head; nothing but the arms is seen there.
-		const double UpBy=FMath::Asin(FMath::Clamp(double(View.TransformVectorNoScale(FVector::ForwardVector).Z),-1.,1.));
-		const FQuat LeanBack(View.TransformVectorNoScale(FVector::RightVector),-UpBy*FMath::SmoothStep(.05f,.45f,float(UpBy))*(1-Hanging[Side])*(1-RungUp[Side]));
-		const FVector Beside=World[J[0]].GetLocation()-View.GetLocation(),Follows=LeanBack.RotateVector(Beside)-Beside;
-		FVector Pole=View.TransformPosition(FVector(0,Side?-20:20,-70)); // under the shoulder: out at 47 the forearms came in sideways
-		// A hanging arm goes straight through that point: its elbow is behind the back, whichever way the eyes look.
-		if(Hanging[Side]>.001f)
-		{
-			const FTransform Trunk(FRotator(0,C->GetActorRotation().Yaw,0),C->Camera->GetComponentLocation());
-			Pole=FMath::Lerp(Pole,Trunk.GetRelativeTransform(Body->GetComponentTransform()).TransformPosition(FVector(-70,Side?-45:45,-70)),double(FMath::SmoothStep(0.f,.6f,Hanging[Side])));
-		}
-		if(RungUp[Side]>.001f)Pole=FMath::Lerp(Pole,World[J[0]].GetLocation()+Faces.TransformVectorNoScale(FVector(Side?25:-25,-20,-80)),double(RungUp[Side]));
-		FTransform Hand,Root,Joint,End;
-		FQuat Forearm;     // the forearm with its thumb side where the elbow's hinge puts it
-		FGXWrist Asked;    // what the hand's place asks of forearm and wrist
-		// How the bones lie in the T pose, and how the hand bone lies in the frame of its grip.
-		const float GuardBlend=FMath::SmoothStep(0.f,.22f,FistsUp);
-        const bool Bare=!OnShaft[Side] && (GuardBlend>0 || Hanging[Side]>.98f);
-        if(Bare && GuardBlend>0)
-        {
-            // Outward pole in the body's frame, independent of camera pitch.
-            Pole=FMath::Lerp(Pole,World[J[0]].GetLocation()+Follows+FVector(Side?20:-20,-23,-80),double(GuardBlend));
-        }
-        const FVector Forward1(0,1,0);
-		auto RestIn=[&](int I,int Next)
-		{
-			const FVector Way=B.RestCS[Next].GetLocation()-B.RestCS[I].GetLocation();
-			return FRotationMatrix::MakeFromXZ(Way,Forward1).ToQuat().Inverse()*B.RestCS[I].GetRotation();
-		};
-		const FQuat UpperIn=RestIn(J[0],J[1]),ForeIn=RestIn(J[1],J[2]),HandIn=B.HandInGrip[Side].GetRotation();
-		// The arm for a hand turned by Turn round the shaft and an elbow swung by Out about the line from shoulder to hand.
-		auto Solve=[&](double Turn1,double Out1,const FQuat& Give)
-		{
-			Hand=Palm*(Grip[Side]*View);
-			const FQuat Slid=Give*FQuat(Shaft,Turn1);
-			Hand=FTransform(Slid*Hand.GetRotation(),Hold+Slid.RotateVector(Hand.GetLocation()-Hold));
-			Root=World[J[0]];Joint=World[J[1]];End=World[J[2]];
-			Root.AddToTranslation(Follows);Joint.AddToTranslation(Follows);End.AddToTranslation(Follows);
-			// Follow long reaches with the shoulder before the elbow locks. Stretching the arm used to leave the wrist behind
-			// the tool at the end of a strike. With a tool the elbow stays bent, as anyone's is who works, and opens as the blow lands.
-			const FVector ToHand=Hand.GetLocation()-Root.GetLocation();
-			const double ReachLimit=(OnShaft[Side]?.9+.08*FMath::Max(ArmsOpen,RungUp[Side]):.96-.05*GuardBlend)*((Joint.GetLocation()-Root.GetLocation()).Size()+
-				(End.GetLocation()-Joint.GetLocation()).Size());
-			if(ToHand.Size()>ReachLimit)
-			{
-				FVector Follow=ToHand-ToHand.GetSafeNormal()*ReachLimit;
-                if(Bare)
-                {
-                    const FVector Allowed=Follow.GetClampedToMaxSize(3.+2.*GuardBlend);
-                    Hand.AddToTranslation(Allowed-Follow);
-                    Follow=Allowed;
-                }
-				Root.AddToTranslation(Follow);
-				Joint.AddToTranslation(Follow);
-				End.AddToTranslation(Follow);
-			}
-			// The elbow pole follows the camera so pitching down keeps the elbows out of view.
-			const FVector Reach1=(Hand.GetLocation()-Root.GetLocation()).GetSafeNormal();
-			const FVector Bend=FQuat(Reach1,Out1).RotateVector(Pole-Root.GetLocation());
-			AnimationCore::SolveTwoBoneIK(Root,Joint,End,Root.GetLocation()+Bend,Hand.GetLocation(),false,1.,1.);
-			// The solver turns each bone the shortest way and keeps the roll it had in the clip, so the crook of the elbow
-			// looked anywhere and the forearm was wrung by up to a half turn. The hinge says how they are rolled.
-			const FVector ToElbow=(Bend-Reach1*Bend.Dot(Reach1)).GetSafeNormal();
-			Root.SetRotation((LimbFrame(Joint.GetLocation()-Root.GetLocation(),ToElbow,Reach1)*UpperIn).GetNormalized());
-			Forearm=LimbFrame(End.GetLocation()-Joint.GetLocation(),ToElbow,Reach1);
-			Joint.SetRotation((Forearm*ForeIn).GetNormalized());
-			End.SetRotation(Hand.GetRotation());
-			Asked=ReadWrist(Forearm,Hand.GetRotation()*HandIn.Inverse(),Side);
-		};
-		// A closed hand is free to slide a little round the shaft, and any elbow to swing out or in: both look for the place
-		// where forearm and wrist are asked for what they can do.
-		double &Turn=B.Turn[Side],&Out=B.Out[Side];
-		{
-			const bool Round=OnShaft[Side];
-			auto Cost=[&](double T,double O)
-			{
-				Solve(T,O,FQuat::Identity);
-				return Strain(Asked)+.4*T*T+.12*O*O+(FMath::Abs(T)>.8?9:0)+(FMath::Abs(O)>1.1?9:0);
-			};
-			// The whole range is looked over each time, or after a blow the hand would stay where the nearest good place was;
-			// a place near the present one wins a tie. Then the hand goes there, no faster than a hand does.
-			double T=0,O=0,Best=1e9;const double Began=FPlatformTime::Seconds();
-			auto Try=[&](double T2,double O2){const double Now=Cost(T2,O2)+.05*(FMath::Square(T2-Turn)+FMath::Square(O2-Out));if(Now<Best){Best=Now;T=T2;O=O2;}};
-			const int Wide=Round?3:0;
-			for(int I=-Wide;I<=Wide;I++)for(int K=-4;K<=4;K++)Try(I*.26,K*.26);
-			for(double Step:{.13,.065,.03,.015}){const double T1=T,O1=O;if(Round){Try(T1+Step,O1);Try(T1-Step,O1);}Try(T1,O1+Step);Try(T1,O1-Step);}
-			const float Soft=FMath::Min(Dt,.025f),Rate=Round?22.f:12.f;Turn=FMath::FInterpTo(Turn,T,Soft,Rate);Out=FMath::FInterpTo(Out,O,Soft,Rate); // a slow frame must not snap the hand round
-			UE_LOG(LogTemp,VeryVerbose,TEXT("GENESIS slide %d blow %.2f turn %.0f to %.0f, elbow %.0f to %.0f, %.0f us"),Side,Action>0?1-Action/ActionLength:0.f,FMath::RadiansToDegrees(Turn),FMath::RadiansToDegrees(T),FMath::RadiansToDegrees(Out),FMath::RadiansToDegrees(O),(FPlatformTime::Seconds()-Began)*1e6);
-		}
-		if(Bare)Out=FMath::Clamp(Out,-.24,.24);
-        Solve(OnShaft[Side]?Turn:0,Out,FQuat::Identity);
-		if(!OnShaft[Side]&&InLine1[Side]>.001f)
-		{
-			// A hand that hangs goes on along its forearm, a little bent, whatever the swing of the arm does. A fist is held straighter still.
-			const double Held1=Pending=="Punch"?.85:.6;
-			Asked.Back*=1-Held1*InLine1[Side];Asked.Thumbward*=1-FMath::Max(.75,Held1)*InLine1[Side];
-			End.SetRotation((MakeWrist(Forearm,Asked,Side)*HandIn).GetNormalized());
-		}
-		if(const FGXWrist Can=WristWithin(Asked);Can.Turned!=Asked.Turned||Can.Back!=Asked.Back||Can.Thumbward!=Asked.Thumbward)
-		{
-			// What is still too much: on a shaft the grip gives, about the point of the shaft in the palm and not about the wrist,
-			// and by no more than a hand can lie aslant. An empty hand simply stops there.
-			const FQuat Stopped=(MakeWrist(Forearm,Can,Side)*HandIn).GetNormalized();
-			if(OnShaft[Side])
-			{
-				const FQuat Give=Stopped*End.GetRotation().Inverse();
-				const double Much=Give.GetAngle();
-				Solve(Turn,Out,FQuat::Slerp(FQuat::Identity,Give,Much>1e-4?FMath::Min(1.,.35/Much):1.));
-			}
-			else{End.SetRotation(Stopped);Asked=Can;}
-		}
-		B.Wrist[Side]=FVector(Asked.Back,Asked.Thumbward,Asked.Turned);
-		// The skin of a forearm turns with the hand, more and more towards the wrist and hardly at the elbow.
-		const FVector Axis1=Forearm.GetAxisX();
-		const double Roll1=FMath::DegreesToRadians(Asked.Turned)*(Side?1.:-1.);
-		if(!B.Along[Side].Num())Joint.SetRotation(FQuat(Axis1,.8*Roll1)*Joint.GetRotation());
-		for(int I=0;I<B.Along[Side].Num();I++)
-		{
-			const FTransform& Lies=B.RestLocal[B.Along[Side][I]];
-			P[B.Along[Side][I]]=FTransform((Joint.GetRotation().Inverse()*FQuat(Axis1,B.Share[Side][I]*Roll1)*Joint.GetRotation()*Lies.GetRotation()).GetNormalized(),Lies.GetTranslation(),Lies.GetScale3D());
-		}
-		P[J[0]]=Root.GetRelativeTransform(World[Clavicle]);
-		P[J[1]]=Joint.GetRelativeTransform(Root);
-		P[J[2]]=End.GetRelativeTransform(Joint);
+		PoseArm(Dt,Side,Grip,OnShaft,World,Faces,View,UsePick);
 	}
 	// A jump tucks the body, a landing folds it forward and down. The eyes go with the neck, or the chest swallows the view.
 	FVector Sunk=FVector::ZeroVector;
@@ -860,6 +880,7 @@ struct FGXMate
 static const FLinearColor GXJackets[]={{.36f,.61f,.18f},{1.07f,.125f,.107f},{1.64f,.96f,.125f},{.71f,.71f,.75f},{.46f,.25f,.125f},{.46f,.16f,.71f}};
 void UGenesisSession::MateTick(float Dt)
 {
+	const FWWStep Timed1(TEXT("the friend's body"));
 	const auto& Co=FGXCoop::Get();
 	if (!Co.Two()||Co.TheyAt<=0||!Rig||!Shade)
 	{

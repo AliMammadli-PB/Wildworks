@@ -1,0 +1,46 @@
+# 64, 183 and 267: the bed is open from six, who is full does not eat, and health comes back in the time that was meant.
+# Wildworks /Game/Maps/AnimQA -genesis -gxskip -gxkit -gxnofilm -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+world
+wait 3
+face 0 0
+put Bed 4
+near Bed 1.4
+hour 17.5
+wait 1
+tap E
+wait 1
+# 64: before six it says when
+expect sleeps = 0
+expect toast has 18:00
+hour 18.2
+wait 1
+tap E
+wait 1
+# 64
+expect sleeps = 1
+await 20 sleeps = 0
+wait 3
+expect hour > 5
+expect hour < 8
+set food 100
+mark has:Roast
+tap H
+wait 1
+# 183: nothing is eaten
+expect +has:Roast = 0
+expect toast has Ac deyilsən
+set food 60
+set health 32
+wait 30
+# 267: 1.5 a second without a hot meal: 37 s from 32 to 88
+expect health < 86
+await 12 health >= 88
+set food 60
+tap H
+wait 5
+set health 32
+wait 14
+# 267: twice as fast after one
+expect health < 86
+await 9 health >= 88
+quit

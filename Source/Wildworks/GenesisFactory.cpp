@@ -1,6 +1,7 @@
 // A factory at work: what it made in the last minute (the window with it, P, is in GenesisLedger.cpp), the
 // sound of the nearest machines, the smoke over their chimneys, and a big test factory to measure the frame rate with.
 #include "GenesisSession.h"
+#include "WWDiary.h"
 #include "WWCharacter.h"
 #include "GenesisPaint.h"
 #include "WWInventoryComponent.h"
@@ -120,6 +121,7 @@ void UGenesisSession::RunBurner(const FGXUnit& U,FGXVisual& V,float Dt)
 }
 void UGenesisSession::Hum(float Dt)
 {
+	const FWWStep Timed1(TEXT("the sound of machines"));
 	if (!bPlaced||(HumClock+=Dt)<.5f) return;
 	HumClock=0;
 	if (!HandLight)
@@ -184,7 +186,7 @@ void UGenesisSession::Hum(float Dt)
 		const auto& Link1=S->Links[I];
 		const int64 Key=(int64(Link1.From)<<32)|int64(Link1.To);
 		if (!UGenesisSave::IsBelt(Link1.Kind)||!Goes(Key,!Link1.Load.IsEmpty()&&UGenesisSave::Moves(Link1)&&S->Units[Link1.A].Live)) continue;
-		double Best=1200.*1200;FVector At;bool Close=false;
+		double Best=1200.*1200;FVector At=FVector::ZeroVector;bool Close=false;
 		for (int32 J=0;J<Lines[I].Path.Num();J+=4) if (const double D=FVector::DistSquared(Lines[I].Path[J],Ear);D<Best) {Best=D;At=Lines[I].Path[J];Close=true;}
 		if (Close) Belts.Add({Rank(Key,Best),Key,"LoopBelt",.42f,At});
 	}

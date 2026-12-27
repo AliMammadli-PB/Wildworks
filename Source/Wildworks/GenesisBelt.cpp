@@ -12,6 +12,7 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
 #include "LandscapeProxy.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -20,7 +21,8 @@ static bool GXDeck(FName K){return K=="Platform"||K=="Ramp";}
 
 // ---- ports
 static bool GXOtherSide(FName K) {return K=="Windmill"||UGenesisSave::Packs(K)>0;} // their own cable comes out on the right (Art/blender/yard.py, cells.py)
-float UGenesisSession::PlugYaw(const FGXUnit& U) {if (U.Kind=="BatteryH") return U.Yaw;const auto* L=U.Big?Large(U.Kind):nullptr;return U.Yaw+((L?L->Sock.Y<0:GXOtherSide(U.Kind))?-90:90);}
+static bool GXOldCell(const FGXUnit& U) {return !U.Big&&(U.Kind=="Battery"||U.Kind=="BatteryS");} // drawn as the battery of the house (Model)
+float UGenesisSession::PlugYaw(const FGXUnit& U) {if (U.Kind=="BatteryH"||GXOldCell(U)) return U.Yaw;const auto* L=U.Big?Large(U.Kind):nullptr;return U.Yaw+((L?L->Sock.Y<0:GXOtherSide(U.Kind))?-90:90);}
 FVector UGenesisSession::Socket(const FGXUnit& U) const
 {
 	const FRotator Face(0,U.Yaw,0);
@@ -30,9 +32,10 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 	if (U.Kind=="CableTower") return U.Pos+Face.RotateVector(FVector(-114,118,112)); // on a leg
 	if (U.Kind=="Burner"&&Models.FindRef("BurnerWheel")) return U.Pos+Face.RotateVector(FVector(-97,104,112)); // on the post at its corner
 	if (U.Kind=="Greenhouse") return U.Pos+Face.RotateVector(FVector(300,208,112));
+	if (U.Kind=="Solar") return U.Pos+Face.RotateVector(FVector(-46,0,122)); // on the back of its post (Art/blender/solar.py)
 	if (U.Big&&U.Kind=="Miner") return U.Pos+Face.RotateVector(FVector(-62,124,112)); // on its own post by the cabinet
 	if (const auto* L=U.Big?Large(U.Kind):nullptr) return U.Pos+Face.RotateVector(L->Sock);
-	if (U.Kind=="BatteryS") return U.Pos+Face.RotateVector(FVector(0,-56,112));
+	if (GXOldCell(U)) return U.Pos+Face.RotateVector(Large("BatteryH")->Sock);
 	const double Z=U.Kind=="Pole"?742:U.Kind=="Tower"?TowerWire:U.Kind=="Socket"?0:U.Kind=="Switch"?118:112;
 	const double Y=UGenesisSave::Grid(U.Kind)&&!UGenesisSave::Packs(U.Kind)?0:GXOtherSide(U.Kind)?-67:67; // poles hold a wire at the top; a machine has its socket on its left side
 	return U.Pos+Face.RotateVector(FVector(U.Kind=="Socket"?5:0,Y,Z));
@@ -909,10 +912,17 @@ bool UGenesisSession::AimCut(FVector Eye,FVector Way,double Far)
 		}
 		if (At<0) continue;
 		auto Point=[&](double X){int32 J=1;while (J+1<V.Path.Num()&&V.Along[J]<X) J++;return FMath::Lerp(V.Path[J-1],V.Path[J],FMath::Clamp((X-V.Along[J-1])/FMath::Max(.01,double(V.Along[J]-V.Along[J-1])),0.,1.));};
+		TArray<double> Stands; // how far along the posts it was led over stand: one inside the splitter would have the belt run past the mouth and back
+		for (const FVector& P:L.Via)
+		{
+			int32 Near1=0;
+			for (int32 J=1;J<V.Path.Num();J++) if (FVector::DistSquared(V.Path[J],P)<FVector::DistSquared(V.Path[Near1],P)) Near1=J;
+			Stands.Add(V.Along[Near1]);
+		}
 		for (int32 K=0;K<30;K++) // here, or a little to either side
 		{
 			const double X=At+(K%2?1:-1)*((K+1)/2)*10;
-			if (X<Half1+Spare||X>L.Length-Half1-Spare) continue;
+			if (X<Half1+Spare||X>L.Length-Half1-Spare||Stands.ContainsByPredicate([&](double Post){return FMath::Abs(Post-X)<Half1+Spare;})) continue;
 			const FVector A=Point(X-Half1),M=Point(X),B=Point(X+Half1);
 			if (FMath::Abs(B.Z-A.Z)>4||FMath::PointDistToSegment(M,A,B)>1.5||FVector::Dist(A,B)<2*Half1-1) continue;
 			Near=Off;CutLink=I;CutAt=X;
@@ -941,6 +951,9 @@ void UGenesisSession::Prop(const FGXUnit& U,FGXVisual& V) // the column that car
 	const double Down=Under(U.Pos-FVector(0,0,GXSlab+4));
 	if (Down<20) return;
 	GXPiece(V.Body.Get(),Model("Column"),FTransform(FRotator(0,U.Yaw,0),U.Pos-FVector(0,0,GXSlab),FVector(1,1,(Down+10)/100)));
+	const double Long=Down+4; // from under the deck to what it stands on
+	if (auto* Foot=Long>60?Model("ColumnFoot"):nullptr) GXPiece(V.Body.Get(),Foot,FTransform(FRotator(0,U.Yaw,0),U.Pos-FVector(0,0,GXSlab+Long)));
+	if (auto* Head=Long>260?Model("ColumnHead"):nullptr) GXPiece(V.Body.Get(),Head,FTransform(FRotator(0,U.Yaw,0),U.Pos-FVector(0,0,GXSlab))); // the stays of a high one
 }
 void UGenesisSession::Footing(const FGXUnit& U,FGXVisual& V) // the wall under a house on a slope: the floor brings the first 66 cm of it itself
 {

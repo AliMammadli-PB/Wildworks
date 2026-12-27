@@ -1,6 +1,7 @@
 // The small things that were missing: needles and leaves that come down from a tree that is struck or falls, sparks of a pick on stone, tufts of an
 // animal's coat; and what he does while nobody touches the keys: he looks his tool over, yawns, hums, and after a while goes down on his heels.
 #include "GenesisSession.h"
+#include "GenesisCards.h"
 #include "WWAnimal.h"
 #include "WWCharacter.h"
 #include "WWSettings.h"
@@ -176,7 +177,7 @@ void UGenesisSession::RestTick(float Dt)
 		AfkFor=FMath::Min(AfkFor,20.f);
 		return;
 	}
-	if (!bResting&&AfkFor>50&&C->Wade<15)
+	if (!bResting&&!Parlour->Sits()&&AfkFor>50&&C->Wade<15)
 	{
 		bResting=true;
 		Clatter(TEXT("sit"),3,TEXT("nox_brush"),3,C->GetActorLocation()-FVector(0,0,60),.4f,1.f,false);

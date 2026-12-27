@@ -16,7 +16,24 @@
 #include "GenesisSession.h"
 #include "EngineUtils.h"
 
-static TAutoConsoleVariable<float> SunStep(TEXT("ww.SunStep"), .05f, TEXT("How far the sun turns at once, degrees; 0: a little every frame.")); // each step draws every shadow anew: .02 did it four times a second, .05 every .6 s, and the shadow of a 20 m tree goes on by 2 to 4 cm
+static TAutoConsoleVariable<float> SunStep(TEXT("ww.SunStep"), -1.f, TEXT("How far the sun turns at once, degrees; 0: a little every frame; below 0: as far as the eye lets it pass, by the sun's height and the shadow setting."));
+
+static TAutoConsoleVariable<float> LookVar(TEXT("ww.Look"), 1.f, TEXT("The daylight's look of 0.9.8 b20: 1 all of it, 0 the picture as it was before, between them a share."));
+float AWWGameState::Look() { return FMath::Clamp(LookVar.GetValueOnGameThread(), 0.f, 1.f); }
+
+// Each turn of the light draws every shadow twice: once because it moved, once more to be kept (FVirtualShadowMapPerLightCacheEntry::Update). So it should be
+// rare, and no one may see it. A turn moves the tip of a 20 m tree's shadow by 20 m * turn / sin2 of the sun's height: a step of .05 was 2 cm at noon, but 9 cm at
+// eight in the morning, every .6 s, and the wood was seen to jerk. What is held now is the way over the ground: 2.5 cm on the fine shadow settings.
+// On the others it is 8 cm and never oftener than before, so that a weak card has less to do at noon and no more in the morning.
+// (That the leaves' shadows no longer jump into another gust with each turn: r.Shadow.Virtual.Clipmap.WPODisableDistance.LodBias in DefaultEngine.ini.)
+static float StepOf(float Up)
+{
+	if (const float Asked = SunStep.GetValueOnGameThread(); Asked >= 0.f) return Asked;
+	if (Up <= 0.f) return .05f; // night: the moon stands high and goes half as fast
+	static IConsoleVariable* const Shadows = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.ShadowQuality"));
+	const float Steep = FMath::Square(Up);
+	return Shadows && Shadows->GetInt() >= 3 ? FMath::Clamp(.0716f * Steep, .015f, .05f) : FMath::Clamp(.23f * Steep, .05f, .1f);
+}
 
 AWWGameState::AWWGameState() { PrimaryActorTick.bCanEverTick = true; }
 
@@ -75,12 +92,12 @@ void AWWGameState::Tick(float Dt)
 		if (!L || L == Moon) continue;
 		if (L->Mobility != EComponentMobility::Movable) L->SetMobility(EComponentMobility::Movable);
 		// The sun goes in steps, since each one draws every shadow again. Up to 0.8.0 a step was half a degree, one every six seconds, and the
-		// shadow of a tree's top sprang by a foot each time: the light seemed to change for no reason. A step now is less than the sun's own
-		// soft edge.
-		const float Step = SunStep.GetValueOnGameThread(), Raw = (Hour() - 6.f) * 15.f; // degrees along its way: 0 at 06:00 in the east, 90 at noon, 180 at 18:00
-		const float Height = Step > 0.f ? FMath::RoundToFloat(Raw / Step) * Step : Raw;
+		// shadow of a tree's top sprang by a foot each time: the light seemed to change for no reason. How far it goes now: StepOf.
+		// After a sleep, a faint or a film the clock is somewhere else, which is more than any step: the sun is there at once.
+		const float Height = (Hour() - 6.f) * 15.f; // degrees along its way: 0 at 06:00 in the east, 90 at noon, 180 at 18:00
 		static const bool bHold = FParse::Param(FCommandLine::Get(), TEXT("wwnosun")); // dev: the sun stands still, to measure what its steps cost
-		if (Height == SunHeight || (bHold && SunHeight > -1000.f)) break;
+		const float Gone = FMath::Abs(Height - SunHeight);
+		if (Gone == 0.f || Gone < StepOf(.866f * FMath::Sin(FMath::DegreesToRadians(Height))) || (bHold && SunHeight > -1000.f)) break; // .866: it climbs to 60 degrees
 		SunHeight = Height;
 		// Britain is no place for a sun overhead: it climbs to 60 degrees and goes round by the south. At noon the light still
 		// comes in between the trunks with long shadows, where a sun in the zenith lit nothing but the tops.
@@ -120,10 +137,11 @@ void AWWGameState::Tick(float Dt)
 		const float High = FMath::Clamp(Up * 2.f, 0.f, 1.f);
 		// The air it comes through reddens it by itself. Until 0.8.0 a low sun was given an orange of its own on top, and from 17:00 the whole
 		// wood was one colour; now the shade also keeps more of the sky, so that it stays blue-grey and can be looked into.
-		SunColor = bPlain ? FLinearColor(1.f, FMath::Lerp(.84f, .96f, High), FMath::Lerp(.68f, .9f, High)) : FLinearColor(1.f, FMath::Lerp(.98f, .955f, High), FMath::Lerp(.98f, .88f, High));
+		SunColor = bPlain ? FLinearColor(1.f, FMath::Lerp(.84f, .96f, High), FMath::Lerp(.68f, .9f, High)) : FLinearColor(1.f, FMath::Lerp(.98f, FMath::Lerp(.955f, .965f, Look()), High), FMath::Lerp(.98f, FMath::Lerp(.88f, .92f, Look()), High)); // its .88 of blue on top of the air's own yellow made the grass acid
 		// The very last of it comes through so much air that nothing but red was left, and a house stood there as if it bled.
 		if (!bPlain) SunColor = FMath::Lerp(FLinearColor(.55f, .85f, 1.f), SunColor, FMath::SmoothStep(-.04f, .14f, Up));
 		SkyFill = bPlain ? 1.f : 1.f + .35f * FMath::SmoothStep(-.1f, .08f, Up) * (1.f - FMath::SmoothStep(.15f, .55f, Up));
+		if (!bPlain) SkyFill += .1f * Look() * FMath::SmoothStep(.15f, .55f, Up); // a high sun left the shade to the sky alone, and it was near black
 		Shine();
 		// The eye may open only so far (EV100). Without a limit it makes noon of moonlight, and a fire burns out to white.
 		// By day the light is always above it, so it needs no switch at dusk.
@@ -136,10 +154,10 @@ void AWWGameState::Tick(float Dt)
 			View.bOverride_AutoExposureMinBrightness = true;
 			Player->EyeFloor = Darkest;
 			View.AutoExposureMinBrightness = Darkest - Player->EyeWide;
-			if (!bPlain && (GetWorld()->GetMapName().EndsWith(TEXT("FirVale")) || GetWorld()->GetMapName().EndsWith(TEXT("Island"))))
+			if (!bPlain && !View.bOverride_ColorContrast && (GetWorld()->GetMapName().EndsWith(TEXT("FirVale")) || GetWorld()->GetMapName().EndsWith(TEXT("Island"))))
 			{
 				// A photograph of a wood: greens a little greyer than the engine paints them, deep shadow under the crowns, and
-				// neither the sky's holes nor the black under a fern lose their drawing (local exposure).
+				// neither the sky's holes nor the black under a fern lose their drawing (local exposure). Set once: what the day changes of it is EyeTick's.
 				if (!View.bOverride_ColorSaturation) View.ColorSaturation = FVector4(1.f, 1.f, 1.f, .92f); // from then on the side of the valley the player is on has its say (WeatherTick)
 				View.bOverride_ColorSaturation = View.bOverride_ColorContrast = View.bOverride_LocalExposureHighlightContrastScale = View.bOverride_LocalExposureShadowContrastScale = true;
 				View.ColorContrast = FVector4(1.f, 1.f, 1.f, 1.06f);

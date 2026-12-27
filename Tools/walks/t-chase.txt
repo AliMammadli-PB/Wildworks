@@ -1,0 +1,28 @@
+# 309: a stag that flees from who runs with Shift tires. Three tries, since the ground may be in the way of one: one that holds is enough.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+tap Two
+wait 1
+near Stag 20
+set food 100
+down LeftShift
+chase Stag 40
+up LeftShift
+# 309: it tires, and he comes within reach of a blow
+expect beast:Stag < 4
+near Stag 20
+set food 100
+down LeftShift
+chase Stag 40
+up LeftShift
+# 309: it tires, and he comes within reach of a blow
+expect beast:Stag < 4
+near Stag 20
+set food 100
+down LeftShift
+chase Stag 40
+up LeftShift
+# 309: it tires, and he comes within reach of a blow
+expect beast:Stag < 4
+quit

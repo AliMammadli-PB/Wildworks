@@ -36,6 +36,7 @@ static FString GXPartText(const FGXPart& P) {return P.Words[GXTongue(UWWUserSett
 bool UGenesisSession::Fits(const FString& Id) const
 {
 	if (Id==TEXT("story_lever_1")) return S->Seen.Contains("Confession"); // there he speaks of his own minute: not before he has told of it
+	if (Id.StartsWith(TEXT("story_tape_"))) return UWWUserSettings::Get()->SelfTalk>0; // what he answers an old recording: not with his thoughts off
 	if (Id==TEXT("D047")||Id==TEXT("X002")) return S->Milestones.Contains("Cup")==(Id==TEXT("D047")); // who Tofiq is, he has from the cup
 	return true;
 }
@@ -72,6 +73,7 @@ void UGenesisSession::TalkTick(float Dt)
 		auto* Wave=Spoken(Id.StartsWith(TEXT("story_"))||Id.StartsWith(TEXT("lonely_"))?TEXT("Self"):TEXT("Tale"),Id);
 		const float Loud=bOwn?UWWUserSettings::Get()->SelfVolume:WWTalk;
 		Radio=Wave&&Loud>0?UGameplayStatics::SpawnSound2D(C,Wave,Loud,1,0,nullptr,false,false):nullptr;
+		if (Radio&&!bOwn&&FCString::Strncmp(P.Scene,TEXT("tape."),5)==0) {Radio->SetLowPassFilterEnabled(true);Radio->SetLowPassFilterFrequency(2800);} // spoken for the film, heard here out of the receiver
 		PartLeft=(Wave?Wave->GetDuration():FMath::Max(1.8f,.9f+.062f*GXPartText(P).Len()))+.7f;
 	}
 	Voice=PartLeft+1;
@@ -80,10 +82,11 @@ void UGenesisSession::TalkTick(float Dt)
 void UGenesisSession::Subtitle(AWWHUD& H,float W,const FString& Words)
 {
 	int32 Cut=-1;
-	if (Words.Len()>64) for (int32 I=0;I<Words.Len();I++) if (Words[I]==' '&&(Cut<0||FMath::Abs(I-Words.Len()/2)<FMath::Abs(Cut-Words.Len()/2))) Cut=I;
+	const float Z=UWWUserSettings::Get()->Letters();
+	if (Words.Len()*Z>64) for (int32 I=0;I<Words.Len();I++) if (Words[I]==' '&&(Cut<0||FMath::Abs(I-Words.Len()/2)<FMath::Abs(Cut-Words.Len()/2))) Cut=I;
 	const FLinearColor Tint(.93f,.9f,.83f);
-	if (Cut<0) H.Middle(Words,W/2,884-Lift(),Tint,1.25f);
-	else {H.Middle(Words.Left(Cut),W/2,860-Lift(),Tint,1.25f);H.Middle(Words.Mid(Cut+1),W/2,892-Lift(),Tint,1.25f);}
+	if (Cut<0) H.Middle(Words,W/2,884-Lift(),Tint,1.25f*Z);
+	else {H.Middle(Words.Left(Cut),W/2,892-32*Z-Lift(),Tint,1.25f*Z);H.Middle(Words.Mid(Cut+1),W/2,892-Lift(),Tint,1.25f*Z);}
 }
 FString UGenesisSession::Called(const FString& Who) const
 {
@@ -102,6 +105,6 @@ void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 	// Who stands here has no receiver before the name: he himself, and the two in the boat.
 	const bool bHere=FCString::Strcmp(P.Who,TEXT("Ali"))==0||FCString::Strncmp(P.Scene,TEXT("scene.shore"),11)==0||FCString::Strncmp(P.Scene,TEXT("scene.wait"),10)==0;
 	const FString Of=TaleList().IsValidIndex(Speech)?Written(TaleList()[Speech].Name[1],TaleList()[Speech].Name[0],TaleList()[Speech].Name[2]):bTape?GX("Arxiv","Archive","Arşiv"):GX("Qəbuledici","Receiver","Alıcı");
-	DrawWords(H,bHere||FCString::Strcmp(P.Who,TEXT("Cup"))==0?Who:Of+(Who.IsEmpty()?FString():TEXT("   /   ")+Who)+(FCString::Strcmp(P.Scene,TEXT("call.Rauf"))==0||FCString::Strcmp(P.Scene,TEXT("call.rest"))==0?GX("   (yazı)","   (a recording)","   (kayıt)"):FString()),GXPartText(P),920-Lift(),W,K);
+	DrawWords(H,bHere||FCString::Strcmp(P.Who,TEXT("Cup"))==0?Who:Of+(Who.IsEmpty()?FString():TEXT("   /   ")+Who)+(FCString::Strcmp(P.Scene,TEXT("call.Rauf"))==0||FCString::Strcmp(P.Scene,TEXT("call.rest"))==0||FCString::Strncmp(P.Scene,TEXT("tape."),5)==0?GX("   (yazı)","   (a recording)","   (kayıt)"):FString()),GXPartText(P),920-Lift(),W,K);
 }
 #undef GX

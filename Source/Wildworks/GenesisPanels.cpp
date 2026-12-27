@@ -1,6 +1,7 @@
 // What stands on the screen while the game is played, drawn with the hand of the menus (GenesisPaint.h): the machine that is
 // looked at, its grid, the line under the crosshair and the notices. The goals are in GenesisEra.cpp.
 #include "GenesisPaint.h"
+#include "GenesisBuilder.h"
 #include "WWCharacter.h"
 #include "WWSettings.h"
 
@@ -158,27 +159,27 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 			P.Squeeze(Does,At+Its,Y,18,(bLong?Wide:Wide/2-6)-Its,Hex(0xD3DCDA));
 			if (bLong) Set++;
 		};
-		if (U.Tripped) Key(WWKeyName(WWKey("Take")),GX("Qoruyucunu qaldır","Reset the fuse","Sigortayı kaldır"));
-		if (bCrate) {Key(WWKeyName(WWKey("Take")),GX("Aç","Open","Aç"));Key(TEXT("1"),GX("Hamısını götür","Take all","Hepsini al"));Key(TEXT("2"),GX("Yüklə","Load","Yükle"));}
-		else {Key(TEXT("1"),GX("Götür","Take","Al"));Key(TEXT("2"),GX("Yüklə","Load","Yükle"));Key(TEXT("3"),GX("Boşalt","Empty","Boşalt"));}
-		if (U.Kind=="TruckStop") Key(TEXT("5"),U.Open?GX("Yük maşınını doldursun","Load trucks instead","Kamyonu yüklesin"):GX("Yük maşınını boşaltsın","Empty trucks instead","Kamyonu boşaltsın"));
-		if (U.Kind=="Sorter") Key(TEXT("5"),GX("Süzgəci dəyiş","Change the filter","Filtreyi değiştir"));
-		if (U.Kind=="Smelter"&&!U.Tripped) Key(WWKeyName(WWKey("Take")),GX("Nə əritsin, seç","Choose what to smelt","Ne eritsin, seç"));
-		else if (const auto* Can=S->Makes.Find(U.Kind);Can&&Can->FilterByPredicate([&](int32 I){return S->Knows(S->Catalog->Entries[I]);}).Num()>1) Key(TEXT("5"),GX("Resepti dəyiş","Change recipe","Tarifi değiştir"));
+		if (U.Tripped) Key(WWKeySays("Take"),GX("Qoruyucunu qaldır","Reset the fuse","Sigortayı kaldır"));
+		if (bCrate) {Key(WWKeySays("Take"),GX("Aç","Open","Aç"));Key(Builder->Digit(0),GX("Hamısını götür","Take all","Hepsini al"));Key(Builder->Digit(1),GX("Yüklə","Load","Yükle"));}
+		else {Key(Builder->Digit(0),GX("Götür","Take","Al"));Key(Builder->Digit(1),GX("Yüklə","Load","Yükle"));Key(Builder->Digit(2),GX("Boşalt","Empty","Boşalt"));}
+		if (U.Kind=="TruckStop") Key(Builder->Digit(4),U.Open?GX("Yük maşınını doldursun","Load trucks instead","Kamyonu yüklesin"):GX("Yük maşınını boşaltsın","Empty trucks instead","Kamyonu boşaltsın"));
+		if (U.Kind=="Sorter") Key(Builder->Digit(4),GX("Süzgəci dəyiş","Change the filter","Filtreyi değiştir"));
+		if (U.Kind=="Smelter"&&!U.Tripped) Key(WWKeySays("Take"),GX("Nə əritsin, seç","Choose what to smelt","Ne eritsin, seç"));
+		else if (const auto* Can=S->Makes.Find(U.Kind);Can&&Can->FilterByPredicate([&](int32 I){return S->Knows(S->Catalog->Entries[I]);}).Num()>1) Key(Builder->Digit(4),GX("Resepti dəyiş","Change recipe","Tarifi değiştir"));
 		// ---- the next mark: what it takes, and how much of that is in the pack
 		if (bMarked&&U.Mark<(S->Era>=7?3:2))
 		{
-			const auto Needs=UGenesisSave::MarkCost(U.Mark+1,Has("Titanium")>=4);
+			const auto Price=UGenesisSave::MarkCost(U.Mark+1,Has("Titanium")>=4);
 			bool bCan=true;
-			for (const auto& Part:Needs) bCan&=Has(Part.Item)>=Part.Count;
+			for (const auto& Part:Price) bCan&=Has(Part.Item)>=Part.Count;
 			P.Box(X0,Y+26,Wide,1,Dim);Y+=52;
-			const float X=X0+P.Cap(TEXT("4"),X0,Y,false,28)+10;
+			const float X=X0+P.Cap(Builder->Digit(3),X0,Y,false,28)+10;
 			float At=X1;
-			for (int32 I=Needs.Num()-1;I>=0;I--)
+			for (int32 I=Price.Num()-1;I>=0;I--)
 			{
-				const int32 Have=Has(Needs[I].Item);
-				At-=P.Write(FString::Printf(TEXT("%d/%d"),FMath::Min(Have,999),Needs[I].Count),At,Y,18,Have>=Needs[I].Count?Green:Red,TEXT("SemiBold"),2)+19;
-				Pic(Needs[I].Item,At,Y,30);At-=27;
+				const int32 Have=Has(Price[I].Item);
+				At-=P.Write(FString::Printf(TEXT("%d/%d"),FMath::Min(Have,999),Price[I].Count),At,Y,18,Have>=Price[I].Count?Green:Red,TEXT("SemiBold"),2)+19;
+				Pic(Price[I].Item,At,Y,30);At-=27;
 			}
 			P.Squeeze((U.Mark==1?TEXT("II: "):TEXT("III: "))+GX("daha sürətli","faster","daha hızlı"),X,Y,18,At-X,bCan?Text:Smoky);
 		}
@@ -201,7 +202,7 @@ void UGenesisSession::DrawPower(AWWHUD& H,float W,float K,float Top)
 	const auto* Past=Meter.Find(U->Circuit);
 	bool bDrawn=false; // has anything run in the last minute
 	if (Past&&Past->Num()>1) for (const auto& One:*Past) bDrawn|=One.X>.5f||One.Y>.5f;
-	const float X0=W-456+24,X1=W-36-24,Wide=X1-X0,High=(G.Cells?126:96)+(bDrawn?120:0);
+	const float X0=W-456+24,X1=W-36-24,Wide=X1-X0,High=(G.Cells?154:124)+(bDrawn?120:0);
 	Top=FMath::Min(Top,1064-High);
 	P.Box(X0-24,Top,Wide+48,High,Panel);
 	const float Named=P.Write(GX("Elektrik","Power","Elektrik"),X0,Top+30,26,Text,TEXT("SemiBold"));
@@ -214,6 +215,8 @@ void UGenesisSession::DrawPower(AWWHUD& H,float W,float K,float Top)
 	P.Write(GX("kW işlənir","kW used","kW harcanıyor"),X0+Used+8,Y+2,18,Smoky);
 	const float Made=P.Write(GX("kW istehsal","kW made","kW üretim"),X1,Y+2,18,Smoky,nullptr,2);
 	P.Write(FString::Printf(TEXT("%.0f"),G.Supply),X1-Made-8,Y,30,Text,TEXT("SemiBold"),2);
+	Y+=28; // what stands idle asks for nothing, so what it would take is told apart: the fuse goes when that is more than is made
+	P.Squeeze(FString::Printf(TEXT("%s %.0f kW"),*GX("maşınların hamısı birdən işləsə","with every machine at work","bütün makineler çalışırsa"),G.Most),X0,Y+2,16,Wide,G.Most>G.Supply+.5f?Copper:Smoky);
 	if (G.Cells)
 	{
 		Y+=30;
@@ -266,8 +269,8 @@ void UGenesisSession::DrawNotice(AWWHUD& H,const FString& Said,float W,float K,b
 		Left=Left.Mid(Cut);
 		if (Bit==TEXT("/")) continue;
 		const FWWKey* Its=WWKeys().FindByPredicate([&](const FWWKey& One){return WWKeyName(One.Default)==Bit;});
-		if (Its) Bits.Add({WWKeyName(WWKey(Its->Id)),true});
-		else Bits.Add({Bit,WWKeys().ContainsByPredicate([&](const FWWKey& One){return WWKeyName(WWKey(One.Id))==Bit;})});
+		if (Its) Bits.Add({WWKeySays(Its->Id),true});
+		else Bits.Add({Bit,WWKeys().ContainsByPredicate([&](const FWWKey& One){return WWKeySays(One.Id)==Bit;})});
 	}
 	if (Bits.IsEmpty()) return;
 	float Px=20,Wide=0;
@@ -294,15 +297,16 @@ void UGenesisSession::DrawToast(AWWHUD& H,float K)
 {
 	if (ToastTime<=0) return;
 	FGXPaint P(H,H.Canvas->ClipX/K,K);
-	const auto Rows=P.Lines(Toast,20,620);
+	const float Z=UWWUserSettings::Get()->Letters(),Px=20*Z,Step=28*Z;
+	const auto Rows=P.Lines(Toast,Px,620);
 	float Wide=252;
-	for (const FString& Row:Rows) Wide=FMath::Max(Wide,P.Long(Row,20));
-	const float Ends=ToastSum.IsEmpty()||Rows.IsEmpty()?0:P.Long(Rows.Last(),20)+30; // what the goal has of it now stands behind the last word
-	if (Ends>0) Wide=FMath::Max(Wide,Ends+P.Long(ToastSum,20,TEXT("SemiBold")));
-	const float High=20+28*Rows.Num();
+	for (const FString& Row:Rows) Wide=FMath::Max(Wide,P.Long(Row,Px));
+	const float Ends=ToastSum.IsEmpty()||Rows.IsEmpty()?0:P.Long(Rows.Last(),Px)+30; // what the goal has of it now stands behind the last word
+	if (Ends>0) Wide=FMath::Max(Wide,Ends+P.Long(ToastSum,Px,TEXT("SemiBold")));
+	const float High=20+Step*Rows.Num();
 	P.Box(36,52,Wide+48,High,GXC::Panel);P.Box(36,52,4,High,GXC::Copper);
-	if (Ends>0) P.Write(ToastSum,60+Ends,76+28*(Rows.Num()-1),20,bToastFull?GXC::Green:GXC::Copper,TEXT("SemiBold"));
-	for (int32 I=0;I<Rows.Num();I++) P.Write(Rows[I],60,76+28*I,20,GXC::Text);
+	if (Ends>0) P.Write(ToastSum,60+Ends,62+Step*(Rows.Num()-.5f),Px,bToastFull?GXC::Green:GXC::Copper,TEXT("SemiBold"));
+	for (int32 I=0;I<Rows.Num();I++) P.Write(Rows[I],60,62+Step*(I+.5f),Px,GXC::Text);
 }
 // A few lines somebody says or that are read, on a dark ground with the copper edge: Top is counted from the foot up.
 void UGenesisSession::DrawWords(AWWHUD& H,const FString& Who,const FString& Said,float Foot,float W,float K)
@@ -310,11 +314,12 @@ void UGenesisSession::DrawWords(AWWHUD& H,const FString& Who,const FString& Said
 	FGXPaint P(H,W,K);
 	TArray<FString> Rows,Parts;
 	Said.ParseIntoArray(Parts,TEXT(" / "));
-	for (const FString& Part:Parts) Rows.Append(P.Lines(Part,20,804));
-	const float High=28+29*Rows.Num()+(Who.IsEmpty()?0:30),Top=Foot-High;
+	const float Z=UWWUserSettings::Get()->Letters();
+	for (const FString& Part:Parts) Rows.Append(P.Lines(Part,20*Z,804));
+	const float High=28+29*Z*Rows.Num()+(Who.IsEmpty()?0:30),Top=Foot-High;
 	P.Box(W/2-430,Top,860,High,GXC::Panel);P.Box(W/2-430,Top,4,High,GXC::Copper);
 	float Y=Top+28;
 	if (!Who.IsEmpty()) {P.Write(Who,W/2-402,Y,21,GXC::Copper,TEXT("SemiBold"));Y+=30;}
-	for (const FString& Row:Rows) {P.Write(Row,W/2-402,Y,20,GXC::Text);Y+=29;}
+	for (const FString& Row:Rows) {P.Write(Row,W/2-402,Y,20*Z,GXC::Text);Y+=29*Z;}
 }
 #undef GX

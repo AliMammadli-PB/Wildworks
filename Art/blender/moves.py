@@ -8,7 +8,7 @@ How it is done here
   lids    two bones, Lid_L and Lid_R, carry a thin shell that lies hidden behind the upper lid and turns down over the ball; Eye_L and Eye_R turn the balls
   eyes    lead: they turn first, the head follows; ears turn each on its own
   death   the last picture is solved: trunk, head and hooves lie on the ground, none in it; the head comes down last
-Attack, Hurt and Howl, the rabbit's Look and the gaits of the deer stay as they were made and only get the eyes.
+Hurt and Howl of the wolf and the boar, the rabbit's Look and the gaits of the deer stay as they were made and only get the eyes.
 Run after beasts.py, hare.py, animals.py, fawn.py, goat.py and gaits.py, as often as you like: python Art/blender/moves.py [Wolf Boar Rabbit Hare Stag Doe Fawn Goat]. Needs numpy only."""
 import sys, random
 import numpy as np
@@ -92,8 +92,8 @@ class Animal:
             for kind in ('Eye', 'Lid'):
                 M = np.eye(4); M[:3, 3] = c; L = local @ M; g['nodes'].append(dict(name=kind + t, translation=L[:3, 3].tolist(), rotation=quat(L[:3, :3] / np.cbrt(np.linalg.det(L[:3, :3]))).tolist())); g['nodes'][head].setdefault('children', []).append(len(g['nodes']) - 1); skin['joints'].append(len(g['nodes']) - 1); binds.append(np.linalg.inv(M).T)
             J[on, 0] = len(skin['joints']) - 2; s.axis[t] = ax
-            # the shell, as it lies when the eye is shut: from under the lower lid up and over the ball. Its paint is that of the skin just above the eye
-            near = c + r * (1.05 * up + .75 * look); k = int(np.argmin([np.linalg.norm(p - near, axis=1).min() for p in pts])); q = coat[k]; one = int(np.linalg.norm(pts[k] - near, axis=1).argmin()); uv = s.f.read(q['attributes']['TEXCOORD_0'])[one]; n = len(s.f.read(q['attributes']['POSITION'])); rows, cols = 11, 15; G = np.array([about(ax, a) @ about(up, b) @ look for a in np.linspace(.95, -.75, rows) for b in np.linspace(-1.35, 1.35, cols)])
+            # the shell, as it lies when the eye is shut: from under the lower lid up and over the ball. Its paint is that of the skin just above the eye; above the pale ring in the rabbit and the hare, or it would look like a white ball
+            near = c + r * ((1.9 * up + .3 * look) if s.name in ('Rabbit', 'Hare') else (1.05 * up + .75 * look)); k = int(np.argmin([np.linalg.norm(p - near, axis=1).min() for p in pts])); q = coat[k]; one = int(np.linalg.norm(pts[k] - near, axis=1).argmin()); uv = s.f.read(q['attributes']['TEXCOORD_0'])[one]; n = len(s.f.read(q['attributes']['POSITION'])); rows, cols = 11, 15; G = np.array([about(ax, a) @ about(up, b) @ look for a in np.linspace(.95, -.75, rows) for b in np.linspace(-1.35, 1.35, cols)])
             F = np.array([(i * cols + j, i * cols + j + 1, (i + 1) * cols + j + 1, i * cols + j, (i + 1) * cols + j + 1, (i + 1) * cols + j) for i in range(rows - 1) for j in range(cols - 1)]).reshape(-1, 3); X = c + G * r * 1.035
             if np.cross(X[F[0, 1]] - X[F[0, 0]], X[F[0, 2]] - X[F[0, 0]]) @ G[0] < 0: F = F[:, ::-1]
             U = uv + np.stack([np.tile(np.linspace(-.0015, .0015, cols), rows), np.repeat(np.linspace(-.0015, .0015, rows), cols)], 1); z = np.zeros((len(X), 4)); z[:, 0] = len(skin['joints']) - 1; w = np.zeros((len(X), 4)); w[:, 0] = 1
@@ -216,6 +216,7 @@ class Animal:
     def eat(s, t, D):
         far = dict(Fawn=.38, Goat=.30).get(s.name, 0.)   # long legs and a short neck: one fore foot steps ahead and the other back, and the withers come down between them
         wide = lambda a, b: [(0, 0, 0, 0)] * 2 + [(.35 * far * a, .10 * sin(pi * a) if far else 0, far * a, -.5 * sin(pi * a) if far else 0), (-.35 * far * b, .08 * sin(pi * b) if far else 0, -far * b, -.5 * sin(pi * b) if far else 0)]
+        if s.name == 'Fawn': wide = lambda a, b: [(0, 0, 0, 0)] * 2 + [(.40 * far * a, .10 * sin(pi * a), far * a, -.5 * sin(pi * a)), (-.55 * far * b, .08 * sin(pi * b), .60 * far * b, -.5 * sin(pi * b))]   # both ahead and apart, so that neither wrist folds
         by = dict(Fawn=.13, Goat=.22).get(s.name, 0.)   # the head goes down beside the leg that stands ahead
         if not hasattr(s, 'down'):   # how far the neck goes for the mouth to be at the ground
             s.down = dict(Wolf=dict(move=(0, -.11, 0), pitch=-.08, chest=-.10, face=-.95, fall=1.5), Boar=dict(move=(0, -.06, 0), pitch=-.05, chest=-.06, head=.05, fall=1.2), Rabbit=dict(move=(0, -.10, .10), pitch=-.13, chest=-.16, head=.12, fall=1.5), Hare=dict(move=(0, -.10, .10), pitch=-.13, chest=-.16, head=.12, fall=1.5)).get(s.name, dict(move=(0, .0, -.03), pitch=-.02, chest=-.05, face=-1.12, fall=1.7 if s.name == 'Fawn' else 1.85))
@@ -223,8 +224,8 @@ class Animal:
             face = s.down.pop('face', None); nod = lambda a: s.down['head'] if face is None else face - s.down['pitch'] - s.down['chest'] + a   # the face of a grazing deer hangs a little ahead of its mouth, however low the neck
             for _ in range(16):   # a short neck: the withers come down too, as far as it takes
                 q = dict(s.down, steady=1., feet=wide(1, 1), nyaw=-by); f = lambda a: s.lowest(dict(q, neck=-a, head=nod(a)), m); A = np.linspace(0, fall, 14); F = [f(a) for a in A]; k = next((i for i, v in enumerate(F) if v < .006 * s.leg), None); s.neck = s.solve(f, A[k - 1], A[k], .006 * s.leg) if k else A[int(np.argmin(F))]; s.gap = f(s.neck) * s.cm
-                if s.gap < (.03 if face is None else .13 if s.name == 'Fawn' else .09) * s.leg * s.cm: break
-                young = s.name == 'Fawn'; s.down.update(chest=s.down['chest'] - (.018 if young else .035), pitch=s.down['pitch'] - (.026 if young else .015), move=(0, s.down['move'][1] - (.010 if young else .008), s.down['move'][2]))   # the fawn leans down from the hips more than in its neck, and is content with the tips of the grass
+                if s.gap < (.03 if face is None else .075 if s.name == 'Fawn' else .09) * s.leg * s.cm: break
+                young = s.name == 'Fawn'; s.down.update(chest=s.down['chest'] - (.030 if young else .035), pitch=s.down['pitch'] - (.026 if young else .015), move=(0, s.down['move'][1] - (.010 if young else .008), s.down['move'][2]))   # the fawn leans down from the hips more than in its neck
             s.down['head'] = nod(s.neck)
         d = s.down; big = not s.paws; k = line(t, (.15, 0), (1.35 if big else .95, 1), (D - 1.35, 1), (D - .1, 0)); lead = line(t, (.0, 0), (1.15 if big else .8, 1), (D - 1.6 if big else D - 1.25, 1), (D - .2, 0)); wolf, boar = s.name == 'Wolf', s.name == 'Boar'; hop = s.name in ('Rabbit', 'Hare')
         busy = k ** 4; tug = max(0, S(t, .62)) ** 3 * busy; aside = (.13 * S(t, .23) + .05 * S(t, .57)) * busy; chew = S(t, 3.6 if hop else 1.9) * busy
@@ -240,6 +241,15 @@ class Animal:
         go = line(t, (0, 0), (.19, -.16), (.44, .56), (.62, .46), (D - .02, 0)); deep = line(t, (0, 0), (.19, -.24), (.40, -.10), (.60, -.15), (D - .02, 0)); shake = .30 * sin(2 * pi * 6.5 * (t - .47)) * line(t, (.46, 0), (.51, 1), (.60, .8), (.70, 0)); fly = line(t, (.20, 0), (.42, 1), (.70, 1), (.86, 0)); off = lambda a, b: sin(pi * np.clip((t - a) / (b - a), 0, 1))
         fore = [(0, .20 * off(.20 + o, .43 + o) + .07 * off(.68 + o, .86 + o), .40 * line(t, (.20 + o, 0), (.42 + o, 1), (.68 + o, 1), (.86 + o, 0)), -.8 * off(.20 + o, .40 + o) - .4 * off(.68 + o, .84 + o)) for o in (0., .025)]; hind = [(0, 0, 0, -.55 * line(t, (.24, 0), (.44, 1), (.62, .8), (.78, 0)))] * 2
         return dict(move=(0, deep, go), slack=1, pitch=line(t, (0, 0), (.19, -.05), (.33, .06), (.46, -.03), (D - .02, 0)), bend=line(t, (0, 0), (.19, .22), (.42, -.16), (.62, .0), (D - .02, 0)), neck=line(t, (0, 0), (.19, -.20), (.44, -.34), (.62, -.40), (D - .02, 0)), head=line(t, (0, 0), (.19, .16), (.36, .42), (.45, .22), (.62, .25), (D - .02, 0)), hyaw=shake, nyaw=shake * .5, hroll=shake * .5, jaw=line(t, (0, 0), (.14, .10), (.34, .62), (.40, .60), (.45, .04), (.70, .08), (D - .02, 0)), ears=((line(t, (0, 0), (.13, -.6), (.68, -.6), (D - .02, 0)), 0),) * 2, tail=line(t, (0, 0), (.25, .45), (.6, .35), (D - .02, 0)), wag=.05 * shake, lid=line(t, (0, 0), (.3, .15), (.45, .75), (.62, .3), (.8, 0)), feet=hind + fore)
+
+    def butt(s, t, D):  # a stag: the nose tucked in, so that the tines point ahead, a step in with the whole weight and the antlers thrown up; they meet at .45 s like the others' blows
+        off = lambda a, b: sin(pi * np.clip((t - a) / (b - a), 0, 1)); down = line(t, (0, 0), (.24, 1), (.43, 1), (.60, .25), (D - .02, 0)); go = line(t, (0, 0), (.22, -.10), (.45, .30), (.60, .24), (D - .02, 0))
+        fore = [(0, .16 * off(.22 + o, .44 + o) + .06 * off(.64 + o, .84 + o), .34 * line(t, (.22 + o, 0), (.43 + o, 1), (.64 + o, 1), (.84 + o, 0)), -.7 * off(.22 + o, .42 + o) - .4 * off(.64 + o, .82 + o)) for o in (0., .035)]; hind = [(0, 0, 0, -.35 * line(t, (.26, 0), (.45, 1), (.60, .8), (.78, 0)))] * 2
+        return dict(move=(0, line(t, (0, 0), (.24, -.09), (.45, -.06), (.62, -.05), (D - .02, 0)), go), slack=1, pitch=line(t, (0, 0), (.24, -.07), (.46, -.03), (.60, .03), (D - .02, 0)), bend=line(t, (0, 0), (.24, .10), (.45, -.06), (D - .02, 0)), chest=-.08 * down, neck=-.62 * down, head=-.52 * down, hyaw=.10 * off(.44, .70), hroll=.12 * off(.44, .72), ears=((-.55 * line(t, (0, 0), (.14, 1), (.68, 1), (D - .02, 0)), 0),) * 2, lid=line(t, (0, 0), (.3, .2), (.45, .8), (.62, .3), (.8, 0)), feet=hind + fore)
+    def hurt(s, t, D):  # struck from its left: that shoulder gives way first, the head is thrown up and away, the far fore foot catches the weight; the hind quarters follow a tenth of a second later
+        hop = s.name in ('Rabbit', 'Hare'); k = .6 if hop else 1.; up = lambda a, b: sin(pi * np.clip((t - a) / (b - a), 0, 1)); fore = line(t, (0, 0), (.09, 1), (.20, .55), (D - .10, 0)); hind = line(t, (.08, 0), (.20, 1), (.32, .5), (D - .02, 0)); away = line(t, (.02, 0), (.15, 1), (.30, .7), (D - .02, 0)); aside = line(t, (.03, 0), (.16, 1), (.34, 1), (D - .04, 0)); after = line(t, (.12, 0), (.25, 1), (.40, 1), (D - .02, 0)); step = 0 if hop else 1
+        feet = [(0, 0, 0, 0), (-.09 * after * step, (.07 * up(.12, .25) + .05 * up(.40, D - .02)) * step, 0, -.35 * up(.12, .25) * step), (0, 0, 0, 0), (-.16 * aside * step, (.10 * up(.03, .16) + .06 * up(.34, D - .04)) * step, .05 * aside * step, -.5 * up(.03, .16) * step)]
+        return dict(move=(-.10 * away * k, (-.055 * fore - .045 * hind) * k, -.03 * hind), slack=1, pitch=(-.085 * fore + .075 * hind) * k, roll=(-.10 * fore - .03 * hind) * k, croll=-.10 * fore * k, yaw=-.08 * away, cyaw=-.10 * away, bend=.10 * hind, chest=.04 * away, neck=.17 * away, head=.12 * away * k, nyaw=-.38 * away, hyaw=-.22 * away, hroll=.12 * away, steady=.2, ears=((-.60 * away, 0),) * 2, tail=.15 * hind, lid=line(t, (0, 0), (.07, 1), (.26, .9), (.44, 0)), feet=feet)
 
     # --- the fall ---------------------------------------------------------------------------------------------------------
     def rest(s):  # how it lies: on its right side, the trunk, the head and all four feet on the ground
@@ -319,8 +329,8 @@ class Animal:
     def write(s):
         s.said = []; hop = s.name in ('Rabbit', 'Hare')
         for k, w in GAITS.get(s.name, {}).items(): n = round(w['seconds'] * FPS) / FPS; mid = dict(Walk=(.04, -.02), Trot=(.03, .0), Run=(.10, -.02))[k] if not hop else dict(Walk=(.12, -.12), Run=(.18, -.10))[k]; mid = s.print_(w, n, mid) if s.name == 'Wolf' and k != 'Run' else mid; w = dict(w, name=k, seconds=n, mid=mid); s.put(k, n, lambda t: s.gait(w, t / n))
-        s.put('Idle', 8, lambda t: s.idle(t, 8)); s.put('Eat', 7, lambda t: s.eat(t, 7)); hop or s.put('Look', 6, lambda t: s.look(t, 6), dict(shared=1)); D = 1.1 if hop else 1.5 if s.name == 'Fawn' else 1.8; s.put('Die', D, lambda t: s.die(t, D)); s.name in ('Wolf', 'Boar') and s.put('Attack', .9, lambda t: (s.attack if s.name == 'Wolf' else s.slash)(t, .9))
-        for a in s.f.g['animations']: a['name'] in ('Hurt', 'Howl') + (('Look',) if hop else ()) + (() if s.paws else ('Walk', 'Trot', 'Run')) and s.blink(a)
+        s.put('Idle', 8, lambda t: s.idle(t, 8)); s.put('Eat', 7, lambda t: s.eat(t, 7)); hop or s.put('Look', 6, lambda t: s.look(t, 6), dict(shared=1)); D = 1.1 if hop else 1.5 if s.name == 'Fawn' else 1.8; s.put('Die', D, lambda t: s.die(t, D)); blow = dict(Wolf=s.attack, Boar=s.slash, Stag=s.butt).get(s.name); blow and s.put('Attack', .9, lambda t: blow(t, .9)); beast = s.name in ('Wolf', 'Boar'); beast or s.put('Hurt', .6, lambda t: s.hurt(t, .6))
+        for a in s.f.g['animations']: a['name'] in (('Hurt', 'Howl') if beast else ()) + (('Look',) if hop else ()) + (() if s.paws else ('Walk', 'Trot', 'Run')) and s.blink(a)
         s.f.drop([]); print('WW', s.name, f'leg {s.leg * s.cm:.0f} cm;', ', '.join(s.said), f'; mouth {s.gap:.1f} cm off the ground when it eats'); return s
 
 if __name__ == '__main__':

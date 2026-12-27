@@ -1,20 +1,22 @@
-# Draws Wildworks.ico (launcher, shortcuts) and Build/Windows/Application.ico (the game's own program).
-# Brand colours from docs/brand-guidelines.md: an Ember "W" on Ink, square corners.   python Tools/launcher/make_icon.py
+# Makes Wildworks.ico (launcher, shortcuts) and Build/Windows/Application.ico (the game's own program) from the picture
+# Ali chose: the old radio whose clock stands at 23:16 (Art/genesis/interface/Icon2316.png).   python Tools/launcher/make_icon.py
 import os
-from PIL import Image, ImageDraw
-INK, LINE, EMBER = (0x0B, 0x11, 0x14), (0x2B, 0x3D, 0x44), (0xF2, 0x8A, 0x3C)
+from PIL import Image, ImageFilter
+here = os.path.dirname(os.path.abspath(__file__)); root = os.path.join(here, "..", "..")
+radio = Image.open(os.path.join(root, "Art", "genesis", "interface", "Icon2316.png")).convert("RGBA")
+l, t, r, b = radio.getchannel("A").point(lambda v: 255 * (v > 40)).getbbox(); half = max(r - l, b - t) / 2
+radio = radio.crop([round(v) for v in ((l + r) / 2 - half, (t + b) / 2 - half, (l + r) / 2 + half, (t + b) / 2 + half)])
 def draw(size):
-    n = size * 8; im = Image.new("RGBA", (n, n), INK + (255,)); d = ImageDraw.Draw(im)
-    f = max(n // 24, 8); d.rectangle([0, 0, n - 1, n - 1], outline=LINE + (255,), width=f)
-    t = n * 0.13   # stroke thickness
-    xs = [0.17, 0.335, 0.5, 0.665, 0.83]; top, bottom, mid = 0.27, 0.75, 0.43
-    pts = [(xs[0], top), (xs[1], bottom), (xs[2], mid), (xs[3], bottom), (xs[4], top)]
-    for a, b in zip(pts, pts[1:]):
-        d.line([(a[0] * n, a[1] * n), (b[0] * n, b[1] * n)], fill=EMBER + (255,), width=int(t))
-    for x, y in pts: d.rectangle([x * n - t / 2, y * n - t / 2, x * n + t / 2, y * n + t / 2], fill=EMBER + (255,))
-    return im.resize((size, size), Image.LANCZOS)
-here = os.path.dirname(os.path.abspath(__file__)); sizes = [256, 128, 64, 48, 32, 24, 16]
+    im = radio.convert("RGBa").resize((size, size), Image.LANCZOS).convert("RGBA")
+    if size < 100: im = im.filter(ImageFilter.UnsharpMask(.6, 60, 0))
+    if size == 16:   # too small for the picture's own figures: they are set dot by dot
+        im.paste((8, 10, 16, 255), (0, 2, 16, 10))
+        for y, row in enumerate(("222.333...1.666", "..2...3.:.1.6..", "222..33...1.666", "2.....3.:.1.6.6", "222.333...1.666")):
+            for x, c in enumerate(row):
+                if c != ".": im.putpixel((x, y + 4), (255, 176, 32, 255) if c == ":" else (240, 232, 214, 255))
+    return im
+sizes = [256, 128, 96, 64, 48, 40, 32, 24, 20, 16]
 big = draw(256)
-for out in (os.path.join(here, "Wildworks.ico"), os.path.join(here, "..", "..", "Build", "Windows", "Application.ico")):
+for out in (os.path.join(here, "Wildworks.ico"), os.path.join(root, "Build", "Windows", "Application.ico")):
     big.save(out, format="ICO", sizes=[(s, s) for s in sizes], append_images=[draw(s) for s in sizes[1:]])
-draw(256).save(os.path.join(here, "icon-preview.png"))
+big.save(os.path.join(here, "icon-preview.png"))

@@ -249,6 +249,63 @@ void UGenesisSession::LayLodes()
 		Lodes.Add({L.Item,Seat1,A});
 	}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS lodes: %d of %d places, %d of %d clay banks have one"),Lodes.Num(),Lay.Num(),Deposits.Num()-Before,Banks);
+	TArray<FVector> Laid;
+	for (const auto& L:Lay) Laid.Add(L.Lie.GetLocation());
+	HandStones(Laid);
+}
+// Copper and iron are broken by hand before there is a miner. The beds near the camp have stones for that (FindBeds); the rich ones far out and those of
+// the island had only big ones, and whoever followed the compass to one of them went home with nothing. It comes after the lodes: they lie where they did.
+void UGenesisSession::HandStones(const TArray<FVector>& Laid)
+{
+	constexpr int32 Many=8;
+	TArray<AStaticMeshActor*> Rims;
+	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+	{
+		if (A->Tags.Contains("Rich")) A->Tags.AddUnique("Rim");
+		if (A->Tags.Contains("Rim")) Rims.Add(*A);
+	}
+	TArray<FVector4> Rocks; // middle, and how near a small one may come
+	TArray<TPair<FName,FVector>> Soft;
+	for (const auto* A:Rims) Rocks.Add(FVector4(A->GetActorLocation(),90+90*A->GetActorScale3D().X));
+	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+	{
+		Rocks.Add(FVector4(A->GetActorLocation(),A->Item=="Wood"?130:90+110*A->GetActorScale3D().X));
+		Soft.Emplace(A->Item,A->GetActorLocation());
+	}
+	for (const auto& D:Deposits)
+	{
+		if ((D.Item!="CopperOre"&&D.Item!="IronOre")||D.Key=="ShaftBed") continue;
+		int32 Here=0;
+		for (const auto& One:Soft) Here+=One.Key==D.Item&&FVector::DistSquared2D(One.Value,D.Pos)<FMath::Square(D.Radius*1.2);
+		if (auto* Mesh=Model(*(TEXT("Outcrop")+D.Item.ToString()));Mesh&&Here<3)
+			for (int32 I=0;I<Many;I++)
+			{
+				// The places come from the map alone, as those of the lodes do: what has been broken is known by where it stood.
+				FRandomStream R(int32(D.Pos.X)*13^int32(D.Pos.Y)*5^(I*7919));
+				for (int32 Try=0;Try<24;Try++)
+				{
+					const FVector P=Land(D.Pos+FRotator(0,360.f*I/Many+R.FRandRange(-20.f,20.f),0).Vector()*D.Radius*R.FRandRange(Try<12?.76f:.45f,.9f));
+					const float Size=R.FRandRange(.42f,.6f),Heading=R.FRandRange(0.f,360.f);
+					if (P.Z<-1000000||InWater(P)||OnTrail(P,150)) continue;
+					if (const auto* Brook=AWWStream::Of(C,P);Brook&&Brook->By(P,170)) continue;
+					if (Rocks.ContainsByPredicate([&](const FVector4& Q){return FVector::DistSquared2D(FVector(Q),P)<Q.W*Q.W;})) continue;
+					if (Laid.ContainsByPredicate([&](const FVector& Q){return FVector::DistSquared2D(Q,P)<FMath::Square(WWLode::Wide+60);})) continue;
+					Rocks.Add(FVector4(P,150));
+					bool bHeld=false; // something of the player's stands there: that one is left out
+					EachPiece([&](const FGXUnit& U){bHeld|=FVector::DistSquared2D(U.Pos,P)<(U.Big?700.*700:300.*300)&&FMath::Abs(U.Pos.Z-P.Z)<700;});
+					if (bHeld) break;
+					const FTransform At(FRotator(0,Heading,0),P-FVector(0,0,14*Size+Dip(P,85*Size)),FVector(Size));
+					auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),At,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+					N->Mesh->SetStaticMesh(Mesh);
+					N->Item=D.Item;N->RequiredTool=EWWTool::Pickaxe;N->Hits=6;N->YieldPerHit=1;N->TrunkRadius=0;N->FallSeconds=0;
+					N->FinishSpawning(At);
+					Here++;
+					break;
+				}
+			}
+		if (Here<3) {UE_LOG(LogTemp,Warning,TEXT("GENESIS only %d stones for the pickaxe in the bed of %s at %s"),Here,*D.Item.ToString(),*D.Pos.ToCompactString());}
+		else for (auto* A:Rims) if (FVector::DistSquared2D(A->GetActorLocation(),D.Pos)<FMath::Square(D.Radius*1.2)) A->Tags.AddUnique("Small"); // there are small ones beside it
+	}
 }
 bool UGenesisSession::LodeTaken(const FGXLode& L) const
 {
@@ -431,6 +488,12 @@ void UGenesisSession::DressWorks(const FGXUnit& U,FGXVisual& V)
 		V.Drill=UGenesisSave::Relay(U.Kind)||U.Kind=="Forester"||U.Kind=="DronePort"?0:U.Kind=="Tank"?float(WWStacks::Count(U.Input,U.Input.IsEmpty()?FName():U.Input[0].Item))/UGenesisSave::TankRoom:FMath::Fmod(U.Id*1.7f,2*PI); // no two in step
 		if (U.Kind=="Windmill"&&V.Lumps[2].IsValid()) V.Lumps[2]->SetRelativeRotation(FQuat(FVector::XAxisVector,V.Drill));
 		RunKit(U,V,0);
+	}
+	// What fills a slope under the long ones (Art/blender/footings.py). On a deck it would hang out below.
+	if (U.Kind=="BatteryS"||Plant(U))
+	{
+		const bool bDeck=S->Units.ContainsByPredicate([&](const FGXUnit& D){const FVector At=FRotator(0,D.Yaw,0).UnrotateVector(U.Pos-D.Pos);return D.Kind=="Platform"&&FMath::Abs(At.X)<=400&&FMath::Abs(At.Y)<=400&&FMath::Abs(At.Z)<30;});
+		if (auto* Mesh=bDeck?nullptr:Model(FName(*((U.Kind=="Bio"?FString(TEXT("BioGen")):U.Kind.ToString())+TEXT("Foot"))))) Fix(V.Body.Get(),Mesh,FTransform::Identity);
 	}
 	if (U.Kind!="Smelter") return;
 	Set(V.Turns,"SmelterStream",Melt);Set(V.Wheel,"SmelterGate",Mould);Set(V.Lumps.AddDefaulted_GetRef(),"SmelterBars",Bars);
@@ -807,7 +870,7 @@ void UGenesisSession::LodeTest()
 		const int32 Off=Moved(false,bTank?1500:300);
 		Expect(On==Moves.Num()&&(bMill||Off==0),FString::Printf(TEXT("%s: %d of %d pieces move while it runs, %d after it has stopped"),Sort,On,Moves.Num(),Off));
 		Expect(bShines&&!Lit(0)&&(bTank||!Lit(1)),FString::Printf(TEXT("%s: its lamps shine while it runs and are dark after it"),Sort));
-		if (UGenesisSave::Relay(Sort))
+		if (UGenesisSave::Relay(Sort)&&FCString::Strcmp(Sort,TEXT("Booster"))) // the booster pump at its real size is wider than a corner
 		{
 			FVector Way5;
 			const auto& U=S->Units[Last2];

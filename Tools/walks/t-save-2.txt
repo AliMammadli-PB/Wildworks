@@ -1,0 +1,23 @@
+# 55 and 184, the second half: "Continue" on the title, after t-save-1, with the same -saveddirsuffix.
+# keeps the save of t-save-1
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+title
+wait 2
+tap Enter
+wait 2
+world
+wait 1
+# 55
+expect held = Axe
+expect x > 695
+expect x < 705
+expect y > 205
+expect y < 215
+# 184 and 285: he looks where he looked when he saved
+expect yaw > 38
+expect yaw < 42
+expect pitch > -37
+expect pitch < -33
+# 260: the weather, by its number: it is to be the same in the results of t-save-1 and t-save-2
+expect weather >= 0
+quit

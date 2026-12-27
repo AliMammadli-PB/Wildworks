@@ -4,6 +4,9 @@
 // the robot at +X; Y is to the player's right. He plays on a flat board drawn over the picture (bFlat), while the robot does with its hands what is played there;
 // with one key he looks at the table itself and plays on that.
 #include "GenesisChess.h"
+#include "GenesisTables.h"
+#include "GenesisCoop.h"
+#include "GenesisMaster.h"
 #include "GenesisPaint.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
@@ -21,14 +24,16 @@
 #include "Misc/DateTime.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
-#define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
+#define GX(A,E,T) Home.Tr(TEXT(A),TEXT(E),TEXT(T))
 
+// Strong: the engine beside the game plays; without it our own head, as well as it can.
+int32 ChessElo(int32 Level) {return Level==0?1000:Level==1?1550:WWLesson::HasMaster()?3200:2800;}
 // Every game that ends stays as a file of its own, Saved/Chess/robot-2026-12-25-213000.pgn: chess sites and programs open it as it is.
 void FGXChess::Record(const char* Result) const
 {
 	if (Table.Game.Told.size()<2) return; // nothing was played
-	static const char* const Its[3]={"Robot, weak (about 1000)","Robot, medium (about 1550)","Robot, strong (about 2300)"};
-	const std::string Robot=Its[Level1],He="Player";
+	static const char* const Its[3]={"weak","medium","strong"};
+	const std::string Robot=std::string("Robot, ")+Its[Level1]+" (about "+std::to_string(ChessElo(Level1))+")",He="Player";
 	const FDateTime Now1=FDateTime::Now();
 	const std::string Text1=Table.Game.Pgn(Table.bBlack?Robot:He,Table.bBlack?He:Robot,TCHAR_TO_UTF8(*Now1.ToString(TEXT("%Y.%m.%d"))),Result);
 	FFileHelper::SaveStringToFile(FString(UTF8_TO_TCHAR(Text1.c_str())),*(FPaths::ProjectSavedDir()/TEXT("Chess")/(TEXT("robot-")+Now1.ToString(TEXT("%Y-%m-%d-%H%M%S"))+TEXT(".pgn"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
@@ -61,20 +66,20 @@ void FGXChess::Read(const FString& From)
 	NextLevel=Level1=FMath::Clamp(Number(1),0,2);
 	bNextBlack=Number(2)==1;bHelped=Number(3)==1;bFlat=Number(4)!=1;Coach.bVoice=Number(5)!=1;
 	if (Number(0)) bOn=Table.Resume(bNextBlack,TCHAR_TO_UTF8(*Parts[4]));
-	bOver=bOn&&Table.Game.End()!=WWChess::EEnd::Going; // it was left between the last move and the word about it: that was counted already
+	// If it was left between the last move and the word about it, ChessTick counts it now: once that is done it is written as not going on.
 }
 
 // ---- the table is put into the house
-void UGenesisSession::ChessDress(const FGXUnit& U,FGXVisual& V,const FTransform& At)
+void FGXTables::ChessDress(const FGXUnit& U,FGXVisual& V,const FTransform& At)
 {
 	auto* House1=V.Body.Get();
 	if (!House1||!S) return;
 	auto Its=[&](const TCHAR* Part)->UStaticMesh*
 	{
 		const FName K(*(FString(TEXT("Chess"))+Part));
-		if (const auto* M=Models.Find(K)) return M->Get();
+		if (const auto* M=Home.Models.Find(K)) return M->Get();
 		const FString Name1=TEXT("GX_")+K.ToString();
-		return Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/%s/StaticMeshes/%s.%s"),*Name1,*Name1,*Name1),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
+		return Home.Models.Add(K,LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/%s/StaticMeshes/%s.%s"),*Name1,*Name1,*Name1),nullptr,LOAD_NoWarn|LOAD_Quiet)).Get();
 	};
 	if (!Its(TEXT("Table"))||!Its(TEXT("Robot"))||!Its(TEXT("PawnW"))) return; // not brought in yet
 	if (!Chess) {Chess=MakeShared<FGXChess>();Chess->Read(S->Chess);}
@@ -119,17 +124,17 @@ void UGenesisSession::ChessDress(const FGXUnit& U,FGXVisual& V,const FTransform&
 		M->SetVisibility(false);
 		T.Marks.Add(M);
 	}
-	if (auto* Lamp=Model("HangLamp")) // over the board; like the house's own one it burns while somebody is below
+	if (auto* Lamp=Home.Model("HangLamp")) // over the board; like the house's own one it burns while somebody is below
 	{
 		auto* M=Put(TEXT("Clock"),Root,FTransform(FVector(0,0,228)),false,false);
 		M->SetStaticMesh(Lamp);
-		HouseLamp(M,"Cellar",2); // lower and twice as bright: a dark robot before dark stones
+		Home.HouseLamp(M,"Cellar",2); // lower and twice as bright: a dark robot before dark stones
 		Put(TEXT("Rope"),Root,FTransform(FVector(0,0,228)),false,false); // up to the beam
 	}
 	ChessShow(true);
 }
 // Every piece, both arms, the head and what is lit on the board, as they are now.
-void UGenesisSession::ChessShow(bool bAll)
+void FGXTables::ChessShow(bool bAll)
 {
 	using namespace WWTable;
 	if (!Chess) return;
@@ -193,19 +198,19 @@ void UGenesisSession::ChessShow(bool bAll)
 }
 
 // ---- he sits down, and gets up
-FString UGenesisSession::ChessSays(const FGXUnit& U) const
+FString FGXTables::ChessSays(const FGXUnit& U) const
 {
 	const auto* T=Chess?Chess->Of(U.Id):nullptr;
 	if (!T||FVector::DistSquared(T->Root->GetComponentLocation()+FVector(0,0,80),C->GetActorLocation())>330.*330) return FString();
-	const FVector In=T->Root->GetComponentTransform().InverseTransformPosition(Aim);
+	const FVector In=T->Root->GetComponentTransform().InverseTransformPosition(Home.Aim);
 	if (In.X<-95||In.X>100||FMath::Abs(In.Y)>68||In.Z<-2||In.Z>180) return FString();
 	return Chess->bOn&&!Chess->bOver?GX("Şahmat     E   Oyuna davam et","Chess     E   Go on with the game","Satranç     E   Oyuna devam et"):GX("Şahmat     E   Robotla oyna","Chess     E   Play the robot","Satranç     E   Robotla oyna");
 }
-void UGenesisSession::ChessUse(FGXUnit& U)
+void FGXTables::ChessUse(FGXUnit& U)
 {
 	auto* PC=Cast<APlayerController>(C->GetController());
 	auto* T=Chess?Chess->Of(U.Id):nullptr;
-	if (!PC||!T||bChess||IsModal()||Frozen()||C->bBuild||Action>0) return;
+	if (!PC||!T||bChess||Home.IsModal()||Home.Frozen()||C->bBuild||Home.Action>0) return;
 	const FTransform Its=T->Root->GetComponentTransform();
 	const FVector From=Its.TransformPosition(WWTable::Seat);
 	Chess->Gaze=FVector(50,0,118);
@@ -222,9 +227,9 @@ void UGenesisSession::ChessUse(FGXUnit& U)
 	PC->SetViewTarget(Eye1);
 	C->SetActorHiddenInGame(true);
 	bChess=true;
-	Clatter(TEXT("sit"),3,TEXT("impact_wood_medium"),5,Its.TransformPosition(FVector(-72,0,48)),.4f,1.f,false);
+	Home.Clatter(TEXT("sit"),3,TEXT("impact_wood_medium"),5,Its.TransformPosition(FVector(-72,0,48)),.4f,1.f,false);
 }
-void UGenesisSession::ChessRise()
+void FGXTables::ChessRise()
 {
 	if (!bChess) return;
 	bChess=false;
@@ -238,9 +243,9 @@ void UGenesisSession::ChessRise()
 		ChessKeep();
 	}
 	C->Sound(C->UiBack,.35f);
-	if (Alive()) Save();
+	if (Home.Alive()) Home.Save();
 }
-void UGenesisSession::ChessKeep()
+void FGXTables::ChessKeep()
 {
 	if (!Chess||!S) return;
 	if (auto& X=*Chess;!bChess&&!X.Next1.None()) {const auto M=X.Next1;X.Next1=WWChess::FMove();X.Table.Move(M);} // he got up before the robot's hand was out of the way
@@ -248,16 +253,17 @@ void UGenesisSession::ChessKeep()
 }
 
 // ---- time goes by
-void UGenesisSession::ChessTick(float Dt)
+void FGXTables::ChessTick(float Dt)
 {
 	using namespace WWTable;
 	if (!Chess) return;
 	auto& X=*Chess;
 	X.Sets.RemoveAll([](const FGXChess::FSet& T){return !T.Root.IsValid();});
 	const auto* Mine1=bChess?X.Of(X.SitsAt):nullptr;
-	if (bChess&&(!Mine1||!X.Eye.IsValid()||!Alive()||Title>0||C->bMenu||C->Health<X.Health1-.5f)) {ChessRise();Mine1=nullptr;} // the house is gone, or something bites: he is on his feet at once
+	if (bChess&&(!Mine1||!X.Eye.IsValid()||!Home.Alive()||Home.Title>0||C->bMenu||C->Health<X.Health1-.5f)) {ChessRise();Mine1=nullptr;} // the house is gone, or something bites: he is on his feet at once
 	if (bChess) X.Health1=C->Health;
 	if (X.Sets.IsEmpty()) {X.Forget();return;}
+	if (!bChess&&S->Chess!=X.Kept) {X.Read(S->Chess);ChessShow(true);} // the friend has played on it
 	const FVector Me=C->GetActorLocation();
 	const FGXChess::FSet* By=Mine1;
 	if (!By) for (const auto& T:X.Sets) if (const FVector Off=Me-T.Root->GetComponentLocation();Off.Size2D()<900&&FMath::Abs(Off.Z)<250) By=&T; // not from the room above it
@@ -267,7 +273,7 @@ void UGenesisSession::ChessTick(float Dt)
 	Dt=FMath::Min(Dt,.1f);
 	const bool bFlat1=bChess&&X.Flat();
 	T.Tick(bFlat1?Dt*1.9f:Dt); // on the flat board one plays faster: its hands keep up
-	X.SlideAge+=Dt;
+	X.SlideAge+=Dt;X.Sure-=Dt;
 	if (bChess) ChessHold();
 	if (!T.Busy()&&!X.Next1.None())
 	{
@@ -284,11 +290,11 @@ void UGenesisSession::ChessTick(float Dt)
 		const FVector At=Its.TransformPosition(To(Said.At));
 		switch (Said.What)
 		{
-		case WWArm::ESaid::Put:Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,At,.55f,1.f,false);break;
-		case WWArm::ESaid::Take:Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,At,.28f,.82f,false);break; // felt lies under these
-		case WWArm::ESaid::Lift:Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,At,.14f,1.35f,false);break;
-		case WWArm::ESaid::Clock:Clatter(TEXT("chess_clock"),2,TEXT("tool_touch"),4,At,.6f,1.f,false);break;
-		case WWArm::ESaid::Fall:Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,At,.8f,.8f,false);break;
+		case WWArm::ESaid::Put:Home.Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,At,.55f,1.f,false);break;
+		case WWArm::ESaid::Take:Home.Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,At,.28f,.82f,false);break; // felt lies under these
+		case WWArm::ESaid::Lift:Home.Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,At,.14f,1.35f,false);break;
+		case WWArm::ESaid::Clock:Home.Clatter(TEXT("chess_clock"),2,TEXT("tool_touch"),4,At,.6f,1.f,false);break;
+		case WWArm::ESaid::Fall:Home.Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,At,.8f,.8f,false);break;
 		}
 	}
 	T.Heard.clear();
@@ -296,7 +302,7 @@ void UGenesisSession::ChessTick(float Dt)
 	{
 		const double Fast=(T.Wrist[H]-X.WristWas[H]).Long()/Dt;
 		X.WristWas[H]=T.Wrist[H];
-		if (Fast>9&&!X.bHums[H]) {X.bHums[H]=true;Clatter(TEXT("chess_servo"),4,nullptr,0,Its.TransformPosition(To(WWArm::Shoulder(H))),H?.34f:.22f,1.f,false);}
+		if (Fast>9&&!X.bHums[H]) {X.bHums[H]=true;Home.Clatter(TEXT("chess_servo"),4,nullptr,0,Its.TransformPosition(To(WWArm::Shoulder(H))),H?.34f:.22f,1.f,false);}
 		else if (Fast<2) X.bHums[H]=false;
 	}
 
@@ -308,18 +314,18 @@ void UGenesisSession::ChessTick(float Dt)
 		X.bOver=true;X.Forget();
 		X.Record(bMate||X.bGaveUp?(bWon!=T.bBlack?"1-0":"0-1"):"1/2-1/2");
 		if (!X.bHelped) X.Score1[X.Level1][bWon?0:bMate||X.bGaveUp?1:2]++;
-		if (bChess) {SelfBreak(.1f);Self(X.bGaveUp?"chess.resign":bWon?"chess.win":bMate?"chess.lose":"chess.draw");}
+		if (bChess) {Home.SelfBreak(.1f);Home.Self(X.bGaveUp?"chess.resign":bWon?"chess.win":bMate?"chess.lose":"chess.draw");}
 		if (bMate||X.bGaveUp) T.LayDown((bWon?!T.bBlack:T.bBlack)?1:0);
 		C->Sound(bWon?C->UiSelect:C->UiBack,.6f);
 		ChessKeep();
 	}
 	// Its move: it thinks on another thread, and never answers in the same breath.
-	else if (bGoing&&!T.Mine()&&!T.Busy()&&!X.bAsk)
+	else if (bGoing&&!T.Mine()&&!T.Busy()&&!X.bAsk&&(bChess||!FGXCoop::Get().Two())) // with a friend in the world only where one sits: else it would play twice
 	{
 		if (!X.Mind)
 		{
 			X.Mind=MakeShared<FGXChessMind,ESPMode::ThreadSafe>();X.Waited=0;
-			if (!X.Head) X.Head=std::make_shared<WWChess::FMind>();
+			if (!X.Head) {X.Head=std::make_shared<WWChess::FMind>(X.Level1==2?21:19);if (X.Level1==2) X.Head->Elder=WWLesson::Master(true);}
 			X.Mind->Head=X.Head;
 			const float Hard=FMath::Min(1.f,T.Moves.size()/16.f);
 			X.Least=(FMath::FRandRange(.7f,1.2f)+Hard*FMath::FRandRange(0.f,1.6f))*(bFlat1?.6f:1.f);
@@ -337,6 +343,8 @@ void UGenesisSession::ChessTick(float Dt)
 			if (!Found.None()) {ChessSlide(Found,true);T.Move(Found);ChessKeep();}
 		}
 	}
+
+	if (X.Head&&!X.Mind&&(!bChess||X.bOver)) X.Head.reset(); // nobody plays: the engine beside the game is ended
 
 	if (bChess&&X.Coach.bOn) ChessTeach(Dt);
 	else if (bChess&&X.bOn&&!X.bOver&&!X.bGaveUp&&!X.bAsk) ChessMood(Dt);
@@ -386,7 +394,7 @@ void UGenesisSession::ChessTick(float Dt)
 	ChessShow(false);
 }
 // He judges the game as it goes, and swears, is glad or groans. Which words, and whether it is time for any, is Self's affair (GenesisSelf.cpp).
-void UGenesisSession::ChessMood(float Dt)
+void FGXTables::ChessMood(float Dt)
 {
 	auto& X=*Chess;
 	auto& M=X.Mood;
@@ -414,17 +422,17 @@ void UGenesisSession::ChessMood(float Dt)
 		const bool bPiece=Got>WWChess::Pawn&&Got<WWChess::King&&WWChess::Gains(B,Made,280); // a whole piece, and nothing given for it
 		if (B.Turn==His)
 		{
-			if (Was-Is>=18) Self("chess.blunder");
-			else if (Was-Is>=8) Self("chess.slip");
-			else if (bPiece) Self("chess.took");
-			else if (Made==M.Best[At-1]&&((At>1&&Was-Stood(At-2)>=10)||M.Score[At]>29000)) Self("chess.good"); // the robot had erred, and he has seen it
+			if (Was-Is>=18) Home.Self("chess.blunder");
+			else if (Was-Is>=8) Home.Self("chess.slip");
+			else if (bPiece) Home.Self("chess.took");
+			else if (Made==M.Best[At-1]&&((At>1&&Was-Stood(At-2)>=10)||M.Score[At]>29000)) Home.Self("chess.good"); // the robot had erred, and he has seen it
 		}
-		else if (Is-Was>=12&&Is>12) Self("chess.gift");
-		else if (bPiece) Self("chess.lost");
+		else if (Is-Was>=12&&Is>12) Home.Self("chess.gift");
+		else if (bPiece) Home.Self("chess.lost");
 		else if (At<8) {}
-		else if (Is<15) Self("chess.losing");
-		else if (Is>88) Self("chess.winning");
-		else if (Is<42&&(Is<Stood(At>6?At-6:0)-5||T.Game.Now.Check())) Self("chess.pressed");
+		else if (Is<15) Home.Self("chess.losing");
+		else if (Is>88) Home.Self("chess.winning");
+		else if (Is<42&&(Is<Stood(At>6?At-6:0)-5||T.Game.Now.Check())) Home.Self("chess.pressed");
 		return;
 	}
 	if (!M.Work&&M.Score.size()<=Now&&T.Game.End()==WWChess::EEnd::Going)
@@ -434,10 +442,10 @@ void UGenesisSession::ChessMood(float Dt)
 		M.Work->Head=M.Head;M.Work->Game=T.Game;
 		AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask,[Its=M.Work]{Its->Found=Its->Head->Study(Its->Game,60000,&Its->bStop);Its->bDone=true;});
 	}
-	if (T.Mine()&&X.Next1.None()&&!T.Busy()&&(M.Long1+=Dt)>50&&Self("chess.long")) M.Long1=10;
+	if (T.Mine()&&X.Next1.None()&&!T.Busy()&&(M.Long1+=Dt)>50&&Home.Self("chess.long")) M.Long1=10;
 }
-// The square under the pointer: that of the piece it lies on, or the bare one. If a piece hides a square the chosen one may go to, that square counts.
-int32 UGenesisSession::ChessSquare() const
+// The square under the pointer: that of the piece it lies on, or the bare one. While one is chosen, where it may go counts first: what it can take under the pointer, then the bare square, also if a piece hides them.
+int32 FGXTables::ChessSquare() const
 {
 	const auto* T=Chess?Chess->Of(Chess->SitsAt):nullptr;
 	const auto* PC=Cast<APlayerController>(C->GetController());
@@ -461,7 +469,8 @@ int32 UGenesisSession::ChessSquare() const
 		const int32 Row=FMath::FloorToInt32(On.X/WWArm::Cell+4),Col=FMath::FloorToInt32(On.Y/WWArm::Cell+4);
 		if (Row>=0&&Row<8&&Col>=0&&Col<8) Bare=X.Table.bBlack?(7-Row)*8+7-Col:Row*8+Col;
 	}
-	if (X.Chosen>=0&&Bare>=0) for (const auto M:X.Table.Game.Now.Legal()) if (M.From()==X.Chosen&&M.To()==Bare) return Bare;
+	bool bGoes[64]={},bTakes=false;
+	if (X.Chosen>=0) for (const auto M:X.Table.Game.Now.Legal()) if (M.From()==X.Chosen) bGoes[M.To()]=true;
 	int32 Best=-1;
 	double Nearest=1e9;
 	for (const auto& Man:X.Table.Men) if (Man.Square>=0) // each of them a post: where the ray passes its middle, seen from above, and how high it is there
@@ -470,13 +479,16 @@ int32 UGenesisSession::ChessSquare() const
 		const double Along=(Foot.X*Way.X+Foot.Y*Way.Y)/FMath::Max(1e-6,Way.X*Way.X+Way.Y*Way.Y);
 		const FVector P=Way*Along-Foot;
 		const double Tall=WWArm::FTable::Tall(Man.Kind);
-		if (Along>0&&Along<Nearest&&FVector2D(P.X,P.Y).Size()<1.5&&P.Z>-.6&&P.Z<Tall+.3) {Nearest=Along;Best=Man.Square;}
+		if (Along<=0||FVector2D(P.X,P.Y).Size()>=1.5||P.Z<=-.6||P.Z>=Tall+.3) continue;
+		const bool bThis=bGoes[Man.Square];
+		if (bThis!=bTakes?bThis:Along<Nearest) {Nearest=Along;Best=Man.Square;bTakes=bThis;}
 	}
+	if (!bTakes&&Bare>=0&&bGoes[Bare]) return Bare;
 	return Best>=0?Best:Bare;
 }
 
 // ---- what he does
-bool UGenesisSession::ChessKey(int32 Key)
+bool FGXTables::ChessKey(int32 Key)
 {
 	if (!bChess||!Chess) return false;
 	if (Key==13||Key==14) return false; // saving and the frame counter are the game's own
@@ -491,7 +503,7 @@ bool UGenesisSession::ChessKey(int32 Key)
 	if (Key==15) ChessRise();
 	else if (Key==18) ChessDo(WWTable::TakeBack);
 	else if (Key==9) {if (X.bAsk) ChessDo(WWTable::Start);}
-	else if (Key==11||Key==12) {if (X.bAsk) ChessDo(FMath::Clamp(X.NextLevel+(Key==11?1:-1),0,2)+WWTable::Weak);}
+	else if (Key==11||Key==12) {if (X.bAsk) ChessDo(FMath::Clamp(X.NextLevel+(Key==11?-1:1),0,2)+WWTable::Weak);}
 	else if (Key==3) ChessDo(WWTable::View);
 	else if (Key==10||Key==2) X.LetGo();
 	else if (Key==20)
@@ -508,7 +520,7 @@ bool UGenesisSession::ChessKey(int32 Key)
 	}
 	return true; // nothing else happens while he sits there
 }
-void UGenesisSession::ChessPick(int32 Sq)
+void FGXTables::ChessPick(int32 Sq)
 {
 	auto& X=*Chess;
 	if (X.Coach.Before()) X.Coach.Quiet(); // the board comes back to where he is
@@ -516,6 +528,7 @@ void UGenesisSession::ChessPick(int32 Sq)
 	if (Sq<0) {X.Chosen=-1;return;}
 	if (Now.Side(Sq)==Now.Turn)
 	{
+		if (X.Coach.bOn&&(X.Coach.bSpeaks||X.Coach.bTour)) {X.Coach.bTour=false;X.Coach.Quiet();} // he tries something himself: it would take the piece out of his hand
 		X.bAgain=X.Chosen==Sq;
 		if (X.Flat()) X.Chosen=X.Carried=Sq; // it hangs on the pointer until the button is let go
 		else X.Chosen=X.bAgain?-1:Sq;
@@ -525,7 +538,7 @@ void UGenesisSession::ChessPick(int32 Sq)
 	if (X.Chosen>=0&&!ChessPlay(Sq,false)) {X.Chosen=-1;C->Sound(C->UiBack,.25f);}
 }
 // The button is let go: what hung on the pointer is put down where it may stand, or goes back.
-void UGenesisSession::ChessHold()
+void FGXTables::ChessHold()
 {
 	auto& X=*Chess;
 	const auto* PC=Cast<APlayerController>(C->GetController());
@@ -537,7 +550,7 @@ void UGenesisSession::ChessHold()
 	else if (Sq>=0&&X.Chosen==From) ChessPlay(Sq,true);
 }
 // The chosen piece to that square; false: it may not go there.
-bool UGenesisSession::ChessPlay(int32 Sq,bool bDropped)
+bool FGXTables::ChessPlay(int32 Sq,bool bDropped)
 {
 	auto& X=*Chess;
 	WWChess::FMove Goes;
@@ -547,7 +560,7 @@ bool UGenesisSession::ChessPlay(int32 Sq,bool bDropped)
 	ChessGoes(Goes,!bDropped);
 	return true;
 }
-void UGenesisSession::ChessGoes(WWChess::FMove M,bool bSlides)
+void FGXTables::ChessGoes(WWChess::FMove M,bool bSlides)
 {
 	auto& X=*Chess;
 	X.LetGo();
@@ -558,15 +571,15 @@ void UGenesisSession::ChessGoes(WWChess::FMove M,bool bSlides)
 	ChessKeep();
 }
 // On the flat board a move is seen and heard at once. Called before it is made.
-void UGenesisSession::ChessSlide(WWChess::FMove M,bool bSlides)
+void FGXTables::ChessSlide(WWChess::FMove M,bool bSlides)
 {
 	auto& X=*Chess;
 	if (!bChess||!X.bFlat) return;
 	X.Slides=M;X.SlideAge=bSlides?0:9;
 	const bool bTakes=X.Table.Game.Now.Side(M.To())>=0||M.Kind()==WWChess::Passing;
-	Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,X.Eye.IsValid()?X.Eye->GetActorLocation()+X.Eye->GetActorForwardVector()*60:C->GetActorLocation(),bTakes?.6f:.45f,bTakes?.86f:1.05f,false);
+	Home.Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,X.Eye.IsValid()?X.Eye->GetActorLocation()+X.Eye->GetActorForwardVector()*60:C->GetActorLocation(),bTakes?.6f:.45f,bTakes?.86f:1.05f,false);
 }
-void UGenesisSession::ChessDo(int32 Which)
+void FGXTables::ChessDo(int32 Which)
 {
 	using namespace WWTable;
 	auto& X=*Chess;
@@ -580,11 +593,11 @@ void UGenesisSession::ChessDo(int32 Which)
 		if (bGoing) X.Record(X.bGaveUp?(T.bBlack?"1-0":"0-1"):"*"); // a new one is begun over it
 		X.Forget();X.Head.reset();
 		X.Level1=X.NextLevel;X.bOn=true;X.bOver=X.bHelped=X.bGaveUp=X.bAsk=false;
-		X.Spent[0]=X.Spent[1]=0;X.LetGo();X.Next1=WWChess::FMove();X.SlideAge=9;
+		X.Spent[0]=X.Spent[1]=0;X.LetGo();X.Next1=WWChess::FMove();X.SlideAge=9;X.Sure=0;
 		T.Begin(X.bNextBlack);X.Mood.Begin();
 		C->Sound(C->UiSelect,.5f);
 		ChessKeep();
-		Self("chess.sit");
+		Home.Self("chess.sit");
 	}
 	else if (Which==Anew) {X.bAsk=true;X.LetGo();C->Sound(C->UiSelect,.4f);}
 	else if (Which==GoOn) {X.bAsk=false;C->Sound(C->UiSelect,.4f);}
@@ -594,10 +607,11 @@ void UGenesisSession::ChessDo(int32 Which)
 		if (bGoing&&!X.bAsk&&!X.Next1.None()) {X.Next1=WWChess::FMove();X.LetGo();return;} // it had not been made on the table yet
 		if (!bGoing||X.bAsk||!T.Mine()||(T.Busy()&&!X.bFlat)||int32(T.Moves.size())<(T.bBlack?3:2)) return;
 		T.Finish();T.Back();X.bHelped=true;X.LetGo();X.SlideAge=9;
-		Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,C->GetActorLocation(),.4f,1.f,false);
+		Home.Clatter(TEXT("chess_put"),4,TEXT("impact_wood_medium"),5,C->GetActorLocation(),.4f,1.f,false);
 		ChessKeep();
 	}
-	else if (Which==Resign) {if (bGoing&&!X.bAsk) {X.Forget();X.LetGo();X.Next1=WWChess::FMove();X.bGaveUp=true;}}
+	else if (Which==Resign&&X.Sure<=0) {if (bGoing&&!X.bAsk) {X.Sure=4;C->Sound(C->UiSelect,.4f);}} // a second click, soon after, does it
+	else if (Which==Resign) {if (bGoing&&!X.bAsk&&X.Sure<3.6f) {X.Sure=0;X.Forget();X.LetGo();X.Next1=WWChess::FMove();X.bGaveUp=true;}}
 	else if (Which==Leave) ChessRise();
 	else if (Which>Becomes&&Which<Becomes+int32(WWChess::King)&&!X.Pawn1.None())
 	{
@@ -609,7 +623,7 @@ void UGenesisSession::ChessDo(int32 Which)
 }
 
 // ---- the flat board
-void UGenesisSession::ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On)
+void FGXTables::ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On)
 {
 	using namespace WWTable;
 	auto& X=*Chess;
@@ -625,14 +639,14 @@ void UGenesisSession::ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On)
 	const FVector2D Hand(FMath::Clamp(Mouse.X,BoardLeft,BoardLeft+Side),FMath::Clamp(Mouse.Y,BoardTop,Bottom));
 	auto Man=[&](int32 Kind,int32 Whose,FVector2D Mid,double Size)
 	{
-		if (auto* Pic=Pictured(FName(*(TEXT("Chess")+Kinds[Kind].ToString()+(Whose?TEXT("B"):TEXT("W")))))) H.DrawTexture(Pic,(Mid.X-Size/2)*K,(Mid.Y-Size/2)*K,Size*K,Size*K,0,0,1,1);
+		if (auto* Pic=Home.Pictured(FName(*(TEXT("Chess")+Kinds[Kind].ToString()+(Whose?TEXT("B"):TEXT("W")))))) H.DrawTexture(Pic,(Mid.X-Size/2)*K,(Mid.Y-Size/2)*K,Size*K,Size*K,0,0,1,1);
 		else P.Write(FString(TEXT("PNBRQK")).Mid(Kind,1),Mid.X,Mid.Y,Size*.6f,Whose?GXC::Hex(0x15100D):FLinearColor::White,TEXT("Bold"),1); // its picture was not brought in
 	};
 
 	// Squares, the last move, the chosen piece, a king in check; the letters and numbers stand in the corners.
 	P.Box(BoardLeft-8,BoardTop-8,Side+16,Side+16,GXC::Hex(0x17100B));
-	const int32 Shown1=Co.At-(Co.Before()?1:0);
-	const WWChess::FMove Last1=Co.bOn?(!Co.Own.empty()?Co.Own.back():Shown1>0?Co.R.Steps[size_t(Shown1)-1].Move:WWChess::FMove()):!X.Next1.None()?X.Next1:T.Moves.empty()?WWChess::FMove():T.Moves.back();
+	const int32 Shown1=Co.At;
+	const WWChess::FMove Last1=Co.bOn?(Co.Before()?Co.Show.Last:!Co.Own.empty()?Co.Own.back():Shown1>0?Co.R.Steps[size_t(Shown1)-1].Move:WWChess::FMove()):!X.Next1.None()?X.Next1:T.Moves.empty()?WWChess::FMove():T.Moves.back();
 	const int32 Struck=bShown&&B.Check()?B.KingAt(B.Turn):-1;
 	for (int32 Sq=0;Sq<64;Sq++)
 	{
@@ -709,10 +723,10 @@ void UGenesisSession::ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On)
 		P.Box(BoardLeft-8,Y-26,Side+16,52,GXC::Panel);
 		double At=BoardLeft+10;
 		At+=P.Write(Who?GX("Sən","You","Sen"):GX("Robot","Robot","Robot"),At,Y,24,GXC::Text,Bold)+12;
-		if (!Who&&X.bOn) At+=P.Write(Levels[X.Level1],At,Y+1,18,GXC::Muted)+12;
+		if (!Who&&X.bOn) At+=P.Write(FString::Printf(TEXT("%s, %d Elo"),*Levels[X.Level1],ChessElo(X.Level1)),At,Y+1,18,GXC::Muted)+12;
 		if (X.bOn)
 		{
-			At=FMath::Max(At+6,BoardLeft+190.);
+			At=FMath::Max(At+6,BoardLeft+250.);
 			for (int32 Kind=0;Kind<5;Kind++) for (int32 N=Has1[Other][Kind];N<Whole[Kind];N++) {Man(Kind,Other,FVector2D(At+11,Y),32);At+=N+1<Whole[Kind]?13:24;}
 			if (const int32 More=Sum[Colour]-Sum[Other];More>0) P.Write(FString::Printf(TEXT("+%d"),More),At+4,Y+1,18,GXC::Muted,Bold);
 			const bool bRuns=bGoing&&(Who!=0)==bHis;
@@ -721,7 +735,7 @@ void UGenesisSession::ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On)
 			P.Write(Watch(X.Spent[Who?0:1]),Its.GetCenter().X,Y,23,bRuns?GXC::OnEmber:GXC::Muted,Bold,1);
 		}
 	}
-	if (const FString Mutters=SelfWords();!Mutters.IsEmpty()) ChessBubble(P,GX("Əli","Ali","Ali"),Mutters);
+	if (const FString Mutters=Home.SelfWords();!Mutters.IsEmpty()) ChessBubble(P,GX("Əli","Ali","Ali"),Mutters);
 	if (X.bAsk||!X.bOn) return;
 
 	// The panel: whose move it is, the moves, what else he can do.
@@ -756,15 +770,15 @@ void UGenesisSession::ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On)
 	}
 	const double Half=(Wide-24*2-10)/2;
 	const bool bBack=bGoing&&(!X.Next1.None()||(bHis&&int32(T.Moves.size())>=(T.bBlack?3:2)));
-	Button(View,Field(X0+24,Foot,Wide-48,48),GX("3D masaya bax","Look at the table","3D masaya bak")+TEXT("   ")+WWKeyName(WWKey("Page")),true);
-	Button(TakeBack,Field(X0+24,Foot+58,Wide-48,48),GX("Gedişi geri götür","Take the move back","Hamleyi geri al")+TEXT("   ")+WWKeyName(WWKey("Turn")),bBack);
-	Button(Resign,Field(X0+24,Foot+116,Half,48),GX("Təslim ol","Resign","Pes et"),bGoing);
+	Button(View,Field(X0+24,Foot,Wide-48,48),GX("3D masaya bax","Look at the table","3D masaya bak")+TEXT("   ")+WWKeySays("Page"),true);
+	Button(TakeBack,Field(X0+24,Foot+58,Wide-48,48),GX("Gedişi geri götür","Take the move back","Hamleyi geri al")+TEXT("   ")+WWKeySays("Turn"),bBack);
+	Button(Resign,Field(X0+24,Foot+116,Half,48),X.Sure>0?GX("Təslim olum","Yes, resign","Evet, pes et"):GX("Təslim ol","Resign","Pes et"),bGoing);
 	Button(Anew,Field(X0+34+Half,Foot+116,Half,48),GX("Yeni oyun","New game","Yeni oyun"),true);
 	P.Write(GX("Esc ilə qalxırsan, oyun yadda qalır","Esc gets you up, the game is kept","Esc ile kalkarsın, oyun saklanır"),X0+Wide/2,Foot+192,16,GXC::Muted,nullptr,1);
 }
 
 // ---- what is written over it
-void UGenesisSession::ChessDraw(AWWHUD& H)
+void FGXTables::ChessDraw(AWWHUD& H)
 {
 	using namespace WWTable;
 	if (!bChess||!Chess||!H.Canvas) return;
@@ -791,7 +805,7 @@ void UGenesisSession::ChessDraw(AWWHUD& H)
 	const bool bGoing=X.bOn&&!X.bOver;
 
 	if (X.Flat()) ChessFlat(H,Mouse,On);
-	else DrawSelf(H,W);
+	else Home.DrawSelf(H,W);
 	if (X.Coach.bOn) {} // the analysis has a panel of its own
 	else if (X.bAsk)
 	{
@@ -804,7 +818,7 @@ void UGenesisSession::ChessDraw(AWWHUD& H)
 			const FBox2D B=Field(X0+34,Y0+126+I*70,Wide-68,60);
 			Button(Weak+I,B,FString(),X.NextLevel==I,true);
 			P.Write(Levels[I],B.Min.X+20,B.GetCenter().Y,24,GXC::Text,Bold);
-			P.Write(FString::Printf(TEXT("%s %d Elo"),*GX("təxminən","about","yaklaşık"),ChessElo[I]),B.Min.X+150,B.GetCenter().Y,19,X.NextLevel==I?GXC::Copper:GXC::Muted);
+			P.Write(FString::Printf(TEXT("%s %d Elo"),*GX("təxminən","about","yaklaşık"),ChessElo(I)),B.Min.X+150,B.GetCenter().Y,19,X.NextLevel==I?GXC::Copper:GXC::Muted);
 			const auto& Won=X.Score1[I];
 			if (Won[0]+Won[1]+Won[2]) P.Write(FString::Printf(TEXT("%d : %d : %d"),Won[0],Won[2],Won[1]),B.Max.X-18,B.GetCenter().Y,19,GXC::Muted,nullptr,2);
 		}
@@ -824,7 +838,7 @@ void UGenesisSession::ChessDraw(AWWHUD& H)
 		const double X0=36,Y0=36,Wide=330,High=430;
 		P.Box(Field(X0,Y0,Wide,High),GXC::Panel);P.Box(X0,Y0,4,High,GXC::Copper);
 		P.Write(GX("Robot","Robot","Robot"),X0+24,Y0+34,24,GXC::Text,Bold);
-		P.Write(FString::Printf(TEXT("%s, %d"),*Levels[X.Level1],ChessElo[X.Level1]),X0+110,Y0+35,17,GXC::Muted);
+		P.Write(FString::Printf(TEXT("%s, %d Elo"),*Levels[X.Level1],ChessElo(X.Level1)),X0+110,Y0+35,17,GXC::Muted);
 		P.Write(Watch(X.Spent[1]),X0+Wide-22,Y0+34,22,bGoing&&!T.Mine()?GXC::Copper:GXC::Muted,Bold,2);
 		P.Write(GX("Sən","You","Sen"),X0+24,Y0+70,24,GXC::Text,Bold);
 		P.Write(T.bBlack?GX("qara","black","siyah"):GX("ağ","white","beyaz"),X0+110,Y0+71,17,GXC::Muted);
@@ -849,7 +863,7 @@ void UGenesisSession::ChessDraw(AWWHUD& H)
 			const FString Head=X.bGaveUp?GX("Təslim oldun","You resigned","Pes ettin"):bWon?GX("Mat, sən uddun","Checkmate, you win","Mat, kazandın"):bMate?GX("Mat, robot uddu","Checkmate, the robot wins","Mat, robot kazandı"):GX("Heç-heçə","A draw","Beraberlik");
 			FString Why=X.bGaveUp||bMate?FString():End==WWChess::EEnd::Stalemate?GX("Gediş yoxdur, şah da yoxdur","No move is left and there is no check","Hamle kalmadı, şah da yok")
 				:End==WWChess::EEnd::Threefold?GX("Eyni vəziyyət üç dəfə təkrarlandı","The same position came three times","Aynı konum üç kez tekrarlandı")
-				:End==WWChess::EEnd::Fifty?GX("Əlli gediş heç nə götürülmədi, heç bir piyada getmədi","Fifty moves without a capture or a pawn move","Elli hamle boyunca taş alınmadı, piyon oynanmadı")
+				:End==WWChess::EEnd::Fifty?GX("Əlli gedişdə nə fiqur alındı, nə piyada getdi","Fifty moves without a capture or a pawn move","Elli hamle boyunca taş alınmadı, piyon oynanmadı")
 				:GX("Mat etməyə fiqur qalmadı","Too few pieces are left for a mate","Mat etmeye yetecek taş kalmadı");
 			if (X.bHelped) Why+=(Why.IsEmpty()?FString():FString(TEXT(". ")))+GX("Gediş geri götürüldüyü üçün hesaba yazılmır","A move was taken back, so it is not counted","Hamle geri alındığı için sayılmaz");
 			P.Box(Field(Mid-330,770+Low,660,190),X.bFlat?GXC::Ink:GXC::Panel);P.Box(Mid-330,770+Low,660,3,bWon?GXC::Green:GXC::Copper);
@@ -876,7 +890,7 @@ void UGenesisSession::ChessDraw(AWWHUD& H)
 			P.Write(Says,Mid,53,21,bCheck?GXC::Red:bHis?GXC::Text:GXC::Muted,Bold,1);
 			const bool bBack=bHis&&int32(T.Moves.size())>=(T.bBlack?3:2);
 			Button(TakeBack,Field(X0,Y0+High+12,Wide,44),GX("Gedişi geri götür","Take the move back","Hamleyi geri al"),false,bBack);
-			Button(Resign,Field(X0,Y0+High+64,Wide/2-5,44),GX("Təslim ol","Resign","Pes et"),false,true);
+			Button(Resign,Field(X0,Y0+High+64,Wide/2-5,44),X.Sure>0?GX("Təslim olum","Yes, resign","Evet, pes et"):GX("Təslim ol","Resign","Pes et"),false,true);
 			Button(Anew,Field(X0+Wide/2+5,Y0+High+64,Wide/2-5,44),GX("Yeni oyun","New game","Yeni oyun"),false,true);
 			Button(View,Field(X0,Y0+High+116,Wide,44),GX("2D lövhə","Flat board","2D tahta"),false,true);
 		}

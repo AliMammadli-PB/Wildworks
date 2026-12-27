@@ -2,7 +2,9 @@
   blender -b -P Art/blender/bighouse.py [-- names]      after Tools/fetch_polyhaven.py; writes Art/genesis/found/GX_<Name>.glb, as found.py does.
 It is put together with the tools of homestead.py, the small house, which stays as it is for those who have built it. Centimetres, X forward (the porch), Y left, Z up; the
 origin lies in the middle of the ground floor, on its boards. In Unreal Y is turned round.
-The cellar is a model of its own with the same origin, closed on all sides: the ground lies between it and the house, and a trapdoor in the hall stands for the way down.
+The cellar is a model of its own with the same origin. One walks down to it: under the upper half of the stairs of the hall a second flight goes through the floor along the gable, turns on
+a landing over the rock and comes down into the room. The walls of field stone round that way belong to the cellar and reach up to the boards of the hall; where they are, the game leaves the
+ground out (Tools/ground_hole.py, UGenesisSession::HouseGround). A body of 34 by 176 has to get through everywhere with 20 to spare: Art/blender/walk.py walks both stairs.
 POINTS holds the places the game needs; Art/genesis/found/models.json carries them."""
 import sys
 from pathlib import Path
@@ -20,14 +22,17 @@ hs.WINDOWS = WINDOWS = [(1, HX, (290., 394., 96., 192.)), (1, HX, (-290., -186.,
 GABLE = (-62., 62., 396., 496.)                             # a window in each gable, for the second floor
 DOORWAY = (-52., 52., -2., 216.); KILN = (-320., 361.); SECOND = (-320., 447.)      # the kiln's pipe, and that of the machine in the cellar
 WALL1, WALL2, WALLB, WALLC, STAIR = 145., 40., -90., 60., (-531., -441.)      # hall | work and fun, the wall upstairs, bedroom | hall, work | fun, the strip along the gable where the stairs lie
-UP0, UP1, WELL = 310., -50., 230.                           # the stairs: from X, to X; the opening over them ends at WELL
-HATCH = (-75., 25., -525., -447.)                           # the trapdoor under the stairs
-BEAMS = (STAIR[1] + 6, -320., -205., -90., 30., WALL1, 232., 314., 494.) # where the beams lie under both floors
-C_X, C_Y, C_TOP, BENEATH = (-470., 310.), 545., -150., -175.      # the cellar: its walls, the top of its ceiling, the lower side of its beams
+UP0, UP1, WELL = 310., -50., 310.                           # the stairs: from X, to X; the opening over them ends at WELL: at 230 nobody came past the third step, the beam there is at the height of the forehead
+SKIRT = STAIR[1] + 4                                        # the boards that close the stairs towards the hall
+DIVE, LAND, TURN = -25., (260., 350., -261.), -239.          # the stairs to the cellar: where they leave the hall, the landing from X to X and its height, where they reach the earth
+WAY = (-23., 284., -532., SKIRT)                             # the opening they need in the floor of the hall
+BEAMS = (SKIRT + 8, -320., -205., -90., 30., WALL1, 232., 314., 494.) # where the beams lie under both floors
+C_X, C_Y, C_TOP, BENEATH = (-470., 375.), 545., -150., -175.      # the cellar: its walls, the top of its ceiling, the lower side of its beams
 CHESS = (-340., -80.)
 LEAF = 84.                                                  # an opening for the inner door
 roof_at = hs.roof_at; TIE = 606.; KNEE = (roof_at(0) - 8 - TIE) / (roof_at(0) - roof_at(100)) * 100      # the height of the tie beams upstairs, and how far from the middle the roof comes down to it
-WOOD['Pale'] = ('weathered_brown_planks', True, P1, 200, (1.75, 1.60, 1.42), .42); WOOD['Worn'] = ('weathered_brown_planks', True, P1, 200, (1.42, 1.28, 1.10), .42); # ceiling, floor
+long = hs.lake.house.long; WOOD['Pale'], WOOD['Worn'], WOOD['Deck'], WOOD['Board'] = (long((0, 11), g, k) for g, k in (((1.56, 1.42, 1.30), .1), ((1.24, 1.13, 1.03), 0.), ((1.06, 1.00, .92), 0.), ((.98, .97, .98), 0.)))      # ceiling, floor, porch and steps, the rest
+WOOD['Split'], WOOD['Shake'] = long((15, 19), (.80, .76, .72)), long((15, 18), (.68, .68, .70))      # shingles, a little moss on a few
 WOOD['Hewn'] = (*WOOD['Hewn'][:4], (1.22, 1.08, .92), .36); WOOD['Fresh'] = (*WOOD['Fresh'][:4], (1.30, 1.17, 1.00), .36)      # less orange than the small house
 def shade(o, k): # the same picture, darker by a factor: no new picture in memory
     if k < .92: o.data.materials[0] = found.dark(o.data.materials[0], round(k * 6) / 6)
@@ -37,6 +42,10 @@ def damp(m, k, wet): # the same picture, darker, and green where the wood never 
     n = f'{m.name}_Damp{wet}{round(k * 100)}'
     if n not in mats:
         c = found.dark(m, k).copy(); c.name = n; q = next(x for x in c.node_tree.nodes if x.bl_idname == 'ShaderNodeMix'); q.inputs[7].default_value = (k * (.97, .88)[wet - 1], k * (1.0, .93)[wet - 1], k * (.88, .74)[wet - 1], 1); mats[n] = c
+    return mats[n]
+def aged(m, k): # the same picture, greyer
+    n = f'{m.name}_Aged{round(k * 100)}'
+    if n not in mats: c = found.dark(m, k).copy(); c.name = n; q = next(x for x in c.node_tree.nodes if x.bl_idname == 'ShaderNodeMix'); q.inputs[7].default_value = (k * .92, k * .98, k * 1.06, 1); mats[n] = c
     return mats[n]
 def bellied(a, b, w, t, face): # a timber of the walls: hewn on its beds, left round on its faces; wet and dark near the ground, bleached under the eaves
     a, b, up = Vector(a), Vector(b), Vector(face).normalized(); way = (b - a).normalized(); L = (b - a).length; side = up.cross(way).normalized(); up = way.cross(side); _, along, cuts_, tile, _, _ = WOOD['Hewn']
@@ -54,18 +63,31 @@ def bellied(a, b, w, t, face): # a timber of the walls: hewn on its beds, left r
     o.data.materials.append(damp(wood('Hewn'), round(k * 6) / 6, wet) if wet or k < .92 else wood('Hewn')); [setattr(f, 'material_index', 2) for f in o.data.polygons[:-2] if (f.center * 100 - a).dot(up) * far > 2]; return o      # rain and splashes reach only its outer face
 hs.WALL = bellied
 hs.clay_ = clay_ = lambda: once('bigdaub', lambda: ph('clay_plaster', (1.25, 1.21, 1.12), .74))      # the clay between logs and stones: a dull grey, a little darker than the walls inside
+hs.STEP = 15.      # the porch lies 33 over the ground: two treads of 15, the lower one a hand's breadth of wood over the grass
+TONES = ((.58, .545, .485), (.51, .48, .43), (.63, .59, .52))
+def stony(): mats.update({f'stone{n}': ph('rock_pitted_mossy', g, .82) for n, g in enumerate(TONES)})      # the stones of the walls: one kind of rock, no two quite alike
 POINTS = {}
 
-def boards_(z, x0, x1, y0, y1, holes, t=5, kind='Fresh', worn=lambda x, y: 1.): # a floor: boards along Y, cut where there is an opening. holes: x0, x1, y0, y1
+def boards_(z, x0, x1, y0, y1, holes, t=5, kind='Fresh', worn=lambda x, y: 1., nails=True): # a floor: boards along Y, cut where there is an opening. holes: x0, x1, y0, y1
     for x, d in widths(x0, x1, 23):
         cut = sorted((a, b) for p, q, a, b in holes if x + d / 2 > p + 1 and x - d / 2 < q - 1); m = rnd(-200, 200); at, got = y0, []
         for a, b in cut: got.append((at, a)); at = max(at, b)
         for a, b in got + [(at, y1)]:
             for p, q in (((a, m - .2), (m + .2, b)) if a + 60 < m < b - 60 else ((a, b),)):
-                if q - p > 4: shade(board((x, p, z - t / 2), (x, q, z - t / 2), d - .4, t, (0, 0, 1), kind, .5, .12), min(1, worn(x, (p + q) / 2) * random.uniform(.88, 1.04))); [nail((x + e * d * .27, y, z - .1), (0, 0, 1), .55) for y in (p + 6, q - 6) for e in (-1, 1)]
+                if q - p > 4: shade(board((x, p, z - t / 2), (x, q, z - t / 2), d - .4, t, (0, 0, 1), kind, .5, .12), min(1, worn(x, (p + q) / 2) * random.uniform(.88, 1.04))); nails and [nail((x + e * d * .27, y, z - .1), (0, 0, 1), .55) for y in (p + 6, q - 6) for e in (-1, 1)]
+def clip(o, lo, hi=9999.): # sawn off level
+    for v in o.data.vertices: v.co.z = min(hi, max(lo, v.co.z * 100)) * .01
+    return o
+def descent(at, way, z0, z1, wide, L, n, under=0., foot=0.): # stairs down from the middle of an upper edge: treads that lie over their risers, between two strings that end just above them, so that no foot catches. under: from there on they are boarded below. foot: how far the strings go on
+    way = Vector((*way, 0)); side = Vector((-way.y, way.x, 0)); P = lambda l, s, z: Vector((*at, 0)) + way * l + side * s + Vector((0, 0, z)); rise, run = (z0 - z1) / n, L / (n - 1); k = rise / run; c = math.sqrt(1 + k * k); up = (way * k + Vector((0, 0, 1))).normalized()
+    line = lambda l: z0 - k * l + 3.6 - 13 * c # the middle of the strings
+    for s in (-1, 1): clip(hewn(P(-14, s * (wide / 2 - 3.5), line(-14)), P(L + foot, s * (wide / 2 - 3.5), line(L + foot)), 26, 7, side, 'Fresh', wave=.2), z1 - (24 if not foot else 3), z0 - 5.2)
+    for i in range(n - 1): z = z0 - rise * (i + 1); board(P(run * (i + .5) + .7, 5 - wide / 2, z - 2.3), P(run * (i + .5) + .7, wide / 2 - 5, z - 2.3), run + 4.6, 4.6, (0, 0, 1), 'Deck', .8, .15)
+    for i in range(n): board(P(run * i + .4, 6 - wide / 2, z0 - rise * (i + .5) - 2.45), P(run * i + .4, wide / 2 - 6, z0 - rise * (i + .5) - 2.45), rise - 4.5, 2., way, 'Deck', .3, 0)      # the grain runs across, as in the treads
+    if under: [board(P(under, s, line(under) - 11.5 * c), P(L, s, line(L) - 11.5 * c), d - .3, 2.2, up, 'Fresh', .4, .1) for s, d in widths(6 - wide / 2, wide / 2 - 6, 21)]
 def flight(x0, z0, x1, z1, y0, y1, n): # stairs along X: two strings, treads let into them, risers, so that nobody looks through from below
     s = 1 if x1 > x0 else -1; run, rise = abs(x1 - x0) / n, (z1 - z0) / n; w = y1 - y0
-    for y in (y0 + 4.5, y1 - 4.5): hewn((x0 - s * 4, y, z0 - 9 + (0 if rise > 0 else 0)), (x1 + s * 2, y, z1 - 13), 27, 7, (0, 1, 0), 'Fresh', wave=.25)
+    for y in (y0 + 4.5, y1 - 4.5): clip(hewn((x0 - s * 4, y, z0 - 9), (x1 + s * 2, y, z1 - 13), 27, 7, (0, 1, 0), 'Fresh', wave=.25), min(z0, z1) - .2)      # their feet stand on the boards, one walks under them
     for i in range(n):
         x, z = x0 + s * run * (i + .5), z0 + rise * (i + 1 if rise > 0 else i); z = z if rise > 0 else z0 + rise * (i + 1)
         if i < n - 1 or rise < 0: board((x - s * 1.6 * (1 if rise > 0 else -1), y0 + 6, z - 2.3), (x - s * 1.6 * (1 if rise > 0 else -1), y1 - 6, z - 2.3), run + 4.4, 4.6, (0, 0, 1), 'Deck', .8, .15)
@@ -125,39 +147,41 @@ def grid(name, at, nu, nv, mat, tile): # a skin over a net of points; at(i, j) i
 
 @piece('BigHouseCellar')
 def f():
-    r = random.Random(12); (X0, X1), Y = C_X, C_Y; X = X1; mid, wide = (X0 + X1) / 2, X1 - X0; mortar = clay_(); top = C_TOP - 4
+    stony(); r = random.Random(12); (X0, X1), Y = C_X, C_Y; X = X1; mid, wide = (X0 + X1) / 2, X1 - X0; mortar = clay_(); top = C_TOP - 4
     masonry((X1, -Y), (X0, -Y), (0, 1), DOWN - 6, top, r); masonry((X0, -Y), (X0, Y), (1, 0), DOWN - 6, top, r); masonry((X0, Y), (X1, Y), (0, -1), DOWN - 6, top, r); zc, h = (DOWN - 20 + C_TOP) / 2, C_TOP - DOWN + 20
-    for at, size in (((mid, -Y - 5, zc), (wide + 80, 8, h)), ((mid, Y + 5, zc), (wide + 80, 8, h)), ((X0 - 5, 0, zc), (8, 2 * Y, h)), ((X1 + 34, 0, zc), (8, 2 * Y + 20, h)), ((mid + 14, 0, C_TOP - .5), (wide + 84, 2 * Y + 20, 1))): box(at, size, mortar)
+    for at, size in (((mid, -Y - 5, zc), (wide + 80, 8, h)), ((mid, Y + 5, zc), (wide + 80, 8, h)), ((X0 - 5, 0, zc), (8, 2 * Y, h)), ((X1 + 34, 0, zc), (8, 2 * Y + 20, h))): box(at, size, mortar)
+    # the way down goes through its ceiling: along the gable from S on, over the landing and over the second flight as far as a head reaches
+    L0, L1, low = LAND; S, W, E, N, H = 105., L0 - 3, L1 + 7, -255., -431.      # where the opening begins; its sides: west, east, north; the side towards the hall
+    for x0, x1, y0 in ((X0 - 28, S, -Y - 10), (S, W, H), (W, E, N), (E, X1 + 56, -Y - 10)):
+        box(((x0 + x1) / 2, (y0 + Y + 10) / 2, C_TOP - .5), (x1 - x0, Y + 10 - y0, 1), mortar); boards_(C_TOP - .5, max(x0, X0 - 4), min(x1, X1 + 30), max(y0, -Y - 4), Y + 4, [], nails=False)
+    for a, b, out, back in (((DIVE - 12, H + 12), (W - 12, H + 12), (0, -1), ((W + DIVE) / 2 - 12, H + 20, W - DIVE + 18, 8)), ((W - 21, H + 18), (W - 21, N + 16), (1, 0), (W - 29, (H + N) / 2 + 14, 8, N - H + 12)), ((W - 21, N + 21), (E + 21, N + 21), (0, -1), ((W + E) / 2, N + 29, E - W + 58, 8)), ((E + 21, N + 16), (E + 21, -Y - 3), (-1, 0), (E + 29, (N - Y) / 2 + 4, 8, N + Y + 30)), ((DIVE - 12, -Y), (E + 23, -Y), (0, 1), ((E + DIVE) / 2, -Y - 8, E - DIVE + 40, 8))):
+        masonry(a, b, out, -157 if out[0] >= 0 else -172, -9, r); box((*back[:2], -84), (*back[2:], 160), mortar)      # its walls stand on the beams and the rock, clay behind them
     def rock(u, v): # the bare rock: blocks between joints that dip to one side, no two alike
         y, z = -Y - 14 + (2 * Y + 28) * u, DOWN - 14 + (C_TOP + 8 - DOWN) * v; q = Vector((0, y, z)); w = Vector((3.1, (y + .32 * z) / 92 + .30 * noise.noise(q / 60), (z - .24 * y) / 50 + .30 * noise.noise(q / 60 + Vector((9, 0, 0))))); d_, near = noise.voronoi(w); W = [math.exp(-(d - d_[0]) * 26) for d in d_]; T = sum(W)
         out = sum(k * (15 * noise.cell(c * 7.3) + noise.noise(c * 3.7) * (w.y - c.y) * 11 + noise.noise(c * 5.1) * (w.z - c.z) * 11) for k, c in zip(W, near)) / T; joint = max(0, 1 - (d_[1] - d_[0]) / .09) ** 2 # each block its own depth and lean, a soft step to the next and a crack between
-        return (X + 5 - out + 6.5 * joint * (.4 + .8 * abs(noise.noise(q / 45))) - 11 * noise.noise(q / 130) - 3.4 * noise.noise(q / 24) - 1.7 * noise.noise(q / 9) - .7 * noise.noise(q / 3.6), y, z)
+        x = (X + 5 - out + 6.5 * joint * (.4 + .8 * abs(noise.noise(q / 45))) - 11 * noise.noise(q / 130) - 3.4 * noise.noise(q / 24) - 1.7 * noise.noise(q / 9) - .7 * noise.noise(q / 3.6)); by = min(1, max(0, (-60 - y) / 80)); return (x + (361.5 + 8 * math.tanh((x - 361.5) / 12) - x) * by * by * (3 - 2 * by), y, z)      # beside the stairs it was hewn back
     o = grid('rock', rock, 460, 136, once('cellarrock', lambda: ph('rock_face_03', (.78, .76, .74), .45)), 190); sharp(o, 1.1)
     grid('earth', lambda u, v: (X0 - 12 + (wide + 48) * u, -Y - 12 + (2 * Y + 24) * v, DOWN + 1.6 * noise.noise(Vector((u * 10, v * 13, 2))) + .5 * noise.noise(Vector((u * 50, v * 68, 5)))), 80, 110, once('trodden', lambda: ph('brown_mud_03', (.62, .56, .50), .25)), 170)
     g = random.Random(9) # rubble at the foot of the rock, flat stones where one walks
-    for _ in range(54): y = g.uniform(-Y + 20, Y - 20); s = g.uniform(3.5, 13); fieldstone(Vector((X - 4 - g.random() ** 2 * 34, y, DOWN + s * .35)), Vector((cos(y), sin(y), 0)), Vector((-sin(y), cos(y), 0)), s, s * .8, s * .6, g)
-    P = path((196, -486, 0), (120, -300, 0), (-30, -120, 0), (-60, 110, 0), (-120, 330, 0), (-200, 415, 0), n=60); P = [P[i] for i in range(0, len(P), 14)]
+    for _ in range(54): y = g.uniform(-Y + 20, Y - 20); s = g.uniform(3.5, 13); y < -80 or fieldstone(Vector((X - 4 - g.random() ** 2 * 34, y, DOWN + s * .35)), Vector((cos(y), sin(y), 0)), Vector((-sin(y), cos(y), 0)), s, s * .8, s * .6, g)
+    P = path((305, -138, 0), (262, -14, 0), (110, 52, 0), (-60, 110, 0), (-120, 330, 0), (-200, 415, 0), n=60); P = [P[i] for i in range(0, len(P), 14)]
     for p in P: a = g.uniform(27, 35); fieldstone(p + Vector((g.uniform(-9, 9), g.uniform(-9, 9), DOWN + .6)), Vector((cos(a), sin(a), 0)), Vector((-sin(a), cos(a), 0)), a * .72, a * .55, 4.6, g)
     # its ceiling: planks on beams, a long beam on two posts under them; over the generator's cable corner no beam
-    for x, d in widths(X0 - 4, X1 + 30, 24): board((x, -Y - 4, C_TOP - 3), (x, Y + 4, C_TOP - 3), d - .4, 5, (0, 0, 1), 'Fresh', .5, .12)
-    for y in (-433, -300, CHESS[1], 60, 200, 316, 520): hewn((X0 - 8, y, BENEATH + 10), (X1 + 26, y, BENEATH + 10), 20, 19, (0, 1, 0))
-    hewn((-50, -433, BENEATH - 11), (-50, Y + 8, BENEATH - 11), 23, 21, (0, 0, 1))
+    for y, x in ((H + 7, W - 5), (-300, W - 13), *[(y, X1 + 26) for y in (CHESS[1], 60, 200, 316, 520)]): hewn((X0 - 8, y, BENEATH + 10), (x, y, BENEATH + 10), 20, 19, (0, 1, 0))
+    hewn((W - 13, H - 5, BENEATH + 10), (W - 13, N + 20, BENEATH + 10), 20, 19, (1, 0, 0)); hewn((W - 23, N + 10, BENEATH + 10), (X1 + 26, N + 10, BENEATH + 10), 20, 19, (0, 1, 0)); hewn((S - 7, -Y, BENEATH + 10), (S - 7, H, BENEATH + 10), 20, 10, (1, 0, 0)); hewn((E + 8, -Y - 2, C_TOP - 1), (E + 8, N + 23, C_TOP - 1), 9, 25, (1, 0, 0), wave=.25)      # the frame of the opening
+    for y in (H + 7, N + 10): fieldstone(Vector((W - 13, y, DOWN + 3)), Vector((1, 0, 0)), Vector((0, 1, 0)), 19, 18, 8, g); hewn((W - 13, y, DOWN + 7), (W - 13, y, BENEATH + 2), 17, 17, (1, 0, 0))
+    hewn((-50, H + 7, BENEATH - 11), (-50, Y + 8, BENEATH - 11), 23, 21, (0, 0, 1))
     for y in (-200, 130): fieldstone(Vector((-50, y, DOWN + 4)), Vector((1, 0, 0)), Vector((0, 1, 0)), 24, 23, 10, g); hewn((-50, y, DOWN + 9), (-50, y, BENEATH - 22), 19, 19, (1, 0, 0)); [hewn((-50, y + s * 7, BENEATH - 82), (-50, y + s * 56, BENEATH - 25), 10, 10, (1, 0, 0), wave=.3) for s in (-1, 1)]
-    hewn((-50, -433, DOWN), (-50, -433, BENEATH - 22), 17, 17, (1, 0, 0)); turned((*CHESS, BENEATH - 6), [(1.6, 0), (2.2, .8), (1.7, 7)], cut_(), n=12)
-    # the steep stair to the trapdoor, shut
-    flight(150., DOWN, 0., BENEATH - 12, *STAIR, 11); trapdoor(BENEATH + 13, False)
-    for s, y in ((-1, STAIR[0] + 5), (1, STAIR[1] - 5)): hewn((156, y, DOWN + 84), (22, y, BENEATH - 16), 7, 6, (0, 1, 0), wave=.3); hewn((146, y, DOWN), (146, y, DOWN + 92), 8, 8, (1, 0, 0), wave=.2)
+    hewn((-50, H + 7, DOWN), (-50, H + 7, BENEATH - 22), 17, 17, (1, 0, 0)); turned((*CHESS, BENEATH - 6), [(1.6, 0), (2.2, .8), (1.7, 7)], cut_(), n=12)
+    # the stairs: down along the gable from the hall, a landing on two posts, and on into the room
+    top = STAIR[1]; descent((DIVE, (-532 + H - 1) / 2), (1, 0), 0., low, H + 531, L0 - DIVE, 14, under=S - DIVE - 4)
+    for y, d in widths(-Y + 8, top + 3, 22): board((L0 - 3, y, low - 2.5), (L1 + 20, y, low - 2.5), d - .4, 5, (0, 0, 1), 'Deck', .7, .12)
+    for x in (L0 + 8, L1 - 8): hewn((x, -Y, low - 13), (x, top - 1, low - 13), 16, 12, (1, 0, 0)); hewn((x, top - 12, DOWN), (x, top - 12, low - 21), 13, 13, (1, 0, 0)); hewn((x, top - 18, low - 66), (x, top - 62, low - 22), 9, 9, (1, 0, 0), wave=.3)
+    hewn((L0 - 4, top - 12, low - 13), (L1 + 18, top - 12, low - 13), 15, 11, (0, 1, 0)); descent(((L0 + L1) / 2, top), (0, 1), low, DOWN, L1 - L0, TURN - top, 10, foot=16.)
+    k = (low - DOWN) / 10 / ((TURN - top) / 9); at = lambda y, h: Vector((L0 - 4, y, low - k * (y - top) + h)); hewn((L0 - 4, TURN + 5, DOWN - 3), (L0 - 4, TURN + 5, DOWN + 104), 10, 10, (1, 0, 0), wave=.2); hewn(at(top + 16, 84), at(TURN + 9, 84), 8, 6, (1, 0, 0), wave=.3)      # a rail from the landing to the post at their foot
+    for y in (top + 20, top + 62, top + 104, top + 146, top + 188): hewn(at(y, -14), at(y, 82), 6, 6, (1, 0, 0), wave=.2)
+    y = N + 10 + 8.9; box((L0 - 16, y, low - 8), (15, .9, 112), once('plate', lambda: ph('rusty_metal_04', (.42, .40, .38), .8))); box((L0 - 16, y + .1, low + 24), (15.1, .9, 50), once('plate_black', lambda: ph('rusty_metal_04', (.13, .12, .115), .9))); [bolt((L0 - 16 + s * 6, y + .6, low - 8 + t * 52), (0, 1, 0), .8) for s in (-1, 1) for t in (-1, 1)]      # iron behind the torch on the post, black where the flame stands
     x, y = SECOND; flue(x, y, DOWN + 235, C_TOP - 2, R=14.6); turned((x, y, C_TOP - 9), [(16, 0), (21.5, .4), (22.5, 1.6), (21.5, 3.2)], mortar, n=28) # slips over the generator's own chimney
-
-def trapdoor(z, above): # three planks on two straps in a frame; above: seen from the hall, with a ring to lift it
-    a, b, c, d = HATCH; m = (c + d) / 2
-    for i in range(4): w = (d - c - 8) / 4; board((a + 4, c + 4 + w * (i + .5), z), (b - 4, c + 4 + w * (i + .5), z), w - .5, 4.4, (0, 0, 1), 'Pale' if above else 'Deck', .9, .2)
-    for y in (c + 1, d - 1): board((a - 3, y, z), (b + 3, y, z), 7, 6.6, (0, 0, 1), 'Beam', .7, 0)
-    for x in (a + 1, b - 1): board((x, c + 4, z), (x, d - 4, z), 7, 6.4, (0, 0, 1), 'Beam', .7, 0)
-    s = 1 if above else -1
-    for x in (a + 22, b - 22): box((x, m + 4, z + s * 2.6), (5.4, d - c - 14, .9), bare()); [bolt((x, y, z + s * 3), (0, 0, s), .9) for y in (c + 14, m, d - 14)]; above and rod((x - 5, d - 3, z + 3.4), (x + 5, d - 3, z + 3.4), 1.7, bare(), 10)
-    if above: x = (a + b) / 2; box((x, c + 16, z + 2.6), (9, 5, 1), bare()); pipe([(x + 7.6 * cos(q), c + 16 + 7.6 * sin(q) + 6, z + 3.9) for q in [i * pi / 9 for i in range(19)]], 1.05, bare(), 8, (.1, 30))
-    else: board((a + 30, d - 16, z - 3.6), (a + 52, d - 16, z - 3.6), 5, 2.4, (0, 0, 1), 'Beam', .5, 0)
 
 def tilted(at, size, way, up, mat): # a box that lies on a slope
     o = box((0, 0, 0), size, mat); o.data.transform(Matrix.Translation(Vector(at) * .01) @ Matrix((way, up.cross(way), up)).transposed().to_4x4()); return o
@@ -241,7 +265,7 @@ def woodshed(): # against the back wall: split wood under a small roof of its ow
 
 @piece('BigHouse')
 def f():
-    PANE.clear(); r = random.Random(8); c = ((HX, -HY), (HX, HY), (-HX, HY), (-HX, -HY)); [stones(c[i], c[(i + 1) % 4], r) for i in range(4)]
+    stony(); PANE.clear(); r = random.Random(8); c = ((HX, -HY), (HX, HY), (-HX, HY), (-HX, -HY)); [stones(c[i], c[(i + 1) % 4], r) for i in range(3)]; stones((-HX, -HY - 8), (HX, -HY - 8), r)      # those of the gable stand further out: inside the stairs to the cellar go down along them
     for along, at in ((1, HX), (1, -HX), (0, HY), (0, -HY)):
         h = HY if along else HX; timbers(along, at, -h, h, [w[2] for w in WINDOWS if w[:2] == (along, at)] + ([DOORWAY] if (along, at) == (1, HX) else []), 0 if along else LAY / 2)
     for along, at, hole in WINDOWS: window(along, at, hole)
@@ -249,14 +273,20 @@ def f():
     for hole in (WINDOWS[0][2], WINDOWS[1][2]): # shutters, open against the wall
         for e, s in ((hole[0], -1), (hole[1], 1)):
             m = e + s * 28; [board((HX + 14., m + (i - 1) * 16, hole[2] + 1), (HX + 14., m + (i - 1) * 16, hole[3] + 1), 15.6, 2.8, (1, 0, 0), 'Fresh', .4, .2) for i in range(3)]; [board((HX + 16.7, m - 23, z), (HX + 16.7, m + 23, z), 8, 2.4, (1, 0, 0), 'Beam', .4, 0) for z in (hole[2] + 14, hole[3] - 14)]
-    # two floors on their beams, open over the stairs
+    # two floors on their beams, open over the stairs; there the upper boards end behind the face of the rail: a body that leans on it stood on their edge, over the stairs
     for z in (0., UP):
-        for y in BEAMS: hewn((-HX - 6 if z else -HX + 4, y, z - 15), (HX + 6 if z else HX - 4, y, z - 15), 20, 18, (0, 1, 0))
-    [hewn((x, STAIR[0] - 4, UP - 14.5), (x, STAIR[1] + 6, UP - 14.5), 17, 14, (1, 0, 0)) for x in (UP1 - 7, WELL + 7)]
-    boards_(0., -IN_X + 1, IN_X - 1, -IN_Y + 1, IN_Y - 1, [HATCH], kind='Worn', worn=lambda x, y: 1. if -110 < x < 330 and -300 < y < 140 else .84); boards_(UP, -IN_X + 1, IN_X - 1, -IN_Y + 1, IN_Y - 1, [(UP1, WELL, *STAIR)], kind='Pale'); trapdoor(-.6, True); [board((x, HATCH[2] - 5, -3.1), (x, HATCH[3] + 5, -3.1), 25, 5, (0, 0, 1), 'Worn', .5, 0) for x in (HATCH[0] - 14, HATCH[1] + 14)]; [board((x, STAIR[0] + 1, UP - 3.1), (x, STAIR[1] - 1, UP - 3.1), 25, 5, (0, 0, 1), 'Pale', .5, 0) for x in (UP1 - 13, WELL + 13)]; box(((HATCH[0] + HATCH[1]) / 2, (HATCH[2] + HATCH[3]) / 2, -9), (112, 90, 6), black_())
+        for y in BEAMS: y += 3 if z and y == BEAMS[0] else 0; hewn((-HX - 6 if z else -HX + 4, y, z - 15), (HX + 6 if z else HX - 4, y, z - 15), 20, 18, (0, 1, 0))
+    [hewn((x, STAIR[0] - 4, UP - 14.5), (x, SKIRT + 8, UP - 14.5), 17, 14, (1, 0, 0)) for x in (UP1 - 7, WELL + 7)]
+    boards_(0., -IN_X + 1, IN_X - 1, -IN_Y + 1, IN_Y - 1, [WAY], kind='Worn', worn=lambda x, y: 1. if -110 < x < 330 and -300 < y < 140 else .84); boards_(UP, -IN_X + 1, IN_X - 1, -IN_Y + 1, IN_Y - 1, [(UP1, WELL, STAIR[0], SKIRT)], kind='Pale'); [board((x, WAY[2] + 2, -2.6), (x, WAY[3] - 1, -2.6), 25, 5, (0, 0, 1), 'Pale' if x < 0 else 'Worn', .5, 0) for x in (WAY[0] - 12, WAY[1] + 12)]; [shade(board((x, STAIR[0] + 1, UP - 3.1), (x, STAIR[1] - 1, UP - 3.1), 25, 5, (0, 0, 1), 'Pale', .5, 0), .68) for x in (UP1 - 13, WELL + 13)]
     flight(UP0, 0., UP1, UP, *STAIR, 16)
-    a, b = Vector((UP0 + 2, STAIR[1] - 4, 2)), Vector((UP1 + 4, STAIR[1] - 4, UP)); hewn(a, a + Vector((0, 0, 104)), 10, 10, (1, 0, 0)); hewn(a + Vector((8, 0, 92)), a.lerp(b, .70) + Vector((0, 0, 92)), 8, 6, (0, 1, 0), wave=.3); [hewn(a.lerp(b, t) + Vector((0, 0, -6)), a.lerp(b, t) + Vector((0, 0, 90)), 6, 6, (0, 1, 0), wave=.2) for t in (.22, .46, .68)]
-    hewn((UP1 + 6, STAIR[1] + 2, 0), (UP1 + 6, STAIR[1] + 2, UP - 25), 14, 14, (1, 0, 0)); rail([(UP1 + 6, STAIR[1] + 6, UP), (WELL + 4, STAIR[1] + 6, UP), (WELL + 4, -IN_Y + 8, UP)])
+    # under them the way to the cellar: boards from their outer string to the floor, so that nobody steps into the opening from the side; one comes to it from behind the post
+    k = UP / (UP0 - UP1); clip(hewn((UP0 + 4, SKIRT - 1.5, -9), (UP1 - 2, SKIRT - 1.5, UP - 13), 27, 7, (0, 1, 0), 'Fresh', wave=.25), -.2)
+    for x, d in widths(18, UP0 - 14, 18): o = board((x, SKIRT, -1.5), (x, SKIRT, (UP0 - x + d / 2) * k - 9), d - .3, 2.6, (0, 1, 0), 'Fresh', .35, .1); [setattr(v.co, 'z', min(v.co.z, ((UP0 - v.co.x * 100) * k - 9) * .01)) for v in o.data.vertices]
+    a, b = Vector((UP0 + 2, SKIRT - 1, 2)), Vector((UP1 + 4, SKIRT - 1, UP)); hewn(a, a + Vector((0, 0, 104)), 10, 10, (1, 0, 0)); hewn(a + Vector((8, 0, 92)), a.lerp(b, .59) + Vector((0, 0, 92)), 8, 6, (0, 1, 0), wave=.3); [hewn(a.lerp(b, t) + Vector((0, 0, -6)), a.lerp(b, t) + Vector((0, 0, 90)), 6, 6, (0, 1, 0), wave=.2) for t in (.2, .39, .56)]
+    pipe(path((8, STAIR[0] + 24, 250), (8, STAIR[0] + 24, 232), (8.6, STAIR[0] + 24, 224), (8, STAIR[0] + 24, 221.5), n=4), .45, bare(), 6, (.2, 40)); box((8, STAIR[0] + 24, 248.4), (5, 5, .9), bare())      # the hook the lantern hangs on, over the first step: seen from the hall
+    hold = lambda x, h=86.: Vector((x, SKIRT - 7, LAND[2] * (x - DIVE) / (LAND[0] - DIVE) - 16 + h)); hewn(hold(6), hold(236), 6, 5, (0, 1, 0), wave=.25)      # a rail along them, from the post down to the landing; on short arms out of the wall
+    for x in (34, 100, 166, 228): hewn(hold(x, 81) + Vector((0, 9, -4)), hold(x, 81) + Vector((0, -1.5, 3)), 4, 4, (1, 0, 0), wave=.1)
+    hewn((14, SKIRT + 1, 0), (14, SKIRT + 1, UP - 25), 12, 12, (1, 0, 0)); rail([(UP1 + 6, STAIR[1] + 6, UP), (WELL + 4, STAIR[1] + 6, UP), (WELL + 4, -IN_Y + 8, UP)])
     # the rooms: hall, work, fun, sleep; upstairs two
     daubed(0, WALL1, -IN_X + 1, WALLB, 0., UP - 24, []); daubed(0, WALL1, WALLB, IN_X - 1, 0., UP - 24, [(-36, -36 + LEAF, 206.), (180, 180 + LEAF, 206.)]); daubed(1, WALLB, -IN_Y + 1, WALL1 - 6.4, 0., UP - 24, [(-120, -120 + LEAF, 206.)]); daubed(1, WALLC, WALL1 + 6.4, IN_Y - 1, 0., UP - 24, [])
     daubed(0, WALL2, -IN_X + 1, IN_X - 1, UP, lambda x: min(TIE, roof_at(abs(x)) - 8), [(-42, -42 + LEAF, UP + 206.)]); partition(0, WALL2, 8 - KNEE, KNEE - 8, TIE, lambda x: roof_at(abs(x)) - 8, [])      # plaster to the height of the tie beams, boards above
@@ -268,12 +298,19 @@ def f():
     for s in (-1, 1): slope((s * (HX + BACK_), TOP + 14 - k * BACK_), (0, roof_at(0)), 25, 1.6 if s > 0 else 2.0)
     for s in (-1, 1): board((s * 7, -HY - SIDE_ - 2, roof_at(0) + 5.2), (s * 7, HY + SIDE_ + 2, roof_at(0) + 5.2), 21, 2.8, Vector((s * k, 0, 1)), 'Beam', .5, .1)
     hs.TOP = 252. # the porch has a roof of its own under the eaves
-    at2, up2 = slope((HX + FRONT, roof_at(HX + FRONT)), (HX + 9, 265.8), 9, 2.3); board((HX + 12, -HY - 40, 274), (HX + 12, HY + 40, 274), 14, 3, (1, 0, .5), 'Beam', .5, .1); hs.porch_(r); hs.TOP = TOP
+    at2, up2 = slope((HX + FRONT, roof_at(HX + FRONT)), (HX + 9, 265.8), 9, 2.3); board((HX + 12, -HY - 40, 274), (HX + 12, HY + 40, 274), 14, 3, (1, 0, .5), 'Beam', .5, .1); k0 = len(parts); hs.porch_(r); hs.TOP = TOP
+    for o in parts[k0:]: # posts and railing have stood in the same weather as the logs: greyer, and dark where the splashes from the deck reach them
+        for i, m in enumerate(o.data.materials):
+            if m and (m == wood('Hewn') or any(m == peel(j) for j in range(4))): o.data.materials[i] = aged(m, .80)
+        z = [v.co.z * 100 for v in o.data.vertices]
+        if min(z) < 0 and max(z) > 60 and o.data.materials[0] == aged(wood('Hewn'), .80):
+            n = len(o.data.materials); [o.data.materials.append(damp(wood('Hewn'), k, w)) for k, w in ((.44, 2), (.62, 1))]
+            for f in o.data.polygons:
+                if f.material_index == 0 and f.center.z * 100 < 22: f.material_index = n + (f.center.z * 100 > 5)
     chimney(r); hs.room()
     x, z = HX + 178, -12. # the step to the porch: treads on solid cheeks, a riser under each
-    for i in range(3): board((x + 27.6 + i * 30, -57, z - 16 * (i + 1) - 13), (x + 27.6 + i * 30, 57, z - 16 * (i + 1) - 13), 17, 3.4, (1, 0, 0), 'Deck', .5, .1); box((x + 13 + i * 30, 0, z - 16 * (i + 1) - 24), (28, 104, 36), once('stepdark', lambda: flat('StepShade', (.03, .025, .02), .95)))
+    for i in range(3): board((x + 27.6 + i * 30, -57, z - 15 * (i + 1) - 13), (x + 27.6 + i * 30, 57, z - 15 * (i + 1) - 13), 17, 3.4, (1, 0, 0), 'Deck', .5, .1); box((x + 13 + i * 30, 0, z - 15 * (i + 1) - 24), (28, 104, 36), once('stepdark', lambda: flat('StepShade', (.03, .025, .02), .95)))
     for s in (-1, 1): hewn((x + 2, s * 64, z - 22), (x + 104, s * 64, z - 60), 38, 11, (0, s, 0), 'Fresh', wave=.4)
-    for i, (u, v, w) in enumerate(((-30, 46, 34), (27, 52, 36))): fieldstone(Vector((x + 100 + v * .5, u, -47.5 + i)), Vector((0, 1, 0)), Vector((1, 0, 0)), w, 27, 9, random.Random(31 + i))      # two flat stones where one steps down to the ground
     woodshed()
     p = (-150, HY + 34, 238); hewn((p[0], HY + 6, p[2] - 8), (p[0], HY + 40, p[2] - 8), 9, 9, (0, 0, 1), wave=.2); hewn((p[0], HY + 9, p[2] - 46), (p[0], HY + 32, p[2] - 13), 7, 7, (1, 0, 0), wave=.2) # an arm with a knob of burnt clay: here the cable comes to the house
     turned((p[0], p[1], p[2] - 4), [(3.2, 0), (4.6, .6), (4.4, 2.4), (2.6, 3.4), (2.6, 5), (4.2, 6), (4.4, 7.6), (3, 9.2), (.4, 9.8)], once('fired', None), n=20)

@@ -213,16 +213,17 @@ void UGenesisSession::DressTorch(const FGXUnit& U,FGXVisual& V)
 	}
 }
 // The light of a lamp or a torch that belongs to a house and not to him: its flames, all of it under one name, dark until somebody comes.
-void UGenesisSession::HouseLamp(UStaticMeshComponent* Lamp,FName Its,float More,bool bTorch)
+void UGenesisSession::HouseLamp(UStaticMeshComponent* Lamp,FName Its,float More,int32 Sort)
 {
 	AActor* A=Lamp?Lamp->GetOwner():nullptr;
 	if (!A) return;
 	Lamp->SetCastShadow(false);
+	const bool bTorch=Sort==1,bGlass=Sort==2;
 	const WWTorch::FLight& Fits=bTorch?WWTorch::Wall1:WWTorch::Hung1;
 	auto* L=NewObject<UPointLightComponent>(A);
 	L->SetMobility(EComponentMobility::Movable);
 	L->SetupAttachment(Lamp);
-	L->SetRelativeLocation(Fits.Flame+FVector(bTorch?6:0,0,bTorch?Fits.Tall*.6:0));
+	L->SetRelativeLocation(bGlass?FVector(0,0,10):Fits.Flame+FVector(bTorch?6:0,0,bTorch?Fits.Tall*.6:0));
 	L->SetIntensityUnits(ELightUnits::Candelas);
 	L->SetIntensity(Fits.Candela*1.6f*More);
 	L->SetAttenuationRadius(1200);
@@ -232,6 +233,7 @@ void UGenesisSession::HouseLamp(UStaticMeshComponent* Lamp,FName Its,float More,
 	L->ComponentTags.Add(Its);
 	L->RegisterComponent();
 	L->SetVisibility(false);
+	if (bGlass) return; // its wick glows in the glass by itself
 	auto* Tongue=Model("Flame");
 	if (!Tongue) return;
 	const double Size=Fits.Tall/FMath::Max(1.,Tongue->GetBounds().BoxExtent.Z*2);
@@ -289,6 +291,7 @@ void UGenesisSession::UseLight(FGXUnit& U)
 	for (FName K:WWTorch::Food(U.Kind)) while (U.Fuel+UGenesisSave::LightSeconds(K)<=UGenesisSave::LightMost&&C->Inventory->CountOf(K)>0&&C->Inventory->Add(K,-1)) U.Fuel+=UGenesisSave::LightSeconds(K);
 	if (U.Fuel<=0)
 	{
+		SelfLacks(U.Kind=="Torch"?FName("Burn"):FName("Meat"));
 		Feedback(U.Kind=="Torch"?GX("Yanacaq bitib: budaq və ya odun lazımdır","It has burnt down: it needs a branch or a log","Yakıtı bitti: dal ya da odun gerekli"):GX("Yağı bitib: ət və ya balıq lazımdır, yanmışı da olar","The fat is gone: it needs meat or fish, burnt will do","Yağı bitti: et ya da balık gerekli, yanmışı da olur"));
 		C->Sound(C->UiBack,.5f);
 		return;

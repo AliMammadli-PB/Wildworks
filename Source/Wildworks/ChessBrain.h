@@ -4,6 +4,7 @@
 #pragma once
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -59,7 +60,8 @@ namespace WWChess
 		FBoard Now;
 		std::vector<uint64_t> Seen;            // the keys of all positions before this one
 		std::vector<std::string> Told;         // the moves as spoken
-		void Begin() {Now=FBoard::Start();Seen.clear();Told.clear();}
+		std::vector<FMove> Made;               // and as they are
+		void Begin() {Now=FBoard::Start();Seen.clear();Told.clear();Made.clear();}
 		void Do(FMove M);
 		EEnd End() const;
 		std::string Pgn(const std::string& White,const std::string& Black,const std::string& Day,const std::string& Result) const; // as chess sites read it; Day: 2026.12.25, Result: 1-0, 0-1, 1/2-1/2, or * for one that was left
@@ -70,18 +72,22 @@ namespace WWChess
 		int Fog=0;       // how badly it judges, in hundredths of a pawn
 		int Slip=0;      // out of 100 moves, on how many it does not look at what the other side will do
 		bool Book=false; // plays known openings
+		int Elder=0;     // if there is a stronger one: how many positions that one looks at instead
 	};
 	const FLevel& Level(int I); // 0 weak, 1 medium, 2 strong
 	struct FThought {FMove Move;int Score=0;int Depth=0;long long Nodes=0;}; // Score: hundredths of a pawn for the side that moves; over 29000 a mate is seen
 	struct FStudy {FMove Best;int Score=0;int Depth=0;std::vector<FMove> Line;}; // as FThought; Line: how both would go on, with Best at its head
+	// A stronger one that may be asked instead. False: it does not answer.
+	typedef std::function<bool(const FGame&,int Nodes,const std::atomic<bool>* Stop,FMove Not,FStudy& Out)> FElder;
 	class FMind
 	{
 	public:
-		FMind();
+		explicit FMind(int Bits=19); // 19: 8 MB of memory, each more is twice as much
 		~FMind();
 		FThought Think(const FGame& G,const FLevel& L,uint64_t Seed,const std::atomic<bool>* Stop,double Seconds=0);
 		// Looks at a position as well as it can, with no level of its own. Not: a move it has to do without (there must be another).
 		FStudy Study(const FGame& G,int Nodes,const std::atomic<bool>* Stop,FMove Not=FMove());
+		FElder Elder; // Study asks it first, and Think at a level that has it; no more once it did not answer
 	private:
 		struct FInner;
 		std::unique_ptr<FInner> In;

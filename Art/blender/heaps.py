@@ -118,7 +118,8 @@ def heap(item, count, size, each): # count lumps, the largest size cm across, of
         a = L[i % len(L)]; q = a.copy(); q.data = a.data.copy(); sc.collection.objects.link(q); k = size * (1 - .42 * i / count) * rnd(.9, 1.1) / big(q); q.data.transform(Matrix.Diagonal((k, k, k, 1))); R_ and (kneaded if item == 'Clay' else broken)(q, R_[0], R_[1], i + 1); lighter(q, each); q.data.polygons.foreach_set('use_smooth', [True] * len(q.data.polygons)); item == 'Clay' or sharp(q, .95 if R_ else .5); lumps.append(q)
     R_ and crumbs(L, R_[6]); [bpy.data.objects.remove(q) for q in L]; fall(lumps); parts.extend(lumps)
 
-for item, a in dict(IronOre=(28, 13.5, 70), CopperOre=(28, 13.5, 70), Stone=(25, 14.5, 78), Coal=(28, 13.5, 70), Titanium=(27, 13.5, 92), Sulfur=(24, 13.5, 104), Salt=(23, 13.5, 104), Clay=(14, 15.5, 165)).items():
+# iron, copper, titanium, sulphur, salt, clay and sand: Art/blender/mended.py
+for item, a in dict(Stone=(25, 14.5, 78), Coal=(28, 13.5, 70)).items():
     pieces['Heap' + item] = lambda item=item, a=a: heap(item, *a)
 @piece('HeapQuartz')
 def f(): # the crystals stand on their rock, so whole clusters stand here: the rock made light, only the larger crystals
@@ -128,15 +129,4 @@ def f(): # the crystals stand on their rock, so whole clusters stand here: the r
     k1 = 1 / big(plain)
     for x, y, z, k in ((0, 12, 3, 9), (0, -12, 3, 10), (-14, 0, 3, 9), (14, 0, 3, 9), (15, 12, 3, 7), (-15, -12, 3, 7)): q = plain.copy(); q.data = plain.data.copy(); sc.collection.objects.link(q); q.data.transform(Matrix.Translation((x * .01, y * .01, z * .01)) @ Matrix.Rotation(rnd(0, 6), 4, 'Z') @ Matrix.Rotation(rnd(0, 6), 4, 'X') @ Matrix.Diagonal((k * k1,) * 3 + (1,))); within(q); parts.append(q)
     [bpy.data.objects.remove(q) for q in (rock, plain)]
-@piece('HeapSand')
-def f(): # one mound, wide enough to lean on all four walls
-    o = bring('Sand'); L = alone(o); bpy.data.objects.remove(o); m = L[0]; pebbles = L[1:]; V = [v.co for v in m.data.vertices]; lo, hi = ([g(v[i] for v in V) * 100 for i in range(3)] for g in (min, max)); mid = [(a + b) / 2 for a, b in zip(lo, hi)]; kx, ky, kz = 47 / (hi[0] - lo[0]), 43 / (hi[1] - lo[1]), 12.5 / (hi[2] - lo[2])
-    for o in [m] + pebbles[:14]:
-        c = sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices) * 100 if o is not m else None
-        for v in o.data.vertices:
-            p = v.co * 100; q = c or p; x, y, z = (q.x - mid[0]) * kx, (q.y - mid[1]) * ky, 4.5 + (q.z - lo[2]) * kz
-            if c: x, y, z = x + p.x - c.x, y + p.y - c.y, z + p.z - c.z - .3
-            X, Y = inner(z); v.co = (min(X, max(-X, x)) * .01, min(Y, max(-Y, y)) * .01, z * .01)
-    [bpy.data.objects.remove(q) for q in pebbles[14:]]; lighter(m, 1500); m.data.polygons.foreach_set('use_smooth', [True] * len(m.data.polygons)); [lighter(q, 24) for q in pebbles[:14]]; parts.extend([m] + pebbles[:14])
-
 if __name__ == '__main__': run(('Heap',))

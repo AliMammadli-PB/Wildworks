@@ -54,8 +54,8 @@ def coals(n, r, size, z=1.5):
         o = lump(lambda d, c=Vector((rr * cos(a), rr * sin(a), z + rnd(0, 2.5))), s=rnd(*size), q=rnd(0, 50): c + Vector((d.x * 1.25, d.y, d.z * .75)) * s * (1 + .25 * noise.noise(d * 1.6 + Vector((q, 0, 0)))), ember(), (9, 6), 1.)
         for q in o.data.uv_layers[0].data: q.uv = (.13 + (1 - q.uv[1]) * .74, q.uv[0] * .4 + a)   # from its top to its foot as on a log: ash above, fire below
 
-@piece('Campfire')
-def f(): # a ring of stones, black on the side of the fire; logs burnt to a point in the middle; ash and live coals. The flame stands at its middle
+# Campfire: made by Art/blender/mended.py, with burnt wood and coals of its own
+def campfire(): # a ring of stones, black on the side of the fire; logs burnt to a point in the middle; ash and live coals. The flame stands at its middle
     disc(lambda x, y, t: (3.2 * (1 - t) ** .7 + 1.2 * n2(x / 9, y / 9)) * (1 - t ** 6) - .8 * t ** 6 + .1, 44, ash(), 40, 12, 60.)
     for i in range(11): a = i * 2 * pi / 11 + rnd(-.06, .06); fieldstone(((44 + rnd(-2, 2)) * cos(a), (44 + rnd(-2, 2)) * sin(a), 7 + rnd(-1, 2)), rnd(24, 31), a + pi / 2 + rnd(-.3, .3), rnd(.8, 1.))
     bpy.context.view_layer.update()
@@ -68,8 +68,7 @@ def f(): # a ring of stones, black on the side of the fire; logs burnt to a poin
     for i in range(3): a = i * 2.2 + .5; charred([(cos(a) * -20 + 8 * sin(a) * t, sin(a) * -20 - 8 * cos(a) * t + 0, 4.4) for t in (0,)] + [(cos(a) * (-20 + 11 * t), sin(a) * (-20 + 11 * t), 4.6 + .4 * t) for t in (1, 2, 3)], lambda t: 3. * (1 - .35 * abs(2 * t - 1) ** 3), 10, .34)
     coals(46, 21, (1.3, 3.)); coals(16, 33, (.7, 1.5), 1.)
 def acg_end(): return once('cut', lambda: acg('TreeEnd001', (.9, .78, .62)))
-@piece('Embers')
-def f(): coals(34, 15, (1.2, 2.9)); disc(lambda x, y, t: 1.6 * (1 - t ** 2) + .1, 20, ash(), 24, 5, 60.)   # a heap 40 cm across, for the mouth of a kiln or a forge
+# Embers: Art/blender/mended.py
 @piece('CookPot')
 def f(): # stands over the campfire, its middle at the fire's: three poles, a chain, an iron pot, soup and a ladle
     top = Vector((0, 0, 128))

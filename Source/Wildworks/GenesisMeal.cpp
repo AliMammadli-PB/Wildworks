@@ -1,5 +1,8 @@
 // Food: what is eaten and what it does, how it looks in the hand, and what roasts over a campfire. The models: Art/blender/meal.py.
 #include "GenesisSession.h"
+#include "GenesisBuilder.h"
+#include "GenesisFuel.h"
+#include "GenesisStove.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -159,17 +162,18 @@ void UGenesisSession::PutOn()
 	if (!Pit)
 	{
 		const bool bAny=S->Units.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="Campfire";});
-		Feedback(bAny?GX("Tonqala yaxınlaş","Go up to the campfire","Kamp ateşine yaklaş"):GX("Tonqal lazımdır: B ilə qur","Needs a campfire: build one with B","Kamp ateşi gerekli: B ile kur"));
+		const auto* Its=S->Def("Campfire");
+		Feedback(bAny?GX("Tonqala yaxınlaş","Go up to the campfire","Kamp ateşine yaklaş"):Its&&Shut(*Its)?Name("Campfire")+TEXT(": ")+Builder->WhyShut("Campfire"):GX("Tonqal lazımdır: B ilə qur","Needs a campfire: build one with B","Kamp ateşi gerekli: B ile kur"));
 		C->Sound(C->UiBack,.5f);
 		return;
 	}
-	// Twenty pieces at most, or they would leave no room for the wood. As much wood as it takes, branches before logs.
+	// Twenty pieces at most, or they would leave no room for the wood. As much fuel as it takes, what is soon burnt first, and nothing dear.
 	const int32 Waits=WWStacks::Count(Pit->Input,"Meat")+WWStacks::Count(Pit->Input,"Fish"),Much=FMath::Min(PackAmount(),UGenesisSave::CookMost-Waits);
 	if (Much<=0) {Feedback(GX("Tonqal doludur","The campfire is full","Kamp ateşi dolu"));C->Sound(C->UiBack,.5f);return;}
-	auto Burns=[&]{return Pit->Fuel+WWStacks::Count(Pit->Input,"Branch")*UGenesisSave::BurnSeconds("Branch")+WWStacks::Count(Pit->Input,"Wood")*UGenesisSave::BurnSeconds("Wood");};
-	for (FName Log1:{FName("Branch"),FName("Wood")})
-		while (Burns()<(Waits+Much)*UGenesisSave::CookSeconds&&!S->Full(*Pit,Log1)&&C->Inventory->Add(Log1,-1)) WWStacks::Add(Pit->Input,Log1,1);
-	if (Burns()<=0) {Feedback(GX("Budaq və ya odun lazımdır","It needs branches or wood","Dal veya odun gerekli"));C->Sound(C->UiBack,.5f);return;}
+	auto Burns=[&]{return UGenesisSave::Burning(*Pit);};
+	for (FName Log1:WWFuel::Order())
+		while (WWFuel::Quick().Contains(Log1)&&Burns()<(Waits+Much)*UGenesisSave::CookSeconds&&!S->Full(*Pit,Log1)&&C->Inventory->Add(Log1,-1)) WWStacks::Add(Pit->Input,Log1,1);
+	if (Burns()<=0) {Stove->Tell(*Pit);return;}
 	int32 Laid1=0;
 	while (Laid1<Much&&!S->Full(*Pit,K)&&C->Inventory->Add(K,-1)) {WWStacks::Add(Pit->Input,K,1);Laid1++;}
 	if (!Laid1) {Feedback(GX("Tonqal doludur","The campfire is full","Kamp ateşi dolu"));C->Sound(C->UiBack,.5f);return;}

@@ -1,0 +1,74 @@
+# 282: cuts from four sides at one height are counted together, a tree does not stand on nothing.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+tap Two
+wait 1
+near Tree 1.2
+say
+expect radius > 0
+expect left >= 4
+mark trees
+tap LMB
+wait 1.6
+turn 90 0
+hold W 0.6
+near Tree 1.2
+tap LMB
+wait 1.6
+turn 90 0
+hold W 0.6
+near Tree 1.2
+tap LMB
+wait 1.6
+turn 90 0
+hold W 0.6
+near Tree 1.2
+tap LMB
+wait 1.6
+# 282: it is still the same tree, or fell already; one blow here means that another tree was nearer, and the rest says nothing
+expect blows >= 3
+turn 90 0
+hold W 0.6
+near Tree 1.2
+tap LMB
+wait 1.6
+turn 90 0
+hold W 0.6
+near Tree 1.2
+tap LMB
+wait 1.6
+turn 90 0
+hold W 0.6
+near Tree 1.2
+tap LMB
+wait 1.6
+turn 90 0
+hold W 0.6
+near Tree 1.2
+tap LMB
+wait 1.6
+turn 90 0
+hold W 0.6
+near Tree 1.2
+tap LMB
+wait 1.6
+turn 90 0
+hold W 0.6
+near Tree 1.2
+tap LMB
+wait 1.6
+turn 90 0
+hold W 0.6
+near Tree 1.2
+tap LMB
+wait 1.6
+turn 90 0
+hold W 0.6
+near Tree 1.2
+tap LMB
+wait 1.6
+await 6 +trees >= 1
+# 282: from four sides half as many again as from one: nine for six, twelve for eight. A tree of more than eight blows is not meant here
+expect blows <= 13
+quit

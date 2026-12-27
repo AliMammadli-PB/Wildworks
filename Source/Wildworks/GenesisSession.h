@@ -1,16 +1,18 @@
 #pragma once
 #include "CoreMinimal.h"
+#include <atomic>
+#include "Engine/HitResult.h"
+#include "CollisionQueryParams.h"
 #include "GenesisWorld.h"
 #include "GenesisSession.generated.h"
 
 enum class EWWAnimal : uint8;
 class AWWCharacter;
 class AWWHUD;
+class AWWIsland;
 class AStaticMeshActor;
-namespace WWChess {struct FMove;}
 class UStaticMeshComponent;
 class UAudioComponent;
-struct FGXLobbyRow;
 
 // The interface palette, from docs/brand-guidelines.md. One accent (Ember); Moss and Rust only say can / cannot.
 namespace GXC
@@ -41,6 +43,9 @@ struct FGXNews;
 struct FGXTruth;
 struct FGXStand;
 struct FGXMate;
+struct FGXHold; // GenesisPose.cpp: how a tool is held and swung
+struct FGXStance;
+struct FGXHudPen; // GenesisHUD.cpp
 struct FGXPickup
 {
 	int32 Id;
@@ -51,7 +56,8 @@ struct FGXPickup
 	FVector Fall=FVector::ZeroVector;
 	FTransform Hung; double DownAt=0; float Down=-1; // on its way down: where from, since when, how much of the way
 };
-struct FGXKept {bool bAny=false,bWhole=false,bNewer=false;int32 Era=0,Mode=0;float Time=0;FDateTime When=FDateTime(0);}; // a saved game as its place shows it: there is a file, it can be read, or it cannot because a newer game wrote it
+struct FGXKeptMate {FString Name;int64 Seen=0;float Together=0;}; // a friend who has played in it
+struct FGXKept {bool bAny=false,bWhole=false,bNewer=false;int32 Era=0,Mode=0;float Time=0;FDateTime When=FDateTime(0);TArray<FGXKeptMate> Mates;}; // a saved game as its place shows it: there is a file, it can be read, or it cannot because a newer game wrote it
 struct FGXTap {const TCHAR* Keys;FString Says;int32 Key;}; // a hint at the foot of a menu: "Up|Down", what they do, and the key a click on it stands for (0: none)
 struct FGXTapped {FBox2D Box;int32 Key;};
 UCLASS()
@@ -66,6 +72,7 @@ public:
 	/** Editor tool: bakes what the landscape's material says about grass and physical materials into the level Context is in. Do it before saving, or a game run has neither. */
 	UFUNCTION(BlueprintCallable, Category="Genesis") static bool BakeLandscape(AActor* Context);
 	UFUNCTION(BlueprintCallable, Category="Genesis") static int32 CheckGrass(AActor* Context); // editor: how many pieces of the landscape keep their grass at another height than their ground
+	UGenesisSession();
 	UPROPERTY() TObjectPtr<AWWCharacter> C;
 	UPROPERTY() TObjectPtr<UGenesisSave> S;
 	UPROPERTY() TMap<FName,TObjectPtr<UStaticMesh>> Models;
@@ -84,6 +91,10 @@ public:
 	TSharedPtr<FGXBody> BonesOf(class USkeletalMesh* Skin,bool Own,float& Lift);
 	void PoseFigure(const FQuat& Turn);
 	void PoseBody(float Dt,const FTransform* Grip,const bool* Shown,const bool* OnShaft,bool Seen);
+	// and its limbs
+	void PlantFeet(float Plant,const TArray<FTransform>& World);
+	void FeetOnRungs(float Rungs,const TArray<FTransform>& World,const FTransform& Faces,const FVector* Ankles);
+	void PoseArm(float Dt,int32 Side,const FTransform* Grip,const bool* OnShaft,const TArray<FTransform>& World,const FTransform& Faces,const FTransform& View,bool UsePick);
 	void MeasureHands(float& Held);
 	float HealthTrail=-1,HealthLast=-1,HealthFlash=0;
 	float GoalsLow=0; // where the goals in the corner end, on the 1080 screen: a machine's box stands under them
@@ -149,22 +160,42 @@ public:
 	FVector Origin=FVector::ZeroVector;
 	bool bPlaced=false, bDemo=false, bResumed=false;
 	float PlaceWait=0, LoadShown=0; // LoadShown: the share on the loading screen, which never goes back
+	double LoadSeen=0;
 	uint8 PlacementStage=0;
 	// Placed, but still behind the loading picture until it can be drawn without stops (GenesisReady.cpp).
 	bool bGetsReady=false;
-	double ReadyFrom=0, ReadyLast=0, ReadyMoved=0, ReadyMean=.05;
-	int32 ReadyCalm=0, ReadyWay=0, ReadyLeft=0, ReadyMost=0, ReadySlow=0;
+	double ReadyFrom=0, ReadyLast=0, ReadyMoved=0, ReadyMean=.05, ReadyLookAt=0, ReadyEnd=0, ReadyBusy=0, ReadyCount=0, ReadyGrew=0;
+	int32 ReadyCalm=0, ReadyWay=0, ReadyLeft=0, ReadyMost=0, ReadySlow=0, ReadyWants=0, ReadySeen=0, ReadyPoor=0, ReadyLeast=0, ReadyRest=0, ReadyStuck=0, ReadyGrass=0, ReadyQuiet=0; bool bReadyFit=false,bReadyLate=false;
+	const TCHAR* ReadyLate=nullptr; // what came last
+	float ReadyShare=0; // of this last part of the way
 	FRotator ReadyView=FRotator::ZeroRotator;
 	bool Ready(float Dt);
+	bool BarFull(double Now1);
+	void Fetch(); // what play would read from the disk at its first need, a file at a time
+	TSharedPtr<struct FStreamableHandle> Soon; // keeps it
+	void TryLamp(); // the shaders of a lamp's shadow are made ready with the rest
+	TWeakObjectPtr<class UPointLightComponent> ReadyLamp;
+	bool Weighs(double Took); // what of the picture a slow card is slow at
+	int32 WeighAt=-1, WeighFrame=0;
+	float WeighWas=0;
+	double WeighSum=0;
+	FString WeighTold;
+	void ReadyLook(struct FMinimalViewInfo& Out) const;
 	bool bOpens=false; // the program has just begun: the title itself waits behind the loading picture
 	void Opening();
-	void TitleRests(); // the world behind the title's painted picture is not drawn
+	void TitleRests(bool bFirst=false); // the world behind the title's painted picture is not drawn, nor the one that is just being furnished
+	bool Stocked();       // what furnishing the island reads from the disk has been read beside the picture
+	bool Furnish();       // the parts of Populate, one a frame; true: all is done
+	bool Arrange();
+	int32 PlacePart=0, PlaceOwn=0; // which part is next; how many trees of the map's own can be felled
+	TArray<TWeakObjectPtr<class AWWResourceNode>> PlaceNodes; // those that still wait for their branches and their notches
 	TArray<TWeakObjectPtr<UStaticMeshComponent>> WaterPlanes;
  bool InWater(const FVector& Feet) const;
  float SolidWait=0; TSet<TWeakObjectPtr<class UInstancedStaticMeshComponent>> SolidDone; void MakeSolid();
 	void Populate();
+	void Seams();
+	bool OwnTrees(double Until);
 	void SpawnNodes();
-	void Notch(class AWWResourceNode* Tree, FVector At, FVector Normal);
 	float Halt=0, Bitten=-1; // a blow that lands stops the tool for a moment; seconds since it landed, -1 when it met nothing
 	// One swing of a held tool (GenesisPlay.cpp, Strike): Length of the blow in seconds, From..To the part of it in which the
 	// edge can bite, Radius of the edge and Reach from the eye in cm, Jolt of the view, Stop and Pull: seconds held in the wood and dragged out of it.
@@ -192,6 +223,7 @@ public:
 	struct FGXLode{FName Item;FVector Seat;TWeakObjectPtr<AStaticMeshActor> Body;}; // Seat: where the miner stands
 	TArray<FGXLode> Lodes;
 	void LayLodes();
+	void HandStones(const TArray<FVector>& Laid); // stones small enough for the pickaxe, in the beds that have none; Laid: where lodes lie or would
 	void LodeTest();
 	bool LodeLie(FVector P,float Heading,FTransform& Lie) const;
 	const FGXLode* LodeAhead() const; // the free one that a miner in hand sits on by itself
@@ -274,7 +306,7 @@ public:
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
 	void HangUp(FGXPickup& I,int32 Key);
 	void HangTick(const AActor* Shaken=nullptr);
-	bool Frozen() const {return bGetsReady||Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||DarkFor>0||bChess||!Alive();}
+	bool Frozen() const {return bGetsReady||Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||DarkFor>0||Seated()||!Alive();}
 	// GenesisFilm.cpp: the films, and lying where the opening one leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
 	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;
@@ -311,6 +343,9 @@ public:
 	void Lantern();
 	void Furnish(const FGXUnit& U,FGXVisual& V); // the light, flame and sound of a campfire or a lamp
 	void CampTick(float Dt);
+	// The parts of it
+	void FireTick(float Clock);
+	void DevCamp();
 	void Grub(); // the stumps under a house or a great machine
 	void GrowBack();
 	void Fell(FVector At,FVector Where=FVector::ZeroVector); // remembers that what stood there is gone, and since when
@@ -336,6 +371,7 @@ public:
 	// GenesisWild.cpp: the wide valley round the first wood, what lives in it, hunger, and what the crew left there.
 	void WildTick(float Dt);
 	void FindWild();
+	void SeedWild();
 	void SitDown();
 	int32 Herd() const {return FMath::RoundToInt32(14+34*(S->Air-15)/85);} // animals the valley's air keeps
 	// GenesisMeal.cpp: what is eaten, how it looks in the hand, and what roasts over a fire.
@@ -363,7 +399,7 @@ public:
 	void Berries();
 	void Lend(FVector At,double Reach,int32 Most);
 	void ValeTrees();
-	void ValeFloor();
+	bool ValeFloor();
 	bool OnTrail(FVector P,double Room) const; // something of the trail lies there, or will
 	void ClearWood(FVector At,double Reach);
 	void Tidy(FName K,AActor* Body,bool bIsle=true); // no grass comes through a floor, and no bush through a fire
@@ -413,6 +449,7 @@ public:
 	void Die(FName By);
 	void Restore();
 	void Revive();
+	void Unfade(); // the picture back, whoever had made it black
 	bool SavePoint();
 	FVector SafePlace();
 	void DeadTick(float Dt);
@@ -433,6 +470,9 @@ public:
 	bool bLost=false,bFellThere=false; // nobody comes; the friend is known to lie
 	float Dead=0,Waking=0,FadeIn=0; // seconds since the fall; seconds in the dark on the way back; how much of the dark is left
 	float SinceAuto=0;
+	bool bUnsaved=false; // the way out was chosen and the disk did not take the game: the next press goes all the same
+	bool MayLeave();
+	void ToTitle();
 	int32 DeadRow=0,Dropped=0; // the button chosen; how many things the bag holds
 	FName DiedOf;
 	bool bTellBag=false;
@@ -455,6 +495,7 @@ public:
 	bool Prowl() const; // nor to the camp of the first evenings
 	// The paper map (GenesisMap.cpp)
 	bool HasMap() const;
+	bool MayBuild(FName Kind) const; // GenesisLearn.cpp: is it open to be built now? Before the house stands: the house alone
 	void MapWalk(const FVector* Scout=nullptr); // Scout: seen from the drone, not on foot
 	bool MapKey(int32 Key);
 	void MapTick(float Dt);
@@ -490,6 +531,7 @@ public:
 	void FriendsTest();
 	int32 FriendSays=-1; // which of their words is on the air
 	double FriendAt=-1000; // when the last one ended
+	double OtherAt=-1000;  // and when somebody else was last heard: the engineer, the observatory
 	FString AiredNow,AiredLast; // the scene on the air, and the last one that was heard to its end
 	void LayLog();
 	void Confess();
@@ -506,7 +548,6 @@ public:
 	FVector WakeAt(FVector Camp);
 	float Numb=0; // 0 to 1: how stiff the cold has made the player
 	void Danger(FName By,bool bSoon); // says in a line what hurt the player, or is about to
-	float GroanClock=0;
 	// Mossy stones are painted on the land, and paint has no body: the ones near the player are lent one.
 	UPROPERTY() TObjectPtr<AActor> Posts;
 	UPROPERTY() TArray<TObjectPtr<class UCapsuleComponent>> Stems;
@@ -554,6 +595,7 @@ public:
 	void FindClay();
 	// GenesisIsland.cpp: the land round the vale
 	void FindIsland();
+	bool FillIsland(int32 Part);
 	void Ruins();
 	void IsleTick();
 	void IsleTest();
@@ -577,7 +619,6 @@ public:
 	int32 WildPart=0; // which part of the work of once a second comes next; 0: none until the second is over
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Recorders; // of the crew, with the lamp that blinks
 	int32 BerryDay=-1;
-	bool bHungry=false;
 	FRandomStream Wilds{2087};
 	static constexpr int32 RadioTales=UGenesisSave::LastEra+2; // of TaleList(); what follows them are the notes of the places, and the other last message
 	bool Told(int32 N) const {return N<RadioTales?N<S->Heard:S->Found.Contains(N-RadioTales);}
@@ -618,13 +659,14 @@ public:
 	FName PackDrag;       // what the mouse was pressed on
 	FIntPoint PackViewport=FIntPoint::ZeroValue; // Cancel a drag if the viewport changes before release.
 	FVector2D PackFrom=FVector2D::ZeroVector; // and where
+	int32 PackLot=0;      // and how much lay in that slot
 	bool bPackDrag=false,bPackWas=false; // it has moved since; it was the chosen one already
 	double PackFlip=0;    // since when it is held over the page button
 	int32 PackMuch=0;     // 0 one, 1 ten, 2 half, 3 all
 	FName PackTrash;      // the next click on the button destroys it
 	int32 PackAmount() const;
 	void MovePack(int32 From,int32 To);
-	void TrashItem();
+	void TrashItem(int32 N=0);
 	void PackTick(class APlayerController* PC);
 	// The small menu beside a thing, opened with the right button (GenesisPackMenu.cpp). While PackTrash names the same thing it asks whether to destroy it.
 	FName PackMenu;       // the thing it is open for; none: closed
@@ -662,6 +704,8 @@ public:
 	int32 KilnRole(FName Item) const; // 0 it is smelted, 1 it burns, -1 the kiln has no use for it
 	bool KilnUses(const FGXUnit& U,FName Item) const; // it can go in beside what lies there now
 	FName KilnLies(const FGXUnit& U,int32 Place) const; // 0 the ore in it, 1 the fuel, 2 what is done
+	bool KilnFull(const FGXUnit& U,const FGenesisDef& D) const {return S->InKiln(U)>=UGenesisSave::SmeltMost||WWStacks::Count(U.Input,D.Cost[0].Item)>=UGenesisSave::SmeltMost*D.Cost[0].Count;} // no more of it goes in
+	bool KilnOther(const FGXUnit& U,const FGenesisDef& D) const {const FName Ore=KilnLies(U,0);return !Ore.IsNone()&&Ore!=D.Cost[0].Item;} // another ore lies in it: they do not melt together
 	int32 KilnMove(FGXUnit& U,FName Item,int32 N,bool bTell);
 	void KilnLoad(bool bOnly=false); // ore and fuel for it, from the pack and the chests near by; bOnly: for what was chosen and nothing else
 	static bool Melting(FName K) {return K=="Kiln"||K=="Smelter";} // these two share the window, and what they make is chosen in it
@@ -689,16 +733,35 @@ public:
 	void TitleClick(float X,float Y,float W);
 	void DrawTitle(AWWHUD& H,float W,float K);
 	void Play(int32 Index,bool Fresh,int32 N,bool bBefore=false); // N: the place
-	FString Toast,Slot,Hint;
+	FString Toast,Slot;
 	FRandomStream Random{8523};
 	TArray<float> Samples;
 	float Benchmark=0;
 	int32 ScaleIndex=2;
 	void Begin(AWWCharacter* Owner);
 	void Tick(float Dt);
+	// What Tick does, each part on its own
+	void DevFell();
+	void KeepIn();
+	void PointerTick(APlayerController* PC);
+	void TossTick(float Dt);
+	void DevWhat(APlayerController* PC);
+	void DevGrip(APlayerController* PC);
+	void DevFilm(float Dt,APlayerController* PC);
+	void FitTick(float Dt);
+	void WorkTick(float Dt);
+	void DoorTick(float Dt);
+	void DevPlay(float Dt,APlayerController* PC,bool& HoldMine,bool& HoldUse);
+	void HeldKeys(float Dt,APlayerController* PC);
+	void DevMine(float Dt,APlayerController* PC,bool& HoldMine);
+	void DevForage(float Dt,APlayerController* PC);
+	void ActionTick(float Dt);
+	void AgainTick(float Dt,bool HoldUse);
+	void BenchTick(float Dt);
 	// The saved game on the disk (GenesisDisk.cpp): the file, the one being written, and an older copy.
 	static bool WriteSave(const FString& To,TArray<uint8> Data);
-	static UGenesisSave* ReadSave(const FString& From,UGenesisCatalog* Book); // the first of them that can be read, or null
+	static UGenesisSave* ReadSave(const FString& From,UGenesisCatalog* Book,FString* Took=nullptr,float* Latest=nullptr); // the first of them that loses nothing, else the one that loses least (UGenesisSave::Lost), or null. Took: which file it was. Latest: up to when the newest of them was played
+	static UGenesisSave* OpenSave(const FString& Name,UGenesisCatalog* Book); // to be played: one that lost something is first put aside as it is, as <name>_damaged, and the diary says what it lost
 	static bool HasSave(const FString& Name); // is there any of them, readable or not?
 	static bool IsNewer(const FString& Name); // did a newer game write one of them? Then none is read, and nothing is written over them
 	static bool RenewSave(const FString& Name,UGenesisCatalog* Book); // one of an older game is written anew, so that the older game leaves it alone; false: the disk would not
@@ -707,6 +770,13 @@ public:
 	static FGXKept PeekSave(const FString& Name,UGenesisCatalog* Book); // read once, and again only when the file has changed
 	static void WipeSave(const FString& Name,UGenesisCatalog* Book); // for a new game. What cannot be read is put aside as <name>_damaged, for it may be mended, and that of a newer game as <name>_newer
 	int32 DiskTest();
+	int32 TellLost=0; // to be said once the player stands: so much could not be read
+	int32 TellOlder=0; // and so many minutes were lost with a damaged file
+	void SaveTick();                    // says how the one written aside has ended
+	void SaveFails(const TCHAR* Why,bool Own); // Own: the game that is played, in its own place
+	bool bTellSave=false;               // the automatic one is told of when it lies on the disk
+	bool bSaveBad=false;                // the last one of the game that is played did not get to its own place
+	static inline std::atomic<const TCHAR*> SaveStop{TEXT("")}; // what the last one that failed stumbled over
 	bool Save(bool Wait=false,const TCHAR* Aside=TEXT(""),int32 To=0); // the file is written aside; Wait: be back only when it lies on the disk. Aside: a copy under another name, which the ordinary save leaves alone. To: another of the sixteen places than the one that is played
 	// The sixteen places (GenesisSlots.cpp).
 	static constexpr int32 SlotCount=16;
@@ -715,6 +785,7 @@ public:
 	bool bSlots=false; // the page is open in the pause menu
 	TArray<FGXKept> Kept,Shore; // per place: the game, and the one from before the choice on the shore (GenesisEnd.cpp)
 	FString SlotTold;
+	bool bSlotBad=false; // what it tells is no good news
 	static FString SlotFile(const FString& Of,int32 N);
 	void LookAtSlots();
 	int32 LastSlot() const;
@@ -727,19 +798,8 @@ public:
 	bool bSettings=false;
 	int32 PauseRow=0;
 	// Playing together (GenesisLobby.cpp): over the title screen, or over the pause page.
-	bool bLobby=false,LobbyElse=false; // LobbyElse: on the second button of the row
-	FString LobbyAt,LobbySaid,LobbyAsk;
-	double LobbyUntil=0,LobbyAskAt=-9;
-	float LobbyWide=1920;
+	bool bLobby=false;
 	void OpenLobby(bool bOpen);
-	bool LobbyKey(int32 Key);
-	void LobbyClick(float X,float Y,float W);
-	void DrawLobby(AWWHUD& H,float W,float K);
-	TArray<FGXLobbyRow> LobbyRows();
-	void LobbyLay(TArray<FGXLobbyRow>& Rows,float W) const;
-	void LobbyTell(const FString& Text);
-	bool LobbySure(const FString& Id) const;
-	bool LobbyAsks(const FString& Id);
 	bool MenuKey(int32 Key);
 	void MenuClick(float X,float Y,float W);
 	void PauseChoose();
@@ -786,7 +846,26 @@ public:
 	void Option(int32 N);
 	void Click(float X,float Y,float W);
 	void Draw(AWWHUD& H,float W,float Scale);
+	// What Draw shows, each part on its own
+	void DrawWaking(const FGXHudPen& Pen,float W);
+	void DrawSuit(const FGXHudPen& Pen,float W);
+	void DrawBreath(AWWHUD& H,float W,float K);
+	void DrawSight(AWWHUD& H,float W,float K,FString& Msg);
+	void DrawPickup(AWWHUD& H,float W,float K);
+	void SaysUnit(AWWHUD& H,float W,float K,FGXUnit* U,FString& Msg);
+	void DrawCosts(const FGXHudPen& Pen,AWWHUD& H,float W,float K,FString& Msg);
+	void DrawAsk(AWWHUD& H,float W,float K);
+	void DrawVitals(const FGXHudPen& Pen,AWWHUD& H,float W,float K);
+	void DrawKeys(AWWHUD& H,float W,float K);
+	void DrawFinale(AWWHUD& H,float W,float K);
 	void WeatherTick(float Dt);
+	// The parts of it
+	void RainOnFires(float Dt);
+	void NewGround(float Dt,int32 GroundNow,float Out,const float* Share);
+	void LightningTick(float Dt,bool Below1);
+	void EyeTick(bool Below1);
+	void SoakTick(bool Below1);
+	void DropTick(float Dt,float Falls);
 	int32 Indoors=-1; // what WWRoom was told last: 0 the open, 1 a roof
 	float Groan=9; // until the next trunk creaks in the wind
 	float Cold=0,Lying=0,CallIn=8; // how much of the high ground's winter is in the air; until a gull or a wolf is heard. Lying: the fog over the fen
@@ -802,14 +881,41 @@ public:
 	float MistNow=0,MistLook=0;
 	static float IsleHaze(int32 Ground1);
 	UPROPERTY() TArray<TObjectPtr<class USoundBase>> Trunks;
+	void ShowPart(int32 I,bool Visible); // of what hangs before the eye (ViewParts)
+	void PosePart(int32 I,FVector P,FQuat Q,FVector Size);
 	void Anim(float Dt);
+	// What Anim does, each part on its own
+	void IntroTick(float Dt,float Breath);
+	void PaddleHand(int32 Side,FVector& P,FVector& Way1,FVector& Thumb,float T,float Going);
+	void HabitTick(float Dt,bool Idle1);
+	void DangleHand(int32 Side,FVector& P,FQuat& Q,float T,float Exert,const FQuat& Eye1);
+	void FidgetHand(int32 Side,FVector& P,FVector& Way1,FVector& Thumb,float& Close,int32 Doing1);
+	void ToyTick(float Dt,FGXStance& Stance);
+	void HeftTick(float Dt,float T,bool bAxe,float Progress,const FGXHold& Hold,FGXStance& Stance);
+	void AimEdge(bool Carry,const FGXHold& Hold,float Progress,float Back1,float Away,FGXStance& Stance);
+	void BlowHand(int32 Side,int32 Sign,float Progress,float LookDown,bool Struck,bool Punch,FVector& P,FVector& Palm1,FVector& Thumb1);
+	void BendFingers(class UPoseableMeshComponent* F,int32 Side,bool OnShaft,bool Punch);
+	void BagParts(float T,float Open,bool bDine);
+	void GearParts(float T,float Breath);
 	void MakeRig();
 	void CycleTool();
 	void Perform();
 	void LookAt();
+	// The parts of it: what is looked at, then where that which is to be built would stand
+	void LookLoose(bool Hit,const FHitResult& H,const FVector& P,const FVector& D);
+	void LookPlan(const FVector& P,const FVector& D,bool& Hit,FHitResult& H);
+	void LookThrough(const FVector& P,const FVector& D,bool Hit,const FHitResult& H);
+	void PutInBelt(FName K,const FVector& P);
+	void PutHouse(FName K,const FVector& D,bool Flat);
+	void PutBase(const FGXUnit* T,bool Floor);
+	void PutWall(FName K,const FGXUnit* T,const FVector& D,bool Floor);
+	void PutMachine(FName K,const FGXUnit* T,const FGXLode* Seat,bool Flat,bool Floor,bool bRoom);
+	void SnapInRoom(FName K,const FGXUnit* T);
+	void PassOver(FCollisionQueryParams& Check,FName K,const FHitResult& H,const FGXLode* Seat,const FVector& Half,const FVector& Middle);
 	void Select(FName Kind);
 	void Place();
 	void Remove();
+	bool TakesBack(); // is there room for what Remove() gives now
 	void Interact();
 	int32 GivesE(const FGXUnit& U) const;
 	FString TakesE(const FGXUnit& U) const; // the same in words, for the line under the crosshair
@@ -860,6 +966,17 @@ public:
 	double Tuck(FName K);
 	// GenesisPorts.cpp: while a belt, a pipe or a wire is in the hand, where it can go shows through everything, and the aim finds it.
 	struct FGXPort{int32 At;bool Out;int32 N;FVector Pos,Way;bool Open;bool Fits;}; // At: in S->Units. Fits: a click may choose it now
+	// The parts of Place that lead something from one thing to another (GenesisBuild.cpp).
+	struct FGXTie {FGenesisDef Dear;FGXLay Lay;int32 First=0,GateOut=-1,GateIn=-1,Learner=0;bool bOver=false;}; // what is led from one thing to another, before it is there. Dear: what it costs with its posts. First: the end that gives. Learner: the machine that has just taken up its goods. bOver: an old belt made room for it
+	void PlaceLink(const FGenesisDef& D);
+	void SetBend();
+	bool MayJoin(const FGXUnit* U);
+	void TieFrom(FGXTie& T,FGXUnit*& U,const FGXPort* Hot);
+	void TieOver(FGXTie& T,const FGXUnit& U,const FGenesisDef& D);
+	bool TieReaches(const FGXTie& T,const FGXUnit& Source,const FGXUnit& U);
+	bool TieFeeds(FGXTie& T,const FGXUnit& Source,const FGXUnit& U);
+	bool TieClear(const FGXTie& T,const FGXUnit& Source,const FGXUnit& U);
+	void TurnWheels(int32 First,int32 Last);
 	TArray<FGXPort> Ports;
 	int32 PortHot=-1; // the one a click would take
 	// What a thing that carries power could be wired to from where it is held.
@@ -922,10 +1039,28 @@ public:
 	static const TArray<FGXSelf>& SelfLines();
 	static int32 SelfRank(FName On);
 	bool Self(FName On); // something happened he may have a word on; true when he says something
+	bool SelfLacks(FName K);                  // something is wanting, and he names it: a thing of the catalogue, or Power, Burn (what gives a fire), Bench, Kiln, Pick
+	bool SelfLacks(const FGenesisDef& D);     // the first of what this one still costs
+	bool SelfLacksAt(const FGXUnit& U);       // what this machine waits for
 	bool Utter(FName On,int32 Rank);
 	bool Hushed() const;
 	bool SelfFits(const FString& Id); // what this line names is there just now
 	void SelfTick(float Dt);
+	// What SelfTick does, each part on its own
+	void SelfWaits(double Now,const FVector& Me,int32 Much);
+	void SelfMakes();
+	void SelfRuns(const FVector& Me);
+	void SelfGoals(double Now,const FVector& Me,int32 Much);
+	void SelfBody(double Now);
+	void SelfWeather(double Now,const FVector& Me,int32 Part,int32 Ground1);
+	void SelfPlace(const FVector& Me,const FVector& Eye,const FVector& Ahead,int32 Part,int32 Ground1,bool bFoot);
+	void SelfFinds(const FVector& Me,const FVector& Eye,const FRotator& Eyes);
+	void SelfBeasts(const FVector& Me);
+	void SelfThoughts(double Now,const FVector& Me,bool bFoot);
+	bool SelfUnsaid(const TCHAR* K) const;
+	bool SelfSees(FVector At,double Reach,double Cone,const AActor* Who) const;
+	void SelfSight(const TCHAR* K,bool bThere,double Long=.9);
+	bool bSelfOld=false; // the world was under way when he first looked round: what stands there is no news
 	void SelfBreak(float Fade);
 	void DrawSelf(AWWHUD& H,float W);
 	FString SelfWords() const; // what he is saying just now
@@ -999,7 +1134,7 @@ public:
 	static constexpr float PlotWait=.35f, PlotEach=.1f;
 	void AddSite(FName K,FVector Where,float Heading,int32 Parent);
 	void SpawnSite(const FGXSite& P);
-	int32 FindSite(FVector Eye,FVector Way,double Far,FVector& On,FVector& Out) const;
+	int32 FindSite(FVector Eye,FVector Way,double Far,FVector& On,FVector& Out,bool bRound=false) const; // bRound: also the one he stands in, if he looks at no other
 	int32 PlotAt(FName K,FVector Where,float Heading,int32 Under) const; // the plan that stands where this would, or -1
 	// The player's own house (GenesisHouse.cpp): one thing with a room in it, a door that swings and glass in its windows.
 	static double HouseWide(bool bBig); // round its middle no plant stays
@@ -1012,10 +1147,19 @@ public:
 	static bool InRoom(const FGXUnit& U,FVector P); // P is in one of its rooms, under its roof
 	static double HouseFloor(const FGXUnit& U,FVector P); // how high the floor of the room is that P is in
 	FName HouseSits(FVector& At,float Heading,bool bBig) const; // sets the height it stands at; what is wrong with the place, or nothing
-	static constexpr int32 HouseHatch=100,HouseTrap=101;
 	int32 HouseTurn=0,HouseWall=-1; // R: so many quarters on from the way a thing takes by itself in a room; the wall it has its back to
-	int32 HouseGo=0,HouseIn=0,HouseSunk=0;float HouseDark=0,HouseLook=0;bool bCellar=false; // on the way: 1 down, -1 up; in which house; how often he was found under it
-	int32 HouseDoor(const FGXUnit& U) const; // the door he looks at, or its frame: 0 the front door, then those inside, HouseHatch, HouseTrap; -1 none
+	int32 HouseSunk=0;float HouseLook=0;bool bCellar=false; // how often he was found under a house; he was in its cellar a second ago
+	int32 HouseDoor(const FGXUnit& U) const; // the door he looks at, or its frame: 0 the front door, then those inside; -1 none
+	static bool HouseShows(const FGXUnit& U,const FVector& P,bool bBelow); // the lamps of its cellar, or those of its rooms, are to be seen from P
+	static bool HouseUnder(const FGXUnit& U,const FVector& P); // under the floor of a big house, within its walls
+	void HouseGround(); // the ground under the house: not for his body, and not drawn where the stairs go through it
+	bool HouseGlance(const FGXUnit& U) const; // he looks into the opening over the stairs to the cellar, and no window or door shows him the land
+	void SkipGround(FCollisionQueryParams& Q,const FVector& P) const; // P is within the walls of a big house: a ray from there does not see the ground
+	void HouseMend(); // an older game: what stands where the stairs of the cellar are now
+	UPROPERTY() TObjectPtr<class UMaterialParameterCollection> Holes; // HouseAt, HouseTurn: the house whose way down the ground leaves out
+	FLinearColor HoleAt=FLinearColor(0,0,0,0);
+	float GroundLook=0,GlanceRest=0;
+	bool bGroundOff=false,bHoles=false,bLandHid=false;
 	FString HouseSays(const FGXUnit& U) const;
 	static void HouseLeaves(TFunctionRef<void(FName,const FVector&,float)> Each); // the doors of the big one, shut
 	void HouseUse(FGXUnit& U);
@@ -1024,55 +1168,35 @@ public:
 	void Hang(const FGXUnit& U,FGXVisual& V); // its door and its glass
 	void SwingDoor(const FGXUnit& U,FGXVisual& V,bool bAtOnce=false) const; // at once: put there, not swung
 	void HouseTest();
-	// GenesisChess.cpp: the table in its cellar and the robot that plays at it. At: the middle of the table on the floor, the player at -X of it, the robot at +X.
-	TSharedPtr<struct FGXChess> Chess;
-	bool bChess=false; // he sits at it: the pointer is free, and his keys go to the game
-	void ChessDress(const FGXUnit& U,FGXVisual& V,const FTransform& At);
-	void ChessShow(bool bAll);
-	FString ChessSays(const FGXUnit& U) const; // the line under the crosshair; empty: he does not look at the table
-	void ChessUse(FGXUnit& U);
-	void ChessRise();
-	void ChessKeep(); // the game as it stands goes into the save
-	void ChessTick(float Dt);
-	bool ChessKey(int32 Key); // true: it was meant for the table
-	void ChessPick(int32 Sq);
-	void ChessDo(int32 Which); // a button
-	int32 ChessSquare() const; // the one under the pointer, or -1
-	void ChessHold(); // a piece of the flat board that hangs on the pointer is let go
-	bool ChessPlay(int32 Sq,bool bDropped);
-	void ChessGoes(WWChess::FMove M,bool bSlides);
-	void ChessSlide(WWChess::FMove M,bool bSlides);
-	void ChessDraw(AWWHUD& H);
-	void ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On); // the board as it is drawn over the picture, with its own panel
-	void ChessMood(float Dt); // what he thinks of the game while he plays it, aloud
-	// GenesisCoach.cpp: a game that has been played is gone through, on the same flat board
-	void ChessStudy(const FString& File); // empty: the one that has just been played here
-	void ChessTeach(float Dt);
-	void ChessGo(int32 Ply,bool bTold);   // to the position after so many moves
-	void ChessTry(WWChess::FMove M,bool bSlides);
-	bool ChessAsk(int32 Which);           // a button; true: it was one of its own
-	void ChessOld();                      // looks for the games that are kept
-	void ChessMarks(struct FGXPaint& P);  // arrows and badges on the board, and the bar beside it
-	void ChessReview(AWWHUD& H,struct FGXPaint& P,const FVector2D& Mouse,int32& On);
-	void ChessBubble(struct FGXPaint& P,const FString& Who,const FString& Said); // beside the flat board
+	TSharedPtr<class FGXBuilder> Builder; // GenesisBuilder.h: the list that B opens, the keys 1 to 9, what a plan still needs
+	TSharedPtr<class FGXTables> Tables; // GenesisTables.h: chess and dominoes in its cellar
+	TSharedPtr<class FGXNeeds> Care; // GenesisNeeds.h: hunger, whether anybody is at the game, and the bag he fell with
+	TSharedPtr<class FGXParlour> Parlour; // GenesisCards.h: what can be done in his house: the cards, sitting down, lamps and candles, the small things, and how its floors sound
+	TSharedPtr<class FGXStove> Stove; // GenesisStove.h: what goes on a fire, and the row of fuels in the window of the kiln
+	TSharedPtr<class FGXLobby> Lobby; // GenesisLobby.h: the page of the friends, and what they ask while one is somewhere else
+	TSharedPtr<class FGXFelt> Felt; // GenesisFelt.h: dominoes with friends, each at their own PC
+	TSharedPtr<class FGXLearn> Lore; // GenesisLearn.h: the board in his house, what he has learned and may build
+	bool Learning() const; // he stands at that board
+	bool Seated() const; // he sits at one of them: the pointer is free, and his keys go to the game
 	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that
 	const FGXUnit* PieceOf(int32 Id) const; // of what stands or is planned
 	template<class F> void EachPiece(F Do) const {for (const auto& U:S->Units) Do(U);for (const auto& P:S->Sites) Do(P.U);}
 	bool Bears(int32 Id) const; // does something stand on it, or is planned to?
-	bool CanDraft(const FGenesisDef& D) const {return D.Era<=S->Age()&&!S->Kept(D.Item);}
+	bool Shut(const FGenesisDef& D) const {return (D.Group=="Build"||D.Group=="Link"||D.Item=="Raft"||D.Item=="Rowboat"||D.Item=="Truck")&&!MayBuild(D.Item);} // not open yet: his house comes first, then what he learns in it
+	bool CanDraft(const FGenesisDef& D) const {return D.Era<=S->Age()&&!S->Kept(D.Item)&&!Shut(D);}
 	void DraftOrNot(); // whether what is held fits as a building or as a plan
 	bool PlotFeed(bool bSay,bool bQuiet=false); // one piece of what the plan looked at still needs
 	void PlotDone(int32 I); // all of it is there: it stands
 	void AfterBuilt(); // what follows when the last of S->Units has just been built
 	void PlotDrop(int32 I);
+	TArray<FWWStack> PlansLack() const; // what all the plans together still ask for
 	void PlotTick(float Dt,bool bHeld);
 	void PlotTest();
 	void Holo(AStaticMeshActor* A);
 	void HoloTint(AStaticMeshActor* A,FLinearColor V,float Done=0) const;
-	void DrawSites(AWWHUD& H,float W,float K);
 	void DrawBuildBar(AWWHUD& H,float W,float K);
-	uint64 BarAt=0; // the frame it was last drawn at the foot of the screen
-	float Lift() const {return BarAt+1>=GFrameCounter?66.f:0.f;} // so much higher stands what is said there
+	uint64 BarAt=0;float BarTop=1080; // the frame one was last drawn at the foot of the screen, and how high it reached
+	float Lift() const {return BarAt+1>=GFrameCounter?FMath::Max(0.f,935-BarTop):0.f;} // so much higher stands what is said there
 	FName Fault; // why what is being built can't stand where it is held: Far, Water, Slope, Deck, Taken, Stand
 	TWeakObjectPtr<AActor> FaultBy;
 	FString WhyNotHere(); // the same in words
@@ -1126,17 +1250,26 @@ public:
 	int32 Filled(int32 Line) const; // how much of the open order has been made
 	void Orders();
 	// What the pack holds: GenesisStory.cpp
-	int32 PackRoom() const;
-	int32 Carried() const;
+	int32 PackRoom() const; // in slots
+	int32 Carried() const;  // in pieces, without the tools
 	void Provide(); // the creative game: what is open, and what the pack always holds
-	static constexpr int32 ItemMost=250; // no more of one thing than this
+	static constexpr int32 SlotMost=40; // so many of one thing lie in a slot. The pack is full when no slot is free, however much is in it
+	static constexpr int32 EndlessMost=250; // so many of each the creative game keeps in it
+	static int32 SlotsFor(int32 N) {return (FMath::Max(0,N)+SlotMost-1)/SlotMost;}
+	static int32 SlotsOf(const TArray<FWWStack>& What);
+	int32 PackUsed() const; // slots, of PackRoom()
+	struct FPackSlot{int32 Stack=0,Count=0;}; // which row of the pack lies in it, and how much of it
+	TArray<FPackSlot> PackSlots() const;
+	int32 PackPages(int32 Of) const; // of a window that shows so many slots at once
+	int32 PackSlotRow(int32 At) const; // the row that lies in it; behind the last one if it is empty: for MovePack
 	int32 RoomFor(FName K) const; // how many more of it go in
-	bool Fits(int32 N,FName K);   // and if they do not, he is told why
+	bool Fits(int32 N,FName K,FName Says="full"); // and if they do not, he is told why; Says: what he says to it
+	bool FitsAll(const TArray<FWWStack>& What,FName Says="full"); // all of it together
+	FWWStack TooMuch(const TArray<FWWStack>& What) const; // the first that does not go in
+	void NoRoom(FName Says);
 	bool FitsMade(const FGenesisDef& D); // what is made takes the place of what it is made from
-	void Stow(FName K,int32 N);   // into the pack; what does not go in lies in a sack at his feet
-	void Spill(FName K,int32 N);
+	void Stow(FName K,int32 N);   // into the pack, all of it: what is given is never lost nor laid on the ground. Whoever can wait asks FitsAll first; otherwise the pack is too heavy for a while (bHeavy)
 	FVector FeetSpot() const;     // the ground under him, or where he last had ground
-	bool bSpilled=false;          // he has yet to be told
 	void Unload(TArray<FWWStack>& From); // into the pack, as much as goes in
 	bool bHeavy=false;
 	// The radio: one message for each era and one after the end.
@@ -1182,6 +1315,7 @@ public:
 	float MeterClock=0;
 	void SpawnPickups();
  void RefreshTrail();
+ TArray<FIntPoint> TrailCells; void LayTrail();
  void AddPickup(FName K,FVector P,int32 N,int32 Key,float Heading);
 	struct FToss{TWeakObjectPtr<AActor> What;FVector From,To;FQuat Turn;float Way=0;};
 	TArray<FToss> Tosses; // dropped things on their way from the hand to the ground
@@ -1362,6 +1496,11 @@ public:
 	void Flush(FVector At,int32 Kind,int32 N);
 	bool Wade(FVector P,double& Top,double& Deep) const;
 	void LifeTick(float Dt);
+	// What LifeTick does, each part on its own
+	void FlockTick(float Dt,const FVector& Me,const AWWIsland* Isle,float Pace1,bool Day,bool Deep1);
+	void WaterLife(const FVector& Me,const AWWIsland* Isle,bool Day,bool Deep1);
+	void LandLife(float Dt,const FVector& Me,const AWWIsland* Isle,float Pace1,float Clock,bool Day,bool Deep1,int32 On);
+	void DrawFlock();
 	void BodySays(float Dt);
 	void LifeTest();
 	void Startle(FVector Near); // birds leave the place where a tree came down
@@ -1390,7 +1529,7 @@ public:
 	void AimLight(const FHitResult& H,const FGXUnit* T);
 	void DressTorch(const FGXUnit& U,FGXVisual& V);
 	void TorchTick(float Dt);
-	void HouseLamp(class UStaticMeshComponent* Lamp,FName Its,float More=1,bool bTorch=false);
+	void HouseLamp(class UStaticMeshComponent* Lamp,FName Its,float More=1,int32 Sort=0); // Sort: 0 one that hangs with four flames, 1 a torch, 2 a lantern
 	void UseLight(FGXUnit& U);
 	FString LightSays(const FGXUnit& U) const;
 	void Clatter(const TCHAR* Prefix,int32 Count,const TCHAR* Instead,int32 Others,FVector Spot1,float Loud,float High,bool bFar);
@@ -1435,6 +1574,7 @@ public:
 	UPROPERTY() TObjectPtr<class UPointLightComponent> MateLamp;
 	TSharedPtr<FGXMate> MateRig;
 	void MateTick(float Dt);
+	FString Whereabouts() const;
 	void Feedback(const FString& Text) { Toast=Text; ToastTime=3.f; ToastSum.Reset(); }
 	FString WhyNot(const FGenesisDef& D) const; // in words: what keeps it from being made here and now
 	bool CanMake(const FGenesisDef& D,bool Charge=false);

@@ -1,8 +1,9 @@
 // Photo mode (F7): the world all but stands still, the eye leaves the player and flies up to thirty metres away; the wheel is the lens and the
-// left button takes the picture, without a word of the screen on it. The pictures lie in Documents/Wildworks.
+// left button takes the picture, without a word of the screen on it. The pictures lie in Documents/23-16 (no folder may hold a colon); those taken under the old name stay in Documents/Wildworks.
 // Beside a drone port with current the same key sends up a drone with a camera instead: the world runs on, it has the inertia and the battery of a
 // real one, draws the map under it, and comes home by itself; what it photographs is marked on the map.
 #include "GenesisSession.h"
+#include "GenesisCoop.h"
 #include "GenesisPaint.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
@@ -47,7 +48,7 @@ void UGenesisSession::Photo(bool bOn)
 		PhotoEye=Eye;PhotoFrom=Eye->GetActorLocation();
 		PC->SetViewTarget(Eye);
 		C->SetActorHiddenInGame(true);
-		if (!bScout) UGameplayStatics::SetGlobalTimeDilation(C,GXStill);
+		if (!bScout&&!FGXCoop::Get().Two()) UGameplayStatics::SetGlobalTimeDilation(C,GXStill); // a friend's world does not wait
 		PhotoHint=6;PhotoShot=0;
 		C->Sound(C->UiSelect,.5f);
 	}
@@ -79,13 +80,14 @@ void UGenesisSession::PhotoTick()
 	auto* PC=Cast<APlayerController>(C->GetController());
 	auto* Eye=PhotoEye.Get();
 	if (!PC||!Eye) {Photo(false);return;}
+	if (FGXCoop::Get().Two()&&UGameplayStatics::GetGlobalTimeDilation(C)<1) UGameplayStatics::SetGlobalTimeDilation(C,1); // they came in while it was on
 	const float Real=FMath::Min(.1f,float(FApp::GetDeltaTime())); // the world's own seconds hardly pass
 	PhotoHint=FMath::Max(0.f,PhotoHint-Real);
 	if (PhotoShot>0&&++PhotoShot==4)
 	{
-		const FString Folder=FString(FPlatformProcess::UserDir())/TEXT("Wildworks");
+		const FString Folder=FString(FPlatformProcess::UserDir())/TEXT("23-16");
 		IFileManager::Get().MakeDirectory(*Folder,true);
-		PhotoFile=Folder/FString::Printf(TEXT("Wildworks %s.png"),*FDateTime::Now().ToString(TEXT("%Y-%m-%d %H.%M.%S")));
+		PhotoFile=Folder/FString::Printf(TEXT("23-16 %s.png"),*FDateTime::Now().ToString(TEXT("%Y-%m-%d %H.%M.%S")));
 		FScreenshotRequest::RequestScreenshot(PhotoFile,false,false);
 		if (bScout)
 		{
@@ -106,8 +108,14 @@ void UGenesisSession::PhotoTick()
 	FVector At=Eye->GetActorLocation(),Next=At+PhotoGo*Real;
 	Next=PhotoFrom+(Next-PhotoFrom).GetClampedToMaxSize(GXLeash);
 	FHitResult Wall;
-	FCollisionQueryParams Q(NAME_None,false,C);Q.AddIgnoredActor(Eye);
-	if (C->GetWorld()->SweepSingleByChannel(Wall,At,Next,FQuat::Identity,ECC_Camera,FCollisionShape::MakeSphere(14),Q)&&!Wall.bStartPenetrating) {Next=Wall.Location;PhotoGo=FVector::VectorPlaneProject(PhotoGo,Wall.ImpactNormal);}
+	FCollisionQueryParams Q(NAME_None,false,C);Q.AddIgnoredActor(Eye);SkipGround(Q,At); // the way to a cellar lies through the ground
+	if (C->GetWorld()->SweepSingleByChannel(Wall,At,Next,FQuat::Identity,ECC_Camera,FCollisionShape::MakeSphere(14),Q))
+	{
+		// It comes to rest a centimetre off what it meets. Right against the ground the next step began within it, and what begins within a thing was let through: with Ctrl held the eye sank under the land.
+		// So whoever stands in something is moved out of it, and may go any way but deeper.
+		if (!Wall.bStartPenetrating) {Next=Wall.Location+Wall.ImpactNormal;PhotoGo=FVector::VectorPlaneProject(PhotoGo,Wall.ImpactNormal);}
+		else if (FVector::DotProduct(Next-At,Wall.Normal)<=0) {Next=At+FVector::VectorPlaneProject(Next-At,Wall.Normal)+Wall.Normal*FMath::Min(Wall.PenetrationDepth+1,20.f);PhotoGo=FVector::VectorPlaneProject(PhotoGo,Wall.Normal);}
+	}
 	Eye->SetActorLocationAndRotation(Next,Look);
 }
 // ---- the drone
@@ -118,7 +126,7 @@ bool UGenesisSession::Launch()
 	const FGXUnit* Port=nullptr;
 	for (const auto& U:S->Units) if (U.Kind=="DronePort"&&FVector::DistSquared(U.Pos,Me)<700.*700&&(!Port||U.Live)) Port=&U;
 	if (!Port) return false;
-	if (!Port->Live&&!ScoutBody.IsValid()) {Feedback(GX("Dron meydançasında cərəyan yoxdur","The drone port has no current","Dron istasyonunda elektrik yok"));return true;}
+	if (!Port->Live&&!ScoutBody.IsValid()) {SelfLacks("Power");Feedback(GX("Dron meydançasında cərəyan yoxdur","The drone port has no current","Dron istasyonunda elektrik yok"));return true;}
 	if (Wet>.3f) {Feedback(GX("Yağışda kameralı dron qalxmır","The camera drone does not fly in the rain","Kameralı dron yağmurda kalkmaz"));return true;}
 	ScoutPad=Port->Pos+FVector(0,0,PadOf(*Port)+14);
 	const bool bLarge=Port->Big&&Model("DroneBig")&&Model("BladesBig");

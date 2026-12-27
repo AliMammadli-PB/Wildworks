@@ -1,4 +1,5 @@
 #include "WWStream.h"
+#include "WWDiary.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
@@ -163,6 +164,7 @@ void AWWStream::BeginPlay()
 
 void AWWStream::Tick(float Dt)
 {
+	const FWWStep Timed1(TEXT("the brooks"));
 	Super::Tick(Dt);
 	const APlayerCameraManager* Ear = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	if (Voices.Num() < 4 || !Ear) return;

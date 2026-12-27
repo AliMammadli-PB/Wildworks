@@ -16,8 +16,8 @@
 // ---- the pack
 int32 UGenesisSession::PackRoom() const
 {
-	int32 N=200+50*S->Era+(S->Gift(0)==1?75:0);
-	for (const auto& Side:SideGoals()) N+=Reached(Side.Goal)>=Side.Goal.Count?25:0;
+	int32 N=30+5*S->Era+(S->Gift(0)==1?5:0); // a page of the window; later ages know more kinds of things, and each takes a slot
+	for (const auto& Side:SideGoals()) N+=Reached(Side.Goal)>=Side.Goal.Count?1:0;
 	return N;
 }
 int32 UGenesisSession::Carried() const
@@ -25,6 +25,23 @@ int32 UGenesisSession::Carried() const
 	int32 N=0;
 	for (const auto& T:C->Inventory->GetStacks()) if (T.Item!="Axe"&&T.Item!="Pick"&&T.Item!="Lantern") N+=T.Count;
 	return N;
+}
+int32 UGenesisSession::SlotsOf(const TArray<FWWStack>& What)
+{
+	int32 N=0;
+	for (const auto& T:What) N+=SlotsFor(T.Count);
+	return N;
+}
+int32 UGenesisSession::PackUsed() const {return SlotsOf(C->Inventory->GetStacks());}
+// The pack itself keeps one count for each thing. What the windows show of it is cut into slots here, so that a save knows nothing of them
+// and one from before the slots loses nothing: 52 leaves are two slots now.
+TArray<UGenesisSession::FPackSlot> UGenesisSession::PackSlots() const
+{
+	TArray<FPackSlot> Out;
+	const auto& Bag=C->Inventory->GetStacks();
+	const int32 Most=bEndless?MAX_int32:SlotMost;
+	for (int32 I=0;I<Bag.Num();I++) for (int32 Left=Bag[I].Count;Left>0;Left-=FMath::Min(Left,Most)) Out.Add({I,FMath::Min(Left,Most)});
+	return Out;
 }
 // The creative game: nothing is gathered or crafted. All eras are open from the start, and whatever is built, given to a machine or thrown away
 // is back in the pack at once, so that everything else in the game goes on by its own rules: wires, belts, beds of ore.
@@ -42,59 +59,73 @@ void UGenesisSession::Provide()
 	for (const auto& D:S->Catalog->Entries)
 	{
 		if ((D.Group!="Raw"&&D.Group!="Craft"&&D.Group!="Part")||Never.Contains(D.Item)) continue;
-		if (const int32 Lack=(Single.Contains(D.Item)?1:ItemMost)-C->Inventory->CountOf(D.Item);Lack>0) C->Inventory->Add(D.Item,Lack);
+		if (const int32 Lack=(Single.Contains(D.Item)?1:EndlessMost)-C->Inventory->CountOf(D.Item);Lack>0) C->Inventory->Add(D.Item,Lack);
 	}
 }
 int32 UGenesisSession::RoomFor(FName K) const
 {
 	if (bEndless) return MAX_int32;
-	const int32 Of=ItemMost-C->Inventory->CountOf(K);
-	return FMath::Max(0,K=="Axe"||K=="Pick"||K=="Lantern"?Of:FMath::Min(Of,PackRoom()-Carried()));
+	const int32 Has1=C->Inventory->CountOf(K);
+	return FMath::Max(0,PackRoom()-PackUsed())*SlotMost+SlotsFor(Has1)*SlotMost-Has1; // the free slots, and what still goes into its own last one
 }
-bool UGenesisSession::Fits(int32 N,FName K)
+bool UGenesisSession::Fits(int32 N,FName K,FName Says)
 {
 	if (N<=RoomFor(K)) return true;
-	Self("full");
-	if (C->Inventory->CountOf(K)+N>ItemMost)
+	NoRoom(Says);
+	return false;
+}
+// The first of all these that has no place any more once those before it are in; nothing if they all go in.
+FWWStack UGenesisSession::TooMuch(const TArray<FWWStack>& What) const
+{
+	if (bEndless) return {};
+	TArray<FWWStack> Of;
+	for (const auto& T:What) if (T.Count>0) WWStacks::Add(Of,T.Item,T.Count);
+	int32 Free=PackRoom()-PackUsed();
+	for (const auto& T:Of)
 	{
-		Feedback(Name(K)+FString::Printf(TEXT("   %d / %d      "),C->Inventory->CountOf(K),ItemMost)+GX("Bundan artıq götürmək olmur","You cannot carry more of it","Bundan fazlası taşınmaz"));
-		return false;
+		const int32 Has1=C->Inventory->CountOf(T.Item),More=SlotsFor(Has1+T.Count)-SlotsFor(Has1);
+		if (More>0&&(Free-=More)<0) return T;
 	}
+	return {};
+}
+bool UGenesisSession::FitsAll(const TArray<FWWStack>& What,FName Says)
+{
+	const FWWStack Over=TooMuch(What);
+	if (Over.Item.IsNone()) return true;
+	NoRoom(Says);
+	return false;
+}
+// He says it and it is written. What did not fit stays where it is: nothing is ever laid at his feet.
+void UGenesisSession::NoRoom(FName Says)
+{
+	Self(Says);
 	if (S->Sites.ContainsByPredicate([](const FGXSite& P){return P.U.Kind=="PlayerHouse";}))
 	{
-		Feedback(GX("Çanta doludur. Yükü evin planına apar, sonra qayıt","The pack is full. Take the load to the plan of the house, then come back","Çanta dolu. Yükü evin planına götür, sonra dön"));
-		return false;
+		Feedback(GX("Çantada yer yoxdur. Yükü evin planına apar, sonra qayıt","There is no room in the pack. Take the load to the plan of the house, then come back","Çantada yer yok. Yükü evin planına götür, sonra dön"));
+		return;
 	}
-	Feedback(GX("Çanta doludur. Sandıq qur və ya nəsə at","The pack is full. Build a chest or drop something","Çanta dolu. Sandık kur ya da bir şey bırak"));
-	return false;
+	Feedback(GX("Çantada yer yoxdur. Sandıq qur və ya nəsə at","There is no room in the pack. Build a chest or drop something","Çantada yer yok. Sandık kur ya da bir şey bırak"));
 }
 bool UGenesisSession::FitsMade(const FGenesisDef& D)
 {
-	int32 Spent=0;
-	for (const auto& T:D.Cost) if (T.Item!="Axe"&&T.Item!="Pick"&&T.Item!="Lantern") Spent+=FMath::Min(T.Count,C->Inventory->CountOf(T.Item)); // the rest comes out of chests
-	if (Spent>0&&C->Inventory->CountOf(D.Item)<ItemMost) return true;
-	return Fits(1,D.Item);
+	if (bEndless) return true;
+	auto After=C->Inventory->GetStacks();
+	const int32 Before=SlotsOf(After);
+	for (const auto& T:D.Cost) WWStacks::Add(After,T.Item,-FMath::Min(T.Count,WWStacks::Count(After,T.Item))); // the rest comes out of chests
+	WWStacks::Add(After,D.Item,1);
+	if (SlotsOf(After)<=FMath::Max(PackRoom(),Before)) return true;
+	NoRoom("full");
+	return false;
 }
 FVector UGenesisSession::FeetSpot() const
 {
 	const FVector Here=(Aboard||C->bSwim)&&!C->Stood.IsZero()?C->Stood:C->GetActorLocation();
-	FHitResult Below;FCollisionQueryParams Q(NAME_None,true,C);
+	FHitResult Below;FCollisionQueryParams Q(NAME_None,true,C);SkipGround(Q,Here);
 	return C->GetWorld()->LineTraceSingleByChannel(Below,Here,Here-FVector(0,0,6000),ECC_WorldStatic,Q)?Below.ImpactPoint:Here-FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
 }
 void UGenesisSession::Stow(FName K,int32 N)
 {
-	const int32 In=FMath::Min(N,RoomFor(K));
-	if (In>0) C->Inventory->Add(K,In);
-	if (N>In) Spill(K,N-In);
-}
-void UGenesisSession::Spill(FName K,int32 N)
-{
-	const FVector At=FeetSpot();
-	bSpilled=true;
-	if (auto* Near=S->Drops.FindByPredicate([&](const FGXUnit& U){return U.Kind=="Bag"&&FVector::DistSquared(U.Pos,At)<300.*300;})) {WWStacks::Add(Near->Output,K,N);return;}
-	auto& Heap=S->Drops.AddDefaulted_GetRef();
-	Heap.Id=S->NextId++;Heap.Kind="Bag";Heap.Pos=At;Heap.Output={{K,N}};
-	AddPickup("Bag",At,1,-Heap.Id,C->GetActorRotation().Yaw+70);
+	if (N>0) C->Inventory->Add(K,N);
 }
 void UGenesisSession::Unload(TArray<FWWStack>& From)
 {
@@ -112,7 +143,7 @@ const TArray<UGenesisSession::FGXSide>& UGenesisSession::SideGoals()
 {
 	static const TArray<FGXSide> List={
 		{0,{"Trap",1,false,SAY("Tələ qur: sən işləyəndə ət özü gəlsin","Set a trap: meat comes by itself while you work","Tuzak kur: sen çalışırken et kendiliğinden gelsin")}},
-		{0,{"Campfire",1,false,SAY("Evin yanında tonqal qur: ət orada bişir","Build a campfire beside the house: meat is roasted there","Evin yanında kamp ateşi kur: et orada pişer")}},
+		{0,{"Campfire",1,false,SAY("Evin yanında tonqal qur və yandır: ət orada bişir","Build a campfire beside the house and light it: meat is roasted there","Evin yanında kamp ateşi kur ve yak: et orada pişer")}},
 		{0,{"Roast",1,false,SAY("Ov et, əti tonqalda qızart","Hunt, and roast the meat on a campfire","Avlan, eti kamp ateşinde kızart")}},
 		{0,{"FishTrap",1,false,SAY("Balıq səbətini dayaz suya qoy","Set a fish basket in shallow water","Balık sepetini sığ suya koy")}},
 		{1,{"Lantern",1,false,SAY("Fənər düzəlt: gecə yol görünsün","Make a lantern to see by at night","Fener yap: gece yolu göster")}},
@@ -141,7 +172,7 @@ const TArray<UGenesisSession::FGXSide>& UGenesisSession::SideGoals()
 }
 const UGenesisSession::FGXGoal* UGenesisSession::NextSide() const
 {
-	for (const auto& Side:SideGoals()) if (Side.Era<=S->Age()&&!S->Kept(Side.Goal.Item)&&Reached(Side.Goal)<Side.Goal.Count) return &Side.Goal;
+	for (const auto& Side:SideGoals()) if (Side.Era<=S->Age()&&!S->Kept(Side.Goal.Item)&&!(S->Def(Side.Goal.Item)&&Shut(*S->Def(Side.Goal.Item)))&&Reached(Side.Goal)<Side.Goal.Count) return &Side.Goal; // not what he may not build yet
 	return nullptr;
 }
 // Metal, chemistry, electronics: each line asks for the next thing on it, and half as much again every time round.
@@ -187,15 +218,10 @@ void UGenesisSession::Speak(int32 N,bool bFirst)
 }
 void UGenesisSession::Tales(float Dt)
 {
-	if (const bool Now=!bEndless&&Carried()>PackRoom();Now!=bHeavy)
+	if (const bool Now=!bEndless&&PackUsed()>PackRoom();Now!=bHeavy)
 	{
 		bHeavy=Now;C->ApplySpeed();
 		if (bHeavy) {Self("heavy");Feedback(GX("Çanta çox ağırdır: qaçmaq olmur","The pack is too heavy to run with","Çanta çok ağır: koşamazsın"));ToastTime=5;}
-	}
-	if (bSpilled&&ToastTime<=0)
-	{
-		bSpilled=false;
-		Feedback(GX("Çantaya sığmayan yerdəki torbadadır","What did not fit is in a sack on the ground","Çantaya sığmayan yerdeki torbada"));ToastTime=5;
 	}
 	// What a free GENESIS does about the smoke, in its own words.
 	if (S->JustHeld&&!NoSave&&ToastTime<=0)
@@ -229,7 +255,7 @@ void UGenesisSession::Tales(float Dt)
 	for (int32 N=0;N<S->Places.Num();N++)
 		if (S->Places[N].Radius>0&&!S->Found.Contains(N)&&S->SignalFrom[N]==S->Heard-1)
 		{
-			Feedback(GX("Yeni siqnal var. Yerini pusula göstərir:   ","A new signal. The compass shows where:   ","Yeni bir sinyal var. Yerini pusula gösterir:   ")+WWKeyName(WWKey("Page")));ToastTime=9;
+			Feedback(GX("Yeni siqnal var. Yerini pusula göstərir:   ","A new signal. The compass shows where:   ","Yeni bir sinyal var. Yerini pusula gösterir:   ")+WWKeySays("Page"));ToastTime=9;
 			break;
 		}
 }
@@ -237,7 +263,7 @@ void UGenesisSession::Tales(float Dt)
 const TCHAR* const (&UGenesisSession::GiftText(int32 I,int32 Way))[3]
 {
 	static const TCHAR* const Text[4][2][3]={
-		{{SAY("Çantaya 75 əşya çox sığır","The pack holds 75 more","Çantaya 75 eşya fazla sığar")},{SAY("Balta və külüng 50 % çox verir","Axe and pick give 50 % more","Balta ve kazma %50 fazla verir")}},
+		{{SAY("Çantada 5 slot artıq olur","The pack has 5 more slots","Çantada 5 slot fazla olur")},{SAY("Balta və külüng 50 % çox verir","Axe and pick give 50 % more","Balta ve kazma %50 fazla verir")}},
 		{{SAY("Mədənlər 20 % sürətli işləyir","Miners work 20 % faster","Madenler %20 hızlı çalışır")},{SAY("Külək generatorları 25 % çox güc verir","Wind turbines give 25 % more power","Rüzgâr türbinleri %25 fazla güç verir")}},
 		{{SAY("Maşınlar 15 % az elektrik işlədir","Machines draw 15 % less power","Makineler %15 az elektrik harcar")},{SAY("Generatorlar 25 % az yandırır","Generators burn 25 % less","Jeneratörler %25 az yakıt yakar")}},
 		{{SAY("Yığım maşınları 20 % sürətli işləyir","Assemblers work 20 % faster","Montaj makineleri %20 hızlı çalışır")},{SAY("Tikinti 60 m uzaqdakı sandıqlardan da götürür","Building takes from chests up to 60 m away","İnşaat 60 m uzaktaki sandıklardan da alır")}}};

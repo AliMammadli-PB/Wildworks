@@ -5,6 +5,7 @@
 #include "GenesisPaint.h"
 #include "WWAnimal.h"
 #include "GenesisCoop.h"
+#include "GenesisLearn.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWIsland.h"
@@ -44,9 +45,9 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 	auto Put=[&](FName Kind,const FString& Label,FVector At,FName Sign,int32 Group,bool bRich=false){Out.Add({Kind,Label,At,Sign,Group,bRich});};
 	// Not everything at once: a thing is shown from the age that has a use for it. The map keeps all that has been found. Plan: design/erken-oyun/plan.md.
 	const int32 Age=S->Age();
-	static const TMap<FName,int32> From={{"CopperOre",2},{"Stone",2},{"IronOre",3},{"Salt",3},{"Coal",4},{"Sand",5},{"Sulfur",6},{"Oil",6},{"Quartz",7},{"Titanium",7}};
+	// Beds are learned at the board (GenesisLearn.cpp, Finds): each age begins with its own.
 	const bool bPick=Age>1||WWStacks::Count(S->Made,"Pick")>0,bAxe=Age>0||WWStacks::Count(S->Made,"Axe")>0;
-	auto Ripe=[&](FName K){const int32* At=From.Find(K);return K=="Clay"?bPick:!At||Age>=*At;};
+	auto Ripe=[&](FName K){return K=="Clay"?bPick:K=="Stone"?Age>=2:Lore->Finds(K);};
 	if (Age<2) // what the first tools and the house are made of, the nearest of each on the ground
 		for (FName K:{FName("Fiber"),FName("Stone"),FName("Branch")})
 		{
@@ -54,7 +55,15 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 			for (const auto& I:Items) if ((I.Kind==K||(K=="Fiber"&&I.Kind=="Leaf"))&&I.Id>0&&I.Model.IsValid()) if (const double Far=FVector::DistSquared2D(I.Model->GetActorLocation(),Me);Far<Off) {Off=Far;Near=&I;}
 			if (Near) Put(K,Name(K),Near->Model->GetActorLocation(),NAME_None,1);
 		}
-	for (const auto& D:Deposits) if (Ripe(D.Item)&&(D.Key.IsNone()||D.Item=="Salt"||S->Seen.Contains(D.Key))) Put(D.Item,DepositName(D.Item),D.Pos,NAME_None,0,D.Rich>1);
+	auto Met=[&](const FGXDeposit& D){return D.Key.IsNone()||D.Item=="Salt"||S->Seen.Contains(D.Key);};
+	for (const auto& D:Deposits) if (Ripe(D.Item)&&Met(D)) Put(D.Item,DepositName(D.Item),D.Pos,NAME_None,0,D.Rich>1);
+	for (FName K:{FName("CopperOre"),FName("IronOre"),FName("Coal"),FName("Sand"),FName("Sulfur"),FName("Oil"),FName("Quartz"),FName("Titanium")}) // learned, and none of its beds met yet: the nearest is shown
+	{
+		if (!Ripe(K)||Deposits.ContainsByPredicate([&](const FGXDeposit& D){return D.Item==K&&Met(D);})) continue;
+		const FGXDeposit* Next=nullptr;
+		for (const auto& D:Deposits) if (D.Item==K&&(!Next||FVector::DistSquared2D(D.Pos,Me)<FVector::DistSquared2D(Next->Pos,Me))) Next=&D;
+		if (Next) Put(K,DepositName(K),Next->Pos,NAME_None,0,Next->Rich>1);
+	}
 	if (const FVector* Near=bPick?NearClay():nullptr) Put("Clay",DepositName("Clay"),*Near,NAME_None,0); // by the water, as long as any is left there
 	if (Station.IsValid()&&(Age>=5||S->Recording)) Put("Station",Name("Station"),Station->GetActorLocation(),"Station",1);
 	if (const auto* Isle=AWWIsland::Of(C)) for (int32 N=0;N<Isle->PlaceAt.Num();N++) if (const FName K=Isle->PlaceKind[N];S->Seen.Contains(K))
@@ -88,6 +97,7 @@ TArray<UGenesisSession::FGXSpot> UGenesisSession::Spots() const
 	for (const auto& D:S->Drops) if (D.Kind=="Bag")
 	{
 		const FString Who=WhoseBag(D);
+		if (D.Light) {Put("Heap",GX("Çantaya sığmayan yük","What did not fit","Çantaya sığmayan yük"),D.Pos,"Bag",2);continue;} // the bag he fell with is not to be looked for among these
 		Put("Bag",Who.IsEmpty()?GX("Çantan","Your bag","Çantan"):GX("Çanta: ","The bag of ","Çanta: ")+Who,D.Pos,"Bag",2);
 	}
 	for (const FVector& Pin:S->Pins) Put("Mark",GX("Sənin nişanın","Your mark","Senin işaretin"),Pin,"Mark",2);
@@ -111,54 +121,91 @@ void UGenesisSession::SeekPoint(FVector2D Turned)
 	if (S->Seek!=Was) C->Sound(C->UiMove,.35f);
 }
 
-void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
+// What DrawSeek shows, one picture at a time: the compass, the marks over the places, and the ring to choose from.
+struct FGXFinder
 {
+	using FGXSpot=UGenesisSession::FGXSpot;
+	UGenesisSession& Game;
+	AWWHUD& H;
+	const float W,K;
+	const bool bHeld;
+	AWWCharacter* const C;
+	UGenesisSave* const S;
 	const FVector Me=C->GetActorLocation();
 	const float Facing=C->GetControlRotation().Yaw,Dt=C->GetWorld()->GetDeltaSeconds();
-	auto* Own=Cast<APlayerController>(C->GetController());
 	FGXPen Pen{H.Canvas->Canvas,K,{}};
-	// Px: the height of the letters' line as the design counts it. Align: 0 from X on, 1 round X, 2 up to X. Y is the middle of the line.
+	FGXPaint Paint;
+	TArray<FGXSpot> All; // from the nearest on
+	const FGXSpot* Goal=nullptr; // the nearest of the kind that is sought
+	bool bDown=false; // the key of the ring
+	float Half=0,Y=0; // of the compass
+	static constexpr float Room=65;
+	FGXFinder(UGenesisSession& Of,AWWHUD& On,float Wide,float Scale,bool bHolds):Game(Of),H(On),W(Wide),K(Scale),bHeld(bHolds),C(Of.C),S(Of.S),Paint(On,Wide,Scale) {}
+	FString Tr(const TCHAR* Az,const TCHAR* En,const TCHAR* Turk) const {return Game.Tr(Az,En,Turk);}
+	// Px: the height of the letters' line as the design counts it. Align: 0 from X on, 1 round X, 2 up to X. Yw is the middle of the line.
 	// Names and numbers in the letters of the menus, which are narrow and so a little larger; the rest in the plain ones.
-	FGXPaint Paint(H,W,K);
-	auto Long=[&](const FString& V,float Px,bool bBold){return bBold?Paint.Long(V,Px*1.2f,TEXT("SemiBold")):Paint.Long(V,Px);};
-	auto Write=[&](FString V,float X,float Y,float Px,const FLinearColor& Tint,int32 Align=1,bool bBold=false)
+	float Long(const FString& V,float Px,bool bBold){return bBold?Paint.Long(V,Px*1.2f,TEXT("SemiBold")):Paint.Long(V,Px);}
+	void Write(FString V,float X,float Yw,float Px,const FLinearColor& Tint,int32 Align=1,bool bBold=false)
 	{
 		V=FGXPaint::Fit(V,bBold?TEXT("SemiBold"):nullptr);
 		const FSlateFontInfo F=bBold?Paint.Face(Px*1.2f,TEXT("SemiBold")):Paint.Face(Px,nullptr);
 		const FVector2D Box1(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(V,F));
-		FCanvasTextItem Item(FVector2D(FMath::RoundToDouble(X*K-Box1.X*Align*.5),FMath::RoundToDouble(Y*K-Box1.Y*.5)),FText::FromString(V),F,Tint);
+		FCanvasTextItem Item(FVector2D(FMath::RoundToDouble(X*K-Box1.X*Align*.5),FMath::RoundToDouble(Yw*K-Box1.Y*.5)),FText::FromString(V),F,Tint);
 		Item.EnableShadow(FLinearColor(0,0,0,.8f*Tint.A),FVector2D(1.5*K,1.5*K));
 		H.Canvas->DrawItem(Item);
-	};
-	auto Sign=[&](const FGXSpot& P,FVector2D At,float Size,float A)
+		WWWrote(V);
+	}
+	void Sign(const FGXSpot& P,FVector2D At,float Size,float A)
 	{
-		if (P.Sign.IsNone()) {Icon(H,P.Kind,At.X,At.Y,Size*.62f,K);return;}
+		if (P.Sign.IsNone()) {Game.Icon(H,P.Kind,At.X,At.Y,Size*.62f,K);return;}
 		const FString File=FString::Printf(TEXT("Glyph_%s"),*P.Sign.ToString());
-		if (!Icons.Contains(*File)) Icons.Add(*File,LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/%s.%s"),*File,*File)));
-		if (UTexture2D* Look=Icons[*File]) {const float Z=Size*.56f;H.DrawTexture(Look,(At.X-Z/2)*K,(At.Y-Z/2)*K,Z*K,Z*K,0,0,1,1,Dimmed(SeekWhite,A));}
-	};
-	auto Badge=[&](const FGXSpot& P,FVector2D At,float Size,float A)
+		if (!Game.Icons.Contains(*File)) Game.Icons.Add(*File,LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/%s.%s"),*File,*File)));
+		if (UTexture2D* Look=Game.Icons[*File]) {const float Z=Size*.56f;H.DrawTexture(Look,(At.X-Z/2)*K,(At.Y-Z/2)*K,Z*K,Z*K,0,0,1,1,Dimmed(SeekWhite,A));}
+	}
+	void Badge(const FGXSpot& P,FVector2D At,float Size,float A)
 	{
 		Pen.Disc(At,Size/2,Dimmed(SeekDark,A));if (P.Kind==S->Seek) Pen.Ring(At,Size/2,3,Dimmed(SeekCopper,A));else Pen.Ring(At,Size/2,1.5,Dimmed(SeekRim,A));Pen.Flush();
 		Sign(P,At,Size,A);
-	};
-	auto Metres=[&](const FVector& At){return FString::Printf(TEXT("%d m"),FMath::RoundToInt32(FVector::Dist2D(At,Me)/100));};
-	auto Turn=[&](const FVector& At){return FMath::FindDeltaAngleDegrees(Facing,float((At-Me).Rotation().Yaw));};
-
-	TArray<FGXSpot> All=Spots();
-	All.Sort([&](const FGXSpot& A,const FGXSpot& B){return FVector::DistSquared2D(A.At,Me)<FVector::DistSquared2D(B.At,Me);});
-
-	// ---- the ring
-	static const bool bShown=FParse::Param(FCommandLine::Get(),TEXT("gxseek")); // dev: the ring as if its key were held
-	const bool bDown=(bShown||(Own&&Own->IsInputKeyDown(WWKey("Seek"))&&(FSlateApplication::Get().IsActive()||WWByFile())))&&!C->bBuild&&!IsModal()&&MapUp<=0&&NoteUp<=0;
-	if (bDown&&!Seeking())
+	}
+	FString Metres(const FVector& At) const {return FString::Printf(TEXT("%d m"),FMath::RoundToInt32(FVector::Dist2D(At,Me)/100));}
+	float Turn(const FVector& At) const {return FMath::FindDeltaAngleDegrees(Facing,float((At-Me).Rotation().Yaw));}
+	float Dim(float X) const {return FMath::SmoothStep(0.f,.28f,1-FMath::Abs(X-W/2)/Half);}
+	void Under(float X0,float X1,float Yn,float High){Pen.Quad({X0,Yn-High/2},{X1,Yn-High/2},{X1,Yn+High/2},{X0,Yn+High/2},Hex(0x0B1114,.72f),Hex(0x0B1114,.72f));Pen.Flush();} // so that words read on a bright sky
+	void Named(const FString& What,const FVector& At,float X,float Yn,float A) // the name, and the distance in copper after it, together round X
+	{
+		const FString Far=Metres(At);
+		const float L=Long(What,22,true),R=Long(Far,22,true),X0=FMath::Clamp(X-(L+R+8)/2,W/2-Half,W/2+Half-(L+R+8));
+		Under(X0-9,X0+L+R+17,Yn,32);
+		Write(What,X0,Yn,22,Dimmed(SeekWhite,A),0,true);Write(Far,X0+L+8,Yn,22,Dimmed(SeekCopper,A),0,true);
+	}
+	void Draw()
+	{
+		All=Game.Spots();
+		All.Sort([&](const FGXSpot& A,const FGXSpot& B){return FVector::DistSquared2D(A.At,Me)<FVector::DistSquared2D(B.At,Me);});
+		auto* Own=Cast<APlayerController>(C->GetController());
+		static const bool bShown=FParse::Param(FCommandLine::Get(),TEXT("gxseek")); // dev: the ring as if its key were held
+		bDown=(bShown||(Own&&Own->IsInputKeyDown(WWKey("Seek"))&&(FSlateApplication::Get().IsActive()||WWByFile())))&&!C->bBuild&&!Game.IsModal()&&Game.MapUp<=0&&Game.NoteUp<=0;
+		if (bDown&&!Game.Seeking()) OpenRing();
+		Game.bSeek=bDown;
+		if (bDown) {Game.SeekSeen=FApp::GetCurrentTime();Game.SeekHeld+=Dt;S->Seen.AddUnique("SeekRing");}
+		Goal=S->Seek.IsNone()?nullptr:All.FindByPredicate([&](const FGXSpot& P){return P.Kind==S->Seek;}); // the nearest of its kind
+		Half=bHeld?560:Goal?330:200;Y=bHeld?58:40;
+		Strip();
+		if (bHeld) Crowd();
+		else if (Goal) Sought();
+		else Alone();
+		HouseSign();
+		GoalSign();
+		if (bDown) Wheel();
+	}
+	void OpenRing()
 	{
 		// The order is always the same, so that the hand learns it: beds, water, the camp, wood, other places, what is the player's own.
-		SeekRing.Reset();SeekHeld=0;SeekAim=FVector2D::ZeroVector;
-		for (const auto& P:All) SeekRing.AddUnique(P.Kind); // from the nearest on
+		Game.SeekRing.Reset();Game.SeekHeld=0;Game.SeekAim=FVector2D::ZeroVector;
+		for (const auto& P:All) Game.SeekRing.AddUnique(P.Kind); // from the nearest on
 		auto Group=[&](FName Kind){return All.FindByPredicate([&](const FGXSpot& P){return P.Kind==Kind;})->Group;};
-		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])==1&&SeekRing[I]!=S->Seek&&SeekRing[I]!="Water"&&SeekRing[I]!="Stream") SeekRing.RemoveAt(I); // no room for all: the farthest places are left out
-		for (int32 I=SeekRing.Num()-1;I>=0&&SeekRing.Num()>14;I--) if (Group(SeekRing[I])!=2&&SeekRing[I]!=S->Seek) SeekRing.RemoveAt(I); // but never what is his own: his bag lay two kilometres off and was not in the ring
+		for (int32 I=Game.SeekRing.Num()-1;I>=0&&Game.SeekRing.Num()>14;I--) if (Group(Game.SeekRing[I])==1&&Game.SeekRing[I]!=S->Seek&&Game.SeekRing[I]!="Water"&&Game.SeekRing[I]!="Stream") Game.SeekRing.RemoveAt(I); // no room for all: the farthest places are left out
+		for (int32 I=Game.SeekRing.Num()-1;I>=0&&Game.SeekRing.Num()>14;I--) if (Group(Game.SeekRing[I])!=2&&Game.SeekRing[I]!=S->Seek) Game.SeekRing.RemoveAt(I); // but never what is his own: his bag lay two kilometres off and was not in the ring
 		static const FName First[]={"Fiber","Branch","CopperOre","IronOre","Clay","Coal","Oil","Stone"},After[]={"Water","Stream","Station","Side1","FirRing"},Last[]={"Mate","Home","Boat","Truck","Friends","Bag","Mark"};
 		auto Place=[&](FName Kind)
 		{
@@ -167,46 +214,34 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 			for (int32 I=0;I<UE_ARRAY_COUNT(Last);I++) if (Last[I]==Kind) return 40+I;
 			return Group(Kind)==0?10:30;
 		};
-		SeekRing.Sort([&](const FName& A,const FName& B){const int32 X=Place(A),Z=Place(B);return X!=Z?X<Z:A.LexicalLess(B);});
-		if (const int32 I=SeekRing.IndexOfByKey(S->Seek);I>=0) SeekAim=FGXPen::Round(FVector2D::ZeroVector,100,FMath::DegreesToRadians(SeekEach()*I)-PI/2); // a short tap changes nothing
+		Game.SeekRing.Sort([&](const FName& A,const FName& B){const int32 X=Place(A),Z=Place(B);return X!=Z?X<Z:A.LexicalLess(B);});
+		if (const int32 I=Game.SeekRing.IndexOfByKey(S->Seek);I>=0) Game.SeekAim=FGXPen::Round(FVector2D::ZeroVector,100,FMath::DegreesToRadians(Game.SeekEach()*I)-PI/2); // a short tap changes nothing
 		C->Sound(C->UiSelect,.3f);
 	}
-	bSeek=bDown;
-	if (bDown) {SeekSeen=FApp::GetCurrentTime();SeekHeld+=Dt;S->Seen.AddUnique("SeekRing");}
-	const FGXSpot* Goal=S->Seek.IsNone()?nullptr:All.FindByPredicate([&](const FGXSpot& P){return P.Kind==S->Seek;}); // the nearest of its kind
-
-	// ---- the compass
-	const float Half=bHeld?560:Goal?330:200,Y=bHeld?58:40,Room=65;
+	void Strip() // the line, the ticks, the four letters
 	{
-		const FLinearColor Dark=Hex(0x0A1218,bHeld?.72f:.42f);
-		const double Low=bHeld?230:150;
-		for (int32 I=0;I<8;I++) {const float A=FMath::Square(1-I/8.f),B=FMath::Square(1-(I+1)/8.f);Pen.Quad({0,Low*I/8},{W,Low*I/8},{W,Low*(I+1)/8},{0,Low*(I+1)/8},Dimmed(Dark,A),Dimmed(Dark,B));}
+		{
+			const FLinearColor Dark=Hex(0x0A1218,bHeld?.72f:.42f);
+			const double Low=bHeld?230:150;
+			for (int32 I=0;I<8;I++) {const float A=FMath::Square(1-I/8.f),B=FMath::Square(1-(I+1)/8.f);Pen.Quad({0,Low*I/8},{W,Low*I/8},{W,Low*(I+1)/8},{0,Low*(I+1)/8},Dimmed(Dark,A),Dimmed(Dark,B));}
+		}
+		const FLinearColor Thin=Hex(0xE8EEEC,.8f);
+		for (int32 I=0;I<12;I++) {const float A=W/2-Half+Half*I/6,B=A+Half/6;Pen.Line({A,Y},{B,Y},2,Dimmed(Thin,Dim(A)),Dimmed(Thin,Dim(B)));}
+		for (int32 D=FMath::CeilToInt32((Facing-Room)/5)*5;D<=Facing+Room;D+=5)
+		{
+			const float X=W/2+(D-Facing)/Room*Half;
+			if (bHeld||Goal||D%15==0) Pen.Line({X,Y},{X,Y-(D%15?4.:9.)},1.4,Dimmed(Thin,Dim(X)),Dimmed(Thin,Dim(X)));
+		}
+		Pen.Tri({W/2-7,Y+3},{W/2+7,Y+3},{W/2,Y+12},SeekWhite,SeekWhite,SeekWhite);
+		Pen.Flush();
+		const FString Ways[]={GX("Şq","E","D"),GX("C","S","G"),GX("Q","W","B"),GX("Ş","N","K")}; // east first, as the yaw counts; the map has north up, which is -Y
+		for (int32 I=0;I<4;I++) if (const float T=FMath::FindDeltaAngleDegrees(Facing,90.f*I);FMath::Abs(T)<Room-3) Write(Ways[I],W/2+T/Room*Half,Y-25,19,I==3?SeekCopper:SeekWhite,1,true);
 	}
-	const FLinearColor Thin=Hex(0xE8EEEC,.8f);
-	auto Dim=[&](float X){return FMath::SmoothStep(0.f,.28f,1-FMath::Abs(X-W/2)/Half);};
-	for (int32 I=0;I<12;I++) {const float A=W/2-Half+Half*I/6,B=A+Half/6;Pen.Line({A,Y},{B,Y},2,Dimmed(Thin,Dim(A)),Dimmed(Thin,Dim(B)));}
-	for (int32 D=FMath::CeilToInt32((Facing-Room)/5)*5;D<=Facing+Room;D+=5)
+	struct FHeap{const FGXSpot* P;float T;int32 N;bool bRich;};
+	void Crowd() // all that lies ahead, while the key is held
 	{
-		const float X=W/2+(D-Facing)/Room*Half;
-		if (bHeld||Goal||D%15==0) Pen.Line({X,Y},{X,Y-(D%15?4.:9.)},1.4,Dimmed(Thin,Dim(X)),Dimmed(Thin,Dim(X)));
-	}
-	Pen.Tri({W/2-7,Y+3},{W/2+7,Y+3},{W/2,Y+12},SeekWhite,SeekWhite,SeekWhite);
-	Pen.Flush();
-	const FString Ways[]={GX("Şq","E","D"),GX("C","S","G"),GX("Q","W","B"),GX("Ş","N","K")}; // east first, as the yaw counts; the map has north up, which is -Y
-	for (int32 I=0;I<4;I++) if (const float T=FMath::FindDeltaAngleDegrees(Facing,90.f*I);FMath::Abs(T)<Room-3) Write(Ways[I],W/2+T/Room*Half,Y-25,19,I==3?SeekCopper:SeekWhite,1,true);
-	auto Under=[&](float X0,float X1,float Yn,float High){Pen.Quad({X0,Yn-High/2},{X1,Yn-High/2},{X1,Yn+High/2},{X0,Yn+High/2},Hex(0x0B1114,.72f),Hex(0x0B1114,.72f));Pen.Flush();}; // so that words read on a bright sky
-	auto Named=[&](const FString& What,const FVector& At,float X,float Yn,float A) // the name, and the distance in copper after it, together round X
-	{
-		const FString Far=Metres(At);
-		const float L=Long(What,22,true),R=Long(Far,22,true),X0=FMath::Clamp(X-(L+R+8)/2,W/2-Half,W/2+Half-(L+R+8));
-		Under(X0-9,X0+L+R+17,Yn,32);
-		Write(What,X0,Yn,22,Dimmed(SeekWhite,A),0,true);Write(Far,X0+L+8,Yn,22,Dimmed(SeekCopper,A),0,true);
-	};
-	if (bHeld)
-	{
-		if (const float From=FMath::FindDeltaAngleDegrees(Facing,float((-WindWay()).Rotation().Yaw));FMath::Abs(From)<Room-4) Write(GX("külək","wind","rüzgâr"),W/2+From/Room*Half,Y-46,16,SeekFar); // where it comes from
+		if (const float From=FMath::FindDeltaAngleDegrees(Facing,float((-Game.WindWay()).Rotation().Yaw));FMath::Abs(From)<Room-4) Write(GX("külək","wind","rüzgâr"),W/2+From/Room*Half,Y-46,16,SeekFar); // where it comes from
 		// One sign for the things of one kind that lie together; of two that would lie over each other the nearer stays, and the other is a dot.
-		struct FHeap{const FGXSpot* P;float T;int32 N;bool bRich;};
 		TArray<FHeap> Heaps;
 		for (const auto& P:All)
 		{
@@ -232,6 +267,10 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 			else Pen.Disc({W/2+X,Y},3.5,Heaps[I].P->Kind==S->Seek?SeekCopper:Dimmed(SeekWhite,.7f));
 		}
 		Pen.Flush();
+		Signs(Heaps,Stand,Best);
+	}
+	void Signs(const TArray<FHeap>& Heaps,const TArray<int32>& Stand,int32 Best)
+	{
 		// Only the one in the middle is named. Of the others the distance is told where the name leaves room for it.
 		float Name0=0,Name1=0;
 		if (Best>=0)
@@ -256,7 +295,7 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 			else if (const float Its=Long(Metres(P.P->At),18,false)/2;Best<0||X+Its<Name0||X-Its>Name1) {Under(X-Its-6,X+Its+6,Y+89,24);Write(Metres(P.P->At),X,Y+89,18,SeekWhite);}
 		}
 	}
-	else if (Goal)
+	void Sought() // the one thing that is looked for
 	{
 		const float T=Turn(Goal->At);
 		if (FMath::Abs(T)<Room) {const float X=W/2+T/Room*Half;Badge(*Goal,{X,Y+36},44,1);Named(Goal->Label,Goal->At,X,Y+76,1);}
@@ -267,111 +306,120 @@ void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld)
 			Badge(*Goal,{X-Way1*30,Y+36},44,1);Named(Goal->Label,Goal->At,X-Way1*30,Y+76,1);
 		}
 	}
-	else
+	void Alone() // nothing is looked for
 	{
 		for (const auto& P:All) if (const float T=Turn(P.At);FMath::Abs(T)<Room-3&&FVector::DistSquared2D(P.At,Me)<80000.*80000) Pen.Disc({W/2+T/Room*Half,Y},3.5,Dimmed(SeekWhite,.7f));
 		Pen.Flush();
 		const bool bKnown=S->Seen.Contains("Compass"),bRing=S->Seen.Contains("SeekRing");
-		if (!bKnown||!bRing) Write(!bKnown?WWKeyName(WWKey("Page"))+GX("   saxla: pusula","   hold: compass","   basılı tut: pusula"):WWKeyName(WWKey("Seek"))+GX("   saxla: nə axtarırsan","   hold: what to look for","   basılı tut: ne arıyorsun"),W/2+Half+16,Y,16,SeekWhite,0);
+		if (!bKnown||!bRing) Write(!bKnown?WWKeySays("Page")+GX("   saxla: pusula","   hold: compass","   basılı tut: pusula"):WWKeySays("Seek")+GX("   saxla: nə axtarırsan","   hold: what to look for","   basılı tut: ne arıyorsun"),W/2+Half+16,Y,16,SeekWhite,0);
 	}
-
-	// His house is always there to be found: its sign on the compass, and over the roof from forty metres on.
-	const FGXSpot* Home=S->Seek=="Home"?nullptr:All.FindByPredicate([](const FGXSpot& P){return P.Kind=="Home";}); // the nearest; looked for, it has the mark below
-	if (Home&&!bHeld)
+	void HouseSign()
 	{
-		const float T=Turn(Home->At),G=Goal?Turn(Goal->At):0; // above the name of what is sought, which begins at Y+60
-		if (FMath::Abs(T)<Room-3) {if (!Goal||FMath::Abs(FMath::FindDeltaAngleDegrees(G,T))/Room*Half>90) Badge(*Home,{W/2+T/Room*Half,Y+30},34,1);}
-		else // which way to turn, further out where what is sought lies to the same side
+		// His house is always there to be found: its sign on the compass, and over the roof from forty metres on.
+		const FGXSpot* Home=S->Seek=="Home"?nullptr:All.FindByPredicate([](const FGXSpot& P){return P.Kind=="Home";}); // the nearest; looked for, it has the mark below
+		if (Home&&!bHeld)
 		{
-			const float Way1=T<0?-1:1,X=W/2+Way1*(Half+(Goal&&FMath::Abs(G)>=Room&&G*T>0?110:20));
-			Badge(*Home,{X-Way1*26,Y+30},34,1);
-			Pen.Tri({X+Way1*9,Y+30.},{X-Way1*4,Y+22.},{X-Way1*4,Y+38.},SeekWhite,SeekWhite,SeekWhite);Pen.Flush();
+			const float T=Turn(Home->At),G=Goal?Turn(Goal->At):0; // above the name of what is sought, which begins at Y+60
+			if (FMath::Abs(T)<Room-3) {if (!Goal||FMath::Abs(FMath::FindDeltaAngleDegrees(G,T))/Room*Half>90) Badge(*Home,{W/2+T/Room*Half,Y+30},34,1);}
+			else // which way to turn, further out where what is sought lies to the same side
+			{
+				const float Way1=T<0?-1:1,X=W/2+Way1*(Half+(Goal&&FMath::Abs(G)>=Room&&G*T>0?110:20));
+				Badge(*Home,{X-Way1*26,Y+30},34,1);
+				Pen.Tri({X+Way1*9,Y+30.},{X-Way1*4,Y+22.},{X-Way1*4,Y+38.},SeekWhite,SeekWhite,SeekWhite);Pen.Flush();
+			}
+		}
+		if (Home&&!C->bBuild)
+		{
+			const float Far=float(FVector::Dist(Home->At,Me));
+			const auto* Whole=S->Units.FindByPredicate([&](const FGXUnit& U){return U.Kind=="PlayerHouse"&&FVector::DistSquared2D(Game.HouseMiddle(U),Home->At)<100;});
+			const double Rise=Whole?Game.HouseRidge(Whole->Big)+190:450; // over the ridge, however high the house is
+			if (const FVector P=H.Project(Home->At+FVector(0,0,Rise));P.Z>0&&Far>4000)
+			{
+				const FVector2D At(P.X/K,P.Y/K);
+				const float A=.9f*FMath::Clamp((Far-4000)/1000,0.f,1.f)*FMath::Clamp(float((At-FVector2D(W/2,540)).Size()-50)/110,.15f,1.f); // faint where he aims
+				Badge(*Home,At,36,A);
+				const float Its=Long(Metres(Home->At),16,false)/2;Pen.Quad({At.X-Its-6,At.Y+22},{At.X+Its+6,At.Y+22},{At.X+Its+6,At.Y+44},{At.X-Its-6,At.Y+44},Hex(0x0B1114,.72f*A),Hex(0x0B1114,.72f*A));Pen.Flush();
+				Write(Metres(Home->At),At.X,At.Y+33,16,Dimmed(SeekWhite,A));
+			}
 		}
 	}
-	if (Home&&!C->bBuild)
+	void GoalSign()
 	{
-		const float Far=float(FVector::Dist(Home->At,Me));
-		const auto* Whole=S->Units.FindByPredicate([&](const FGXUnit& U){return U.Kind=="PlayerHouse"&&FVector::DistSquared2D(HouseMiddle(U),Home->At)<100;});
-		const double Rise=Whole?HouseRidge(Whole->Big)+190:450; // over the ridge, however high the house is
-		if (const FVector P=H.Project(Home->At+FVector(0,0,Rise));P.Z>0&&Far>4000)
+		// ---- the mark over the place itself
+		if (Goal&&!C->bBuild)
 		{
-			const FVector2D At(P.X/K,P.Y/K);
-			const float A=.9f*FMath::Clamp((Far-4000)/1000,0.f,1.f)*FMath::Clamp(float((At-FVector2D(W/2,540)).Size()-50)/110,.15f,1.f); // faint where he aims
-			Badge(*Home,At,36,A);
-			const float Its=Long(Metres(Home->At),16,false)/2;Pen.Quad({At.X-Its-6,At.Y+22},{At.X+Its+6,At.Y+22},{At.X+Its+6,At.Y+44},{At.X-Its-6,At.Y+44},Hex(0x0B1114,.72f*A),Hex(0x0B1114,.72f*A));Pen.Flush();
-			Write(Metres(Home->At),At.X,At.Y+33,16,Dimmed(SeekWhite,A));
+			const float Far=float(FVector::Dist(Goal->At,Me));
+			if (const FVector P=H.Project(Goal->At+FVector(0,0,170));P.Z>0&&Far>2500)
+			{
+				const float A=FMath::Clamp((Far-2500)/1000,0.f,1.f);
+				const FVector2D At(P.X/K,P.Y/K);
+				const FLinearColor V=Dimmed(SeekCopper,A);
+				for (int32 I=0;I<4;I++) Pen.Line(FGXPen::Round(At,9,PI/2*I),FGXPen::Round(At,9,PI/2*(I+1)),2.4,V,V);
+				Pen.Flush();
+				const float Its=Long(Metres(Goal->At),16,false)/2;Pen.Quad({At.X-Its-6,At.Y+12},{At.X+Its+6,At.Y+12},{At.X+Its+6,At.Y+34},{At.X-Its-6,At.Y+34},Hex(0x0B1114,.72f*A),Hex(0x0B1114,.72f*A));Pen.Flush();
+				Write(Metres(Goal->At),At.X,At.Y+23,16,Dimmed(SeekWhite,A));
+			}
 		}
 	}
-
-	// ---- the mark over the place itself
-	if (Goal&&!C->bBuild)
+	void Wheel()
 	{
-		const float Far=float(FVector::Dist(Goal->At,Me));
-		if (const FVector P=H.Project(Goal->At+FVector(0,0,170));P.Z>0&&Far>2500)
+		const float Come=FMath::SmoothStep(0.f,.11f,Game.SeekHeld);
+		const FVector2D Mid(W/2,560);
+		const int32 N=Game.SeekRing.Num(),Chosen=Game.SeekRing.IndexOfByKey(S->Seek);
+		const double Inner=178,Outer=318*(.94+.06*Come),Each=FMath::DegreesToRadians(Game.SeekEach());
+		for (int32 I=0;I<8;I++) for (int32 J=0;J<48;J++) // a soft shade, so that it reads over snow too
 		{
-			const float A=FMath::Clamp((Far-2500)/1000,0.f,1.f);
-			const FVector2D At(P.X/K,P.Y/K);
-			const FLinearColor V=Dimmed(SeekCopper,A);
-			for (int32 I=0;I<4;I++) Pen.Line(FGXPen::Round(At,9,PI/2*I),FGXPen::Round(At,9,PI/2*(I+1)),2.4,V,V);
-			Pen.Flush();
-			const float Its=Long(Metres(Goal->At),16,false)/2;Pen.Quad({At.X-Its-6,At.Y+12},{At.X+Its+6,At.Y+12},{At.X+Its+6,At.Y+34},{At.X-Its-6,At.Y+34},Hex(0x0B1114,.72f*A),Hex(0x0B1114,.72f*A));Pen.Flush();
-			Write(Metres(Goal->At),At.X,At.Y+23,16,Dimmed(SeekWhite,A));
+			const FLinearColor Near=Hex(0x05090C,.63f*Come*FMath::Square(1-I/8.f)),Far=Dimmed(Near,FMath::Square((7-I)/(8.f-I)));
+			Pen.Quad(FGXPen::Round(Mid,60*I,2*PI*J/48),FGXPen::Round(Mid,60*I,2*PI*(J+1)/48),FGXPen::Round(Mid,60*(I+1),2*PI*(J+1)/48),FGXPen::Round(Mid,60*(I+1),2*PI*J/48),Near,Far);
 		}
+		for (int32 I=0;I<N;I++)
+		{
+			const double A=Each*I-PI/2;
+			if (I==Chosen) {Pen.Arc(Mid,Inner,Outer+10,A-Each/2,A+Each/2,Dimmed(Hex(0x24333A,.96f),Come),3);Pen.Arc(Mid,Outer+10,Outer+16,A-Each/2,A+Each/2,Dimmed(SeekCopper,Come),3);}
+			else {Pen.Arc(Mid,Inner,Outer,A-Each/2,A+Each/2,Dimmed(Hex(0x0B1114,.84f),Come),3);Pen.Arc(Mid,Outer-1.2,Outer,A-Each/2,A+Each/2,Dimmed(Hex(0xFFFFFF,.11f),Come),3);}
+		}
+		Pen.Disc(Mid,164,Dimmed(Hex(0x0B1114,.88f),Come));
+		if (Chosen>=0)
+		{
+			const double A=Each*Chosen-PI/2;
+			Pen.Tri(FGXPen::Round(Mid,172,A),FGXPen::Round(Mid,156,A-.068),FGXPen::Round(Mid,156,A+.068),SeekCopper,SeekCopper,SeekCopper);
+		}
+		Pen.Flush();
+		for (int32 I=0;I<N;I++) if (const auto* P=All.FindByPredicate([&](const FGXSpot& X){return X.Kind==Game.SeekRing[I];}))
+		{
+			const FVector2D At=FGXPen::Round(Mid,I==Chosen?256:248,Each*I-PI/2)-FVector2D(0,10);
+			Badge(*P,At,I==Chosen?66:54,Come);
+			Write(Metres(P->At),At.X,At.Y+(I==Chosen?46:40),17,Dimmed(I==Chosen?SeekCopper:SeekWhite,Come),1,I==Chosen);
+		}
+		WheelSays(Mid,Come,N);
 	}
-
-	if (!bDown) return;
-	// ---- the ring itself
-	const float Come=FMath::SmoothStep(0.f,.11f,SeekHeld);
-	const FVector2D Mid(W/2,560);
-	const int32 N=SeekRing.Num(),Chosen=SeekRing.IndexOfByKey(S->Seek);
-	const double Inner=178,Outer=318*(.94+.06*Come),Each=FMath::DegreesToRadians(SeekEach());
-	for (int32 I=0;I<8;I++) for (int32 J=0;J<48;J++) // a soft shade, so that it reads over snow too
+	void WheelSays(const FVector2D& Mid,float Come,int32 N)
 	{
-		const FLinearColor Near=Hex(0x05090C,.63f*Come*FMath::Square(1-I/8.f)),Far=Dimmed(Near,FMath::Square((7-I)/(8.f-I)));
-		Pen.Quad(FGXPen::Round(Mid,60*I,2*PI*J/48),FGXPen::Round(Mid,60*I,2*PI*(J+1)/48),FGXPen::Round(Mid,60*(I+1),2*PI*(J+1)/48),FGXPen::Round(Mid,60*(I+1),2*PI*J/48),Near,Far);
+		Write(GX("Nə axtarırsan?","What are you looking for?","Ne arıyorsun?"),Mid.X,Mid.Y-83,17,Dimmed(SeekFar,Come));
+		if (Goal)
+		{
+			int32 Many=0,Rich=0;
+			for (const auto& P:All) if (P.Kind==S->Seek) {Many++;Rich+=P.Rich;}
+			const float L=Long(Goal->Label,36,true);
+			Write(Goal->Label,Mid.X,Mid.Y-33,L>290?FMath::Max(20.f,36*290/L):36,Dimmed(SeekWhite,Come),1,true);
+			Write(Metres(Goal->At),Mid.X,Mid.Y+12,28,Dimmed(SeekCopper,Come));
+			if (Goal->Group==0) Write(FString::Printf(TEXT("%s: %d"),*GX("Bildiyin yataqlar","Beds you know","Bildiğin yataklar"),Many)+(Rich?FString::Printf(TEXT(",  %s: %d"),*GX("zəngin","rich","zengin"),Rich):FString()),Mid.X,Mid.Y+58,16,Dimmed(SeekFar,Come));
+			Write(GX("Ortada: hamısı","Middle: everything","Ortada: hepsi"),Mid.X,Mid.Y+100,16,Dimmed(SeekFar,.8f*Come));
+		}
+		else
+		{
+			Write(GX("Hamısı","Everything","Hepsi"),Mid.X,Mid.Y-20,36,Dimmed(SeekWhite,Come),1,true);
+			if (!N) Write(GX("Hələ heç nə tapmamısan","You have found nothing yet","Henüz bir şey bulmadın"),Mid.X,Mid.Y+30,16,Dimmed(SeekFar,Come));
+		}
+		// The keys, each in its own frame, and what they do.
+		FGXPaint Foot(H,W,K);
+		const FString Keys[]={GX("Siçan","Mouse","Fare"),WWKeySays("Seek")},Say[]={GX("istiqamət seç","point the way","yön seç"),GX("burax: axtar","let go: seek","bırak: ara")};
+		float Total=30;
+		for (int32 I=0;I<2;I++) {Foot.bDry=true;Total+=Foot.Cap(Keys[I],0,0)+10+Foot.Long(Say[I],18);}
+		Foot.bDry=false;
+		float X=Mid.X-Total/2;
+		for (int32 I=0;I<2;I++) {X+=Foot.Cap(Keys[I],X,924)+10;X+=Foot.Write(Say[I],X,924,18,Dimmed(SeekWhite,Come))+30;}
 	}
-	for (int32 I=0;I<N;I++)
-	{
-		const double A=Each*I-PI/2;
-		if (I==Chosen) {Pen.Arc(Mid,Inner,Outer+10,A-Each/2,A+Each/2,Dimmed(Hex(0x24333A,.96f),Come),3);Pen.Arc(Mid,Outer+10,Outer+16,A-Each/2,A+Each/2,Dimmed(SeekCopper,Come),3);}
-		else {Pen.Arc(Mid,Inner,Outer,A-Each/2,A+Each/2,Dimmed(Hex(0x0B1114,.84f),Come),3);Pen.Arc(Mid,Outer-1.2,Outer,A-Each/2,A+Each/2,Dimmed(Hex(0xFFFFFF,.11f),Come),3);}
-	}
-	Pen.Disc(Mid,164,Dimmed(Hex(0x0B1114,.88f),Come));
-	if (Chosen>=0)
-	{
-		const double A=Each*Chosen-PI/2;
-		Pen.Tri(FGXPen::Round(Mid,172,A),FGXPen::Round(Mid,156,A-.068),FGXPen::Round(Mid,156,A+.068),SeekCopper,SeekCopper,SeekCopper);
-	}
-	Pen.Flush();
-	for (int32 I=0;I<N;I++) if (const auto* P=All.FindByPredicate([&](const FGXSpot& X){return X.Kind==SeekRing[I];}))
-	{
-		const FVector2D At=FGXPen::Round(Mid,I==Chosen?256:248,Each*I-PI/2)-FVector2D(0,10);
-		Badge(*P,At,I==Chosen?66:54,Come);
-		Write(Metres(P->At),At.X,At.Y+(I==Chosen?46:40),17,Dimmed(I==Chosen?SeekCopper:SeekWhite,Come),1,I==Chosen);
-	}
-	Write(GX("Nə axtarırsan?","What are you looking for?","Ne arıyorsun?"),Mid.X,Mid.Y-83,17,Dimmed(SeekFar,Come));
-	if (Goal)
-	{
-		int32 Many=0,Rich=0;
-		for (const auto& P:All) if (P.Kind==S->Seek) {Many++;Rich+=P.Rich;}
-		const float L=Long(Goal->Label,36,true);
-		Write(Goal->Label,Mid.X,Mid.Y-33,L>290?FMath::Max(20.f,36*290/L):36,Dimmed(SeekWhite,Come),1,true);
-		Write(Metres(Goal->At),Mid.X,Mid.Y+12,28,Dimmed(SeekCopper,Come));
-		if (Goal->Group==0) Write(FString::Printf(TEXT("%s: %d"),*GX("Bildiyin yataqlar","Beds you know","Bildiğin yataklar"),Many)+(Rich?FString::Printf(TEXT(",  %s: %d"),*GX("zəngin","rich","zengin"),Rich):FString()),Mid.X,Mid.Y+58,16,Dimmed(SeekFar,Come));
-		Write(GX("Ortada: hamısı","Middle: everything","Ortada: hepsi"),Mid.X,Mid.Y+100,16,Dimmed(SeekFar,.8f*Come));
-	}
-	else
-	{
-		Write(GX("Hamısı","Everything","Hepsi"),Mid.X,Mid.Y-20,36,Dimmed(SeekWhite,Come),1,true);
-		if (!N) Write(GX("Hələ heç nə tapmamısan","You have found nothing yet","Henüz bir şey bulmadın"),Mid.X,Mid.Y+30,16,Dimmed(SeekFar,Come));
-	}
-	// The keys, each in its own frame, and what they do.
-	FGXPaint Foot(H,W,K);
-	const FString Keys[]={GX("Siçan","Mouse","Fare"),WWKeyName(WWKey("Seek"))},Say[]={GX("istiqamət seç","point the way","yön seç"),GX("burax: axtar","let go: seek","bırak: ara")};
-	float Total=30;
-	for (int32 I=0;I<2;I++) {Foot.bDry=true;Total+=Foot.Cap(Keys[I],0,0)+10+Foot.Long(Say[I],18);}
-	Foot.bDry=false;
-	float X=Mid.X-Total/2;
-	for (int32 I=0;I<2;I++) {X+=Foot.Cap(Keys[I],X,924)+10;X+=Foot.Write(Say[I],X,924,18,Dimmed(SeekWhite,Come))+30;}
-}
+};
+void UGenesisSession::DrawSeek(AWWHUD& H,float W,float K,bool bHeld) {FGXFinder(*this,H,W,K,bHeld).Draw();}
 #undef GX

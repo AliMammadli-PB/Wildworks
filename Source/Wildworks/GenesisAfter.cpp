@@ -196,7 +196,7 @@ void UGenesisSession::AfterUse(int32 What)
 			}
 			return;
 		case WWAfter::Plant:
-			if (C->Inventory->CountOf("Water")<1||C->Inventory->CountOf("Biomass")<2) {Feedback(GX("1 su və 2 biokütlə lazımdır","It takes 1 water and 2 biomass","1 su ve 2 biyokütle gerekir"));C->Sound(C->PickSounds,.3f);return;}
+			if (C->Inventory->CountOf("Water")<1||C->Inventory->CountOf("Biomass")<2) {SelfLacks(C->Inventory->CountOf("Water")<1?FName("Water"):FName("Biomass"));Feedback(GX("1 su və 2 biokütlə lazımdır","It takes 1 water and 2 biomass","1 su ve 2 biyokütle gerekir"));C->Sound(C->PickSounds,.3f);return;}
 			for (int32 I=0;I<8&&S->SaplingAt.IsZero();I++)
 				if (const FVector P=Land(FirstStump()+FRotator(0,(C->GetActorLocation()-FirstStump()).Rotation().Yaw+45*((I+1)/2)*(I%2?1:-1),0).Vector()*105);P.Z>-1000000&&!InWater(P)&&FMath::Abs(P.Z-FirstStump().Z)<90) S->SaplingAt=P-FVector(0,0,2);
 			if (S->SaplingAt.IsZero()) return;

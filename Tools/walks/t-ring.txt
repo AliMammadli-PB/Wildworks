@@ -1,0 +1,41 @@
+# 310, 181, 302, 325 and 175: a new game: the ring shows only what is known by now, and the goal says what it wants.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 8
+read
+# 302: it says which plant holds the fibre
+expect goal = Rope
+expect screen has girdə yarpaqlı
+down @Page
+wait 1.5
+# 175: the goals do not lie over the compass
+expect screen lacks girdə yarpaqlı
+up @Page
+wait 1
+down @Seek
+wait 1
+# 310: at first what lies about
+expect ring:Fiber = 1
+expect ring:Stone = 1
+expect ring:Branch = 1
+# 310: and nothing of later ages
+expect ring:CopperOre = 0
+expect ring:IronOre = 0
+expect ring:Coal = 0
+expect ring:Oil = 0
+expect ring:Station = 0
+expect ring:Meat = 0
+up @Seek
+give Fiber 3
+wait 3
+# 325: all three are there
+expect screen lacks 99 %
+near Stag 40
+did Axe 1
+wait 1
+down @Seek
+wait 1
+# 181: who has an axe is shown the nearest game
+expect ring:Meat = 1
+up @Seek
+quit

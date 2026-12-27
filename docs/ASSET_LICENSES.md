@@ -21,7 +21,7 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - Under the figures' clothes: MakeHuman's base mesh, default skeleton and weights (`Art/makehuman`), released as CC0 by the MakeHuman team / Data Collection AB; each file says so. Not the supplied main character.
 - `GX_Friends` (`Art/blender/friends.py`): the same base body, CC0, under our own clothes, with a face in plain colours; the boat is our own.
 - `GX_Bag` (`Art/blender/bag.py`): our own shape; surfaces drawn by the script or CC0 (Poly Haven linen and leather). Not the survival character's rucksack.
-- `GX_OutcropClay` (`Art/blender/clay.py`): our own shape; surfaces mud_cracked_dry_riverbed_002 and brown_mud_03 (Poly Haven, CC0).
+- `GX_OutcropClay`, `GX_OutcropCopperOre`, `GX_OutcropQuartz`, `GX_OutcropTitanium` and the heaps for the belt but stone, coal and quartz (`Art/blender/mended.py`): our own shapes and our own drawn surfaces, no scans.
 - `GX_Shingle1-7`, `GX_Scree1-5` (`Art/blender/stonebeds.py`): our own shapes, the shingle's relief raised from the height picture; surfaces from Poly Haven `ganges_river_pebbles` and `rock_face_03`, the rubble toned after `rocks_ground_09` (CC0).
 - `Art/skin/` (`Art/blender/skin.py`), worn by the machines: masks and grains made from ambientCG Metal009, Metal016, Metal046B, Metal049A, Metal055A, Metal061B, Rubber004, Concrete034, PaintedMetal004 (all CC0).
 - `GX_Tree_*` (`Art/blender/species.py`): our own shapes; leaves cut from ambientCG LeafSet001-030, bark from ambientCG Bark001-016, all CC0; birch and palm bark and snow are our own pictures.
@@ -33,11 +33,12 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 - `GX_IceCabin`, `GX_IceCabinDoor` (`Art/blender/icecabin.py`): our own shapes; `medical_box`, `metal_stool_01`, `vintage_radio_transceiver`, `barrel_03` and the surfaces rusty_metal_04/05, brown_planks_03, rough_linen, snow_02 from Poly Haven, Rope001 from ambientCG, all CC0; the blanket is our own GX_Blanket.
 - `GX_IceShed` (`Art/blender/iceshed.py`): our own shape, frost and snow; rust and snow surfaces from Poly Haven and ambientCG (CC0).
 - `GX_RigTower`, `GX_Column` (`Art/blender/rig.py`): our own shapes; surfaces rusty_metal_04/05, brown_planks_03, weathered_brown_planks, concrete_floor_02, bark_brown_02 from Poly Haven (CC0); the sign is drawn by the script.
+- `GX_Platform`, `GX_Ramp`, `GX_Column`, `GX_ColumnHead`, `GX_ColumnFoot` of `Art/genesis/works` (`Art/blender/deck.py`): our own shapes in the steel of the machines (`Art/blender/steel.py`); the lights and darks of the slab from concrete_floor_02 (Poly Haven, CC0). They take the place of those of the same names in `found`.
 - `GX_Container`, `GX_BeltTray` (`Art/blender/container.py`): our own shapes; paint and rust from rusty_metal_04/05 (Poly Haven, CC0).
 - `GX_PlayerHouse`, `GX_PlayerHousePanes`, `GX_PlayerHouseDoor` (`Art/blender/homestead.py`): our own shapes; surfaces brown_planks_03, weathered_brown_planks, bark_brown_02, rock_pitted_mossy, castle_wall_slates, concrete_floor_02, brown_mud_03 (Poly Haven, CC0), Moss002 (ambientCG, CC0). The cut ends of timbers and logs (`cutend` in `Art/blender/house.py`, also on GX_LakeHouse) are our own picture.
 - `GX_BigHouse`, `GX_BigHousePanes`, `GX_BigHouseCellar`, `GX_HouseInnerDoor` (`Art/blender/bighouse.py`): our own shapes; the surfaces of GX_PlayerHouse and rock_face_03, clay_plaster, concrete_floor_02 (Poly Haven, CC0).
 - `GX_BigHouseThings`, `GX_BigHouseCellarThings` (`Art/blender/housethings.py`): table, desk, benches, shelves, pegs, rugs, jars, bottles, sacks, cards, frames and firewood are our own shapes under brown_planks_03, weathered_brown_planks, bark_brown_02, clay_plaster, rough_linen (Poly Haven, CC0); the weave of the rugs is our own picture. From Poly Haven (CC0): Rockingchair_01, wooden_stool_01, wooden_bookshelf_worn, wine_barrel_01, wicker_basket_01/02, wooden_bucket_01, wooden_bowl_01/02, wooden_cutting_board, brass_pot_01/02, brass_pan_01, brass_goblets, ceramic_pot, metal_jug, wooden_candlestick, wooden_lantern_01, book_encyclopedia_set_01, mantel_clock_01, dutch_ship_medium, dartboard, Ukulele_01, sungka_board, painted_wooden_bench, small_wooden_table_01, spinning_wheel_01, seadogs_compass, vintage_suitcase, fishermans_hat, rubber_boots, wooden_axe_03, cross_pein_hammer, handsaw_wood, hand_plane_no4, vintage_hand_drill, rusted_spade_01, wooden_broom. The bag, blanket roll, rope and map are our own models. `Art/genesis/drawings` are charcoal drawings made by a script from our own renders of the game's people (Microsoft Rocketbox, MIT) and animals and of the lighthouse.
-- `GX_WallTorch`, `GX_ClayLamp`, `GX_HangLamp`, `GX_FluePipe`, `GX_FlueCollar`, `GX_FlueCap` (`Art/blender/lights.py`): our own shapes; the burnt clay (`fired` in `found.py`, also on GX_Kiln and GX_PlayerHouse) is our own picture; bark_brown_02, brown_planks_03, rough_linen, concrete_floor_02, brown_mud_03 (Poly Haven, CC0), Rope001 (ambientCG, CC0).
+- `GX_WallTorch`, `GX_ClayLamp`, `GX_HangLamp`, `GX_FluePipe`, `GX_FlueCollar`, `GX_FlueCap` (`Art/blender/lights.py`): our own shapes; the burnt clay (`fired` in `found.py`, also on GX_Kiln and GX_PlayerHouse) is our own picture, and so are the burnt cloth of the torch (over rough_linen) and the pressed clay of GX_FlueCollar; bark_brown_02, brown_planks_03, rough_linen, concrete_floor_02, brown_mud_03 (Poly Haven, CC0), Rope001 (ambientCG, CC0).
 - `GX_Heap*` (`Art/blender/heaps.py`): the lumps of `GX_IronOre`, `GX_CopperOre`, `GX_Stone`, `GX_Coal`, `GX_Clay`, `GX_Sand`, `GX_Quartz`, `GX_Titanium`, `GX_Sulfur` and `GX_Salt`, made light; their sources are those of the items. The sulfur heap uses the salt lumps, recoloured.
 - `GX_Chest` (`Art/blender/found.py`): Poly Haven `wooden_crate_02` (CC0), with the letters on it covered by its own wood.
 - `GX_FirCarpet1-3` (`Art/blender/carpet.py`): moss Ground037 (ambientCG) and needles forest_ground_06 (Poly Haven), both CC0, with our own grass and the clumps' sheet. `GX_RootBank` (`Art/blender/bank.py`): Poly Haven root_cluster_01, CC0, levelled.
@@ -85,12 +86,16 @@ touches or was asked to touch. This file states facts found; it is not legal adv
 | Glove leather texture `leather_red_02` | Poly Haven | CC0 | tinted black in code |
 | Manny mannequin, its animations (`Content/Characters/Mannequins`) | Unreal Engine template content | Unreal Engine EULA | not a Fab listing |
 | Factory models under `Content/Meshes` | "Epic's Factory Environment Collection" (per a code comment) | **not verified** | flag on Fab not checked yet |
-| First-person hand model `Art/user/hands/` (Hands.fbx) | downloaded by the user, source unknown | **unknown** | the current hands are built from it by `Art/blender/hands.py` |
+| First-person hand model `Art/user/hands/` (Hands.fbx) | ["Hands model rigged"](https://sketchfab.com/3d-models/hands-model-rigged-cbefd9fe847541dd8192e3281adf1bce) by SomeOne34321 (nikita887H), Sketchfab | CC BY 4.0: commercial use is allowed, **the author has to be credited** | found on 2026-12-26 in the file's own data (`hands_model_rigged.glb`, `asset.extras`) and on its page; the FBX holds the same mesh, `ClientHands_Male`. See decision 2. Not in the public game |
 | NVIDIA DLSS / Streamline plugins (`Plugins/DLSS`, `Plugins/Streamline*`) | developer.nvidia.com | NVIDIA RTX SDK EULA (accepted by the user) | not in git |
 
 ## Open decisions (left for the owner)
 1. Keep Electric Dreams as the shipped map, or return to an own map (the old forest and valley maps are in git history).
-2. Where did `Art/user/hands` come from and what is its licence? If unknown, it needs replacing before release.
+2. `Art/user/hands`: the source and the licence are known now (table above). Two things before it goes into a public game again: the credit line below in
+   `Content/Genesis/Licenses/THIRD_PARTY.txt`, and a decision of the owner's. The licence is the uploader's word; the names inside the file (`ClientHands_Male`,
+   `Hands_beretta_fire`) are those of a shooter's own files, and nothing on the page says that the uploader made it. Leaving it out, as now, is the safe way.
+   Credit: "Hands model rigged" by SomeOne34321, https://sketchfab.com/3d-models/hands-model-rigged-cbefd9fe847541dd8192e3281adf1bce, CC BY 4.0
+   (http://creativecommons.org/licenses/by/4.0/), changed for this game.
 3. Check the Fab flag and licence of the factory models in `Content/Meshes`.
 
 ## Left out of the public game (Ali's choice, 2026-12-25)
@@ -104,6 +109,8 @@ own `M_Default*`, `MI_Default*` and `M_Transmission` are, which the Poly Haven m
 
 What stays, on Ali's word that it came from their own Fab and ChatGPT accounts: the player's character (Arberry), the ground and the small things
 on it (Electric Dreams, Megascans), and the wolf pictures of the interface. No receipt has been seen.
+
+The game's icon since 27 December 2026 (`Art/genesis/interface/Icon2316.png`, the old radio at 23:16) is a picture Ali gave and chose; where it was made he has not said.
 
 NVIDIA DLSS and Streamline: the notice is in `Content/Genesis/Licenses/THIRD_PARTY.txt` and on the title screen. The RTX SDKs license that lies in the plugin
 (14 March 2024) lets their DLLs go out inside a game, not the tools for developers (1c): `sl.imgui` and the "Development" folders are taken out of the public package
@@ -183,7 +190,7 @@ told before a commercial release (4). Only the owner can do these, at https://de
 - The wreck and what lies on the beach (`island.py`): Poly Haven models lifebuoy, life_jacket, plastic_container, barrel_03, wooden_crate_02, dead_tree_trunk, dead_quiver_trunk, dry_branches_medium_01; surfaces rusty_metal_04, rusty_metal_05, weathered_planks; Rope001. The ship and the containers are our own; the name on the hull is drawn with DejaVu Sans Bold.
 - `GX_Buoy` and `GX_Flotsam3` (`island.py`, 2026-12-25), Poly Haven models, CC0: [ocean_buoy](https://polyhaven.com/a/ocean_buoy), [plastic_crate_02](https://polyhaven.com/a/plastic_crate_02), [plastic_jerrycan](https://polyhaven.com/a/plastic_jerrycan) (the worn label on it is part of its texture), [oil_tin](https://polyhaven.com/a/oil_tin); the boards are weathered_planks.
 - The beds of the far biomes (`island.py`): Poly Haven models namaqualand_boulder_02, _04, _05, namaqualand_rocks_01; surfaces sand_01, mud_cracked_dry_03, brown_mud_03, clay_plaster; the crystals are our own.
-- Rock, coast, fen and wood floor (`Art/blender/nature.py`): Poly Haven models coastal_cliff_01, _02, _04, namaqualand_cliff_02, coast_rocks_03, _05, coast_land_rocks_02, _03, sand_rocks_small_01, pine_roots, root_cluster_02, bark_debris_01, fern_02, moss_01, shrub_sorrel_01, weed_plant_02, dry_branches_medium_01; LeafSet001. Reeds, tussock and dead trees are our own.
+- Rock, coast, fen and wood floor (`Art/blender/nature.py`): Poly Haven models coastal_cliff_01, _02, _04, namaqualand_cliff_02, coast_rocks_03, _05, coast_land_rocks_02, _03, sand_rocks_small_01, pine_roots, bark_debris_01, fern_02, moss_01, shrub_sorrel_01, weed_plant_02, dry_branches_medium_01; the flanks of GX_ShoreRock1 also wear the texture rock_face_03 (Poly Haven, CC0); LeafSet001. Reeds, tussock and dead trees are our own.
 - The island's ground (`Art/island/surfaces`, made by `Tools/ground_surfaces.py`): 19 surfaces from Poly Haven, and Ground037, Ground055S and Ground080 from ambientCG, named as there; all CC0. The grains of sand are our own (`Tools/island_surfaces.py`).
 - `GX_Hammer` can take the place of the CC BY hammer in `Art/genesis/mining`; its credit has to stay for as long as that one is in the game.
 
@@ -359,6 +366,7 @@ Voices that were tried. Up to 0.9.0 the game had others (Piper `fahrettin`, Koko
 
 ## The house and the power line (Art/blender/house.py, Art/blender/power.py)
 Our own shapes. Their surfaces are CC0 photographs of Poly Haven: weathered_brown_planks, brown_planks_03, castle_wall_slates, rusty_metal_04, rusty_metal_05 (https://polyhaven.com/license).
+The boards, beams and shingles of the timber pieces (GX_Wall, Window, Door, DoorFrame, Floor, Base, Roof*, Gable*, Stairs) and of GX_BigHouse wear one picture put together by `Art/blender/planks.py` from Poly Haven photographs, all CC0: old_planks_02, dark_wooden_planks, wood_planks, wood_planks_grey, brown_planks_09, brown_planks_03, wooden_planks; its moss is Moss002 of ambientCG (CC0). The sawn ends of GX_MineTimber are drawn by the script (`cutend` in `house.py`).
 
 ## The places on the island and the boats (Art/blender/places.py)
 Our own shapes. Surfaces, all CC0: Poly Haven castle_wall_slates, weathered_brown_planks, brown_planks_03, bark_brown_02, concrete_floor_02, brown_mud_03, rusty_metal_04, rusty_metal_05; ambientCG Rope001, TreeEnd001, ThatchedRoof001A. Scans inside them, CC0 of Poly Haven: wooden_crate_02, barrel_03, boulder_01, namaqualand_boulder_03, _04, _05, namaqualand_rocks_01.
@@ -391,8 +399,8 @@ Our own shapes; embers, ash, wool, felt and the soot stains are drawn by the scr
 Our own shapes; metal, circuits, silicon and the screen are drawn by the script. CC0 surfaces of Poly Haven: bark_brown_02, brown_planks_03, weathered_brown_planks, concrete_floor_02, castle_wall_slates, brown_mud_03, rusty_metal_04, rusty_metal_05; ambientCG Rope001, TreeEnd001, Clay005. The young pine in the pot: pine_sapling_small (Poly Haven, CC0).
 
 ## Birds, fish, frog and the fish trap (Art/blender/life.py)
-GX_Grouse, GX_Gull, GX_Duck, GX_DuckSwim, GX_Fish, GX_FishRoast, GX_Frog, GX_FishTrap: our own shapes, and our own drawn feathers, scales and skin. The bark of the trap and the fine grain of the frog's skin are Poly Haven surfaces (CC0): bark_brown_02, clay_plaster.
-GX_Lizard, GX_LizardRun (`Art/blender/life.py`), Fawn (`Art/blender/fawn.py`): the lizard is our own shape and skin. The fawn is grown out of the CC0 doe of Cestmir Dammer (kelgar.org), its coat and spots are ours.
+GX_Grouse, GX_Gull, GX_Duck, GX_DuckSwim, GX_Fish, GX_FishRoast, GX_Frog, GX_FishTrap: our own shapes, and our own drawn feathers, scales and skin. The bark of the trap is a Poly Haven surface (CC0): bark_brown_02. GX_Fish is made by `Art/blender/gathered.py`, GX_FishRoast by `food.py`, GX_Frog by `critters.py`.
+GX_Lizard, GX_LizardRun (`Art/blender/critters.py`), Fawn (`Art/blender/fawn.py`): the lizard is our own shape and skin. The fawn is grown out of the CC0 doe of Cestmir Dammer (kelgar.org), its coat and spots are ours.
 
 ## The truck's load and its tracks (Art/blender/cargo.py, tracks.py)
 GX_TruckCrate1, 2, 3: Poly Haven models (CC0): wooden_crate_02, old_military_crate. GX_TruckOre, GX_TruckOreFull: Poly Haven namaqualand_rocks_01 and ganges_river_pebbles (CC0), recoloured. Art/genesis/ground/TruckTrackMud_*, TruckTrackSnow_*: drawn by our script; the mud's grain is Poly Haven brown_mud_03 (CC0).
@@ -446,7 +454,19 @@ M_DustPuff, M_Flame, M_Drop, M_Undone and M_Made are made by the script from its
 - Sounds: `Tools/chess_audio.py` makes them from sines and noise. No recording.
 - The engine (`Source/Wildworks/ChessBrain.cpp`): written for this game. No code, tables or network of another program is in it. Stockfish 16 (GPL 3) was used on the developer's side only, as an opponent to measure the strength; it is not distributed.
 
+## The domino table (`Art/genesis/found/GX_Domino*`, `Icon_Domino*`, `Art/audio/real/domino_*`, 2026-12-26)
+- Models and pictures: our own, made from nothing by `Art/blender/dominoset.py`; wear and dirt from `Art/skin` as for the machines. The robot, the stool and the rope are those of the chess table.
+- Sounds: `Tools/domino_audio.py` makes them from sines and noise. No recording.
+- Rules: `docs/DOMINO.md` names its sources. Rules only; the code is written for this game.
+
 ## The analysis of a chess game, 2026-12-25
 - `Art/chess/*.tsv`: the openings, from https://github.com/lichess-org/chess-openings, CC0. The Azerbaijani names are ours (`Tools/chess/openings.py`).
 - `Art/genesis/coach/*_AZ.flac`: our own text (`Tools/chess/words.py`), spoken by the ElevenLabs library voice "Aslan - Azerbaijani Narrator" (model eleven_v4) on the owner's paid account, cut by `Tools/coach_voice.py`.
 - Stockfish and python-chess only measured how good the analysis is (`Tools/chess/coach_match.py`). Nothing of them is in the game.
+- `Content/Genesis/Chess/caissa.exe`: the Caissa chess engine 2.0 by Michał Witanowski, MIT licence. Source https://github.com/Witek902/caissa, tag 2.0, commit bb725799e9b19ebdaa0d584f5433fc1c3019e349, unchanged. The owner agreed to it on 2026-12-26.
+  - Not the file of the official release: we built it ourselves from that source with `Tools/chess/caissa.sh` (Zig 0.17.1, whose LLVM libc++ and mingw-w64 parts are linked in; their licences ask for no more than this note), because GitHub's release files could not be reached. SHA-256 41f4ac914f962c12e41e1395ce36d0b18cea86f5c48f66504480ceb40a7e5085, 76486144 bytes.
+  - Compiler and flags: clang of Zig 0.17.1, target x86_64-windows-gnu, -mcpu=haswell -std=c++20 -O3 -funroll-loops -fno-rtti -fno-exceptions -fomit-frame-pointer -fno-math-errno -fno-trapping-math -fno-stack-protector -fno-sanitize=all, defines CONFIGURATION_FINAL NDEBUG USE_SSE USE_SSE2 USE_SSE4 USE_POPCNT USE_AVX2 (all in the script). It imports only KERNEL32, ADVAPI32 and Windows' own C runtime: nothing for networks.
+  - The network inside it: `eval-ml-8-152B-spsa.pnn` from https://github.com/Witek902/Caissa-Nets, commit 299da9e5ced61b720474f1bd02324b2e84bcb317. Its README puts all networks there under MIT, the same as the engine. It also says that about 1 % of the training data were Stockfish's games from Fishtest.
+  - Syzygy prober (Ronald de Man, basil00, Jon Dart), MIT, part of that source. No tablebases are in the game.
+  - MIT allows commercial use, changes and passing it on when the notice goes along: `Content/Genesis/Licenses/THIRD_PARTY.txt` has it.
+  - Risk: the program is not signed. A virus scanner that does not know it may block it; then our own engine does the analysis.

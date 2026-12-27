@@ -1,6 +1,7 @@
 // Night and camp (lantern, campfire, lamp, bed), what grows back, where water and oil are, and the end of the story:
 // the GENESIS core in the observatory.
 #include "GenesisSession.h"
+#include "WWDiary.h"
 #include "GenesisCoop.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "UObject/UObjectIterator.h"
@@ -144,7 +145,7 @@ void UGenesisSession::Shades()
 	}
 	TArray<UPointLightComponent*,TInlineAllocator<16>> Own; // those of his house: without a shadow they would shine through its walls
 	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)if(S->Units[I].Kind=="PlayerHouse"&&S->Units[I].Big&&Bodies[I].Body.IsValid())
-		for(FName Which:{FName("Cellar"),FName("Hatch"),FName("Rooms")})for(auto* Part:Bodies[I].Body->GetComponentsByTag(UPointLightComponent::StaticClass(),Which))Own.Add(Cast<UPointLightComponent>(Part));
+		for(FName Which:{FName("Cellar"),FName("Hatch"),FName("Below"),FName("Rooms"),FName("Lit")})for(auto* Part:Bodies[I].Body->GetComponentsByTag(UPointLightComponent::StaticClass(),Which))Own.Add(Cast<UPointLightComponent>(Part));
 	Lamps.Append(Own);
 	bool bDown=false;
 	for(const auto& L:MineLamps)if(L.IsValid()){Lamps.Add(L.Get());bDown|=L->IsVisible()&&FVector::DistSquared(L->GetComponentLocation(),Eye)<4500.*4500;}
@@ -186,12 +187,9 @@ void UGenesisSession::Shades()
 }
 
 // ---- every frame
-void UGenesisSession::CampTick(float Dt)
+// Fires and lamps: lit or out, the flicker, the crackle.
+void UGenesisSession::FireTick(float Clock)
 {
-	if(!bPlaced)return;
-	if((ShadeClock+=Dt)>.5f){ShadeClock=0;Shades();HouseLight();}
-	TorchTick(Dt);
-	const float Clock=C->GetWorld()->GetTimeSeconds();
 	for(int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++)
 	{
 		const auto& U=S->Units[I];
@@ -215,33 +213,10 @@ void UGenesisSession::CampTick(float Dt)
 		L->SetIntensity((Oven?GXOven:GXFire)*Flick);
 		for(auto* Part:Bodies[I].Body->GetComponentsByTag(UStaticMeshComponent::StaticClass(),"Flame"))Cast<UStaticMeshComponent>(Part)->SetRelativeScale3D(FVector(.75f+.25f*Low,.75f+.25f*Low,Flick));
 	}
-	if(bLantern)
-	{
-		if(C->Inventory->CountOf("Lantern")<=0)Lantern(); // dropped
-		else LanternLight->SetIntensity(11*(1+.05f*FMath::PerlinNoise1D(Clock*5)));
-	}
-	if(Sleep>0)
-	{
-		Sleep-=Dt;
-		if(!bSlept&&Sleep<1.6f){bSlept=true;PassNight();}
-	}
-	if(Finale>0)Finale-=Dt;
-	if((GrowClock+=Dt)>3){GrowClock=0;GrowBack();}
-	// The first dusk says what helps against it, while there is still light to do it by.
-	if(const float H=Hour();H>17&&H<19.5f&&!S->Milestones.Contains("Dusk"))
-	{
-		S->Milestones.Add("Dusk");
-		Self("dark");
-		const bool bBed=S->Units.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="Bed";});
-		if(!bBed){Feedback(GX("Bir saata qaranlıq düşür. Çarpayı, tonqal və ya fənər hazırla","Dark in an hour. Make a bed, a campfire or a lantern","Bir saate karanlık çöker. Yatak, kamp ateşi veya fener yap"));ToastTime=8;}
-		else if(C->Inventory->CountOf("Lantern")<=0){Feedback(GX("Bir saata qaranlıq düşür. Çarpayıda səhərə qədər yatmaq olar","Dark in an hour. The bed takes you to the morning","Bir saate karanlık çöker. Yatakta sabaha kadar uyunur"));ToastTime=8;}
-	}
-	bool Trip=false;
-	for(int32 I:S->Machines)Trip|=S->Units[I].Tripped;
-	if(Trip&&!bTripped){Self("overload");Feedback(GX("Şəbəkə yükləndi və söndü. Generator əlavə et","Grid overloaded and off. Add a generator","Şebeke aşırı yüklendi. Jeneratör ekle"));ToastTime=6;C->Sound(C->UiBack,.6f);}
-	bTripped=Trip;
-	// With the core running, two rains out of three no longer come.
-	if(!TestWeather&&S->Milestones.Contains("Genesis"))Weather=Spell()%5==2&&Spell()%15!=2?0:-1;
+}
+// dev: -gxcamptest, -gxcampview
+void UGenesisSession::DevCamp()
+{
 #if !UE_BUILD_SHIPPING
 	if(static bool bTested=false;!bTested&&NoSave){bTested=true;if(FParse::Param(FCommandLine::Get(),TEXT("gxcamptest")))CampTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxeratest")))EraTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxselftest")))SelfTest();else if(FParse::Param(FCommandLine::Get(),TEXT("gxcooptest")))CoopTest();} // the camp test ends with the era test
 	DevClayAndSound();
@@ -449,6 +424,44 @@ void UGenesisSession::CampTick(float Dt)
 		S->Held=NAME_None;View=0;
 	}
 #endif
+}
+void UGenesisSession::CampTick(float Dt)
+{
+	const FWWStep Timed1(TEXT("the camp"));
+	if(!bPlaced)return;
+	if((ShadeClock+=Dt)>.5f){ShadeClock=0;Shades();HouseLight();}
+	TorchTick(Dt);
+	const float Clock=C->GetWorld()->GetTimeSeconds();
+	FireTick(Clock);
+	if(bLantern)
+	{
+		if(C->Inventory->CountOf("Lantern")<=0)Lantern(); // dropped
+		else LanternLight->SetIntensity(11*(1+.05f*FMath::PerlinNoise1D(Clock*5)));
+	}
+	if(Sleep>0)
+	{
+		Sleep-=Dt;
+		if(!bSlept&&Sleep<1.6f){bSlept=true;PassNight();}
+	}
+	if(Finale>0)Finale-=Dt;
+	if((GrowClock+=Dt)>3){GrowClock=0;GrowBack();}
+	// The first dusk says what helps against it, while there is still light to do it by.
+	if(const float H=Hour();H>17&&H<19.5f&&!S->Milestones.Contains("Dusk"))
+	{
+		S->Milestones.Add("Dusk");
+		Self("dark");
+		const bool bBed=S->Units.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="Bed";});
+		if(!MayBuild("Campfire")){Feedback(GX("Bir saata qaranlıq düşür. Evi bitir: tonqal və çarpayı ondan sonra açılır","Dark in an hour. Finish the house: the campfire and the bed open after it","Bir saate karanlık çöker. Evi bitir: kamp ateşi ve yatak ondan sonra açılır"));ToastTime=8;}
+		else if(!bBed){Feedback(GX("Bir saata qaranlıq düşür. Çarpayı, tonqal və ya fənər hazırla","Dark in an hour. Make a bed, a campfire or a lantern","Bir saate karanlık çöker. Yatak, kamp ateşi veya fener yap"));ToastTime=8;}
+		else if(C->Inventory->CountOf("Lantern")<=0){Feedback(GX("Bir saata qaranlıq düşür. Çarpayıda səhərə qədər yatmaq olar","Dark in an hour. The bed takes you to the morning","Bir saate karanlık çöker. Yatakta sabaha kadar uyunur"));ToastTime=8;}
+	}
+	bool Trip=false;
+	for(int32 I:S->Machines)Trip|=S->Units[I].Tripped;
+	if(Trip&&!bTripped){Self("overload");Feedback(GX("Şəbəkə yükləndi və söndü. Generator əlavə et","Grid overloaded and off. Add a generator","Şebeke aşırı yüklendi. Jeneratör ekle"));ToastTime=6;C->Sound(C->UiBack,.6f);}
+	bTripped=Trip;
+	// With the core running, two rains out of three no longer come.
+	if(!TestWeather&&S->Milestones.Contains("Genesis"))Weather=Spell()%5==2&&Spell()%15!=2?0:-1;
+	DevCamp();
 }
 
 // ---- sleep
@@ -701,7 +714,7 @@ float UGenesisSession::SpareAt(FVector At,bool Firm) const
 		if(U.Kind=="Pole"&&S->Grids.IsValidIndex(U.Circuit)&&FVector::Dist2D(U.Pos,At)<2000)
 		{
 			const auto& G=S->Grids[U.Circuit];
-			Best=FMath::Max(Best,G.Tripped?0.f:FMath::Max(0.f,Firm?FMath::Min(G.Supply-G.Demand,G.Firm):G.Supply-G.Demand));
+			Best=FMath::Max(Best,G.Tripped?0.f:FMath::Max(0.f,Firm?FMath::Min(G.Supply-G.Most,G.Firm):G.Supply-G.Most)); // spare even when all of the machines work
 		}
 	return Best;
 }

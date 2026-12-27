@@ -1,0 +1,43 @@
+# 164: a grid with more load than power blows, and says how much is missing. A wood generator of 6 kW and a smelter of 8.
+# Wildworks /Game/Maps/AnimQA -genesis -gxskip -gxkit -gxnofilm -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+world
+wait 3
+face 0 0
+put Burner 8
+load Burner Wood 10
+face 90 0
+put Smelter 10
+load Smelter CopperOre 20
+wait 2
+tap B
+# the shelf of the poles and lines
+tap Down 4
+tap Four
+wait 1
+near Burner 1.8
+wait 1
+mark links
+tap LMB
+wait 1
+near Smelter 1.8
+wait 1
+tap LMB
+wait 1
+say
+expect +links = 1
+tap Escape
+wait 2
+# 164: eight asked for, six made, no battery
+expect supply:Smelter = 6
+expect demand:Smelter = 8
+wait 10
+expect tripped:Smelter = 1
+expect live:Smelter = 0
+near Smelter 1.8
+wait 1
+tap E
+wait 1
+# 164: it names the kilowatts that are missing
+expect toast has Güc çatmır
+expect toast has kW
+quit

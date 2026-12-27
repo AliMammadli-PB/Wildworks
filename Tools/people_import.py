@@ -1,6 +1,6 @@
 """People with real faces (Art/blender/people.py, afloat.py; Microsoft Rocketbox, MIT) to /Game/Genesis/People, on the mannequin's bones:
 GX_Mate, the friend's body for two in one world, whose jacket takes a colour by Tint (UGenesisSession::MateTick); GX_NigarAfloat and GX_RaufAfloat with
-one clip each (<name>Clip), seated in the boat at the end (UGenesisSession::LampTick). Needs a real renderer (no -nullrhi).
+one clip each (<name>Clip), seated in the boat at the end (UGenesisSession::LampTick); GX_RaufSits, who breathes by the fire (FGXSignal::Tick). -wwonly=<name> brings in one alone. Needs a real renderer (no -nullrhi).
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/people_import.py -unattended -RenderOffscreen -nosound"""
 import unreal as u
 from pathlib import Path
@@ -40,10 +40,32 @@ def mother(name, pics, part, hair):   # hair: strands cut out by the picture's a
     for e, out, p in ends: assert lib.connect_material_property(e, out, p), p
     lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 mothers = {}
+only = next((w.split('=', 1)[1] for w in u.SystemLibrary.get_command_line().split() if w.startswith('-wwonly=')), '')
+LONG = {'GX_NigarAfloat': 19.6, 'GX_RaufAfloat': 19.6, 'GX_RaufSits': 4.}   # seconds of the clip, as the code counts on them
+# Whose pictures come from two people: slot -> (is it hair, colour, normals, shine)
+OWN = {'GX_RaufSits': {'GX_RaufHair_opacity': (True, 'GX_RaufHair_opacity_C'), 'GX_RaufHair_head': (False, 'GX_RaufHair_head_C', 'm027_head_N', 'm027_head_R'), 'GX_Rauf_YasSac': None,
+    'GX_Rauf_opacity': (True, 'm022_opacity_C'), 'GX_Rauf_head': (False, 'm022_head_C', 'm022_head_N', 'm022_head_R'), 'GX_Rauf_body': (False, 'Rauf_Body_C', 'm022_body_N', 'm022_body_R')}}
+
+def ready(p, kind, hair):   # as pic(), for a picture that is named outright
+    p.set_editor_property('srgb', kind == 'C'); p.set_editor_property('compression_settings', {'C': u.TextureCompressionSettings.TC_DEFAULT, 'N': u.TextureCompressionSettings.TC_NORMALMAP, 'R': u.TextureCompressionSettings.TC_MASKS}[kind])
+    if kind == 'N': p.set_editor_property('flip_green_channel', True)
+    if hair: p.set_editor_property('do_scale_mips_for_alpha_coverage', True); p.set_editor_property('alpha_coverage_thresholds', u.Vector4(0, 0, 0, .4))
+    p.set_editor_property('virtual_texture_streaming', False); eal.save_loaded_asset(p, False); return p
+
+def wet():   # strands of hair that hang in his face: one dark colour, a wet shine
+    at = f'{DEST}/M_PersonWet'
+    if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))
+    else: m = tools.create_asset('M_PersonWet', DEST, u.Material, u.MaterialFactoryNew())
+    m.set_editor_property('used_with_skeletal_mesh', True); m.set_editor_property('two_sided', True)
+    c = lib.create_material_expression(m, u.MaterialExpressionConstant3Vector, -350, 0); c.set_editor_property('constant', u.LinearColor(.012, .0095, .008, 1))
+    for v, p in ((.4, P.MP_ROUGHNESS), (.56, P.MP_SPECULAR)):
+        e = lib.create_material_expression(m, u.MaterialExpressionConstant, -350, 200); e.set_editor_property('r', v); assert lib.connect_material_property(e, '', p)
+    assert lib.connect_material_property(c, '', P.MP_BASE_COLOR); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 
 for f in sorted(SRC.glob('GX_*.glb')):
     name = f.stem
-    if name != 'GX_Mate' and not name.endswith('Afloat'): continue   # the others are only for the films
+    if name != 'GX_Mate' and name not in LONG: continue   # the others are only for the films
+    if only and only not in name: continue
     assert f.stat().st_size > 1e6, f'{f.name} is only a pointer: git lfs pull'
     short, raw = name[3:], f'{DEST}/Raw/{name}'
     for old in (f'{DEST}/{name}', f'{DEST}/{name}Clip'):
@@ -56,7 +78,19 @@ for f in sorted(SRC.glob('GX_*.glb')):
     mesh = next((a for a in got if isinstance(a, u.SkeletalMesh)), None); assert mesh, f'{name}: no body among {[a.get_name() for a in got]}'
     pics = {a.get_name(): a for a in got if isinstance(a, u.Texture2D)}
     slots = list(mesh.get_editor_property('materials')); worn = []
-    for s in slots:
+    for s in slots if name in OWN else ():
+        old = s.get_editor_property('material_interface'); word = f'{s.get_editor_property("material_slot_name")} {old.get_name() if old else ""}'
+        key = next((k for k in OWN[name] if k in word), None); assert key, f'{name}: a slot nobody knows: {word}'
+        if not OWN[name][key]: x = wet()
+        else:
+            hair, *of = OWN[name][key]; at = f'{DEST}/MI_{short}_{key[3:]}'; x = u.load_asset(at) if eal.does_asset_exist(at) else tools.create_asset(f'MI_{short}_{key[3:]}', DEST, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
+            lib.set_material_instance_parent(x, u.load_asset(f'{DEST}/M_PersonHair' if hair else f'{DEST}/M_Person'))
+            for n, k, its in zip(('Colour', 'Normals', 'Shine'), 'CNR', of):
+                p = pics.get(its) or next((a for q, a in sorted(pics.items()) if its in q), None); assert p, f'{its} not among {sorted(pics)}'
+                lib.set_material_instance_texture_parameter_value(x, n, ready(p, k, hair))
+            lib.update_material_instance(x); eal.save_loaded_asset(x, False)
+        s.set_editor_property('material_interface', x); worn.append(key)
+    for s in () if name in OWN else slots:
         old = s.get_editor_property('material_interface'); word = f'{s.get_editor_property("material_slot_name")} {old.get_name() if old else ""}'
         part = next((p for p in ('head', 'opacity', 'bandage') if p in word), 'body'); what = 'Jacket' if 'Jacket' in word else part; hair = part == 'opacity'
         if hair not in mothers: mothers[hair] = mother('M_PersonHair' if hair else 'M_Person', pics, part, hair)
@@ -68,7 +102,7 @@ for f in sorted(SRC.glob('GX_*.glb')):
     if name == 'GX_Mate': assert 'Jacket' in worn, worn
     else:
         clip = next((a for a in got if isinstance(a, u.AnimSequence)), None); assert clip, f'{name}: no clip among {[a.get_name() for a in got]}'
-        assert abs(clip.get_play_length() - 19.6) < .2, f'{name}: {clip.get_play_length():.2f} s, GenesisSea.cpp counts on 19.6'
+        assert abs(clip.get_play_length() - LONG[name]) < .2, f'{name}: {clip.get_play_length():.2f} s, the code counts on {LONG[name]}'
         eal.save_loaded_asset(clip, False); assert eal.rename_asset(clip.get_path_name(), f'{DEST}/{name}Clip')
     b = u.load_asset(f'{DEST}/{name}').get_bounds()
     u.log_warning(f'WW people: {name}, slots {worn}, {b.box_extent.z * 2:.0f} cm tall, {b.box_extent.x * 2:.0f} along X, {b.box_extent.y * 2:.0f} along Y')

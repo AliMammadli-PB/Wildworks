@@ -487,3 +487,7 @@ Poly Haven, all CC0 1.0: `rusty_metal_04`, `rusty_metal_05`, `rust_coarse_01`, `
 ## The tape reader of 23:16 (2026-12-27)
 `Art/genesis/found/GX_Reader.glb`, `GX_ReaderReelL.glb`, `GX_ReaderReelR.glb`, `GX_ReaderTape.glb`, `Icon_Reader.png`: modelled and painted by scripts of our own, no real maker's name or model. Photographs under the paint, all CC0 1.0: Poly Haven `rust_coarse_01`;
 ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `SurfaceImperfections013`. The letters are drawn with Liberation Sans (SIL OFL 1.1).
+
+## Rauf by the fire of 23:16 (2026-12-27)
+`Art/genesis/people/GX_RaufSits.glb`: body, face, clothes and hair are Microsoft Rocketbox's (Male_Adult_17, the hair of Male_Adult_20), MIT, as the people above; the wet strands, the pose and the breathing are our own.
+`Art/genesis/found/GX_SeatStump.glb` (`Tools/seat_stump.py`): our own shape under the bark and end grain of the bed's logs (`GX_Bed.glb`, CC0, above).

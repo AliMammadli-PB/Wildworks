@@ -427,7 +427,7 @@ void FGXSignal::FireTick(float Dt)
 		return;
 	}
 	Shade=Fire->Id;
-	const FVector Over=Home.Land(Fire->Pos+(Fire->Pos-Me).GetSafeNormal2D()*165);
+	const FVector Over=Home.Land(Fire->Pos+(Fire->Pos-Me).GetSafeNormal2D()*145); // his eyes are on the fire from there
 	auto* Look=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/People/GX_RaufSits.GX_RaufSits"),nullptr,LOAD_NoWarn|LOAD_Quiet);
 	auto* Clip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Genesis/People/GX_RaufSitsClip.GX_RaufSitsClip"),nullptr,LOAD_NoWarn|LOAD_Quiet);
 	if (Look&&Over.Z>-1000000)
@@ -440,6 +440,14 @@ void FGXSignal::FireTick(float Dt)
 		A->SetActorLocationAndRotation(Over,FRotator(0,(Fire->Pos-Over).Rotation().Yaw-90,0));
 		if (Clip) M->PlayAnimation(Clip,true);
 		Rauf=A;
+		// What he sits on stays there when he is gone.
+		if (auto* Stump=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_SeatStump/StaticMeshes/GX_SeatStump.GX_SeatStump"),nullptr,LOAD_NoWarn|LOAD_Quiet))
+		{
+			if (auto* Old=Props.FindRef("Stump").Get()) Old->Destroy();
+			auto* Under1=Home.Spawn("Cube",Over,float(A->GetActorRotation().Yaw),true);
+			Under1->GetStaticMeshComponent()->SetStaticMesh(Stump);Under1->Tags.Add("GenesisThing");
+			Props.Add("Stump",Under1);
+		}
 	}
 	if (bLast) Once(TEXT("S.shade20"),TEXT("s20.fire"));
 	else Once(TEXT("S.shade"),TEXT("s12.fire"));

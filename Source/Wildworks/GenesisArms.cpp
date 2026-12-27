@@ -877,7 +877,7 @@ struct FGXMate
 };
 // The jackets (UWWUserSettings::Jacket). Orange and blue are not among them: those are Nigar's and Rauf's.
 // The cloth in the picture is grey, .28 on the mean: each is the colour wanted over that. The first is the dark cloth he wears himself: he looks the same to a friend.
-static const FLinearColor GXJackets[]={{.17f,.17f,.18f},{1.07f,.125f,.107f},{1.64f,.96f,.125f},{.71f,.71f,.75f},{.46f,.25f,.125f},{.46f,.16f,.71f}};
+static const FLinearColor GXJackets[]={{.128f,.110f,.094f},{1.07f,.125f,.107f},{1.64f,.96f,.125f},{.71f,.71f,.75f},{.46f,.25f,.125f},{.46f,.16f,.71f}};
 void UGenesisSession::MateTick(float Dt)
 {
 	const FWWStep Timed1(TEXT("the friend's body"));

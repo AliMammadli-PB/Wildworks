@@ -127,7 +127,9 @@ UTexture2D* UGenesisSession::Pictured(FName Item) // a picture made from its mod
 {
  if(Item=="Torch")Item="WallTorch";else if(Item=="PlayerHouse")Item="BigHouse"; // named after the model they were made from
  if(!Icons.Contains(Item))Icons.Add(Item,LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/UI/Icon_%s.Icon_%s"),*Item.ToString(),*Item.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet));
- return Icons.FindRef(Item).Get();
+ if(auto* Its=Icons.FindRef(Item).Get())return Its;
+ // What the story brings, as long as it has no picture of its own.
+ return Item=="Radio"||Item=="Reader"?Pictured("Receiver"):Item=="Antenna"?Pictured("Pole"):Item=="OldBox"?Pictured("Switch"):nullptr;
 }
 void UGenesisSession::Icon(AWWHUD& H,FName Item,float X,float Y,float Size,float K)
 {

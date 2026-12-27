@@ -448,7 +448,7 @@ struct FGXHand
 			if (Order==TEXT("places")) {What+=G->Signal->Places();return true;} // what the story has put on the island, and how it lies there
 			if (Order==TEXT("story")) {G->Signal->Jump(Word(1));return true;} // as if everything of the story up to that step were done: story beds
 			if (Order==TEXT("scene")) {if (!G->Story->Play(*Word(1))) What+=TEXT(" ?? no such scene");return true;} // scene yuxu
-			if (Order==TEXT("answers")) {G->Story->bAuto=Number(1,1)>0;return true;} // answers 1: its keys are pressed for the player
+			if (Order==TEXT("answers")) {G->Story->bAuto=Number(1,1)>0;G->Story->Helped=Number(2,2)<2?1:2;return true;} // answers 1: its keys are pressed for the player; answers 1 1: and at the choice he stays
 			if (Order==TEXT("did")) {G->S->Did(*Word(1),int32(Number(2,1)));G->S->Milestones.AddUnique(*Word(1));return true;}
 			// Set down at once, and again after a second and two: far from here the ground arrives a little later.
 			if (Order==TEXT("stand")||Order==TEXT("near")||Order==TEXT("place")||Order==TEXT("in")||Order==TEXT("on"))

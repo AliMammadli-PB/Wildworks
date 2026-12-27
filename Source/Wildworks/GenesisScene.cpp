@@ -142,7 +142,7 @@ void FGXScene::PressTick(float Dt,APlayerController* PC)
 		if (bUp||bDn) {if (Pick!=(bUp?1:2)) C->Sound(C->UiMove,.4f);Pick=bUp?1:2;}
 		const bool bDown=Down(PC,"Take");
 		if (Pick&&Since>.8f&&((bDown&&!bWasDown)||bHelp)) {Ended=Pick;C->Sound(C->UiSelect,.6f);bWasDown=true;Next();return;}
-		if (bHelp&&!Pick) Pick=2;
+		if (bHelp&&!Pick) Pick=Helped;
 		bWasDown=bDown;
 		return;
 	}

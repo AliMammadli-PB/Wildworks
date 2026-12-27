@@ -1,4 +1,4 @@
-# Every scene of 23:16 from its first picture to its last with its keys pressed, and that the game goes on afterwards. The two endings come last: each of them closes the game he plays.
+# Every scene of 23:16 from its first picture to its last with its keys pressed, and that the game goes on afterwards. The tower leads by itself to the choice and to the boat, which closes the game he plays; the other ending is t-2316-ocaq.txt.
 # Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
 world
 wait 5
@@ -31,13 +31,7 @@ shot scene-qulle-1
 wait 60
 shot scene-qulle-2
 await 700 scene =
-wait 2
-read
-scene secim
 wait 5
-shot scene-secim
 read
-await 120 scene =
-wait 3
-read
+expect title = 1
 quit

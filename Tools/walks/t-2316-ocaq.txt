@@ -1,0 +1,32 @@
+# 23:16, the ending by the fire: he stays. The choice leads to it, the morning comes and the game goes on; the boat still waits on the shore, and takes him to the other ending.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 5
+answers 1 1
+story tower
+wait 3
+story stayed
+wait 3
+scene secim
+wait 1
+read
+await 60 scene has ocaq
+wait 4
+read
+await 300 scene =
+wait 8
+read
+expect title = 0
+expect hour >= 7
+expect hour < 9
+near spot:Shore 2
+wait 4
+read
+answers 1 2
+tap E
+wait 4
+read
+await 400 title = 1
+wait 3
+read
+quit

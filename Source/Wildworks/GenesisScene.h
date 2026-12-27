@@ -20,6 +20,7 @@ public:
 	void Draw(AWWHUD& H,float W,float K); // drawn, not ticked: the game stands still behind it
 	void Skip();
 	bool bAuto=false; // dev: every key is pressed for the player after a moment
+	int32 Helped=2;   // and this of the two is chosen for him
 	FString Where() const; // dev
 private:
 	void Next();

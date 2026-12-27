@@ -397,6 +397,13 @@ static void GeometryDetail(const UWWUserSettings* Settings)
 		// The project's own file names a method too, and that stands above a game setting: only at its own rank is another one taken.
 		Method->SetWithCurrentPriority(Settings->Smoothing > 0 ? Ways[FMath::Min(Settings->Smoothing, 4) - 1] : Drawn(Settings->GetAntiAliasingQuality()) >= 2 ? 4 : 2);
 	}
+	// At Medium and Low the light is a coarse field or none, and rays through the real shapes only cost there: the card's list of all shapes is built anew every frame for them. The merged
+	// distance field is the cheapest way (Epic's Lumen performance guide). By the choice, not by the step it is drawn at now: a change in play would be seen. High and above keep the rays.
+	if (auto* Rays = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Lumen.HardwareRayTracing")))
+	{
+		static const int32 Whole = Rays->GetInt();
+		if (const int32 Want = Settings->GetGlobalIlluminationQuality() <= 1 && Settings->GetReflectionQuality() <= 1 ? 0 : Whole; Rays->GetInt() != Want) Rays->SetWithCurrentPriority(Want);
+	}
 	// This Nanite variable is not a scalability ini key in UE 5.9.
 	if (auto* Pixels = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Nanite.MaxPixelsPerEdge")))
 	{
@@ -592,7 +599,7 @@ void UWWUserSettings::Tally(int32 Gait)
 }
 static const float DLSSShare[] = { 0, 100, 66.7f, 58, 50 }; // of the screen's width, by the modes of DLSS
 static int32 DLSSDown = 0, DLSSChosen = 0; // how many modes below the player's own it draws now, and which that was
-bool UWWUserSettings::Fit()
+bool UWWUserSettings::Fit(bool bFirst)
 {
 	const float Card = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), May = 1000.f / (FMath::Max(AdaptiveFPS, 1) * .97f);
 	const int32 Mine = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality()), Level = Eased < 0 ? Mine : FMath::Min(Mine, Eased);
@@ -618,14 +625,29 @@ bool UWWUserSettings::Fit()
 				WWNote(TEXT("WW DLSS: fitted behind the loading picture, the card took %.1f ms and may take %.1f: %.0f %% of the screen's width%s"), Card, May, AdaptiveScale, bLean ? TEXT(", the light a step coarser") : TEXT(""));
 			}
 		}
+		else if (SP && !Mode && Card > May)
+		{
+			// Without DLSS the pixels themselves give way, as in Adapt: down to two thirds, never below. Until b23 such a card was fitted under the player's hands, a step at a time.
+			float Unused, Own, Lo, Hi;
+			GetResolutionScaleInformationEx(Unused, Own, Lo, Hi);
+			const float Whole = Own * FMath::Clamp(Fine, 100, 200) / 100.f, Least = Fine > 100 ? Own : FMath::Min(67.f, Own), From = AdaptiveScale > 0 ? AdaptiveScale : Whole;
+			const float Next = FMath::Clamp(From * FMath::Sqrt(FMath::Max(.01f, (May / Card - .4f) / .6f)), Least, FMath::Max(Least, From));
+			Takes = Card * (.4f + .6f * FMath::Square(Next / From));
+			if (Next < From - 1)
+			{
+				bChanged = true;
+				SP->Set(AdaptiveScale = Next, ECVF_SetByGameSetting);
+				WWNote(TEXT("WW adaptive: fitted behind the loading picture, the card took %.1f ms and may take %.1f: %.0f %% of the screen's width"), Card, May, Next);
+			}
+		}
 		// What would be too slow in play goes down here (Strain's own measure), and what has room goes up a step: either stands the game for a second.
-		if (Mode && Level > 0 && Takes > 1000.f / FMath::Min(AdaptiveFPS * .7f, 40.f))
+		if (Level > 0 && Takes > 1000.f / FMath::Min(AdaptiveFPS * .7f, 40.f))
 		{
 			Ease(Level - 1, true);
 			Starved = Roomy = Stood = 0; bRose = false; bChanged = true;
 			WWNote(TEXT("WW adaptive: the card would take %.1f ms, drawn at preset %d for now, %d is chosen"), Takes, Eased, Mine);
 		}
-		else if (Eased >= 0 && Eased < Mine && Card < May * .7f)
+		else if (bFirst && Eased >= 0 && Eased < Mine && Card < May * .7f)
 		{
 			Ease(Eased + 1 >= Mine ? -1 : Eased + 1, true);
 			Starved = Roomy = Stood = 0; bRose = bChanged = true;
@@ -781,6 +803,8 @@ static FFit FitOf(const UWWUserSettings* S)
 	// The card's own memory tells a middling card from a weak one, and Adapt() steps on from there by the frame rate the real scene gives.
 	const double Has = CardRoom(), Room = Has > 0 ? Has / 1024 : 8.; // GB; a card that does not say is taken for a middling one
 	F.Level = Room >= 7.5 ? 2 : Room >= 5 ? 1 : 0;
+	// Epic names RTX 20, RX 6000 and Arc as the least for Lumen (hardware and software specifications). An older card may have 8 GB as well, a GTX 1080 or an RX 580, and was given High.
+	if (!GRHISupportsRayTracing || GRHIAdapterName.Contains(TEXT("GTX"))) F.Level = FMath::Min(F.Level, 1);
 	if (FPlatformMisc::NumberOfCores() < 6) F.Level = FMath::Min(F.Level, 1);
 	F.DLSS = HasDLSS() ? F.Level > 0 ? 2 : 3 : 0;
 	F.Hold = F.Level > 0 ? HoldFor(60) : 45;

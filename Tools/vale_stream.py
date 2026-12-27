@@ -111,15 +111,15 @@ pin(link(foam, custom(w, 'return float3(.60,.67,.66)*F;', KIND.CMOT_FLOAT3, ['F'
 pin(link(foam, custom(w, 'return lerp(.045,.75,F);', KIND.CMOT_FLOAT1, ['F'], -400, 0), 'F'), P.MP_ROUGHNESS)
 pin(link(foam, custom(w, 'return F*.9;', KIND.CMOT_FLOAT1, ['F'], -400, 200), 'F'), P.MP_OPACITY)
 pin(node(w, u.MaterialExpressionConstant, -400, 350, r=.255), P.MP_SPECULAR)
-pin(node(w, u.MaterialExpressionConstant, -400, 450, r=1.333), P.MP_REFRACTION)
+pin(node(w, u.MaterialExpressionConstant, -400, 450, r=1.16), P.MP_REFRACTION)   # how far the bed is shifted on the screen, no more: with 1.333 fast water bent the stones into marble (island_water.py)
 body = node(w, u.MaterialExpressionSingleLayerWaterMaterialOutput, -300, 700)
 pins = [str(n) for n in lib.get_material_expression_input_names(body)]
 u.log_warning(f'WWS water body takes {pins}')
 def into(word, a):
     name = next(n for n in pins if word in n.lower().replace(' ', '')); link(a, body, name)
-# Brown forest water, clear enough to count the stones at half a metre: by the centimetre, red reaches furthest.
-into('scattering', node(w, u.MaterialExpressionConstant3Vector, -700, 650, constant=u.LinearColor(.00055, .00075, .0005, 1)))
-into('absorption', node(w, u.MaterialExpressionConstant3Vector, -700, 800, constant=u.LinearColor(.0065, .0075, .0165, 1)))
+# Brown forest water, clear enough to count the stones at a metre: by the centimetre, red reaches furthest.
+into('scattering', node(w, u.MaterialExpressionConstant3Vector, -700, 650, constant=u.LinearColor(.0003, .0004, .00028, 1)))
+into('absorption', node(w, u.MaterialExpressionConstant3Vector, -700, 800, constant=u.LinearColor(.0038, .0043, .0095, 1)))
 into('phase', node(w, u.MaterialExpressionConstant, -700, 950, r=.35))
 lib.recompile_material(w); eal.save_loaded_asset(w, False)
 

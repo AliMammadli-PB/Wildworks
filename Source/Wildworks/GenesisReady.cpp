@@ -394,7 +394,7 @@ bool UGenesisSession::Ready(float Dt)
 	{
 		ReadyFrom=ReadyLast=Now1;ReadyEnd=ReadyCount=0;ReadyGrass=0;ReadyGrew=Now1;
 		ReadyView=PC?PC->GetControlRotation():FRotator::ZeroRotator;
-		ReadyMean=.05;ReadyWay=ReadyMost=ReadySlow=ReadyPoor=ReadyLeft=ReadyRest=ReadyStuck=ReadyQuiet=0;bReadyFit=false;ReadyLate=TEXT("nothing");
+		ReadyMean=.05;ReadyWay=ReadyMost=ReadySlow=ReadyPoor=ReadyLeft=ReadyRest=ReadyStuck=ReadyQuiet=ReadyFits=0;ReadyLate=TEXT("nothing");
 		if (!bGuest) {S->Simulate(.1f);UpdateVisuals();} // the machines wear what they wear at work
 		Fetch();Shades();HouseLight();
 		if (auto* Set=UWWUserSettings::Get();Set->Thinned!=Set->Eased) Set->Ease(Set->Eased,true); // what would stop the game in play is done now
@@ -431,11 +431,11 @@ bool UGenesisSession::Ready(float Dt)
 		ReadySlow=ReadyWay=0;Next();
 		return false;
 	}
-	// The player's own look is what play begins with: DLSS is fitted to it here, once, and it is looked at again with those pixels.
-	if (bOwn&&ReadyEnd<=0&&!bReadyFit&&ReadySeen>=30&&ReadyCalm>=8)
+	// The player's own look is what play begins with: DLSS, the pixels and the quality step are fitted to it here, and it is looked at again; a weak card needs two or three rounds.
+	if (bOwn&&ReadyEnd<=0&&ReadyFits<4&&ReadySeen>=30&&ReadyCalm>=8)
 	{
-		bReadyFit=true;
-		if (UWWUserSettings::Get()->Fit()) {ReadySeen=ReadyCalm=0;return false;}
+		if (UWWUserSettings::Get()->Fit(ReadyFits++==0)) {ReadySeen=ReadyCalm=0;return false;}
+		ReadyFits=4;
 	}
 	TryLamp();
 	WeatherTick(Dt); // the hour's light and the weather, not the ones the map was saved with

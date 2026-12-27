@@ -73,7 +73,7 @@ public:
 	UPROPERTY(config) int32 AdaptiveFPS = 0;
 	float AdaptiveScale = 0; // the render scale it is using now, in percent; 0 = the player's own
 	void Adapt(float FPS);
-	bool Fit(); // behind the loading picture: DLSS and the quality step go at once to what this card needs for the frame rate it is to hold, and made-up frames begin. True: it has just been changed
+	bool Fit(bool bFirst); // behind the loading picture: DLSS and the quality step go at once to what this card needs for the frame rate it is to hold, and made-up frames begin. True: it has just been changed
 	void Rescale(); // the chosen scale and DLSS at once, after a change by hand
 	void Tally(int32 Gait = 0); // called every frame of play with what the player does (0 stands, 1 walks, 2 runs, 3 drives or sails); writes some lines a minute into the log
 	// The light that things throw on one another is drawn a step coarser for now, because the card falls behind (Adapt): a tenth faster, and hardly seen.

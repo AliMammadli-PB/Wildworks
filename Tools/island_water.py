@@ -23,6 +23,8 @@ const float3 size=float3(1.7,5.3,17); const float3 much=float3(.30,.34,.26);
   float2 a=q/size[i]+float2(.021,.006)*Clock*(3-i), b=q/(size[i]*1.37)+float2(.013,-.009)*Clock*(3-i)+.37;
   slope+=(UnpackNormalMap(W.SampleGrad(WSampler,a,DX/100/size[i],DY/100/size[i])).xy+UnpackNormalMap(W.SampleGrad(WSampler,b,DX/137/size[i],DY/137/size[i])).xy)*.5*much[i];
 }
+float close=saturate(1.15-Depth/1100);   // ripples a hand wide: without them the water at one's feet was as smooth as oil
+if(close>0) slope+=UnpackNormalMap(W.SampleGrad(WSampler,q/.61+float2(-.05,.07)*Clock,DX/61,DY/61)).xy*.16*close;
 '''
 
 
@@ -50,7 +52,7 @@ float2 wob=(F.SampleLevel(FSampler,b/7+float2(.01,.014)*Clock,2).rb-.5)*.25;
 float net=min(F.SampleLevel(FSampler,(b+wob+float2(.05,.09)*Clock)/1.9,lod).g,F.SampleLevel(FSampler,(b*1.13-wob+float2(-.07,.04)*Clock+.4)/1.9,lod).g);
 float sharp=smoothstep(3,40,h)*exp(-h/190)*Sun*saturate(1.3-eye/4500);
 Thin=smoothstep(.2,5,h);
-return lerp(1,.84+2.6*net*net+.5*net,sharp);'''
+return lerp(1,.86+2*net*net+.45*net,sharp);'''
 def bed(m, xy, clock, foam_):
     """Light on the bed, and how much of the surface there is: at the waterline it runs out to nothing instead of ending like a sheet of glass."""
     c = custom(m, BED, KIND.CMOT_FLOAT1, ['P', 'V', 'SD', 'PD', 'F', 'Clock', 'Sun'], [('Thin', KIND.CMOT_FLOAT1)])
@@ -58,10 +60,14 @@ def bed(m, xy, clock, foam_):
     thin = custom(m, 'return float2(T*.255,T);', KIND.CMOT_FLOAT2, ['T']); link(c, thin, 'T', 'Thin'); pin(mask(m, thin, 'r'), P.MP_SPECULAR)
     return c
 
-def body(m, scatter, absorb, light, phase=.35):
+def body(m, scatter, absorb, light, phase=.35, milk=None):   # milk: how much more it scatters here than clear water, an output of that expression
     b = node(m, u.MaterialExpressionSingleLayerWaterMaterialOutput); pins = [str(n) for n in lib.get_material_expression_input_names(b)]
-    into = lambda word, a: link(a, b, next(n for n in pins if word in n.lower().replace(' ', '')))
-    into('scattering', node(m, u.MaterialExpressionConstant3Vector, constant=u.LinearColor(*scatter, 1))); into('absorption', node(m, u.MaterialExpressionConstant3Vector, constant=u.LinearColor(*absorb, 1)))
+    into = lambda word, a, out='': link(a, b, next(n for n in pins if word in n.lower().replace(' ', '')), out)
+    clear = node(m, u.MaterialExpressionConstant3Vector, constant=u.LinearColor(*scatter, 1))
+    if milk:
+        cloudy = custom(m, 'return S*(1+M);', KIND.CMOT_FLOAT3, ['S', 'M']); link(clear, cloudy, 'S'); link(milk, cloudy, 'M', 'Milk'); clear = cloudy
+    into('scattering', clear, first_of(clear) if milk else '')
+    into('absorption', node(m, u.MaterialExpressionConstant3Vector, constant=u.LinearColor(*absorb, 1)))
     into('phase', node(m, u.MaterialExpressionConstant, r=phase))
     whole = custom(m, 'return L.xxx;', KIND.CMOT_FLOAT3, ['L']); link(light, whole, 'L', first_of(light)); into('colorscale', whole)
 def first_of(c): return str(lib.get_material_expression_output_names(c)[0]) if hasattr(lib, 'get_material_expression_output_names') else 'return'
@@ -75,7 +81,7 @@ def pin(a, prop, out=''): assert lib.connect_material_property(a, out, prop), pr
 def finish(m, foam):
     pin(link(foam, custom(m, 'return float3(.78,.83,.83)*F;', KIND.CMOT_FLOAT3, ['F']), 'F'), P.MP_BASE_COLOR)
     pin(link(foam, custom(m, 'return F*.95;', KIND.CMOT_FLOAT1, ['F']), 'F'), P.MP_OPACITY)
-    pin(node(m, u.MaterialExpressionConstant, r=1.333), P.MP_REFRACTION)
+    pin(node(m, u.MaterialExpressionConstant, r=1.16), P.MP_REFRACTION)   # only how far the bed is shifted on the screen; what is mirrored comes from the specular. With water's own 1.333 rain and ripples bent it into marble
     lib.recompile_material(m); eal.save_loaded_asset(m, False); u.log_warning(f'WWI {m.get_name()}: {lib.get_num_material_expressions(m)} nodes')
 number = lambda m, name, v: node(m, u.MaterialExpressionScalarParameter, parameter_name=name, default_value=v)
 
@@ -118,18 +124,24 @@ wash*=lerp(smoothstep(95,35,steep),1,smoothstep(1.2,.2,away))*lerp(1,smoothstep(
 float broad=lerp(.5,2.8,smoothstep(.3,.7,cloud*.6+gust*.4)), rim=smoothstep(broad,.1*broad,away)*(.42+.28*sin(Clock*.55+cloud*9));   // here a hand wide, there a few steps
 float caps=smoothstep(.86-.3*Rough,1.1,up+(cloud-.5)*.55+(gust-.5)*.5)*saturate(Rough*1.5-.35)*smoothstep(60,320,deep);
 float white=max(max(wash,rim),caps*.8)*(1-calm);
-Foam=smoothstep(1-white,1.42-white,torn)*saturate(white*3)*(.55+.45*saturate(fine*1.6));
+// Fresh foam is a thick sheet with holes in it. As it ages the holes grow, and what is left is a thin net one can see the bed through: it used to be as white as the sheet, like cracks drawn with paint.
+float fresh=smoothstep(.38,.9,white), pop=close>0?WWFOAM(.17,float2(.006,-.004)).r:.45;
+float net=smoothstep(1-white,1.5-white,torn+(pop-.45)*.22*close)*saturate(white*3);
+float grain=lerp(.62,saturate(.34+fine*.55+pop*.55),lerp(.5,1,close));
+Foam=net*grain*lerp(.34,1,fresh);
+// Bubbles beaten under the surface make the water round and behind the foam pale and milky, and a crest with the light in it is lighter than a trough.
+Milk=(5*white*smoothstep(.25,.7,lace*.5+gust*.5)+.55*saturate(up)*smoothstep(80,400,deep))*(1-calm);
 // From twenty metres on the picture of the lace has run together to one grey, and cut at a height it was all white, with an edge like paint: there it is as thick as the lace is on the whole.
 float blur=saturate(log2(max(max(length(DX),length(DY)),.01)/1.2)/4);
-Foam=lerp(Foam,.75*white*white*(.55+1.1*gust),blur)*saturate(1-Depth/90000);
+Foam=lerp(Foam,.85*white*white*smoothstep(.22,.72,gust*.7+cloud*.3),blur)*saturate(1-Depth/90000);
 Shine=lerp(lerp(.05,.2,calm),.7,Foam);
 float3 n=normalize(float3(-g-slope,1));
-''' + MIRROR, KIND.CMOT_FLOAT3, ['P', 'V', 'SD', 'Clock', 'Rough', 'Shore', 'W', 'F', 'DX', 'DY', 'Depth', 'Rain'], [('Foam', KIND.CMOT_FLOAT1), ('Shine', KIND.CMOT_FLOAT1)])
+''' + MIRROR, KIND.CMOT_FLOAT3, ['P', 'V', 'SD', 'Clock', 'Rough', 'Shore', 'W', 'F', 'DX', 'DY', 'Depth', 'Rain'], [('Foam', KIND.CMOT_FLOAT1), ('Shine', KIND.CMOT_FLOAT1), ('Milk', KIND.CMOT_FLOAT1)])
     for a, n in ((xy, 'P'), (node(m, u.MaterialExpressionCameraVectorWS), 'V'), (node(m, u.MaterialExpressionSceneDepthWithoutWater), 'SD'), (clock, 'Clock'), (rough, 'Rough'), (shore, 'Shore'), (number(m, 'Rain', 0.), 'Rain'), (w, 'W'), (foam_, 'F'), (link(xy, node(m, u.MaterialExpressionDDX)), 'DX'), (link(xy, node(m, u.MaterialExpressionDDY)), 'DY'), (node(m, u.MaterialExpressionPixelDepth), 'Depth')): link(a, face, n)
     first = first_of(face)
     pin(face, P.MP_NORMAL, first); pin(face, P.MP_ROUGHNESS, 'Shine')
     foam = custom(m, 'return F;', KIND.CMOT_FLOAT1, ['F']); link(face, foam, 'F', 'Foam')
-    body(m, (.00016, .00042, .00046), (.0042, .0013, .0011), bed(m, xy, clock, foam_))   # a cold sea, green where it is shallow; by the centimetre
+    body(m, (.00009, .00022, .00025), (.0036, .00075, .00055), bed(m, xy, clock, foam_), milk=face)   # by the centimetre. Red goes as in pure water (.35 a metre), green and blue as off a clean rocky coast: the bed is seen five or six metres down, it was three
     finish(m, foam)
 
     m = water('M_Lake'); clock, rough = number(m, 'Clock', 0.), number(m, 'Rough', .35); w, foam_ = pic(m, waves, ST.SAMPLERTYPE_NORMAL), pic(m, foam_tex, ST.SAMPLERTYPE_MASKS)
@@ -142,7 +154,7 @@ float3 n=normalize(float3(-slope*stir*lerp(1,.4,calm),1));
 ''' + MIRROR, KIND.CMOT_FLOAT3, ['P', 'V', 'Clock', 'Rough', 'W', 'F', 'DX', 'DY', 'Depth', 'Rain'], [('Shine', KIND.CMOT_FLOAT1)])
     for a, n in ((xy, 'P'), (node(m, u.MaterialExpressionCameraVectorWS), 'V'), (clock, 'Clock'), (rough, 'Rough'), (number(m, 'Rain', 0.), 'Rain'), (w, 'W'), (foam_, 'F'), (link(xy, node(m, u.MaterialExpressionDDX)), 'DX'), (link(xy, node(m, u.MaterialExpressionDDY)), 'DY'), (node(m, u.MaterialExpressionPixelDepth), 'Depth')): link(a, face, n)
     pin(face, P.MP_NORMAL, first); pin(face, P.MP_ROUGHNESS, 'Shine')
-    body(m, (.00034, .00042, .00022), (.0046, .0031, .0062), bed(m, xy, clock, foam_))   # the stones of the bed are seen a metre and a half down; below that it is green and brown, as a lake in a wood
+    body(m, (.00015, .00016, .00011), (.0036, .0025, .0037), bed(m, xy, clock, foam_))   # the stones of the bed are seen three metres down; below that it is green and brown, as a lake in a wood
     finish(m, node(m, u.MaterialExpressionConstant, r=0.))
 
     # The sheet: 256 points round, rings a metre apart to 45 m, then each as far from the last as its points are from one another, out to 45 km.

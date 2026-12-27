@@ -18,6 +18,7 @@ $root = Split-Path $PSScriptRoot; $out = Join-Path $root 'Saved\look'; New-Item 
 # metres, and the direction looked in (yaw, pitch). The list of test\qrafika-noqteleri.md in the project's files.
 $at = [ordered]@{ landing = 92, 98, 0, -4; stream = 101, 122, 0, -10; camp = 60, 120, 0, -4; lakehouse = -700, -480, 0, -4; wreck = -980, 394, 0, -4; fen = -610, 790, 0, -4
     arch = 1290, 480, 0, 0; ice = -330, -780, 0, -4; peak = 116, -942, 0, -8; wood = 184, 978, 0, 2
+    wreckdown = -980, 394, 0, -35; lakedown = -700, -480, 0, -35   # the water at one's feet: how far down the bed is seen
     factory = 101, 118, 90, -6 }   # between two rows of the base that -Factory builds beside the camp
 $set = @{ old = '-wwpreset=2 -wwscale=67'; high = '-wwpreset=2 -wwscale=100'; epic = '-wwpreset=3 -wwscale=100'; epic125 = '-wwpreset=3 -wwscale=125'; epic150 = '-wwpreset=3 -wwscale=150'
     dlaa = '-wwpreset=3 -wwdlss=1'; dlss = '-wwpreset=3 -wwdlss=2'; hold = '-wwpreset=3 -wwdlss=2 -wwhold=60'; holdall = '-wwpreset=3 -wwdlss=1 -wwhold=45'   # the last two: as it is played, DLSS goes down a mode where the card falls behind

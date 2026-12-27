@@ -18,6 +18,8 @@
 #include "FileMediaSource.h"
 #include "GameFramework/PlayerController.h"
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
+#include "GenesisScene.h"
 #include "GenesisPaint.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -65,7 +67,9 @@ FString UGenesisSession::FilmFile() const
 bool UGenesisSession::FilmDue() const
 {
 	const TCHAR* Cmd=FCommandLine::Get();
-	if (FParse::Param(Cmd,TEXT("gxnofilm"))||FilmFile().IsEmpty()) return false;
+	if (FParse::Param(Cmd,TEXT("gxnofilm"))) return false;
+	if (!FGXSignal::Old()) return Signal->Opens()&&(FParse::Param(Cmd,TEXT("gxfilm"))||!FParse::Param(Cmd,TEXT("gxnew"))); // a scene of its own (GenesisScene.cpp)
+	if (FilmFile().IsEmpty()) return false;
 	return FParse::Param(Cmd,TEXT("gxfilm"))||(!NoSave&&!FParse::Param(Cmd,TEXT("gxnew")));
 }
 
@@ -79,6 +83,7 @@ void UGenesisSession::LandHere()
 	if (auto* PC=C->GetController()) PC->SetControlRotation(FRotator(0,GXLandYaw,0));
 	C->SetActorRotation(FRotator(0,GXLandYaw,0));
 	bLying=true; Intro=GXStandUp; Lie(0);
+	Signal->Land();
 }
 
 // The eye between lying (0, the film's last picture) and standing (1).
@@ -116,6 +121,8 @@ void UGenesisSession::EndFilm()
 // Drawn, not ticked: the game stands still while it plays, so that no hour and no hunger passes.
 void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 {
+	if (!Story->Plays()&&FilmName=="Opening"&&Signal->Tells()) Story->Play(TEXT("giris"));
+	if (Story->Plays()) {Story->Draw(H,W,K);return;}
 	const double Now=FPlatformTime::Seconds();
 	auto* PC=Cast<APlayerController>(C->GetController());
 	H.DrawRect(FLinearColor::Black,0,0,W*K,1080*K);

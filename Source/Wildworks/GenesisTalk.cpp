@@ -2,6 +2,7 @@
 // few parts, one voice after another, written by Tools/talk_lines.py from Ali's script. A part with a recording
 // (/Game/Genesis/Tale/<id>_<AZ|EN|TR>) lasts as long as it; one without is only read.
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "WWDiary.h"
 #include "WWCharacter.h"
 #include "GenesisPaint.h"
@@ -16,7 +17,10 @@
 struct FGXPart{const TCHAR* Scene;const TCHAR* Id;const TCHAR* Who;bool After;int32 Rude;const TCHAR* Words[3];}; // After: only the first time; Rude: 1 only with swearing on, -1 only with it off
 static const FGXPart GXParts[]={
 #include "GenesisTalk.inl"
+	{TEXT("new"),TEXT(""),TEXT(""),false,0,{TEXT(""),TEXT(""),TEXT("")}}, // from here on the story of 23:16 (GenesisSignal.cpp)
+#include "GenesisStory2316.inl"
 };
+static bool GXToldNow(int32 I) {static const int32 First=[]{int32 N=0;while (FCString::Strcmp(GXParts[N].Scene,TEXT("new"))!=0) N++;return N;}();return FGXSignal::Old()?I<First:I>First;}
 static int32 GXTongue(int32 Setting) {static const int32 Of[]={1,0,2};return Of[FMath::Clamp(Setting,0,2)];} // the settings count English, Azerbaijani, Turkish; the lines Azerbaijani, English, Turkish
 FString UGenesisSession::Written(const TCHAR* Az,const TCHAR* En,const TCHAR* Turkish) {const int32 L=UWWUserSettings::Get()->WrittenIn();return L==1?Az:L==2?Turkish:En;}
 // In the language of the voices, or else as it was first spoken, in Azerbaijani. The words below have a language of their own.
@@ -46,7 +50,7 @@ bool UGenesisSession::Air(const FString& Scene,bool bFirst)
 	const FWWStep Step1(TEXT("a talk begins"));
 	TArray<int32> Next;
 	const int32 Without=UWWUserSettings::Get()->bRude?-1:1;
-	for (int32 I=0;I<UE_ARRAY_COUNT(GXParts);I++) if (const auto& P=GXParts[I];Scene==P.Scene&&(bFirst||!P.After)&&P.Rude!=Without&&Fits(P.Id)) Next.Add(I);
+	for (int32 I=0;I<UE_ARRAY_COUNT(GXParts);I++) if (const auto& P=GXParts[I];GXToldNow(I)&&Scene==P.Scene&&(bFirst||!P.After)&&P.Rude!=Without&&Fits(P.Id)) Next.Add(I);
 	if (Next.IsEmpty()) return false;
 	Hush();
 	Speakers=MoveTemp(Next);AiredNow=Scene;OnAir=-1;PartLeft=.3f;Voice=PartLeft+1;bGrave=Scene.StartsWith(TEXT("scene."));
@@ -91,7 +95,7 @@ void UGenesisSession::Subtitle(AWWHUD& H,float W,const FString& Words)
 FString UGenesisSession::Called(const FString& Who) const
 {
 	return Who==TEXT("Ilkin")?GX("İlkin","Ilkin","İlkin"):Who==TEXT("Ali")?GX("Əli","Ali","Ali"):Who==TEXT("Young")?GX("Gənc Əli","Young Ali","Genç Ali"):Who==TEXT("Archive")?GX("Arxiv","Archive","Arşiv")
-		:Who==TEXT("Officer")?GX("Növbətçi","Duty officer","Nöbetçi"):Who==TEXT("Patrol")?GX("Patrul","Patrol","Devriye"):Who==TEXT("Cup")?GX("Fincan","The cup","Fincan"):Who==TEXT("Knock")?FString():Who;
+		:Who==TEXT("Officer")?GX("Növbətçi","Duty officer","Nöbetçi"):Who==TEXT("Patrol")?GX("Patrul","Patrol","Devriye"):Who==TEXT("Cup")?GX("Fincan","The cup","Fincan"):Who==TEXT("Tape")?GX("Əli, yorğun səslə","Ali, in a tired voice","Ali, yorgun bir sesle"):Who==TEXT("Knock")||Who==TEXT("Cap")?FString():Who;
 }
 void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 {
@@ -99,6 +103,8 @@ void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 	if (OnAir<0) return;
 	const auto& P=GXParts[OnAir];
 	if (FCString::Strcmp(P.Who,TEXT("Ali"))==0) {Subtitle(H,W,GXPartText(P));return;}
+	if (FCString::Strcmp(P.Who,TEXT("Cap"))==0) {H.Middle(GXPartText(P),W/2,892-Lift(),Smoky,1.15f*UWWUserSettings::Get()->Letters());return;} // a sound
+	if (!FGXSignal::Old()) {DrawWords(H,Called(P.Who)+(FCString::Strncmp(P.Scene,TEXT("s12."),4)==0||FCString::Strncmp(P.Scene,TEXT("s20.f"),5)==0?FString():TEXT("   /   ")+(FCString::Strcmp(P.Who,TEXT("Tape"))==0?GX("Lent","Tape","Bant"):GX("Radio","Radio","Radyo"))),GXPartText(P),935,W,K);return;}
 	static const TCHAR* const Tapes[]={TEXT("scene.confession"),TEXT("scene.computer"),TEXT("scene.knock"),TEXT("scene.order")};
 	const bool bTape=Algo::AnyOf(Tapes,[&](const TCHAR* K){return FCString::Strcmp(P.Scene,K)==0;});
 	const FString Who=Called(P.Who);

@@ -1,0 +1,278 @@
+#include "GenesisScene.h"
+#include "GenesisSignal.h"
+#include "GenesisPaint.h"
+#include "WWCharacter.h"
+#include "WWHUD.h"
+#include "WWSettings.h"
+#include "WWSound.h"
+#include "CanvasItem.h"
+#include "Components/AudioComponent.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/Texture2D.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "MediaPlayer.h"
+#include "MediaTexture.h"
+#include "Misc/Paths.h"
+#include "Sound/SoundWave.h"
+#define GX(A,E,T) Home.Tr(TEXT(A),TEXT(E),TEXT(T))
+
+namespace WWScene
+{
+	struct FBeat {const TCHAR *Scene,*Kind,*Of,*Who;float Secs;const TCHAR* Words[3];};
+	const FBeat Beats[]={
+#include "GenesisScenes.inl"
+	};
+	constexpr int32 Many=UE_ARRAY_COUNT(Beats);
+	bool Is(const TCHAR* A,const TCHAR* B) {return FCString::Strcmp(A,B)==0;}
+	bool Waits(const FBeat& B) {return Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold"))||Is(B.Kind,TEXT("Choose"));}
+}
+static FString GXBeatWords(const WWScene::FBeat& B) {return UGenesisSession::Written(B.Words[0],B.Words[1],B.Words[2]);}
+
+bool FGXScene::Play(const TCHAR* Name)
+{
+	using namespace WWScene;
+	int32 First=INDEX_NONE;
+	for (int32 I=0;I<Many&&First<0;I++) if (Is(Beats[I].Scene,Name)) First=I;
+	if (First<0) return false;
+	static const bool bPressed=FParse::Param(FCommandLine::Get(),TEXT("gxsceneauto"));
+	bAuto|=bPressed;
+	Name1=Name;At=First-1;Drawn=0;SkipFor=0;ShotFor=99;ShotLong=0;Raps=0;RapFor=-1;Pick=0;bWasDown=true;Ended=0;
+	Now.Reset();Was.Reset();Player.Reset();Film.Reset();Fade=1;
+	Home.Hush();
+	Home.bFilm=Home.bFilmOn=true;
+	Home.FilmHush(true);
+	UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s begins"),Name);
+	Next();
+	return true;
+}
+void FGXScene::Picture(const FString& Id)
+{
+	Was=Now;WasFor=NowFor;Now.Reset();NowFor=0;Fade=0;
+	if (Player) Player->Close();
+	Player.Reset();Film.Reset();
+	const FString File=FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()/TEXT("Movies")/Id+TEXT(".mp4")),Still=TEXT("Still_")+Id;
+	Now.Reset(LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Film/%s.%s"),*Still,*Still),nullptr,LOAD_NoWarn|LOAD_Quiet));
+	if (IFileManager::Get().FileExists(*File))
+	{
+		Player.Reset(NewObject<UMediaPlayer>(GetTransientPackage()));
+		Player->PlayOnOpen=true;
+		Film.Reset(NewObject<UMediaTexture>(GetTransientPackage()));
+		Film->SetMediaPlayer(Player.Get());Film->UpdateResource();
+		if (!Player->OpenFile(File)) {Player.Reset();Film.Reset();}
+	}
+	if (!Now&&!Player) UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s: no picture %s"),*Name1,*Id);
+}
+void FGXScene::Next()
+{
+	using namespace WWScene;
+	for (;;)
+	{
+		At++;Since=0;Held=0;bGrip=false;Pick=0;
+		if (At>=Many||!Is(Beats[At].Scene,*Name1)) {Over();return;}
+		const auto& B=Beats[At];
+		const float Read=FMath::Max(1.9f,1.f+.062f*GXBeatWords(B).Len());
+		if (Is(B.Kind,TEXT("Shot"))) {Picture(B.Of);ShotFor=0;ShotLong=B.Secs;Long=1.1f;return;}
+		if (Is(B.Kind,TEXT("Black"))) {Was=Now;WasFor=NowFor;Now.Reset();NowFor=0;Fade=0;if (Player) Player->Close();Player.Reset();Film.Reset();Long=FMath::Max(.6f,B.Secs);return;}
+		if (Is(B.Kind,TEXT("Sound"))) {Home.Signal->Beep(B.Of,B.Secs);continue;}
+		if (Is(B.Kind,TEXT("Around")))
+		{
+			if (Around.IsValid()) Around->FadeOut(1.2f,0);
+			Around.Reset();
+			if (auto* Wave=FCString::Strlen(B.Of)?LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/%s.%s"),B.Of,*FPaths::GetCleanFilename(B.Of)),nullptr,LOAD_NoWarn|LOAD_Quiet):nullptr)
+			{
+				Wave->bLooping=true;
+				if (auto* Its=UGameplayStatics::SpawnSound2D(C,Wave,B.Secs*WWFx,1,0,nullptr,false,false)) {Its->bIsUISound=true;Its->FadeIn(1.2f,1.f);Around=Its;}
+			}
+			continue;
+		}
+		Long=Waits(B)?-1:Is(B.Kind,TEXT("Wait"))||Is(B.Kind,TEXT("Title"))?B.Secs:Read+.35f;
+		return;
+	}
+}
+void FGXScene::Over()
+{
+	const FString Done=Name1;
+	const int32 Chosen=Ended>0?int32(Ended)-1:0;
+	Name1.Reset();
+	if (Around.IsValid()) Around->FadeOut(1.5f,0);
+	Around.Reset();
+	if (Player) Player->Close();
+	Player.Reset();Film.Reset();Now.Reset();Was.Reset();
+	UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s over"),*Done);
+	if (Done==TEXT("giris")) {Home.FilmAt=1;Home.EndFilm();}
+	else
+	{
+		Home.bFilm=Home.bFilmOn=false;
+		if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=false;
+		UWWUserSettings::Get()->GenRests(false);
+		Home.FilmHush(false);
+	}
+	Home.Signal->SceneOver(Done,Chosen);
+}
+// To the next thing that cannot be left out, or to the end.
+void FGXScene::Skip()
+{
+	using namespace WWScene;
+	for (int32 I=At+1;I<Many&&Is(Beats[I].Scene,*Name1);I++) if (Is(Beats[I].Kind,TEXT("Choose"))) {At=I-1;Next();return;}
+	if (Is(Beats[At].Kind,TEXT("Choose"))) return;
+	Over();
+}
+bool FGXScene::Down(APlayerController* PC,FName Key) const
+{
+	if (Key=="Letgo") Key="Take";
+	return PC->IsInputKeyDown(WWKey(Key))||(Key=="Take"&&(PC->IsInputKeyDown(EKeys::LeftMouseButton)||PC->IsInputKeyDown(EKeys::Enter)));
+}
+void FGXScene::PressTick(float Dt,APlayerController* PC)
+{
+	using namespace WWScene;
+	const auto& B=Beats[At];
+	const FName Key(B.Of);
+	const bool bLate=B.Secs>0&&Is(B.Kind,TEXT("Press"))&&Since>B.Secs,bHelp=bAuto&&Since>.7f;
+	if (Is(B.Kind,TEXT("Choose")))
+	{
+		const bool bUp=PC->IsInputKeyDown(EKeys::Up)||PC->IsInputKeyDown(EKeys::Left)||PC->IsInputKeyDown(WWKey("Forward"))||PC->IsInputKeyDown(EKeys::One);
+		const bool bDn=PC->IsInputKeyDown(EKeys::Down)||PC->IsInputKeyDown(EKeys::Right)||PC->IsInputKeyDown(WWKey("Back"))||PC->IsInputKeyDown(EKeys::Two);
+		if (bUp||bDn) {if (Pick!=(bUp?1:2)) C->Sound(C->UiMove,.4f);Pick=bUp?1:2;}
+		const bool bDown=Down(PC,"Take");
+		if (Pick&&Since>.8f&&((bDown&&!bWasDown)||bHelp)) {Ended=Pick;C->Sound(C->UiSelect,.6f);bWasDown=true;Next();return;}
+		if (bHelp&&!Pick) Pick=2;
+		bWasDown=bDown;
+		return;
+	}
+	const bool bDown=Down(PC,Key);
+	if (Key=="Letgo")
+	{
+		// He has to be holding it, and to open his hand himself.
+		if (bDown) bGrip=true;
+		if ((bGrip&&!bDown)||bLate||bHelp) {bWasDown=bDown;Next();return;}
+	}
+	else if (Is(B.Kind,TEXT("Hold")))
+	{
+		if (bDown||bHelp||Since>14) Held+=Dt; else Held=FMath::Max(0.f,Held-Dt*.8f);
+		if (Held>=B.Secs) {C->Sound(C->UiSelect,.4f);bWasDown=bDown;Next();return;}
+	}
+	else if (((bDown&&!bWasDown)||bLate||bHelp)&&RapFor<0)
+	{
+		if (Key=="Knock") {RapFor=0;Raps=0;}
+		else {C->Sound(C->PickSounds,.5f);bWasDown=bDown;Next();return;}
+	}
+	bWasDown=bDown;
+}
+void FGXScene::Say(AWWHUD& H,float W,const FString& Who,const FString& Words) const
+{
+	int32 Cut=-1;
+	const float Z=UWWUserSettings::Get()->Letters();
+	if (Words.Len()*Z>78) for (int32 I=0;I<Words.Len();I++) if (Words[I]==' '&&(Cut<0||FMath::Abs(I-Words.Len()/2)<FMath::Abs(Cut-Words.Len()/2))) Cut=I;
+	if (!Who.IsEmpty()) H.Middle(Who,W/2,Cut<0?896:864,GXC::Copper,1.05f);
+	if (Cut<0) H.Middle(Words,W/2,934,FLinearColor::White,1.5f*Z);
+	else {H.Middle(Words.Left(Cut),W/2,902,FLinearColor::White,1.5f*Z);H.Middle(Words.Mid(Cut+1),W/2,942,FLinearColor::White,1.5f*Z);}
+}
+void FGXScene::Draw(AWWHUD& H,float W,float K)
+{
+	using namespace WWScene;
+	using namespace GXC;
+	auto* PC=Cast<APlayerController>(C->GetController());
+	H.DrawRect(FLinearColor::Black,0,0,W*K,1080*K);
+	if (!PC||!Plays()) return;
+	const double Clock=FPlatformTime::Seconds();
+	const float Dt=Drawn>0?FMath::Clamp(float(Clock-Drawn),0.f,.1f):0;
+	Drawn=Clock;
+	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(true);
+	Since+=Dt;ShotFor+=Dt;NowFor+=Dt;WasFor+=Dt;Fade=FMath::Min(1.f,Fade+Dt/.9f);
+	if (RapFor>=0)
+	{
+		const float Old=RapFor;
+		RapFor+=Dt;
+		for (const float T:{.01f,.33f}) if (Old<T&&RapFor>=T) Home.Signal->Beep(TEXT("Signal_knock"),.8f,T>.1f?1.03f:1.f);
+		if (RapFor>1.1f) {RapFor=-1;Next();if (!Plays()) return;}
+	}
+
+	// The pictures: the new one comes through the last, and both draw nearer slowly.
+	auto Lay=[&](UTexture* T,float For,float Seen,bool bMoves)
+	{
+		if (!T||Seen<=0) return;
+		const float Wide=FMath::Max(W,1920.f)*(bMoves?1.f:1+.07f*(1-FMath::Exp(-For/18))),High=Wide*9/16;
+		H.DrawTexture(T,(W-Wide)*K/2,(1080-High)*K/2,Wide*K,High*K,0,0,1,1,FLinearColor(1,1,1,Seen),BLEND_Translucent);
+	};
+	const float In=FMath::SmoothStep(0.f,1.f,Fade);
+	const bool bRuns=Player&&Film&&Player->IsReady()&&Player->GetTime().GetTotalSeconds()>.01;
+	if (In<1) Lay(Was.Get(),WasFor,Now||bRuns?1:1-In,false);
+	Lay(Now.Get(),NowFor,In,false);
+	if (bRuns) Lay(Film.Get(),NowFor,In,true);
+
+	const auto& B=Beats[At];
+	const FString Words=GXBeatWords(B);
+	FGXPaint P(H,W,K);
+	if (Waits(B)) PressTick(Dt,PC);
+	else if (Since>=Long)
+	{
+		// The next picture waits until this one has been seen.
+		const int32 N=At+1;
+		const bool bTurns=N<Many&&Is(Beats[N].Scene,*Name1)&&(Is(Beats[N].Kind,TEXT("Shot"))||Is(Beats[N].Kind,TEXT("Black")));
+		if (!bTurns||ShotFor>=ShotLong||!(Now||Player)||bAuto) Next();
+	}
+	if (!Plays()) return;
+	if (&B!=&Beats[At]) return; // the new beat is drawn from the next frame on
+
+	// A soft dark foot under the words, so that they are read over any picture.
+	const bool bFoot=Is(B.Kind,TEXT("Line"))||Is(B.Kind,TEXT("Radio"))||Is(B.Kind,TEXT("Cap"))||Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold"));
+	if (bFoot&&(Now||Player)) for (int32 I=0;I<18;I++) P.Box(0,800+I*16,W,16,FLinearColor(0,0,0,.034f*(I+1)));
+	if (Since<Long||Long<0)
+	{
+		if (Is(B.Kind,TEXT("Line"))) Say(H,W,Home.Called(B.Who),Words);
+		else if (Is(B.Kind,TEXT("Radio"))) Say(H,W,Home.Called(B.Who)+TEXT("   /   ")+UGenesisSession::Written(TEXT("radio"),TEXT("radio"),TEXT("telsiz")),Words);
+		else if (Is(B.Kind,TEXT("Cap"))) H.Middle(Words,W/2,934,Smoky,1.25f);
+		else if (Is(B.Kind,TEXT("Title")))
+		{
+			const float Seen=FMath::Min(FMath::Clamp(Since/.5f,0.f,1.f),FMath::Clamp((Long-Since)/.5f,0.f,1.f));
+			const TArray<FString> Rows=P.Lines(Words,Words.Len()<14?64.f:34.f,1300);
+			const float Px=Words.Len()<14?64:34;
+			if (Now||Player) P.Box(0,540-Rows.Num()*Px*.7f-46,W,Rows.Num()*Px*1.4f+92,FLinearColor(0,0,0,.5f*Seen));
+			for (int32 I=0;I<Rows.Num();I++) P.Write(Rows[I],W/2,540+(I-.5f*(Rows.Num()-1))*Px*1.4f,Px,FLinearColor(Text.R,Text.G,Text.B,Seen),TEXT("SemiBold"),1);
+		}
+	}
+	if ((Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold")))&&!Words.IsEmpty()&&RapFor<0)
+	{
+		const bool bGo=FCString::Strcmp(B.Of,TEXT("Letgo"))==0;
+		const FString Key=WWKeySays(bGo?FName("Take"):FName(B.Of)),Does=bGo&&!bGrip?UGenesisSession::Written(TEXT("Basılı saxla"),TEXT("Hold it down"),TEXT("Basılı tut")):Is(B.Kind,TEXT("Hold"))?UGenesisSession::Written(TEXT("Basılı saxla: "),TEXT("Hold: "),TEXT("Basılı tut: "))+Words:Words;
+		const float Wide=FMath::Max(40.f,P.Long(Key,24,TEXT("SemiBold"))+22)+14+P.Long(Does,26);
+		const float X=W/2-Wide/2,Off=P.Cap(Key,X,934,false,40);
+		P.Write(Does,X+Off+14,934,26,Text);
+		if (Is(B.Kind,TEXT("Hold"))) {P.Box(W/2-150,976,300,6,FLinearColor(1,1,1,.18f));P.Box(W/2-150,976,300*FMath::Clamp(Held/B.Secs,0.f,1.f),6,Copper);}
+	}
+	if (RapFor>=0) H.Middle(UGenesisSession::Written(TEXT("(iki zərbə)"),TEXT("(two knocks)"),TEXT("(iki vuruş)")),W/2,934,Smoky,1.25f);
+	if (Is(B.Kind,TEXT("Choose")))
+	{
+		FString One,Two;
+		Words.Split(TEXT("|"),&One,&Two);
+		for (int32 I=0;I<2;I++)
+		{
+			const float Y=800+I*84;
+			const bool bThis=Pick==I+1;
+			P.Box(W/2-420,Y-34,840,68,bThis?Hex(0x182126,.96f):Panel);P.Box(W/2-420,Y-34,bThis?6:3,68,bThis?Copper:Hex(0x6D8085));
+			P.Cap(FString::FromInt(I+1),W/2-394,Y);
+			P.Write(I?Two:One,W/2-330,Y,26,Text,bThis?TEXT("SemiBold"):nullptr);
+		}
+		P.Write(WWKeySays("Take")+UGenesisSession::Written(TEXT("   seç"),TEXT("   choose"),TEXT("   seç")),W/2,968,18,Smoky,nullptr,1);
+	}
+
+	// Out of it: Escape, held.
+	const bool bOut=PC->IsInputKeyDown(EKeys::Escape);
+	SkipFor=bOut?SkipFor+Dt:0;
+	if (bOut||(Since<4&&ShotFor<4&&!Waits(B)))
+	{
+		const FString Says=UGenesisSession::Written(TEXT("ESC saxla: keç"),TEXT("Hold ESC to skip"),TEXT("ESC basılı tut: geç"));
+		const float Wide=P.Write(Says,W-36,1040,17,Muted,nullptr,2);
+		if (SkipFor>0) P.Box(W-36-Wide,1054,Wide*FMath::Min(1.f,SkipFor/1.2f),4,Copper);
+	}
+	if (SkipFor>1.2f) {SkipFor=0;Skip();}
+}
+FString FGXScene::Where() const
+{
+	return Plays()?FString::Printf(TEXT("scene %s, beat %d (%s %s), %.1f s: %s"),*Name1,At,WWScene::Beats[At].Kind,WWScene::Beats[At].Of,Since,*GXBeatWords(WWScene::Beats[At])):FString();
+}
+#undef GX

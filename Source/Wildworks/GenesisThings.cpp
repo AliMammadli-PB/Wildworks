@@ -2,6 +2,7 @@
 // the wagon the cup may be laid on. None of them is needed for anything. What has become of them is in S->Milestones (Cup, CupLaid, Boot, Badge), and is
 // remembered on the shore and in the endings (GenesisEnd.cpp, GenesisFilm.cpp).
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "Camera/CameraComponent.h"
@@ -53,13 +54,14 @@ void UGenesisSession::LayThings()
 		};
 		LayOldCamp(Camp);
 		FVector P;
-		if (!Is(TEXT("Cup"))&&Free(130,30,P)) CupThing=Put(TEXT("BlueCup"),P,FRotator(0,200,0),TEXT("Cylinder"),FVector(.09,.09,.08),Blue);
+		if (FGXSignal::Old()&&!Is(TEXT("Cup"))&&Free(130,30,P)) CupThing=Put(TEXT("BlueCup"),P,FRotator(0,200,0),TEXT("Cylinder"),FVector(.09,.09,.08),Blue);
 	}
 	if (const FVector House=Place("LakeHouse");House.X<1e8)
 	{
 		FVector P=House+FVector(-30,245,0);
 		if (C->GetWorld()->LineTraceSingleByChannel(Hit,P+FVector(0,0,170),P-FVector(0,0,60),ECC_Visibility,Q)) P=Hit.ImpactPoint;
 		BootThing=Put(TEXT("Boot"),P+FVector(0,0,Is(TEXT("Boot"))?5:0),FRotator(0,70,Is(TEXT("Boot"))?88:0),TEXT("Cube"),FVector(.28,.1,.26),Leather);
+		if (!FGXSignal::Old()) BootThing->GetStaticMeshComponent()->SetVisibility(false,false); // the house keeps its light, which hangs on it
 		// The sky in its three windows and the door, which alone left the bed and the shelf black at noon, the lamp on the table and the coals in the open stove.
 		// In the measure of the model (Art/blender/lakehouse.py; its Y turned), from the floor the boot stands on. HouseLight says when each of them is lit.
 		struct FGlow {FVector At;float Reach,Wide;FLinearColor Tint;};
@@ -135,6 +137,7 @@ void UGenesisSession::LayCup()
 
 int32 UGenesisSession::ThingKey() const
 {
+	if (!FGXSignal::Old()) return 0;
 	const FVector Eye=C->Camera->GetComponentLocation(),Look=C->GetControlRotation().Vector();
 	auto Is=[&](const TCHAR* K){return S->Milestones.Contains(FName(K));};
 	auto Seen1=[&](FVector P,double Reach){return FVector::DistSquared(P,Eye)<Reach*Reach&&((P-Eye).GetSafeNormal()|Look)>.93;};

@@ -243,6 +243,7 @@ void UGenesisSession::DrawFaint(AWWHUD& H,float W,float K)
 FString UGenesisSession::WhoseBag(const FGXUnit& D) const
 {
 	const FString Who=D.Recipe.IsNone()?FString():D.Recipe.ToString();
+	if (D.Recipe=="PlaneBag") return Tr(TEXT("Təyyarənin çantası"),TEXT("The plane's bag"),TEXT("Uçağın çantası"));
 	return Who==UWWUserSettings::Get()->Nick()?FString():UWWUserSettings::Shown(Who);
 }
 bool UGenesisSession::DrawDead(AWWHUD& H,float W,float K)

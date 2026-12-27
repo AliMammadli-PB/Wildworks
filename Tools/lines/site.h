@@ -100,6 +100,8 @@ public:
 	bool Self(FName) {return true;}
 	bool SelfLacks(const FGenesisDef&) {return true;}
 	bool Shut(const FGenesisDef&) const {return false;}
+	bool OneIsSet(FName) const {return false;}
+	void HandsOff() {}
 	bool CanDraft(const FGenesisDef& D) const {return D.Era<=S->Age()&&!S->Kept(D.Item)&&!Shut(D);}
 	bool CanMake(const FGenesisDef& D,bool Charge=false) {if (D.Era>S->Age()||S->Kept(D.Item)) return false;for (const auto& T:D.Cost) if (Has(T.Item)<T.Count) return false;if (Charge) Pay(D.Cost);return true;}
 	FString WhyNot(const FGenesisDef&) const {return "missing";}

@@ -25,6 +25,8 @@ private:
 	friend class FGXTables;
 	friend class FGXParlour;
 	friend class FGXLearn;
+	friend class FGXSignal;
+	friend class FGXScene;
 	friend class FGXFelt;
 	friend struct FGXPaint; friend struct FGXWare; friend struct FGXHudPen; friend struct FGXFinder; friend struct FGXPortSigns; // they draw on the same canvas
 	void Text(const FString& S, float X, float Y, FLinearColor Color = FLinearColor::White, float Size = 1.f);

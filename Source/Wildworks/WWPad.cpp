@@ -17,8 +17,8 @@ static const TArray<FWWButton>& WWButtons()
 		{EKeys::Gamepad_RightShoulder,TEXT("RB"),"Pack","Ledger"},{EKeys::Gamepad_RightTrigger,TEXT("RT"),"Strike","Pocket"},
 		{EKeys::Gamepad_LeftTrigger,TEXT("LT"),NAME_None,"Copy"},{EKeys::Gamepad_LeftThumbstick,TEXT("L3"),"Run","Talk"},{EKeys::Gamepad_RightThumbstick,TEXT("R3"),"Seek","Page"},
 		{EKeys::Gamepad_DPad_Up,TEXT("D-Up"),"Turn","Lamp"},{EKeys::Gamepad_DPad_Down,TEXT("D-Down"),"Eat","Save"},
-		{EKeys::Gamepad_DPad_Left,TEXT("D-Left"),NAME_None,"Photo"},{EKeys::Gamepad_DPad_Right,TEXT("D-Right"),NAME_None,"Rate"},
-		{EKeys::Gamepad_Special_Left,TEXT("Back"),"Map","Map"}};
+		{EKeys::Gamepad_DPad_Left,TEXT("D-Left"),NAME_None,"Photo"},{EKeys::Gamepad_DPad_Right,TEXT("D-Right"),NAME_None,"Knock"},
+		{EKeys::Gamepad_Special_Left,TEXT("Back"),"Map","Radio"}};
 	return All;
 }
 

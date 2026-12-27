@@ -81,11 +81,11 @@ add('RoofSlope','Maili dam/Pitched roof/Eğimli çatı','Build','4*Plank',era=1)
 add('RoofPeak','İki tərəfli dam/Gable roof/Beşik çatı','Build','4*Plank',era=1)
 add('Stairs','Pilləkən/Stairs/Merdiven','Build','3*Plank',era=1)
 # No wood in what carries current: stone and clay stand, copper leads. The first generator is fed by hand, no belt runs into it.
-add('Burner','Odun generatoru/Wood generator/Odun jeneratörü','Build','8*Stone 4*Clay 4*Copper 2*Cable',power=6,era=2)
+add('Burner','Odun generatoru/Wood generator/Odun jeneratörü','Build','12*Stone 4*Copper 2*Cable',power=6)   # the first one before there is a house, out of the copper and the cable of the plane's bag (GenesisSignal.cpp)
 add('Windmill','Külək generatoru/Wind turbine/Rüzgâr türbini','Build','8*Stone 8*Copper 4*Cable',power=12,era=2)
 add('Solar','Günəş paneli/Solar panel/Güneş paneli','Build','4*Stone 4*Clay 8*Copper 2*Cable',power=8,era=2)   # copper baked black in the fire; by day only
 add('Pole','Elektrik dirəyi/Power pole/Elektrik direği','Build','1*Copper 1*Clay 1*Cable',era=2)
-add('Wire','Elektrik xətti/Power line/Elektrik hattı','Link','1*Cable',era=2)
+add('Wire','Elektrik xətti/Power line/Elektrik hattı','Link','1*Cable')
 add('Miner','Mədən/Miner/Maden','Build','6*Stone 4*Copper 2*Cable',power=-5,seconds=2,era=2)
 add('Belt','Konveyer/Belt/Bant','Link','1*Plank',era=2)
 add('Belt2','Sürətli konveyer/Fast belt/Hızlı bant','Link','2*Plate 1*Gear',era=4)
@@ -97,6 +97,11 @@ add('Bio','Biogenerator/Biomass burner/Biyojeneratör','Build','2*Plate 1*Cable 
 add('Concrete','Beton/Concrete/Beton','Craft','3*Stone','Bench',era=4,by='Assembler',feed='3*Stone',time=4)
 add('Platform','Platforma/Platform/Platform','Build','4*Concrete 1*Plate',era=4)
 add('Ramp','Maili platforma/Ramp/Rampa','Build','4*Concrete 1*Plate',era=4)
+# ---- the story of 23:16 (GenesisSignal.cpp): his from the beginning, or found; there is one of each
+add('Radio','Radio/Radio/Radyo','Build',power=-1)
+add('Antenna','Antena/Antenna/Anten','Build','6*Stone 6*Copper 3*Cable',power=-1,era=2)
+add('Reader','Lent oxuducusu/Tape reader/Bant okuyucu','Build',power=-5)
+add('OldBox','Köhnə qutu/Old junction box/Eski kutu','Alt')   # stands on the shore before he comes
 add('BeltEnd','Konveyer ucu/Belt end/Bant ucu','Alt',era=2)   # set by the game where a belt ends in the open, never by hand
 add('Container','Metal anbar/Storage container/Metal depo','Build','12*Plate 2*Gear',era=4)
 add('Splitter','Bölücü/Splitter/Ayırıcı','Build','2*Plate',power=-1,seconds=.1,era=4)
@@ -147,7 +152,7 @@ add('WetConcrete','Sulu beton/Wet concrete/Sulu beton','Alt',era=5,by='Assembler
 add('CopperMotor','Mis mühərrik/Copper motor/Bakır motor','Alt',era=5,by='Assembler',feed='1*Gear 2*Copper',time=5,gives='Motor',page=6)
 add('CoalFuel','Kömür yanacağı/Coal fuel/Kömür yakıtı','Alt',era=6,by='Refinery',feed='3*Coal',time=5,gives='Fuel',page=7)
 add('LeanChip','Qənaətli neyron çipi/Lean neural chip/Tutumlu nöral çip','Alt',era=8,by='Assembler',feed='1*Circuit 4*Silicon',time=10,gives='NeuralChip',page=8)
-add('Station','Müşahidə stansiyası/Observatory/Gözlem istasyonu')
+add('Station','Kompüter evi/Computer house/Bilgisayar evi')
 path='/Game/Genesis/Catalog'
 if u.EditorAssetLibrary.does_asset_exist(path): asset=u.load_asset(path)
 else:

@@ -317,7 +317,7 @@ FString UGenesisSession::PickSays(FName What,int32 Way) const
 	const FString& Who=FGXCoop::Get().Friend;
 	FString Line1;
 	if (What=="Boat") Line1=Way?GX("{0} qalmaq istəyir. Qayıq səni gözləyir","{0} wants to stay. The boat waits for you","{0} kalmak istiyor. Tekne seni bekliyor"):GX("{0} getməyə hazırdır. Qayıq səni gözləyir","{0} is ready to leave. The boat waits for you","{0} gitmeye hazır. Tekne seni bekliyor");
-	else if (What=="Core") Line1=Way==0?GX("{0} seçdi: GENESIS özü aparsın. Rəsədxanada sən də seç","{0} picked: GENESIS leads by itself. Choose too, at the observatory","{0} seçti: GENESIS kendisi yönetsin. Gözlemevinde sen de seç")
+	else if (What=="Core") Line1=Way==0?GX("{0} seçdi: GENESIS özü aparsın. Kompüter evində sən də seç","{0} picked: GENESIS leads by itself. Choose too, at the computer house","{0} seçti: GENESIS kendisi yönetsin. Bilgisayar evinde sen de seç")
 		:GX("{0} seçdi: GENESIS bizə tabe olsun. Rəsədxanada sən də seç","{0} picked: GENESIS obeys us. Choose too, at the observatory","{0} seçti: GENESIS bize bağlı kalsın. Gözlemevinde sen de seç");
 	else
 	{

@@ -1,6 +1,7 @@
 // What is left where the seven had their camp, a stone's throw from where one lands: two crates. On one lie a pair of gloves and an empty wage envelope, on the other
 // stands the box with nine windows. No beds, no fire and no wood: whatever is of use, the player makes (Ali, 24 December). İlkin's nine tapes come from it: with every age one more of its windows stands open.
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "Camera/CameraComponent.h"
@@ -121,6 +122,7 @@ void UGenesisSession::LayOldCamp(FVector Camp)
 // The windows of the ages one has heard from stand open.
 void UGenesisSession::BoxTick(float Dt)
 {
+	if (!FGXSignal::Old()) return;
 	if (Shutters.IsEmpty()) return;
 	const float Want=FMath::Clamp(S->Heard,0,9);
 	if (BoxShown<0) BoxShown=Want;
@@ -146,6 +148,7 @@ FString UGenesisSession::CampSays(int32 What) const
 }
 int32 UGenesisSession::CampKey() const // 28 the envelope, 29 the box
 {
+	if (!FGXSignal::Old()) return 0;
 	const FVector Eye=C->Camera->GetComponentLocation(),Look=C->GetControlRotation().Vector();
 	auto Seen1=[&](const TWeakObjectPtr<AStaticMeshActor>& A){return A.IsValid()&&FVector::DistSquared(A->GetActorLocation(),Eye)<270.*270&&((A->GetActorLocation()-Eye).GetSafeNormal()|Look)>.94;};
 	if (Seen1(Wage)) return 28;

@@ -276,6 +276,10 @@ public:
 	}
 	UPROPERTY() TArray<FGXUnit> Drops;
 	UPROPERTY() TArray<FName> Milestones;
+	UPROPERTY() int32 CallNight=-1; // the last night whose 23:16 is behind him (GenesisSignal.cpp),
+	UPROPERTY() int32 Missed=0;     // how often running the voice was lost,
+	UPROPERTY() int32 Kept2316=0;   // and how often it was kept to its end
+	bool bCut=false; // these seconds no generator gives anything: it is 23:16
 	UPROPERTY() TArray<FGXBed> Outer; // the rich beds far out, found once like the others
 	UPROPERTY() TArray<FGXBed> Places; // what the crew left behind; Item is not used
 	UPROPERTY() TArray<int32> Found; // which of them have been listened to
@@ -404,9 +408,9 @@ public:
 	static int32 Packs(FName K) {return K=="BatteryH"?1:K=="Battery"?3:K=="BatteryS"?9:0;} // a battery, by how many of the small house ones it is worth
 	static constexpr float DrySeconds=60;
 	static constexpr float BatterySize=6000, BatteryRate=50/3.f; // of the smallest: kW seconds held, and kW given or taken at most
-	static int32 Sockets(FName K) {return K=="Pole"||K=="Socket"?4:K=="Tower"?8:2;} // how many wires a thing takes: a machine passes the power on to the next one
+	static int32 Sockets(FName K) {return K=="Pole"||K=="Socket"||K=="OldBox"?4:K=="Tower"?8:2;} // how many wires a thing takes: a machine passes the power on to the next one
 	int32 Wires(int32 Id) const {int32 N=0;for(const auto& L:Links)N+=L.Kind=="Wire"&&(L.From==Id||L.To==Id);return N;}
-	static bool Grid(FName K) {return K=="Pole"||K=="Tower"||K=="Socket"||K=="Switch"||Packs(K)>0;} // carries power, makes and uses none
+	static bool Grid(FName K) {return K=="Pole"||K=="OldBox"||K=="Tower"||K=="Socket"||K=="Switch"||Packs(K)>0;} // carries power, makes and uses none
 	void Did(FName K,int32 N=1) {WWStacks::Add(Made,K,N);}
 	void Migrate(); // a save from before the eras is put in the era it had reached
 	const FGenesisDef* Recipe(const FGXUnit& U) const;

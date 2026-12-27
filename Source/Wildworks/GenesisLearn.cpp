@@ -1,5 +1,6 @@
 // What may be built, and what has to be learned first: the board on the wall of the player's house (GenesisLearn.h).
 #include "GenesisLearn.h"
+#include "GenesisSignal.h"
 #include "GenesisPaint.h"
 #include "GenesisWare.h"
 #include "WWCharacter.h"
@@ -181,7 +182,7 @@ bool FGXLearn::MayBuild(FName Kind) const
 	const auto* T=Opener(Kind);
 	return !T||Learned(*T);
 }
-bool UGenesisSession::MayBuild(FName Kind) const {return Lore->MayBuild(Kind);}
+bool UGenesisSession::MayBuild(FName Kind) const {return Lore->MayBuild(Kind)||Signal->Early(Kind);}
 bool UGenesisSession::Learning() const {return Lore->bOpen;}
 int32 FGXLearn::Given(const FTopic& T,int32 I) const {return FMath::Min(T.Hand[I].Count,WWStacks::Count(S->Core,T.Lies[I]));}
 bool FGXLearn::HandedIn(const FTopic& T) const
@@ -792,7 +793,7 @@ void FGXLearn::Draw(AWWHUD& H)
 		{
 			P.Box(X,Y,4,64,Copper);
 			double Z=Y+18;
-			for (const FString& One:P.Lines(GX("Son addım burada deyil: hissələri rəsədxanaya apar və GENESIS-i oyat.","The last step is not taken here: bring the parts to the observatory and wake GENESIS.","Son adım burada değil: parçaları gözlemevine götür ve GENESIS'i uyandır."),19,BW-26)) {P.Write(One,X+16,Z,19,Hex(0xD8CDB4));Z+=27;}
+			for (const FString& One:P.Lines(GX("Son addım burada deyil: hissələri kompüter evinə apar və GENESIS-i oyat.","The last step is not taken here: bring the parts to the computer house and wake GENESIS.","Son adım burada değil: parçaları bilgisayar evine götür ve GENESIS'i uyandır."),19,BW-26)) {P.Write(One,X+16,Z,19,Hex(0xD8CDB4));Z+=27;}
 		}
 		else
 		{
@@ -837,7 +838,7 @@ int32 FGXLearn::Test()
 		for (FName Id:T.First) Expect(Of(Id)&&Of(Id)->Era<=T.Era,*FString::Printf(TEXT("%s comes after %s"),*T.Id.ToString(),*Id.ToString()));
 		for (const auto& One:T.Hand) if (const auto* D=S->Def(One.Item);!D||D->Era>T.Era||UGenesisSave::Liquid(One.Item)) Expect(false,*FString::Printf(TEXT("%s of %s can be handed in"),*One.Item.ToString(),*T.Id.ToString()));
 	}
-	for (const auto& D:S->Catalog->Entries) if ((D.Group=="Build"||D.Group=="Link")&&D.Item!="PlayerHouse"&&!Opener(D.Item)) Expect(false,*FString::Printf(TEXT("%s belongs to a topic"),*D.Item.ToString()));
+	for (const auto& D:S->Catalog->Entries) if ((D.Group=="Build"||D.Group=="Link")&&D.Item!="PlayerHouse"&&!FGXSignal::Single(D.Item)&&!Opener(D.Item)) Expect(false,*FString::Printf(TEXT("%s belongs to a topic"),*D.Item.ToString()));
 	// Every age from its first day: only what is handed in opens anything, and the great step alone ends it.
 	S->Milestones.RemoveAll([](FName K){return K=="Genesis"||K.ToString().StartsWith(TEXT("learn."));});S->Core.Reset();S->Made.Reset();S->Auto.Reset();S->LearnPin=NAME_None;S->Taught=true;S->Seen.AddUnique("learn.Board");
 	S->Era=1;S->HouseAt=1;

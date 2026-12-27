@@ -1,6 +1,7 @@
 // Night and camp (lantern, campfire, lamp, bed), what grows back, where water and oil are, and the end of the story:
 // the GENESIS core in the observatory.
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "WWDiary.h"
 #include "GenesisCoop.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -487,7 +488,8 @@ void UGenesisSession::SkipNight()
 {
 	auto& Co=FGXCoop::Get();
 	Co.Gather();
-	PassTo(6.5f);
+	PassTo(Signal->Wakes(6.5f));
+	Signal->Slept();
 	Co.Settle();
 	GrowBack();
 }
@@ -741,10 +743,11 @@ void UGenesisSession::FeedCore()
 	const float Spare=CorePower();
 	if(Spare<CorePowerNeed)
 	{
-		Feedback(Spare<0?GX("Stansiyaya 20 m-dən yaxın elektrik dirəyi qoy və şəbəkəyə bağla","Put a power pole within 20 m of the observatory and wire it","İstasyona 20 m içinde bir elektrik direği koy ve bağla")
+		Feedback(Spare<0?GX("Kompüter evinə 20 m-dən yaxın elektrik dirəyi qoy və şəbəkəyə bağla","Put a power pole within 20 m of the computer house and wire it","Bilgisayar evine 20 m içinde bir elektrik direği koy ve bağla")
 			:FString::Printf(TEXT("%s   %.0f / %.0f kW"),*GX("Küləkdən asılı olmayan boş güc çatmır","Not enough spare power that does not hang on the wind","Rüzgâra bağlı olmayan boş güç yetersiz"),Spare,CorePowerNeed));
 		ToastTime=6;return;
 	}
+	if(!FGXSignal::Old()){if(FGXCoop::Get().Agree("Core",2)){S->Path=1;Awaken(true);Sort();}return;} // it asks nothing
 	bAsk=true;C->Sound(C->UiSelect,.8f); // 1 or 2 answers it (Option)
 }
 void UGenesisSession::Choose(int32 Way)

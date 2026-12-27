@@ -17,6 +17,7 @@
 //   load Kiln Wood 10           into the nearest one of that kind                     link Belt Chest Press    from the nearest one to the nearest other
 //   place 12.5 -40 3.1 [90]     set down just there, as say tells it: under the ground, in a house      in PlayerHouse 1 2 .5 [90]   the same, from the middle of the nearest one and turned with it
 //   on Belt [.5]      set down on top of the nearest one, half the way along it, looking the way it runs
+//   story beds        as if all of the story of 23:16 up to that step were done (GenesisTrail.cpp, Jump)      scene yuxu    shows one of its scenes      answers 1   and presses the keys in them
 //   craft Plank 10    the hands (or the bench he stands at) make so many               era 4       did Burner [3]      what the goals count
 //   chase Stag 30     runs after the nearest one, at most so many seconds (down LeftShift before it)      slow 40    every frame takes so many ms longer; slow 0: no more
 // near knows: Tree, Log (a felled trunk: beside it, square to it), Sapling, Rock, Animal or a kind of them (Stag, Wolf, ...), what a node gives (CopperOre, Clay), what lies about (Branch, Berry),
@@ -32,6 +33,8 @@
 #include "GenesisTables.h"
 #include "GenesisChess.h"
 #include "GenesisCoop.h"
+#include "GenesisScene.h"
+#include "GenesisSignal.h"
 #include "WWAnimal.h"
 #include "WWCharacter.h"
 #include "WWDiary.h"
@@ -164,6 +167,8 @@ struct FGXHand
 		if (K==TEXT("day")) return Num(int32((G->S->Time/180+8)/24)+1);
 		if (K==TEXT("time")) return Num(G->S->Time);
 		if (K==TEXT("era")) return Num(G->S->Era);
+		if (K==TEXT("story")) return Of.IsEmpty()?G->Signal->Where():Yes(G->S->Milestones.Contains(*(Of.StartsWith(TEXT("S."))?Of:TEXT("S.")+Of))); // story: all of it in words; story:beds, 1 when it has happened
+		if (K==TEXT("scene")) return G->Story->Where(); // the scene that is shown, or nothing
 		if (K==TEXT("x")) return Num(Me.X/100);
 		if (K==TEXT("y")) return Num(Me.Y/100);
 		if (K==TEXT("z")) return Num(Me.Z/100);
@@ -435,6 +440,9 @@ struct FGXHand
 				G->Sort();
 				return true;
 			}
+			if (Order==TEXT("story")) {G->Signal->Jump(Word(1));return true;} // as if everything of the story up to that step were done: story beds
+			if (Order==TEXT("scene")) {if (!G->Story->Play(*Word(1))) What+=TEXT(" ?? no such scene");return true;} // scene yuxu
+			if (Order==TEXT("answers")) {G->Story->bAuto=Number(1,1)>0;return true;} // answers 1: its keys are pressed for the player
 			if (Order==TEXT("did")) {G->S->Did(*Word(1),int32(Number(2,1)));G->S->Milestones.AddUnique(*Word(1));return true;}
 			// Set down at once, and again after a second and two: far from here the ground arrives a little later.
 			if (Order==TEXT("stand")||Order==TEXT("near")||Order==TEXT("place")||Order==TEXT("in")||Order==TEXT("on"))

@@ -470,3 +470,8 @@ M_DustPuff, M_Flame, M_Drop, M_Undone and M_Made are made by the script from its
   - Syzygy prober (Ronald de Man, basil00, Jon Dart), MIT, part of that source. No tablebases are in the game.
   - MIT allows commercial use, changes and passing it on when the notice goes along: `Content/Genesis/Licenses/THIRD_PARTY.txt` has it.
   - Risk: the program is not signed. A virus scanner that does not know it may block it; then our own engine does the analysis.
+
+## The sounds of the story of 23:16 (Tools/signal_audio.py, 2026-12-27)
+`Art/genesis/machine/Signal_*.flac`. The hiss, the alarm, the beep, the glass and the drop are made by the script and are our own. The knocks, the relay, the
+crank, the engine and the blow are cut from recordings already listed here, all CC0: `chess_put`, `build_set`, `tool_touch`, `chop_crack` and `gen_start`/`gen_stop`
+in `Art/audio/real`, `switch_01.ogg` and `slam_03.ogg` in `Art/audio/src/generator`.

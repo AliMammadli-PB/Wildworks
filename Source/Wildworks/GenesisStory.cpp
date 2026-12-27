@@ -1,6 +1,7 @@
 // What leads the player on beside the eras: how much the pack holds, the side goals that make it larger, the orders after
 // the end, and when the messages the observatory's engineer left on the radio come, one for each era. What they say: GenesisTalk.cpp.
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
@@ -239,13 +240,14 @@ void UGenesisSession::Tales(float Dt)
 		Feedback(GX("Hava təhlükəlidir. Bu maşınları dayandırsam, şəbəkə sönəcək. Dayandırmıram. Filtr qoy.","The air is dangerous. If I stop these machines, the grid goes down. I am not stopping them. Fit filters.","Hava tehlikeli. Bu makineleri durdurursam şebeke çöker. Durdurmuyorum. Filtre tak."));ToastTime=10;
 	}
 	// What the valley's air has come to is said once each way.
-	if (const int32 Bit=S->Air>80&&S->Milestones.Contains("ClearPass")?1:S->Air<35?2:0;Bit&&!(S->AirSaid&Bit)&&(!NoSave||bGuest)&&Intro<=0&&Voice<=0&&ToastTime<=0&&!IsModal())
+	if (const int32 Bit=S->Air>80&&S->Milestones.Contains(FGXSignal::Old()?FName("ClearPass"):FName("Genesis"))?1:S->Air<35?2:0;Bit&&!(S->AirSaid&Bit)&&(!NoSave||bGuest)&&Intro<=0&&Voice<=0&&ToastTime<=0&&!IsModal())
 	{
 		S->AirSaid|=Bit;
 		Feedback(Bit==1?GX("Hava təmizlənib, quşlar qayıdıb","The air is clean and the birds are back","Hava temizlendi, kuşlar döndü")
-			:GX("Tüstü vadidən çıxmır. Sevdanın vaxtında da belə başlamışdı. Bacalara filtr qoy","The smoke no longer leaves the valley. In Sevda's time it began like this too. Put filters in the chimneys","Duman vadiden çıkmıyor. Sevda'nın zamanında da böyle başlamıştı. Bacalara filtre koy"));
+			:GX("Tüstü vadidən çıxmır. Bacalara filtr qoy","The smoke no longer leaves the valley. Put filters in the chimneys","Duman vadiden çıkmıyor. Bacalara filtre tak"));
 		ToastTime=10;
 	}
+	if (!FGXSignal::Old()) return;
 	// The next message comes a few seconds after its era has begun, once nothing else is being said or shown.
 	const bool Due=S->Heard<=S->Era||(S->Heard==UGenesisSave::LastEra+1&&S->Milestones.Contains("Genesis"));
 	if (!Due||(NoSave&&!bGuest)||Intro>0||Voice>0||Finale>0||EraShow>3||IsModal()||C->bMenu) {TaleWait=0;return;}

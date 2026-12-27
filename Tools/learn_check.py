@@ -44,11 +44,12 @@ for t, r in T.items():
         if k in R: expect(R[k]['era'] <= r['era'] or t == 'Gift', f'{k} is known in the age of {t}')
     for i, n in r['hand']: expect(i in R and i not in WET and R[i]['group'] in ('Raw', 'Craft', 'Part'), f'{i} can be carried to the board for {t}')
     for f in r['first']: expect(f in T and T[f]['era'] <= r['era'], f'{f} comes before {t}')
-expect(BUILT - set(seen) == {'PlayerHouse'}, f'belongs to no topic: {sorted(BUILT - set(seen) - {"PlayerHouse"})}')
+STORY = {'Radio', 'Antenna', 'Reader'}   # the story's own: there is one of each, given by it (GenesisSignal.cpp)
+expect(BUILT - set(seen) == {'PlayerHouse'} | STORY, f'belongs to no topic: {sorted(BUILT - set(seen) - {"PlayerHouse"} - STORY)}')
 era_cpp = read('Source/Wildworks/GenesisEra.cpp')
 shelf = [re.findall(r'"(\w+)"', s) for s in re.findall(r'\{((?:"\w+",?)+)\}', era_cpp.split('Sets[ShelfCount]=')[1].split(';')[0])]
 lying = [k for s in shelf for k in s]
-expect(len(shelf) == 8 and all(len(s) <= 8 for s in shelf), 'eight shelves of eight at most')
+expect(len(shelf) == 8 and all(len(set(s) - STORY) <= 8 for s in shelf), 'eight shelves of eight at most')
 expect(len(lying) == len(set(lying)) and set(lying) == BUILT - {'RoofPeak'}, f'every thing lies on one shelf; not so: {sorted(set(lying) ^ (BUILT - {"RoofPeak"}))}')
 
 # ---- the goals of each age, as they stand there

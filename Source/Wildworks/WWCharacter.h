@@ -52,6 +52,8 @@ public:
 	friend class FGXTables;
 	friend class FGXParlour;
 	friend class FGXLearn;
+	friend class FGXSignal;
+	friend class FGXScene;
 	friend class FGXStove;
 	friend class FGXBuilder;
 	friend class FGXCoop;

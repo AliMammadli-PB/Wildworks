@@ -1,0 +1,44 @@
+// The scenes of 23:16 that are watched and answered with a key: how it began, the dream inside the dream, the lighthouse, the choice on the shore, the two
+// endings. A scene is a row of beats out of GenesisScenes.inl (Tools/story_lines.py): a picture, a line, words on the screen, a key that is waited for.
+// Its pictures are films (Content/Movies/<id>.mp4, the last frame stays) or stills (/Game/Genesis/Film/Still_<id>); without either the words stand on black.
+#pragma once
+#include "GenesisSession.h"
+#include "Engine/Texture2D.h"
+#include "MediaPlayer.h"
+#include "MediaTexture.h"
+#include "UObject/StrongObjectPtr.h"
+
+class FGXScene
+{
+	UGenesisSession& Home;
+	TObjectPtr<AWWCharacter>& C;
+	TObjectPtr<UGenesisSave>& S;
+public:
+	explicit FGXScene(UGenesisSession& Whose):Home(Whose),C(Whose.C),S(Whose.S) {}
+	bool Play(const TCHAR* Name); // false: there is none of that name
+	bool Plays() const {return !Name1.IsEmpty();}
+	void Draw(AWWHUD& H,float W,float K); // drawn, not ticked: the game stands still behind it
+	void Skip();
+	bool bAuto=false; // dev: every key is pressed for the player after a moment
+	FString Where() const; // dev
+private:
+	void Next();
+	void Over();
+	void Picture(const FString& Id);
+	void PressTick(float Dt,class APlayerController* PC);
+	bool Down(class APlayerController* PC,FName Key) const;
+	void Say(AWWHUD& H,float W,const FString& Who,const FString& Words) const;
+	FString Name1;
+	int32 At=-1;             // the beat
+	float Since=0,Long=0;    // seconds into it, and how long it lasts; Long<0: until a key says so
+	double Drawn=0;
+	bool bWasDown=true,bGrip=false;
+	float Held=0,SkipFor=0,ShotFor=0,ShotLong=0,Ended=0;
+	int32 Pick=0,Raps=0;
+	float RapFor=-1;
+	TStrongObjectPtr<class UTexture2D> Now,Was;
+	TStrongObjectPtr<class UMediaPlayer> Player;
+	TStrongObjectPtr<class UMediaTexture> Film;
+	float NowFor=0,WasFor=0,Fade=1; // how long each picture has stood, and how far the new one has come through
+	TWeakObjectPtr<class UAudioComponent> Around;
+};

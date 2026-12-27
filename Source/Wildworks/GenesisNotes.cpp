@@ -1,6 +1,7 @@
 // What Rauf and Nigar left behind: pages in their own hand, read as they are held. First a roof, then the search: each is laid
 // when the one before has been read, or when its age has come, and tells where the next may be. The texts and the pages are made by Tools/notes_art.py from Tools/notes.json.
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "GenesisFriends.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
@@ -54,6 +55,7 @@ FString UGenesisSession::NoteText(FName Id) const
 }
 void UGenesisSession::LayNote(FName Id,FVector At,float Turn)
 {
+	if (!FGXSignal::Old()) return;
 	const bool Chart=Id=="chart",Open1=Id=="accounts"||Id=="transfer"; // those two are open sheets, the others lie folded under a stone
 	auto* A=Spawn(Id=="camp"||Id=="orange_canopy"?FName("NoteOrange"):FName("Note"),At,Turn,false);
 	auto* M=A->GetStaticMeshComponent();
@@ -90,6 +92,7 @@ UMaterialInstanceDynamic* UGenesisSession::NoteSkin(UStaticMeshComponent* M,FNam
 // Once, when the island is furnished.
 void UGenesisSession::LayNotes()
 {
+	if (!FGXSignal::Old()) {LayBridge();return;}
 	SearchTick();
 	LayTrail(true);
 	LayBridge();
@@ -137,6 +140,7 @@ void UGenesisSession::SearchTick()
 }
 void UGenesisSession::LayTrail(bool bNow)
 {
+	if (!FGXSignal::Old()) return;
 	const auto* Isle=AWWIsland::Of(C);
 	if (Isle) for (const auto& L:GXLies())
 	{
@@ -184,6 +188,7 @@ void UGenesisSession::NotesTick()
 	if (!HasMap()||Title||bFilm) return;
 	const FVector Me=C->GetActorLocation();
 	for (const auto& U:S->Units) if (U.Kind=="Campfire"&&U.Live&&FVector::DistSquared2D(U.Pos,Me)<700.*700) {S->LastFire=U.Id;break;}
+	if (!FGXSignal::Old()) return; // nobody is looked for by their letters any more
 	SearchTick();
 	// The first morning says what it is about, once he is up and has been told nothing else. Who has read a page of theirs knows.
 	if (SearchOn()&&!S->Seen.Contains("SearchSaid")&&Sleep<=0&&Intro<=0&&Voice<=0&&ToastTime<=0&&EraShow<=0&&!IsModal()&&(!ShortCall()||C->GetWorld()->GetTimeSeconds()>SelfEnd+1.5))
@@ -252,6 +257,7 @@ void UGenesisSession::LayLog()
 // At the observatory: his own voice of eight years ago, and what he has told nobody.
 void UGenesisSession::Confess()
 {
+	if (!FGXSignal::Old()) return;
 	if (S->Era<5&&!S->Recording) {Feedback(GX("Cihazlar cərəyansızdır. Hələ heç nə eşidilmir","The instruments have no current. There is nothing to hear yet","Cihazlarda akım yok. Henüz duyulacak bir şey yok"));return;}
 	S->Recording=true;S->Seen.AddUnique("Confession");
 	Air(TEXT("scene.confession"));

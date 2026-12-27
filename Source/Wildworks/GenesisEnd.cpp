@@ -4,6 +4,7 @@
 // with the one made before the core, the story has four endings. All of it is in S->Milestones, in this order: LampMended, TestFlash, ClearPass, LampLit,
 // Relay, Tracks, Answered, Live, Friends, then Left or Stayed, and End1 to End4. It belongs to the world, not to a player.
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "GenesisPaint.h"
@@ -130,6 +131,7 @@ bool UGenesisSession::AtBoard(FVector In) const {return In.Z<420&&In.Z>-60&&FVec
 bool UGenesisSession::Dusky() const {const float H=Hour();return H>=18.5f||H<5.4f;}
 int32 UGenesisSession::EndKey() const
 {
+	if (!FGXSignal::Old()) return 0;
 	if (!bTower||bTracks||bShore||DarkFor>0||bReturn) return 0;
 	auto Is=[&](const TCHAR* K){return S->Milestones.Contains(FName(K));};
 	const FVector Me=C->GetActorLocation(),In=TowerAt.InverseTransformPosition(Me);
@@ -366,6 +368,17 @@ void UGenesisSession::TowerTick(float Dt)
 		DarkFor=FMath::Max(0.f,DarkFor-Dt);
 		if (DarkDo&&DarkFor<=.5f) {const int32 What=DarkDo;DarkDo=0;AtDark(What);return;}
 	}
+	if (!FGXSignal::Old())
+	{
+		Layer(0);
+		if (!TowerDoor.IsValid()) return;
+		const float Want=S->Milestones.Contains("S.end")&&In.Size2D()<700&&In.Z<700?1.f:0.f; // bolted from inside, until all of it has been told
+		TowerDoor->GetStaticMeshComponent()->SetCollisionResponseToChannel(ECC_Pawn,Want>0?ECR_Ignore:ECR_Block);
+		if (TowerOpen==Want) return;
+		TowerOpen=FMath::FInterpConstantTo(TowerOpen,Want,Dt,1.2f);
+		TowerDoor->SetActorRotation(FRotator(0,TowerAt.Rotator().Yaw-WWEnd::Swing*FMath::SmoothStep(0.f,1.f,TowerOpen),0));
+		return;
+	}
 	// GENESIS has been answered, and has introduced itself: the layer over the reef tears, and the archive opens at the test that was never finished.
 	if (M.Contains("Genesis")&&!M.Contains("ClearPass")&&Finale<=0&&Voice<=0&&!IsModal()&&(NoSave||S->Heard>UGenesisSave::LastEra+1))
 	{
@@ -562,6 +575,7 @@ void UGenesisSession::FilmOver(FName Which)
 // ---- the next step, for the panel of goals; empty while there is none of this story
 FString UGenesisSession::EndGoal() const
 {
+	if (!FGXSignal::Old()) return FString();
 	auto Is=[&](const TCHAR* K){return S->Milestones.Contains(FName(K));};
 	if (!bTower) return FString();
 	if (EndSeen()) return AfterGoal();

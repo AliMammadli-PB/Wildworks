@@ -3,6 +3,7 @@
 // that were cut from the opening film, and his answer to each. When: GenesisFriends.h. Plan: design/ilk-30/plan.md, section 9. The answers were recorded for this, the rest was there already.
 #include "GenesisFriends.h"
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "WWCharacter.h"
 #include "WWSettings.h"
 #include "Engine/StaticMeshActor.h"
@@ -28,6 +29,7 @@ bool UGenesisSession::KnowsOf(bool bHurt) const
 // The line under the goals until the search begins: why he builds first, and when he goes. The house comes before the fire (GenesisLearn.cpp, MayBuild).
 FString UGenesisSession::FriendsGoal() const
 {
+	if (!FGXSignal::Old()) return FString();
 	if (!ShortCall()||SearchOn()||KnowsOf(false)||S->Seen.Contains("Word.rest")) return FString();
 	return S->HouseAt<0?GX("Nigar sağdır, Raufdan xəbər yoxdur. Əvvəl ev, sonra axtarış","Nigar is alive, no word from Rauf. The house first, then the search","Nigar yaşıyor, Rauf'tan haber yok. Önce ev, sonra arama")
 		:GX("Nigar sağdır, Raufdan xəbər yoxdur. Axtarış səhər başlayır","Nigar is alive, no word from Rauf. The search begins in the morning","Nigar yaşıyor, Rauf'tan haber yok. Arama sabah başlıyor");
@@ -35,6 +37,7 @@ FString UGenesisSession::FriendsGoal() const
 // Once a second, before the calls. A word counts as said when it has been heard to its end: cut off by a page, by death or by leaving the game it comes again.
 void UGenesisSession::FriendsTick()
 {
+	if (!FGXSignal::Old()) return;
 	const double Now=C->GetWorld()->GetTimeSeconds();
 	if (FriendSays<0&&Voice>0) OtherAt=Now;
 	if (const auto* W=FriendSays<0?nullptr:&GXWords[FriendSays])

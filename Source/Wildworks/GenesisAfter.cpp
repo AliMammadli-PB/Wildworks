@@ -3,6 +3,7 @@
 // S->Milestones: Job (she has called), Census, Capsule, NightAsk, Reactor, Aerial. AfterStory: this world's GENESIS was woken when the two drawings had
 // already to be earned; the worlds from before keep them (UGenesisSave::Kept).
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "GenesisPaint.h"
 #include "WWAnimal.h"
 #include "WWCharacter.h"
@@ -259,6 +260,7 @@ void UGenesisSession::CensusEnd()
 // ---- every frame
 void UGenesisSession::AfterTick(float Dt)
 {
+	if (!FGXSignal::Old()) return;
 	if (!AWWIsland::Of(C)||Title>0||bFilm) return;
 	auto& M=S->Milestones;
 	auto Is=[&](const TCHAR* K){return M.Contains(FName(K));};
@@ -314,6 +316,7 @@ void UGenesisSession::AfterTick(float Dt)
 }
 FString UGenesisSession::AfterGoal() const
 {
+	if (!FGXSignal::Old()) return FString();
 	auto Is=[&](const TCHAR* K){return S->Milestones.Contains(FName(K));};
 	if (!Is(TEXT("Job"))) return FString();
 	if (!Is(TEXT("Capsule"))) return GX("Sevda: qoca küknarların yanındakı sayğacla səhər marallarını say","Sevda: count the deer of a morning with the counter by the old firs","Sevda: yaşlı köknarların yanındaki sayaçla sabah geyiklerini say");

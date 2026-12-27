@@ -562,6 +562,7 @@ void UGenesisSave::Simulate(float Step)
 		if (U.Held) continue;
 		U.Idle=U.Ready?0:U.Idle+Step;
 		if (KW<0) {const float Draws=-KW*U.Rate()*Less;G.Most+=Draws;if (U.Idle<RunsOut) G.Demand+=Draws;}
+		if (bCut&&KW>0) continue; // 23:16: only what the batteries hold
 		if (U.Kind=="Windmill") G.Supply+=KW*Gale(U);
 		else if (U.Kind=="Solar") G.Supply+=KW*Sun()*U.Calm; // like the wind it is not to be relied on
 		else if (KW>0 && (U.Fuel>=KW*Step || Charge(U)>0)) {G.Supply+=KW;G.Firm+=KW;}
@@ -569,7 +570,7 @@ void UGenesisSave::Simulate(float Step)
 	for (auto& L:Links)
 		if (Laid(L.Kind) && !Crate(Units[L.A].Kind) && Units[L.A].Kind!="Tank") {auto& G=Grids[Units[L.A].Circuit];G.Most+=1;G.Demand+=!L.Load.IsEmpty()||L.Fill>0;}
 	// More is asked for than when it was stopped: a generator comes back before the lights go.
-	for (int32 I:Machines) if (auto& U=Units[I];U.Held&&Def(U.Kind)->Power>0) if (auto& G=Grids[U.Circuit];G.Firm<G.Most)
+	if (!bCut) for (int32 I:Machines) if (auto& U=Units[I];U.Held&&Def(U.Kind)->Power>0) if (auto& G=Grids[U.Circuit];G.Firm<G.Most)
 	{
 		U.Held=false;
 		if (const float KW=Def(U.Kind)->Power;U.Fuel>=KW*Step||Charge(U)>0) {G.Supply+=KW;G.Firm+=KW;}
@@ -595,6 +596,7 @@ void UGenesisSave::Simulate(float Step)
 			continue;
 		}
 		if (!U.Live) continue;
+		if (bCut&&D.Power>0) {U.Live=false;continue;}
 		if (U.Kind=="Windmill") {U.Busy=true;continue;}
 		if (U.Kind=="Solar") {U.Busy=Sun()*U.Calm>0;continue;}
 		if (D.Power>0)
@@ -1161,10 +1163,11 @@ void UGenesisSave::TestEras()
 	// Everything the last era needs can be traced back to something a bed, a plant or a pump gives.
 	TSet<FName> Have;
 	for(const auto& D:Catalog->Entries)if(D.Group=="Raw"&&(D.Machine.IsNone()||D.Feed.IsEmpty()))Have.Add(D.Item);
+	for(const auto& D:Catalog->Entries)if((D.Group=="Build"||D.Group=="Alt")&&D.Cost.IsEmpty()&&D.Machine.IsNone())Have.Add(D.Item); // costs nothing: the story gives it, or the game sets it
 	for(int32 E=0;E<=LastEra+1;E++)for(int32 Pass=0;Pass<9;Pass++)for(const auto& D:Catalog->Entries)
 	{
 		if(D.Era>E||Have.Contains(D.Item))continue;
-		auto All=[&](const TArray<FWWStack>& V){for(const auto& F:V)if(!Have.Contains(F.Item))return false;return !V.IsEmpty();};
+		auto All=[&](const TArray<FWWStack>& V){for(const auto& F:V)if(!Have.Contains(F.Item)&&!(E<2&&(F.Item=="Copper"||F.Item=="Cable")))return false;return !V.IsEmpty();}; // before the age of copper there is what lies in the plane's bag
 		if(((D.Group!="Raw"&&D.Group!="Part")&&All(D.Cost)&&(D.Requires.IsNone()||Have.Contains(D.Requires)))||(!D.Machine.IsNone()&&Have.Contains(D.Machine)&&All(D.Feed)))Have.Add(D.Item);
 		else if(Pass==8&&!Loose(D.Item)){++GXFails;UE_LOG(LogTemp,Error,TEXT("GENESIS TEST %s cannot be reached in era %d"),*D.Item.ToString(),E);}
 	}

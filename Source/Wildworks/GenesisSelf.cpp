@@ -3,6 +3,7 @@
 // The lines are Tools/ali.json, brought in by Tools/self_lines.py (GenesisSelf.inl); a recording of each, where there is one, is
 // /Game/Genesis/Self/<id>_<AZ|EN|TR>. Without one the words are only read. The triggers are listed in design/ilkin/hadiseler.md.
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "WWDiary.h"
 #include "Camera/CameraComponent.h"
 #include "WWAnimal.h"
@@ -25,9 +26,15 @@
 
 const TArray<UGenesisSession::FGXSelf>& UGenesisSession::SelfLines()
 {
-	static const TArray<FGXSelf> List={
+	static const TArray<FGXSelf> List=[]
+	{
+		TArray<FGXSelf> All={
 #include "GenesisSelf.inl"
-	};
+		};
+		// What he said to the story before this one.
+		if (!FGXSignal::Old()) All.RemoveAll([](const FGXSelf& L){return FCString::Strncmp(L.Id,TEXT("story_"),6)==0||FCString::Strcmp(L.Id,TEXT("see_canopy_1"))==0;});
+		return All;
+	}();
 	return List;
 }
 static const TArray<int32>* GXSelfOf(FName On)

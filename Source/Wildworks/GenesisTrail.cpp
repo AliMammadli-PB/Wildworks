@@ -1,0 +1,532 @@
+// What of the story of 23:16 stands on the island, and its steps from the first whole sentence to the way under the lighthouse (GenesisSignal.h).
+//
+// S.whole: the first night was held. S.dream: the dream inside the dream. S.beds: the seven beds and the tape. S.antenna, S.vest, S.trail: the antenna, his vest
+// on a tree, her canopy and the tracks. S.cold, S.auto: a night's words, and the radio has lived through a cut by itself. S.ship, S.tea: the ship. S.reader,
+// S.tape: the reader and the seventh tape. S.fire1, S.filter, S.breath: the well. S.rec, S.two: two recordings. S.genesis, S.reserve, S.lastfire: the great
+// machine, four kWh, the last fire. S.tower: he has been inside. S.stayed, S.end: the two ways it ends. Every step looks at what is there, so a world from
+// before this story goes through it in the same order.
+#include "GenesisSignal.h"
+#include "GenesisScene.h"
+#include "WWCharacter.h"
+#include "WWInventoryComponent.h"
+#include "WWIsland.h"
+#include "WWResourceNode.h"
+#include "WWSettings.h"
+#include "Algo/AnyOf.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#define GX(A,E,T) Home.Tr(TEXT(A),TEXT(E),TEXT(T))
+
+namespace WWTrail
+{
+	enum : int32 {Door=50,Beds,Vest,Canopy,Ship,Reader,Gate,Shore};
+	struct FSpot {int32 What;const TCHAR *Name,*Needs,*Done;double Reach,Rise;}; // what has to have happened, and what ends it; how near, and how high over its foot he looks
+	const FSpot All[]={
+		{Door,TEXT("Door"),TEXT("S.crank"),TEXT("S.lastfire"),330,120},
+		{Beds,TEXT("Tape"),TEXT("S.whole"),TEXT("S.beds"),300,20},
+		{Vest,TEXT("Vest"),TEXT("S.antenna"),TEXT("S.vest"),330,-30},
+		{Canopy,TEXT("Canopy"),TEXT("S.vest"),TEXT("S.trail"),520,30},
+		{Ship,TEXT("Ship"),TEXT("S.trail"),TEXT("S.ship"),330,85},
+		{Reader,TEXT("Reader"),TEXT("S.tea"),TEXT("S.reader"),300,30},
+		{Gate,TEXT("Gate"),TEXT("S.lastfire"),TEXT("S.tower"),560,90},
+		{Shore,TEXT("Shore"),TEXT("S.stayed"),TEXT("S.end"),420,60}};
+}
+
+// ---- what stands there
+void FGXSignal::Lay()
+{
+	bLaid=true;
+	auto* Isle=AWWIsland::Of(C);
+	if (!Isle) return;
+	auto Place=[&](const TCHAR* Kind){const int32 N=Isle->PlaceKind.IndexOfByKey(FName(Kind));return N==INDEX_NONE?FVector::ZeroVector:Home.Land(Isle->PlaceAt[N]);};
+	auto Good=[&](const FVector& P,double Room)
+	{
+		if (P.Z<-1000000||Home.InWater(P)) return false;
+		for (const auto& U:S->Units) if (FVector::DistSquared2D(U.Pos,P)<FMath::Square(Room+260)) return false;
+		for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) if (!A->bSpent&&FVector::DistSquared2D(A->GetActorLocation(),P)<FMath::Square(Room)) return false;
+		return true;
+	};
+	// The nearest free ground round a point, from so far out.
+	auto Free=[&](const FVector& About,double Out,double Room,double Stride=120)
+	{
+		for (double Far=Out;Far<Out+2400;Far+=Stride) for (int32 I=0;I<12;I++)
+		{
+			const FVector P=Home.Land(About+FRotator(0,30*I+Far*.3,0).Vector()*Far);
+			if (FMath::Abs(P.Z-About.Z)<260&&Good(P,Room)) return P;
+		}
+		return Home.Land(About);
+	};
+	auto Mesh=[&](const TCHAR* Path){return LoadObject<UStaticMesh>(nullptr,Path,nullptr,LOAD_NoWarn|LOAD_Quiet);};
+	auto Found=[&](const TCHAR* Name){return Mesh(*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),Name,Name,Name));};
+	auto Put=[&](const TCHAR* Name,UStaticMesh* Its,const FVector& P,float Yaw,bool bSolid)
+	{
+		auto* A=Home.Spawn("Cube",P,Yaw,bSolid);
+		if (Its) A->GetStaticMeshComponent()->SetStaticMesh(Its);else {A->SetActorHiddenInGame(true);A->SetActorEnableCollision(false);}
+		A->GetStaticMeshComponent()->SetCastShadow(true);
+		A->Tags.Add("GenesisThing");
+		Props.Add(FName(Name),A);
+		return A;
+	};
+	const FVector Start=Place(TEXT("Start")),Rock=Place(TEXT("LampRock"));
+
+	// The parachutes of the story before this one are not there.
+	for (TActorIterator<AStaticMeshActor> A(C->GetWorld());A;++A)
+		if (const UStaticMesh* M=A->GetStaticMeshComponent()->GetStaticMesh();M&&(M->GetName()==TEXT("CanopySnow")||M->GetName()==TEXT("CanopyHeath"))&&!A->ActorHasTag("GenesisThing")) {A->SetActorHiddenInGame(true);A->SetActorEnableCollision(false);}
+	for (FName& K:Isle->PlaceKind) if (K=="ChuteBlue"||K=="ChuteOrange") K=NAME_None;
+
+	// The old box on the shore, a few steps from where he came down.
+	if (!Stands("OldBox")&&!Start.IsZero()&&!Has(TEXT("S.tower")))
+	{
+		const FVector P=Free(Start,720,170);
+		Home.AddUnit("OldBox",P,float((Start-P).Rotation().Yaw));
+	}
+	// The seven beds under the old firs, in two rows, and the tape at the last of them.
+	if (const FVector Mid=Place(TEXT("FirRing"));!Mid.IsZero())
+	{
+		auto* Frame=Found(TEXT("BedFrame"));
+		for (int32 I=0;I<7;I++)
+		{
+			const FVector P=Home.Land(Mid+FVector((I%4-1.5)*340+(I>3?170:0),I<4?-270:270,0));
+			Put(*FString::Printf(TEXT("Bed%d"),I),Frame?Frame:Home.Model("Bed"),P,(I<4?90.f:-90.f)+7*FMath::Sin(I*2.3f),true);
+			if (I==6) {Spots.Add("Tape",P+FVector(0,150,0));Put(TEXT("Tape"),Found(TEXT("TapeBox")),Home.Land(P+FVector(0,150,0)),24,false);}
+		}
+	}
+	// The shore that looks to the lighthouse: from the rock towards the vale, over the water to the first dry land. The canopy lies there; the vest hangs on a tree on the way.
+	if (!Rock.IsZero()&&!Start.IsZero())
+	{
+		const FVector Way=(Start-Rock).GetSafeNormal2D();
+		const double Whole=FVector::Dist2D(Start,Rock);
+		FVector Beach=Start;
+		bool bSea=false;
+		for (double Far=2500;Far<Whole;Far+=500)
+		{
+			const FVector P=Home.Land(Rock+Way*Far);
+			const bool bWet=P.Z<-1000000||Home.InWater(P);
+			if (bWet) bSea=bSea||Far>6000;
+			else if (bSea&&!Home.InWater(Home.Land(Rock+Way*(Far+900)))) {Beach=Home.Land(Rock+Way*(Far+700));break;}
+		}
+		const FVector Lies=Free(Beach,0,330,200);
+		Spots.Add("Canopy",Lies);
+		UStaticMesh* Cloth=Found(TEXT("Canopy"));
+		if (!Cloth) Cloth=Mesh(TEXT("/Game/Genesis/Found/CanopyHeath/StaticMeshes/CanopyHeath.CanopyHeath"));
+		Put(TEXT("Canopy"),Cloth,Lies,float(Way.Rotation().Yaw+35),false);
+		const FVector Half=Home.Land(FMath::Lerp(Start,Lies,.45));
+		const AWWResourceNode* Tree=nullptr;
+		for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) if (A->RequiredTool==EWWTool::Axe&&(!Tree||FVector::DistSquared2D(A->GetActorLocation(),Half)<FVector::DistSquared2D(Tree->GetActorLocation(),Half))) Tree=*A;
+		const FVector Trunk=Tree?Tree->GetActorLocation():Half,Side=(Start-Trunk).GetSafeNormal2D();
+		const FVector Hangs=Tree?FVector(Trunk.X,Trunk.Y,Home.Land(Trunk+Side*70).Z)+Side*34+FVector(0,0,168):Half+FVector(0,0,60);
+		Spots.Add("Vest",Hangs);
+		Put(TEXT("Vest"),Found(TEXT("Vest")),Hangs,float(Side.Rotation().Yaw),false);
+	}
+	// The ship: the table stands on the sand under its side, where it can be walked round.
+	if (const FVector Wreck=Place(TEXT("Wreck"));!Wreck.IsZero())
+	{
+		const FVector P=Free(Home.Land(Home.bShip?Home.ShipAt.TransformPosition(FVector(-300,-900,0)):Wreck+FVector(-141,-1084,0)),0,150);
+		Spots.Add("Ship",P);
+		auto* Set=Found(TEXT("ShipTable"));
+		Put(TEXT("Ship"),Set?Set:Home.Model("Bench"),P,float((P-Wreck).Rotation().Yaw),true);
+	}
+	if (const int32 N=Isle->PlaceKind.IndexOfByKey(FName("FilterHouse"));N!=INDEX_NONE)
+	{
+		const FVector P=Home.FilterAt.TransformPosition(FVector(60,-70,2));
+		Spots.Add("Reader",P);
+		auto* Its=Found(TEXT("Reader"));
+		Put(TEXT("Reader"),Its?Its:Home.Model("Receiver"),P,float(Home.FilterAt.Rotator().Yaw),false);
+	}
+	// The way in under the water: the nearest place round the tower's rock where the sea is two to seven metres deep.
+	if (Home.bTower)
+	{
+		const FVector Foot=Home.TowerAt.GetLocation();
+		Spots.Add("Door",Home.TowerAt.TransformPosition(FVector(360,0,15)));
+		bool bGate=false;
+		for (double Far=900;Far<9000&&!bGate;Far+=150) for (int32 I=0;I<24&&!bGate;I++)
+		{
+			const FVector P=Home.Land(Foot+FRotator(0,15*I,0).Vector()*Far);
+			const double Deep=P.Z<-1000000?0:Isle->Depth(P);
+			if (Deep<230||Deep>720) continue;
+			bGate=true;
+			Spots.Add("Gate",P);
+			auto* Grate=Mesh(TEXT("/Game/Genesis/Found/GX_MineGateDoor/StaticMeshes/GX_MineGateDoor.GX_MineGateDoor"));
+			Put(TEXT("Gate"),Grate?Grate:Home.Model("Door"),P-FVector(0,0,25),float((P-Foot).Rotation().Yaw),false);
+			Put(TEXT("Plank"),Home.Model("Plank"),P+(P-Foot).GetSafeNormal2D()*55+FVector(0,0,60),float((P-Foot).Rotation().Yaw+70),false)->SetActorScale3D(FVector(1.7));
+			auto* Dim=NewObject<UPointLightComponent>(Props[FName("Gate")].Get());
+			Dim->SetMobility(EComponentMobility::Movable);Dim->SetupAttachment(Props[FName("Gate")]->GetRootComponent());Dim->SetRelativeLocation(FVector(90,0,120));
+			Dim->SetIntensityUnits(ELightUnits::Candelas);Dim->SetIntensity(9);Dim->SetAttenuationRadius(900);Dim->SetLightColor(FLinearColor(.45f,1,.6f));Dim->SetCastShadows(false);Dim->SetVisibility(false);
+			Dim->RegisterComponent();
+		}
+		// Where he stands on the rock when he comes out again, and where the boat waits: the foot of the door, and the nearest dry ground to the water beside it.
+		FVector Out=Home.Land(Home.TowerAt.TransformPosition(FVector(900,0,60)));
+		for (double Far=900;Far<6000;Far+=200)
+		{
+			const FVector P=Home.Land(Home.TowerAt.TransformPosition(FVector(Far,0,60)));
+			if (P.Z<-1000000||Home.InWater(P)) break;
+			Out=P;
+		}
+		Spots.Add("Shore",Out);
+		if (!bGate) UE_LOG(LogTemp,Error,TEXT("GENESIS STORY FAIL: no water to dive in round the lighthouse"));
+	}
+	for (const auto& One:WWTrail::All) if (!Spots.Contains(FName(One.Name))) UE_LOG(LogTemp,Error,TEXT("GENESIS STORY FAIL: no place for %s"),One.Name);
+	for (const auto& One:Spots) UE_LOG(LogTemp,Display,TEXT("GENESIS story place %s at %s, %.0f m from where he landed"),*One.Key.ToString(),*One.Value.ToCompactString(),FVector::Dist2D(One.Value,Start)/100);
+	Shape1();
+	Home.Sort();
+}
+// What is there as far as the story is: a thing that was taken is gone.
+void FGXSignal::Shape1()
+{
+	auto Show=[&](const TCHAR* Name,bool bThere)
+	{
+		if (auto* A=Props.FindRef(FName(Name)).Get();A&&A->GetStaticMeshComponent()->IsVisible()!=bThere) A->GetStaticMeshComponent()->SetVisibility(bThere,true);
+	};
+	Show(TEXT("Tape"),!Has(TEXT("S.beds")));
+	Show(TEXT("Vest"),!Has(TEXT("S.vest")));
+	Show(TEXT("Reader"),!Has(TEXT("S.reader")));
+	Show(TEXT("Plank"),!Has(TEXT("S.tower")));
+	if (auto* A=Props.FindRef("Gate").Get()) if (auto* L=A->FindComponentByClass<UPointLightComponent>()) L->SetVisibility(Has(TEXT("S.lastfire"))&&!Has(TEXT("S.end")));
+	// The well burns from the night its valve stood still until the filters are on it.
+	const auto* Rig=S->Units.FindByPredicate([](const FGXUnit& U){return U.Kind=="OilRig";});
+	const bool bBurns=Rig&&Has(TEXT("S.fire1"))&&!Has(TEXT("S.filter"));
+	if (bBurns&&!Blaze.IsValid())
+	{
+		auto* A=Home.Spawn("Flame",Rig->Pos+FVector(0,0,230),0,false);
+		A->SetActorScale3D(FVector(2.6,2.6,3.4));
+		Props.Add("Blaze",A);
+		auto* L=NewObject<UPointLightComponent>(A);
+		L->SetMobility(EComponentMobility::Movable);L->SetupAttachment(A->GetRootComponent());L->SetRelativeLocation(FVector(0,0,60));
+		L->SetIntensityUnits(ELightUnits::Candelas);L->SetIntensity(900);L->SetAttenuationRadius(3500);L->SetLightColor(FLinearColor(1,.48f,.13f));L->SetCastShadows(false);
+		L->RegisterComponent();
+		Blaze=L;
+	}
+	else if (!bBurns&&Blaze.IsValid()) {if (auto* A=Blaze->GetOwner()) A->Destroy();Blaze.Reset();}
+	if (Blaze.IsValid()) Blaze->SetIntensity(900*(.8f+.2f*FMath::Sin(C->GetWorld()->GetTimeSeconds()*11)*FMath::Sin(C->GetWorld()->GetTimeSeconds()*7.3f)));
+}
+
+// ---- the power it asks for
+float FGXSignal::Power(const TCHAR* Kind) const
+{
+	const auto* U=S->Units.FindByPredicate([K=FName(Kind)](const FGXUnit& One){return One.Kind==K;});
+	return U&&S->Grids.IsValidIndex(U->Circuit)?S->Grids[U->Circuit].Supply:0;
+}
+float FGXSignal::Total() const {float Sum=0;for (const auto& G:S->Grids) Sum+=G.Supply;return Sum;}
+float FGXSignal::Stored() const {float Most=0;for (const auto& G:S->Grids) Most=FMath::Max(Most,G.Stored);return Most;}
+bool FGXSignal::Reads(bool bStation) const
+{
+	const auto* U=S->Units.FindByPredicate([](const FGXUnit& One){return One.Kind=="Reader";});
+	if (!U||!U->Live||!S->Grids.IsValidIndex(U->Circuit)) return false;
+	const auto& G=S->Grids[U->Circuit];
+	return G.Cells>0&&G.Supply>=NeedReader&&(!bStation||(Home.Station.IsValid()&&FVector::DistSquared2D(U->Pos,Home.Station->GetActorLocation())<3000.*3000));
+}
+
+// ---- the nights
+FName FGXSignal::Due() const
+{
+	if (!Has(TEXT("S.whole"))) return "s13.call";
+	if (Has(TEXT("S.trail"))&&!Has(TEXT("S.cold"))) return "s15.cold";
+	if (Has(TEXT("S.ship"))&&!Has(TEXT("S.tea"))) return "s16.tea";
+	if (Has(TEXT("S.reader"))&&!Has(TEXT("S.tape"))) return Reads(false)?FName("s17.tape"):NAME_None;
+	if (Has(TEXT("S.tape"))&&!Has(TEXT("S.fire1"))) return Stands("OilRig")&&Total()>=NeedOil?FName("s18.fire"):NAME_None;
+	if (Has(TEXT("S.filter"))&&!Has(TEXT("S.breath"))) return "s18.air";
+	if (Has(TEXT("S.breath"))&&!Has(TEXT("S.rec"))) return Reads(true)?FName("s19.rec"):NAME_None;
+	return NAME_None;
+}
+void FGXSignal::Heard1(FName Talk)
+{
+	auto Says=[&](const FString& What,float Long){Home.Feedback(What);Home.ToastTime=Long;};
+	const bool bRead=ReadRan>CutLong*.8f;
+	if (Talk=="s13.call") {Mark(TEXT("S.whole"));Home.Air(TEXT("s13.end"));}
+	else if (Talk=="s15.cold") Mark(TEXT("S.cold"));
+	else if (Talk=="s16.tea") {Mark(TEXT("S.tea"));S->Milestones.AddUnique("FilterOpen");S->Seen.AddUnique("FilterHouse");}
+	else if (Talk=="s18.fire") {Mark(TEXT("S.fire1"));Says(GX("Quyu yanır. Növbəti 23:16-ya qədər quyuya 4 filtr tax","The well is on fire. Fit 4 filters to it before the next 23:16","Kuyu yanıyor. Bir sonraki 23:16'ya kadar kuyuya 4 filtre tak"),10);}
+	else if (Talk=="s18.air") {Mark(TEXT("S.breath"));Says(GX("Növbətçi 8: hava qayıtdı","Watchman 8: the air is back","Nöbetçi 8: hava geri geldi"),8);}
+	else if ((Talk=="s17.tape"||Talk=="s19.rec")&&!bRead) Says(GX("Oxuducu 23:16-da söndü. Onu batareyası olan xəttə qoş","The reader went out at 23:16. Put it on a line that has a battery","Okuyucu 23:16'da söndü. Onu bataryalı hatta bağla"),10);
+	else if (Talk=="s17.tape") {Mark(TEXT("S.tape"));Home.Air(TEXT("s17.hold"));}
+	else if (Talk=="s19.rec")
+	{
+		if (Home.Station.IsValid()&&FVector::DistSquared2D(C->GetActorLocation(),Home.Station->GetActorLocation())<4500.*4500) Mark(TEXT("S.rec"));
+		else Says(GX("Yazı alınmadı: 23:16-da kompüter evində olmalısan","Nothing was recorded: at 23:16 you have to be at the computer house","Kayıt alınamadı: 23:16'da bilgisayar evinde olmalısın"),10);
+	}
+}
+
+// ---- the steps
+void FGXSignal::StepTick()
+{
+	Shape1();
+	const double Of=Hours()-24.*Night();
+	auto Says=[&](const FString& What,float Long){Home.Feedback(What);Home.ToastTime=Long;};
+	auto See=[&](const TCHAR* Kind){S->Seen.AddUnique(FName(Kind));};
+	bEvening=!(Of>=29.5||S->CallNight<Night());
+	if (!Has(TEXT("S.beds"))) {if (!bEvening) See(TEXT("FirRing"));return;}
+	if (!Has(TEXT("S.antenna")))
+	{
+		const auto* A=S->Units.FindByPredicate([](const FGXUnit& U){return U.Kind=="Antenna";});
+		if (A&&A->Live&&Power(TEXT("Antenna"))>=NeedAntenna&&Quiet())
+		{
+			Mark(TEXT("S.antenna"));Beep(TEXT("Signal_relay"),.6f);
+			Says(GX("Antena Raufun səsini tutdu: meşədən gəlir","The antenna has caught Rauf's voice: it comes from the forest","Anten Rauf'un sesini yakaladı: ormandan geliyor"),9);
+		}
+		return;
+	}
+	if (Has(TEXT("S.trail"))) {See(TEXT("Wreck"));See(TEXT("LampRock"));}
+	if (Has(TEXT("S.two"))&&S->Milestones.Contains("Genesis")&&!Has(TEXT("S.genesis"))) Mark(TEXT("S.genesis"));
+	if (Has(TEXT("S.genesis"))&&!Has(TEXT("S.reserve"))&&Stored()>=NeedStored&&Quiet())
+	{
+		Mark(TEXT("S.reserve"));Says(GX("4 kWh ehtiyat var. Mayaka getməzdən əvvəl gecə ocağın yanında otur","4 kWh are stored. Before the lighthouse, sit by the fire tonight","4 kWh birikti. Fenere gitmeden önce gece ateşin yanında otur"),10);
+	}
+	if (Has(TEXT("S.lastfire"))&&!Has(TEXT("S.tower"))&&C->bUnder&&Spots.Contains("Gate")&&FVector::DistSquared(Spot(TEXT("Gate")),C->GetActorLocation())<1600.*1600) Once(TEXT("S.under"),TEXT("s21.under"));
+}
+bool FGXSignal::Hides(FName Kind) const
+{
+	if (!Single(Kind)) return false;
+	if (!Tells()) return true;
+	return Kind=="Antenna"?!Has(TEXT("S.beds")):Kind=="Reader"?!Has(TEXT("S.reader")):false;
+}
+bool FGXSignal::Target(FVector& At,FString& What) const
+{
+	auto To=[&](const TCHAR* Name,const FString& Says){if (!Spots.Contains(FName(Name))) return false;At=Spot(Name);What=Says;return true;};
+	auto Unit=[&](const TCHAR* Kind){const auto* U=S->Units.FindByPredicate([K=FName(Kind)](const FGXUnit& One){return One.Kind==K;});if (!U) return false;At=U->Pos;What=Home.Name(U->Kind);return true;};
+	auto Comp=[&]{if (!Home.Station.IsValid()) return false;At=Home.Station->GetActorLocation();What=GX("Kompüter evi","The computer house","Bilgisayar evi");return true;};
+	if (Has(TEXT("S.end"))) return false;
+	if (Has(TEXT("S.stayed"))) return To(TEXT("Shore"),GX("Sahil","The shore","Sahil"));
+	if (Has(TEXT("S.lastfire"))) return To(TEXT("Gate"),GX("Sualtı giriş","The way under the water","Su altı girişi"));
+	if (Has(TEXT("S.reserve"))) return Unit(TEXT("Campfire"));
+	if (Has(TEXT("S.breath"))) return Comp();
+	if (Has(TEXT("S.fire1"))) return Unit(TEXT("OilRig"));
+	if (Has(TEXT("S.reader"))) return false;
+	if (Has(TEXT("S.tea"))) return To(TEXT("Reader"),GX("Filtr evi","The filter house","Filtre evi"));
+	if (Has(TEXT("S.auto"))&&Has(TEXT("S.cold"))) return !Has(TEXT("S.ship"))&&To(TEXT("Ship"),GX("Paslı gəmi","The rusty ship","Paslı gemi"));
+	if (Has(TEXT("S.trail"))) return false;
+	if (Has(TEXT("S.vest"))) return To(TEXT("Canopy"),GX("Narıncı parça","The orange cloth","Turuncu kumaş"));
+	if (Has(TEXT("S.antenna"))) return To(TEXT("Vest"),GX("Raufun səsi","Rauf's voice","Rauf'un sesi"));
+	if (Has(TEXT("S.beds"))||bEvening) return false;
+	return To(TEXT("Tape"),GX("Meşədəki xətt","The line into the forest","Ormandaki hat"));
+}
+FString FGXSignal::NextStep() const
+{
+	if (Has(TEXT("S.end"))) return FString();
+	FVector To;FString Its;
+	const FString Far=Target(To,Its)?FString::Printf(TEXT(".   %d m"),FMath::RoundToInt32(float(FVector::Dist2D(To,C->GetActorLocation())/100))):FString();
+	auto Of=[](float Now,float Need,const TCHAR* Unit){return FString::Printf(TEXT(".   %.0f / %.0f %s"),Now,Need,Unit);};
+	const FString Night1=Has(TEXT("S.auto"))?GX("23:16-nı gözlə. Radio özü işləyəcək","Wait for 23:16. The radio will run by itself","23:16'yı bekle. Radyo kendi çalışacak")
+		:GX("23:16-da radionun yanında ol, dəstəyi fırlat","At 23:16 be at the radio and turn its crank","23:16'da radyonun yanında ol, kolu çevir");
+	if (Has(TEXT("S.stayed"))) return GX("Sahilə qayıt: hekayə orada gözləyir","Go back to the shore: the story waits there","Sahile dön: hikâye orada bekliyor")+Far;
+	if (Has(TEXT("S.lastfire")))
+	{
+		const double H=Hours()-24.*Night();
+		return H>=WarnAt&&H<24.6?GX("Mayakın altından gir: suya dal, girişi tap","Go in under the lighthouse: dive and find the way","Fenerin altından gir: suya dal, girişi bul")+Far
+			:GX("Mayakın sualtı girişi 22:55-də açılır. Qayıqla qayaya get","The way under the lighthouse opens at 22:55. Take the boat to the rock","Fenerin su altı girişi 22:55'te açılır. Kayaya tekneyle git")+Far;
+	}
+	if (Has(TEXT("S.reserve"))) return GX("Gecə ocağın yanında otur (19:30-dan sonra)","Sit by the campfire at night (after 19:30)","Gece ateşin yanında otur (19:30'dan sonra)");
+	if (Has(TEXT("S.genesis"))) return GX("Batareyalara 4 kWh ehtiyat yığ","Store 4 kWh in batteries","Bataryalarda 4 kWh biriktir")+FString::Printf(TEXT(".   %.1f / 4 kWh"),Stored()/3600);
+	if (Has(TEXT("S.two"))) return Home.bCoreAsk()?GX("Kompüter evində böyük maşını işə sal: 200 kW","Start the great machine at the computer house: 200 kW","Bilgisayar evinde büyük makineyi çalıştır: 200 kW")+Far
+		:GX("Mayaka 200 kW lazımdır. Onu verən maşına çatmaq üçün dövrləri keç","The lighthouse needs 200 kW. Go on through the ages to the machine that can give it","Fenere 200 kW gerek. Onu veren makineye ulaşmak için çağları geç");
+	if (Has(TEXT("S.rec"))) return GX("Kompüter evində iki yazını üst-üstə qoy (E)","Lay the two recordings over each other at the computer house (E)","Bilgisayar evinde iki kaydı üst üste koy (E)")+Far;
+	if (Has(TEXT("S.breath")))
+	{
+		if (Reads(true)) return GX("23:16-da kompüter evində ol: oxuducu səsi yazacaq","Be at the computer house at 23:16: the reader will record it","23:16'da bilgisayar evinde ol: okuyucu sesi kaydedecek")+Far;
+		return GX("Oxuducunu kompüter evinin yanına qoy, batareyalı xəttə qoş","Set the reader beside the computer house, on a line with a battery","Okuyucuyu bilgisayar evinin yanına koy, bataryalı hatta bağla")+Of(Power(TEXT("Reader")),NeedReader,TEXT("kW"));
+	}
+	if (Has(TEXT("S.filter"))) return GX("Bu gecə 23:16: radio batareyadan işləsin ki, hava çatsın","Tonight at 23:16 the radio must run on a battery, or the air gives out","Bu gece 23:16: hava yetsin diye radyo bataryadan çalışsın");
+	if (Has(TEXT("S.fire1"))) return FString::Printf(TEXT("%s   %d / %d"),*GX("Quyuya filtr tax (E):","Fit filters to the well (E):","Kuyuya filtre tak (E):"),FMath::Min(NeedFilters,C->Inventory->CountOf("Filter")),NeedFilters)+Far;
+	if (Has(TEXT("S.tape")))
+	{
+		if (!Due().IsNone()) return GX("Neft quyusu işləyir. 23:16-nı gözlə","The oil well runs. Wait for 23:16","Petrol kuyusu çalışıyor. 23:16'yı bekle");
+		return GX("Mayaka 200 kW lazımdır. Əvvəl neft quyusunu işə sal","The lighthouse needs 200 kW. First start an oil well","Fenere 200 kW gerek. Önce petrol kuyusunu çalıştır")+Of(Total(),NeedOil,TEXT("kW"));
+	}
+	if (Has(TEXT("S.reader")))
+	{
+		if (!Stands("Reader")) return GX("B: lent oxuducusunu qoy","B: set the tape reader down","B: bant okuyucuyu koy");
+		if (Reads(false)) return GX("Lent hazırdır. 23:16-nı gözlə","The tape is ready. Wait for 23:16","Bant hazır. 23:16'yı bekle");
+		return GX("Oxuducunu batareyası olan xəttə qoş","Put the reader on a line that has a battery","Okuyucuyu bataryalı hatta bağla")+Of(Power(TEXT("Reader")),NeedReader,TEXT("kW"));
+	}
+	if (Has(TEXT("S.tea"))) return GX("Filtr evindəki lent oxuducusunu götür","Take the tape reader from the filter house","Filtre evindeki bant okuyucuyu al")+Far;
+	if (Has(TEXT("S.ship"))||(Has(TEXT("S.trail"))&&!Has(TEXT("S.cold")))) return Night1;
+	if (Has(TEXT("S.trail")))
+	{
+		if (!Has(TEXT("S.auto"))) return GX("Radionun xəttinə batareya qoş ki, 23:16-da özü işləsin","Put a battery on the radio's line, so that it runs by itself at 23:16","Radyonun hattına batarya bağla, 23:16'da kendi çalışsın");
+		return GX("Antenanın göstərdiyi paslı gəmiyə get","Go to the rusty ship the antenna points to","Antenin gösterdiği paslı gemiye git")+Far;
+	}
+	if (Has(TEXT("S.vest"))) return GX("Narıncı parça sahilə düşüb. Yoxla","Orange cloth has come down on the shore. Look at it","Turuncu kumaş sahile düşmüş. Bak")+Far;
+	if (Has(TEXT("S.antenna"))) return GX("Raufun səsi gələn yerə get","Go to where Rauf's voice comes from","Rauf'un sesinin geldiği yere git")+Far;
+	if (Has(TEXT("S.beds")))
+	{
+		if (!Stands("Antenna")) return GX("B: antena qur və onu 12 kW-lıq xəttə qoş","B: build an antenna and put it on a line of 12 kW","B: anten kur ve onu 12 kW'lık hatta bağla");
+		return GX("Antenaya 12 kW ver: külək generatoru qur","Give the antenna 12 kW: build a wind turbine","Antene 12 kW ver: rüzgâr türbini kur")+Of(Power(TEXT("Antenna")),NeedAntenna,TEXT("kW"));
+	}
+	if (bEvening) return GX("Səs axıra qədər eşidildi. Yanan ocağın yanında otur, səhərə qədər dincəl","The voice was heard to the end. Sit by a burning campfire and rest until morning","Ses sonuna kadar duyuldu. Yanan ateşin yanında otur, sabaha kadar dinlen");
+	return GX("Köhnə qutudan bir xətt də meşəyə gedir. Yoxla","Another line runs from the old box into the forest. Follow it","Eski kutudan bir hat da ormana gidiyor. Bak")+Far;
+}
+
+// ---- what E does
+int32 FGXSignal::Reach() const
+{
+	if (!On()||!bLaid||Fell>0||CutFor>=0) return 0;
+	const FVector Eye=C->Camera->GetComponentLocation(),Look=C->GetControlRotation().Vector(),Me=C->GetActorLocation();
+	for (const auto& One:WWTrail::All)
+	{
+		if (!Has(One.Needs)||Has(One.Done)||!Spots.Contains(FName(One.Name))) continue;
+		const FVector P=Spot(One.Name)+FVector(0,0,One.Rise);
+		if (FVector::DistSquared(P,Eye)>One.Reach*One.Reach) continue;
+		// Close to it nobody has to aim.
+		if (((P-Eye).GetSafeNormal()|Look)>.62||FVector::DistSquared2D(P,Me)<130.*130) return One.What;
+	}
+	return 0;
+}
+FString FGXSignal::ReachSays(int32 What) const
+{
+	switch (What)
+	{
+		case WWTrail::Door: return GX("    /    Qapını döy: ikisi tez, biri gec","    /    Knock at the door: two quick, one late","    /    Kapıyı çal: ikisi çabuk, biri geç");
+		case WWTrail::Beds: return GX("    /    Lenti götür","    /    Take the tape","    /    Bandı al");
+		case WWTrail::Vest: return GX("    /    Jileti götür","    /    Take the vest","    /    Yeleği al");
+		case WWTrail::Canopy: return GX("    /    Kəmərə bax","    /    Look at the harness","    /    Kayışa bak");
+		case WWTrail::Ship: return GX("    /    Qutuya toxun","    /    Touch the box","    /    Kutuya dokun");
+		case WWTrail::Reader: return GX("    /    Lent oxuducusunu götür","    /    Take the tape reader","    /    Bant okuyucuyu al");
+		case WWTrail::Gate: return GX("    /    Qayıq taxtasını çək","    /    Pull the boat's plank away","    /    Tekne tahtasını çek");
+		case WWTrail::Shore: return GX("    /    Ocağın yanına, sahilə","    /    To the fire on the shore","    /    Sahildeki ateşe");
+		default: return FString();
+	}
+}
+void FGXSignal::ReachUse(int32 What)
+{
+	auto Says=[&](const FString& Words,float Long){Home.Feedback(Words);Home.ToastTime=Long;};
+	auto Done=[&](const TCHAR* Step1){Mark(Step1);Shape1();Home.Checkpoint();Home.Save();};
+	switch (What)
+	{
+		case WWTrail::Door:
+			for (const float T:{0.f,.3f,1.1f}) Home.Clatter(TEXT("impact_wood_medium"),5,nullptr,0,Spot(TEXT("Door"))+FVector(0,0,120),.8f-.2f*T,T>1?.86f:1.f,false);
+			if (!Has(TEXT("S.door"))) {Mark(TEXT("S.door"));Home.Air(TEXT("s10.door"));}
+			Says(GX("Qapı içəridən bağlıdır. İkinci giriş suyun altındadır, tək bir mənbədən 200 kW istəyir","The door is bolted from inside. The other way in is under the water, and it asks 200 kW of a single source","Kapı içeriden sürgülü. İkinci giriş su altında, tek kaynaktan 200 kW istiyor"),11);
+			break;
+		case WWTrail::Beds:
+			C->Sound(C->PickSounds,.6f);Done(TEXT("S.beds"));Home.Air(TEXT("s13.beds"));Home.Sort();
+			Says(GX("Lent səndədir, üstündə 7 yazılıb. Onu oxuyan maşın 75 kW istəyir","You have the tape, a 7 is written on it. The machine that reads it asks 75 kW","Bant sende, üstünde 7 yazıyor. Onu okuyan makine 75 kW istiyor"),10);
+			break;
+		case WWTrail::Vest: C->Sound(C->PickSounds,.6f);Done(TEXT("S.vest"));Home.Air(TEXT("s15.vest"));break;
+		case WWTrail::Canopy:
+			C->Sound(C->PickSounds,.5f);Done(TEXT("S.trail"));Home.Air(TEXT("s15.trail"));
+			Says(GX("Mayakdakı kimdir? Mayakın altını aç: 200 kW","Who is in the lighthouse? Open the way under it: 200 kW","Fenerdeki kim? Fenerin altını aç: 200 kW"),10);
+			break;
+		case WWTrail::Ship: C->Sound(C->PickSounds,.5f);Beep(TEXT("Signal_glass"),.35f);Done(TEXT("S.ship"));Home.Air(TEXT("s16.ship"));break;
+		case WWTrail::Reader:
+			C->Sound(C->PickSounds,.7f);Done(TEXT("S.reader"));Home.Sort();
+			Says(GX("Lent oxuducusu səndədir. B menyusundan qoy","You have the tape reader. Set it down from the B menu","Bant okuyucu sende. B menüsünden koy"),9);
+			break;
+		case WWTrail::Gate:
+		{
+			const double H=Hours()-24.*Night();
+			if (H<WarnAt||H>24.6) {Beep(TEXT("Signal_relay"),.4f);Says(GX("Barmaqlıqda yazılıb: 22:55-də açılır","It is written on the grating: opens at 22:55","Parmaklıkta yazıyor: 22:55'te açılır"),7);break;}
+			C->Sound(C->ForgeSounds,.6f);C->Jolt(1.5f);
+			Home.SavePoint();Home.Checkpoint();Home.Save();
+			Home.Story->Play(TEXT("qulle"));
+			break;
+		}
+		case WWTrail::Shore: Home.Story->Play(TEXT("secim"));break;
+		default: break;
+	}
+}
+bool FGXSignal::Takes(FGXUnit& U)
+{
+	if (!On()) return false;
+	if (U.Kind=="OldBox")
+	{
+		C->Sound(C->PickSounds,.4f);
+		Home.Feedback(GX("Sxem: generator, köhnə qutu, radio. Qapı içəridən bağlıdır, sualtı giriş 200 kW istəyir","The diagram: generator, old box, radio. The door is bolted from inside, the way under the water asks 200 kW","Şema: jeneratör, eski kutu, radyo. Kapı içeriden sürgülü, su altı girişi 200 kW istiyor"));Home.ToastTime=10;
+		return true;
+	}
+	if (U.Kind=="Radio"&&Has(TEXT("S.power")))
+	{
+		C->Sound(C->UiMove,.4f);
+		Home.Feedback(GX("Bu radio yalnız qəbul edir","This radio only receives","Bu radyo yalnızca alıyor"));Home.ToastTime=5;
+		return true;
+	}
+	if (U.Kind=="OilRig"&&Has(TEXT("S.fire1"))&&!Has(TEXT("S.filter")))
+	{
+		if (C->Inventory->CountOf("Filter")<NeedFilters) {Home.Feedback(FString::Printf(TEXT("%s   %d / %d"),*GX("Quyuya filtr lazımdır:","The well needs filters:","Kuyuya filtre gerek:"),C->Inventory->CountOf("Filter"),NeedFilters));Home.ToastTime=6;return true;}
+		C->Inventory->Add("Filter",-NeedFilters);
+		C->Sound(C->ForgeSounds,.8f);
+		Mark(TEXT("S.filter"));Shape1();Home.Checkpoint();Home.Save();
+		return true;
+	}
+	return false;
+}
+// The computer house: its lock is a clean voice.
+bool FGXSignal::AtStation()
+{
+	if (Old()) return false;
+	S->Recording=true; // he has been there: a goal of the electric age
+	if (Tells()&&Has(TEXT("S.rec"))&&!Has(TEXT("S.two"))) {Home.Story->Play(TEXT("yazi"));return true;}
+	if (!Tells()||Has(TEXT("S.two"))||S->Milestones.Contains("Genesis")) {if (Home.bCoreAsk()||S->Milestones.Contains("Genesis")) Home.FeedCore();return true;}
+	C->Sound(C->UiMove,.4f);
+	Home.Feedback(GX("Kompüter bağlıdır. Qıfılı təmiz səsdir","The computer is locked. Its lock is a clean voice","Bilgisayar kilitli. Kilidi temiz bir ses"));Home.ToastTime=6;
+	return true;
+}
+FString FGXSignal::StationSays() const
+{
+	if (Tells()&&Has(TEXT("S.rec"))&&!Has(TEXT("S.two"))) return GX("İki yazını üst-üstə qoy","Lay the two recordings over each other","İki kaydı üst üste koy");
+	if (Home.bCoreAsk()&&!S->Milestones.Contains("Genesis")&&(!Tells()||Has(TEXT("S.two"))))
+	{
+		if (Home.CoreFull()) return GX("GENESIS-i işə sal","Start GENESIS","GENESIS'i çalıştır");
+		FString Parts;
+		for (const auto& N:UGenesisSession::CoreNeeds()) Parts+=FString::Printf(TEXT("    %s %d/%d"),*Home.Name(N.Item),WWStacks::Count(S->Core,N.Item),N.Count);
+		return GX("Nüvəyə hissələri ver","Give parts to the core","Çekirdeğe parça ver")+Parts;
+	}
+	return GX("Kompüter evi","The computer house","Bilgisayar evi");
+}
+
+// ---- after a scene
+void FGXSignal::SceneOver(const FString& Name,int32 Pick)
+{
+	Hits=0;Knocks=Third=-1;
+	if (Name==TEXT("yuxu")) {Mark(TEXT("S.dream"));Home.Save();}
+	else if (Name==TEXT("yazi")) {Mark(TEXT("S.two"));Home.Checkpoint();Home.Save();}
+	else if (Name==TEXT("qulle"))
+	{
+		// The lighthouse burns from now on, and he stands before its door again.
+		for (FName K:{FName("LampMended"),FName("LampLit")}) S->Milestones.AddUnique(K);
+		Mark(TEXT("S.tower"));Shape1();
+		if (Spots.Contains("Shore"))
+		{
+			C->GetCharacterMovement()->StopMovementImmediately();
+			C->SetActorLocation(Spot(TEXT("Shore"))+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+6),false,nullptr,ETeleportType::TeleportPhysics);
+			C->bSwim=C->bUnder=false;C->Dive=0;
+			C->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+			if (auto* PC=C->GetController()) PC->SetControlRotation(FRotator(0,(Home.TowerAt.GetLocation()-Spot(TEXT("Shore"))).Rotation().Yaw+180,0));
+		}
+		S->CallNight=Night();
+		Mark(TEXT("S.stayed")); // until he has chosen: whoever leaves the game here finds the choice again on the shore
+		Home.SavePoint();Home.Checkpoint();Home.Save();
+		Home.Story->Play(TEXT("secim"));
+	}
+	else if (Name==TEXT("secim")) Home.Story->Play(Pick?TEXT("qayiq"):TEXT("ocaq"));
+	else if (Name==TEXT("ocaq")) {Home.PassTo(7);Home.Checkpoint();Home.Save();}
+	else if (Name==TEXT("qayiq"))
+	{
+		Mark(TEXT("S.end"));Shape1();Home.PassTo(7);
+		Home.SavePoint();
+		if (Home.MayLeave()) Home.ToTitle();
+	}
+}
+void FGXSignal::Jump(const FString& Step1)
+{
+	static const TCHAR* const Steps[]={TEXT("S.land"),TEXT("S.crank"),TEXT("S.way"),TEXT("S.power"),TEXT("S.whole"),TEXT("S.dream"),TEXT("S.beds"),TEXT("S.antenna"),TEXT("S.vest"),TEXT("S.trail"),TEXT("S.cold"),TEXT("S.auto"),TEXT("S.ship"),TEXT("S.tea"),
+		TEXT("S.reader"),TEXT("S.tape"),TEXT("S.fire1"),TEXT("S.filter"),TEXT("S.breath"),TEXT("S.rec"),TEXT("S.two"),TEXT("S.genesis"),TEXT("S.reserve"),TEXT("S.lastfire"),TEXT("S.tower"),TEXT("S.stayed"),TEXT("S.end")};
+	const FString Want=Step1.StartsWith(TEXT("S."))?Step1:TEXT("S.")+Step1;
+	if (!Algo::AnyOf(Steps,[&](const TCHAR* One){return Want==One;})) {UE_LOG(LogTemp,Warning,TEXT("GENESIS story: no step %s"),*Want);return;}
+	bool bDone=true;
+	for (const TCHAR* One:Steps)
+	{
+		if (bDone) Mark(One);else S->Milestones.Remove(FName(One));
+		if (Want==One) bDone=false;
+		if (bDone&&FCString::Strcmp(One,TEXT("S.tea"))==0) S->Milestones.AddUnique("FilterOpen");
+	}
+	S->CallNight=FMath::Min(S->CallNight,Night()-1);CutFor=-1;Fell=0;Home.bAgain=false;S->bCut=false;
+	Shape1();Home.Sort();
+}
+#undef GX

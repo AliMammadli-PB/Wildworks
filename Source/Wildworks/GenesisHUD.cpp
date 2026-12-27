@@ -1,4 +1,5 @@
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "GenesisTables.h"
 #include "GenesisCards.h"
 #include "GenesisBuilder.h"
@@ -251,6 +252,7 @@ void UGenesisSession::SaysUnit(AWWHUD& H,float W,float K,FGXUnit* U,FString& Msg
 		Below=DrawMachine(H,*U,W,K)+10;
 	}
 	if(S->Era>=3&&!C->bBuild&&(Def.Power!=0||UGenesisSave::Grid(U->Kind)||UGenesisSave::Crate(U->Kind)||U->Kind=="Tank"))Msg+=TEXT("     ")+WWKeySays("Copy")+GX("   Ətrafı ilə kopyala","   Copy with what is round it","   Çevresiyle kopyala");
+	if(const FString Its=Signal->UnitSays(*U);!Its.IsEmpty())Msg=Its;
 	if(U->Tripped)Msg=Name(U->Kind)+GX("     E   Qoruyucunu qaldır     X   Sök","     E   Reset the fuse     X   Take down","     E   Sigortayı kaldır     X   Sök");
 	if(!UGenesisSave::Crate(U->Kind)&&(Def.Power!=0||UGenesisSave::Grid(U->Kind)))DrawPower(H,W,K,Below);
 }
@@ -262,7 +264,7 @@ void UGenesisSession::DrawSight(AWWHUD& H,float W,float K,FString& Msg)
 	{
 		DrawPickup(H,W,K);
 	}
-	else if(Station.IsValid()&&Focus.Get()==Station.Get())Msg=TEXT("E    /    ")+(!bCoreAsk()||S->Milestones.Contains("Genesis")?Name("Station"):!S->Seen.Contains("Confession")?GX("Cihazları dinlə","Listen to the instruments","Cihazları dinle"):!CoreFull()?GX("Nüvəyə hissələri ver","Give parts to the core","Çekirdeğe parça ver")+[&]{FString R;for(const auto& N:CoreNeeds())R+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Item),WWStacks::Count(S->Core,N.Item),N.Count);return R;}():GX("GENESIS-i işə sal","Start GENESIS","GENESIS'i başlat"));
+	else if(Station.IsValid()&&Focus.Get()==Station.Get())Msg=WWKeySays("Take")+TEXT("    /    ")+(!FGXSignal::Old()?Signal->StationSays():!bCoreAsk()||S->Milestones.Contains("Genesis")?Name("Station"):!S->Seen.Contains("Confession")?GX("Cihazları dinlə","Listen to the instruments","Cihazları dinle"):!CoreFull()?GX("Nüvəyə hissələri ver","Give parts to the core","Çekirdeğe parça ver")+[&]{FString R;for(const auto& N:CoreNeeds())R+=FString::Printf(TEXT("    %s %d/%d"),*Name(N.Item),WWStacks::Count(S->Core,N.Item),N.Count);return R;}():GX("GENESIS-i işə sal","Start GENESIS","GENESIS'i başlat"));
 	else if(!NoteOf(Focus.Get()).IsNone())Msg=bNote?FString():WWKeySays("Take")+(NoteOf(Focus.Get())=="chart"?GX("    /    Xəritəyə bax","    /    Look at the chart","    /    Haritaya bak"):GX("    /    Qeydi oxu","    /    Read the note","    /    Notu oku"));
 	else if(PlaceOf(Focus.Get())>=0)Msg=GX("E    /    Tapılan qeydi dinlə","E    /    Play the note left here","E    /    Bırakılan notu dinle");
 	else if(auto* Node=Cast<AWWResourceNode>(Focus.Get());Node&&!Node->bSpent&&Pending!="Chop")
@@ -475,6 +477,11 @@ void UGenesisSession::DrawFinale(AWWHUD& H,float W,float K)
 	using namespace GXC;
 	if(Finale>0)
 	{
+		if(!FGXSignal::Old())
+		{
+			DrawWords(H,TEXT("GENESIS"),GX("GENESIS işə düşdü: tək özü 200 kW verir. Mayaka getməzdən əvvəl 4 kWh ehtiyat yığ","GENESIS is running: it gives 200 kW all by itself. Store 4 kWh before you go to the lighthouse","GENESIS çalıştı: tek başına 200 kW veriyor. Fenere gitmeden önce 4 kWh biriktir"),924,W,K);
+			return;
+		}
 		// The end of the story, told where the recording was: under the view, which stays clear.
 		const FString Ending[]={
 			GX("GENESIS işə düşdü. Atmosfer təmizlənməyə başlayır.","GENESIS is running. The air has begun to clear.","GENESIS çalıştı. Atmosfer temizlenmeye başlıyor."),
@@ -571,6 +578,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				if(const FVector* Bank=NearClay();Bank&&S->Def("Kiln")&&C->Inventory->CountOf("Clay")<WWStacks::Count(S->Def("Kiln")->Cost,"Clay"))
 					Point(*Bank,GX("Gil yatağı","Clay bank","Kil yatağı"),DepositTint("Clay"));
 			if(FVector Bush;WantsBerries(Bush))Point(Bush,Name("Berry"),Red);
+			if(FVector Its;FString What;Signal->Shows(Its,What))Point(Its,What,GXC::Copper);
 		}
 		if(C->bBuild)DrawPorts(H,W,K);
 		else DrawFull(H,K);
@@ -613,6 +621,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	DrawSelf(H,W);
 	Care->Draw(H,W,K); // where his bag lies, after he has died
 	DrawEnd(H,W,K);
+	Signal->Draw(H,W,K);
 	if(!bFilm&&!bReturn&&DarkFor<=0)DrawToast(H,K);
 	if(bHeavy&&!IsModal()){const FString Load=FString::Printf(TEXT("%s   %d / %d"),*GX("Çanta ağırdır","Pack too heavy","Çanta ağır"),PackUsed(),PackRoom());FGXPaint P(H,W,K);Pen.Box(36,808,P.Long(Load,20,TEXT("SemiBold"))+34,36,GXC::Panel);Pen.Box(36,808,4,36,Red);P.Write(Load,55,826,20,Red,TEXT("SemiBold"));} // over the row of tools, which begins at 852
 	if(!IsModal()&&(ShowFPS||UWWUserSettings::Get()->bShowFPS))Pen.Print(FString::Printf(TEXT("%.0f FPS   %.1f ms"),1.f/Average,Average*1000),W-268,10,Green,.82f); // over the goals, not on them

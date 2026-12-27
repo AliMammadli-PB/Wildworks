@@ -4,6 +4,7 @@
 // From the second age on the next one is asked for at the board in his house as well, and what may be built is learned there (GenesisLearn.cpp).
 #include "GenesisPaint.h"
 #include "GenesisLearn.h"
+#include "GenesisSignal.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWSettings.h"
@@ -53,7 +54,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Gear",120,true,SAY("Yığım maşınına lövhə ver: dişli özü hazırlanır","Feed an assembler plates: gears make themselves","Montaj makinesine levha ver: dişli kendi yapılır")},
 			{"Cable",200,true,SAY("Mis külçə verilən yığım maşını kabel hazırlayır","An assembler fed with copper makes cable","Bakır verilen montaj makinesi kablo yapar")},
 			{"Motor",60,true,SAY("Dişli və kabeldən mühərrik yığ","Assemble motors from gears and cable","Dişli ve kablodan motor yap")},
-			{"Station",1,false,SAY("Səsin gəldiyi yerə get və köhnə yazını dinlə","Go to where the voice came from and play the old recording","Sesin geldiği yere git ve eski kaydı dinle")}}},
+			{"Station",1,false,SAY("Kompüter evinə get, E ilə cihazlara bax","Go to the computer house and look at its instruments with E","Bilgisayar evine git, E ile cihazlara bak")}}},
 		{SAY("Neft dövrü","Oil Age","Petrol Çağı"),{
 			{"OilRig",1,false,SAY("Neft gölməçəsinin yanında quyu qur. C: yeri. Neftsiz yol: iki emal, kömür","Place a well by the oil seep. C: where. Without oil: two refineries on coal","Petrol sızıntısının yanına kuyu kur. C: yeri. Petrolsüz: iki rafineri, kömür"),"Refinery",2},
 			{"Refinery",1,false,SAY("Neft borusunu neft emalına çək","Pipe the oil to a refinery","Petrol borusunu rafineriye çek")},
@@ -67,7 +68,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"NeuralChip",80,true,SAY("Mikrosxem və silisiumdan neyron çipi yığ","Assemble neural chips from circuits and silicon","Mikroçip ve silisyumdan nöral çip yap")},
 			{"Server",1,false,SAY("Server qur: neyron çipləri ilə model öyrədir","Build a server rack: it trains a model on neural chips","Sunucu kur: nöral çiplerle model eğitir")},
 			{"Model",15,true,SAY("Serverə çip və 40 kW güc ver, model öyrənsin","Give the server chips and 40 kW and let it learn","Sunucuya çip ve 40 kW güç ver, model öğrensin")},
-			{"Genesis",1,false,SAY("Stansiyaya hissələri ver, dirəklə 200 kW çək (külək sayılmır), GENESIS-i oyat","Bring the parts, wire the observatory 200 kW (wind does not count), wake GENESIS","İstasyona parçaları ver, 200 kW çek (rüzgâr sayılmaz), GENESIS'i uyandır")}}}};
+			{"Genesis",1,false,SAY("Kompüter evinə hissələri ver, dirəklə 200 kW çək (külək sayılmır), GENESIS-i oyat","Bring the parts, wire the computer house 200 kW (wind does not count), wake GENESIS","Bilgisayar evine parçaları ver, 200 kW çek (rüzgâr sayılmaz), GENESIS'i uyandır")}}}};
 	return List;
 }
 int32 UGenesisSession::Reached(const FGXGoal& G) const
@@ -104,17 +105,19 @@ void UGenesisSession::Sort()
 	static const TMap<FName,int32> Where=[]{
 		TMap<FName,int32> M;
 		const TArray<FName> Sets[ShelfCount]={{"Campfire","SaltRack","Trap","FishTrap","Bench","Chest","Kiln","Bed"},{"PlayerHouse","Base","Wall","Window","Door","Floor","Roof","RoofSlope"},{"Platform","Ramp","Stairs","CableTower","Ropeway","TruckStop","DronePort","Air"},
-			{"Burner","Solar","Windmill","Bio","CoalGen","BatteryH","Battery","BatteryS"},{"Torch","ClayLamp","Pole","Wire","Socket","Switch","Tower","Lamp"},
+			{"Burner","Solar","Windmill","Bio","CoalGen","BatteryH","Battery","BatteryS"},{"Radio","Antenna","Reader","Wire","Pole","ClayLamp","Socket","Switch","Tower","Lamp","Torch"},
 			{"Miner","Forester","Smelter","Press","Assembler","Refinery","Server","Synth"},{"Belt","Belt2","Belt3","Splitter","Sorter","Merger","Container"},{"Pump","Pipe","Tank","Booster","OilRig","FuelGen","Greenhouse","Fusion"}};
 		for (int32 I=0;I<ShelfCount;I++) for (FName K:Sets[I]) M.Add(K,I);
 		return M;}();
 	for (int32 I=0;I<S->Catalog->Entries.Num();I++)
 	{
 		const auto& D=S->Catalog->Entries[I];
-		if (D.Era>S->Age()||S->Kept(D.Item)) continue;
+		if (D.Era>S->Age()||S->Kept(D.Item)||OneIsSet(D.Item)) continue;
 		if (D.Group=="Craft") Recipes.Add(I);
 		if (const int32* At=Where.Find(D.Item);At&&(D.Group=="Build"||D.Group=="Link")) Shelves[*At].Add(I);
 	}
+	// A shelf holds eight. While something of the story is still to be set down, the torch steps back for it.
+	for (auto& List:Shelves) while (List.Num()>8) {const int32 Off=List.IndexOfByPredicate([&](int32 I){return S->Catalog->Entries[I].Item=="Torch";});List.RemoveAt(Off<0?List.Num()-1:Off);}
 	// The newest discoveries first.
 	Recipes.StableSort([&](int32 A,int32 B){return S->Catalog->Entries[A].Era>S->Catalog->Entries[B].Era;});
 }
@@ -179,7 +182,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	const auto* Beside=NextSide();
 	const bool Ended=S->Milestones.Contains("Genesis");
 	const bool Gift=S->OpenGift()>=0; // it stands in the side goal's line until it is taken
-	const FString Near=EndGoal(),End=Near.IsEmpty()&&!Ended?FriendsGoal():Near; // of the story's end: over the orders after GENESIS, in lines of its own before it
+	const FString Told2=Signal->Goal(),Near=Told2.IsEmpty()?EndGoal():Told2,End=Near.IsEmpty()&&!Ended?FriendsGoal():Near; // of the story's end: over the orders after GENESIS, in lines of its own before it
 	const bool bEnd=!Ended&&!End.IsEmpty();
 
 	const FLinearColor Soft1=Hex(0xD3DCDA);
@@ -358,7 +361,7 @@ void UGenesisSession::DrawEra(AWWHUD& H,float W,float K)
 	auto Box=[&](float X,float Y,float P,float Q,FLinearColor Tint){H.DrawRect(Fade(Tint),X*K,Y*K,P*K,Q*K);};
 	const auto& E=Eras()[S->Era];
 	TArray<FName> New;
-	for (const auto& D:S->Catalog->Entries) if (D.Era==S->Era&&D.Group!="Raw"&&D.Group!="Alt"&&New.Num()<9) New.Add(D.Item);
+	for (const auto& D:S->Catalog->Entries) if (D.Era==S->Era&&D.Group!="Raw"&&D.Group!="Alt"&&!FGXSignal::Single(D.Item)&&New.Num()<9) New.Add(D.Item);
 	const float Wide=FMath::Max(560.f,New.Num()*92.f+60),X=(W-Wide)/2;
 	FGXPaint Pen1(H,W,K);
 	Box(X,150,Wide,216,Panel);

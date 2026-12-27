@@ -1,4 +1,5 @@
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "GenesisBuilder.h"
 #include "GenesisStove.h"
 #include "WWDiary.h"
@@ -46,7 +47,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	const FRotator Face(0,U.Yaw,0);
 	if (U.Kind=="Burner") Model("BurnerWheel"); // Socket asks whether it wears its own body
 	const bool Plugged=S->Def(U.Kind)->Power!=0||UGenesisSave::Packs(U.Kind)>0;
-	if (Plugged&&U.Kind!="Lamp")
+	if (Plugged&&U.Kind!="Lamp"&&U.Kind!="Radio"&&U.Kind!="Reader")
 	{
 		// The socket its wire goes into, and a lamp above it: green while it works.
 		V.Light=Spawn("Plug",Socket(U),PlugYaw(U),false);
@@ -91,9 +92,22 @@ void UGenesisSession::UpdateVisuals()
 			M->SetVectorParameterValue("Color",U.Live?FLinearColor(.03f,2,.45f):U.Tripped?FLinearColor(2,.065f,.025f):FLinearColor(.35f,.03f,.01f));
 	}
 }
+// Of the story's own things there is one of each, and none before the story gives it.
+bool UGenesisSession::OneIsSet(FName K) const {return FGXSignal::Single(K)&&(Signal->Hides(K)||Signal->Stands(K));}
+void UGenesisSession::HandsOff() // out of building, with nothing in his hands to be set down
+{
+	Building=NAME_None;StartId=0;C->bBuild=false;
+	if (Preview.IsValid()) Preview->Destroy();
+	Preview.Reset();
+}
+bool UGenesisSession::CanDraft(const FGenesisDef& D) const
+{
+	return D.Era<=S->Age()&&!S->Kept(D.Item)&&!Shut(D)&&!OneIsSet(D.Item);
+}
 bool UGenesisSession::CanMake(const FGenesisDef& D,bool Charge)
 {
 	const FName R=D.Requires;
+	if (OneIsSet(D.Item)) return false;
 	if (D.Era>S->Age()||S->Kept(D.Item)||Shut(D)) return false;
 	if ((R=="Bench"||R=="Kiln")&&!S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Kind==R && FVector::Dist(U.Pos,C->GetActorLocation())<440;})) return false;
 	if (const auto* Oven=R=="Kiln"?KilnHere():nullptr;Oven&&(KilnFull(*Oven,D)||KilnOther(*Oven,D))) return false;
@@ -105,6 +119,7 @@ bool UGenesisSession::CanMake(const FGenesisDef& D,bool Charge)
 }
 FString UGenesisSession::WhyNot(const FGenesisDef& D) const
 {
+	if (OneIsSet(D.Item)) return Tr(TEXT("Bu artıq qurulub"),TEXT("This one stands already"),TEXT("Bu zaten kurulu"));
 	if (Shut(D)) return Builder->WhyShut(D.Item);
 	if (const FName R=D.Requires;R=="Bench"||R=="Kiln")
 	{
@@ -1082,6 +1097,7 @@ void UGenesisSession::Place()
 		AddUnit(Building,Placement,Building=="Platform"||Building=="Ramp"?DeckYaw:Yaw,Support,0,true);
 		AfterBuilt();
 		Action=ActionLength=.42f;Pending="Build";
+		if (OneIsSet(Building)) {HandsOff();return;} // there is only the one
 	}
 	else Self("cannot.build");
 	if(D.Group=="Link"||Valid) {}
@@ -1175,6 +1191,7 @@ void UGenesisSession::Remove()
 	if (S->Sites.IsValidIndex(Plot)) {PlotDrop(Plot);return;}
 	if (!Target()){if (!S->Links.IsValidIndex(Link)&&NearTruck()>=0) PackTruck(NearTruck());else if (!S->Links.IsValidIndex(Link)&&SeaKey()==2) PackBoat();else EraseLink(Link);return;}
 	const auto U=*Target();
+	if (U.Kind=="OldBox") {Feedback(Tr(TEXT("Köhnə qutu yerə bərkidilib"),TEXT("The old box is fixed in the ground"),TEXT("Eski kutu yere sabitlenmiş")));return;}
 	if (const int32 Air=S->Links.IndexOfByPredicate([&](const FGXLink& L){return L.Kind=="Air"&&L.From==U.Id;});Air>=0) // a drone in the air can't be aimed at: its port gives it back first
 	{EraseLink(Air);C->Sound(C->PickSounds,.5f);Feedback(Tr(TEXT("Dron çantadadır. Meydançanı sökmək üçün yenə basılı saxla"),TEXT("The drone is in the pack. Hold again to take the port down"),TEXT("Dron çantada. İstasyonu sökmek için yine basılı tut")));return;}
 	if (Bears(U.Id))

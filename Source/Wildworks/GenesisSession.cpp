@@ -1,4 +1,6 @@
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
+#include "GenesisScene.h"
 #include "GenesisTables.h"
 #include "GenesisCards.h"
 #include "GenesisBuilder.h"
@@ -45,7 +47,7 @@
 
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count);
 
-UGenesisSession::UGenesisSession():Builder(MakeShared<FGXBuilder>(*this)),Tables(MakeShared<FGXTables>(*this)),Care(MakeShared<FGXNeeds>(*this)),Parlour(MakeShared<FGXParlour>(*this)),Stove(MakeShared<FGXStove>(*this)),Lobby(MakeShared<FGXLobby>(*this)),Felt(MakeShared<FGXFelt>(*this)),Lore(MakeShared<FGXLearn>(*this)) {}
+UGenesisSession::UGenesisSession():Builder(MakeShared<FGXBuilder>(*this)),Tables(MakeShared<FGXTables>(*this)),Care(MakeShared<FGXNeeds>(*this)),Parlour(MakeShared<FGXParlour>(*this)),Stove(MakeShared<FGXStove>(*this)),Lobby(MakeShared<FGXLobby>(*this)),Felt(MakeShared<FGXFelt>(*this)),Lore(MakeShared<FGXLearn>(*this)),Story(MakeShared<FGXScene>(*this)),Signal(MakeShared<FGXSignal>(*this)) {}
 FString UGenesisSession::Tr(const TCHAR* Az,const TCHAR* En,const TCHAR* Turkish) const
 {
 	const int32 L=UWWUserSettings::Get()->Language;
@@ -83,6 +85,15 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		const FString Its=K=="Torch"?FString(TEXT("WallTorch")):K.ToString();
 		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Its,*Its,*Its),nullptr,LOAD_NoWarn|LOAD_Quiet);
 		if (!Mesh&&(K=="Torch"||K=="ClayLamp")) Mesh=Model("Lantern"); // not brought in yet
+		return Models.Add(K,Mesh).Get();
+	}
+	if (K=="Radio"||K=="RadioCrank"||K=="OldBox"||K=="BedFrame"||K=="Antenna"||K=="Reader") // what the story brings (Art/blender/story.py)
+	{
+		const FString Its=K.ToString();
+		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Its,*Its,*Its),nullptr,LOAD_NoWarn|LOAD_Quiet);
+		if (!Mesh&&(K=="Radio"||K=="Reader")) Mesh=Model("Receiver"); // not brought in yet
+		if (!Mesh&&K=="Antenna") Mesh=Model("Pole");
+		if (!Mesh&&K=="OldBox") Mesh=Model("Switch");
 		return Models.Add(K,Mesh).Get();
 	}
 	if (const FString Word=K.ToString();Word.StartsWith(TEXT("BigHouse"))||K=="HouseInnerDoor") // his house as it is built now (Art/blender/homestead.py); the small one stays in older saves
@@ -164,6 +175,15 @@ UStaticMesh* UGenesisSession::Model(FName K)
 	if (!Mesh) UE_LOG(LogTemp, Error,TEXT("Genesis missing mesh %s"),*Path);
 	Models.Add(K,Mesh);
 	return Mesh;
+}
+// Where the crank of the radio turns, in the radio's own measure: on its right side.
+FVector UGenesisSession::CrankPin()
+{
+	if (const auto* Own=Model("Radio");Own&&Own->GetName()==TEXT("GX_Radio")) return FVector(0,7,9);
+	const auto* Mesh=Model("Radio");
+	if (!Mesh) return FVector::ZeroVector;
+	const FBox Its=Mesh->GetBoundingBox();
+	return FVector(Its.GetCenter().X,Its.Max.Y,Its.GetCenter().Z);
 }
 AStaticMeshActor* UGenesisSession::Spawn(FName K,FVector P,float Heading,bool Solid)
 {

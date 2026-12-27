@@ -66,6 +66,7 @@ public:
 	bool SelfLacks(const FGenesisDef&) {return true;}
 	bool SelfLacksAt(const FGXUnit&) {return true;}
 	bool Shut(const FGenesisDef&) const {return false;}
+	bool OneIsSet(FName) const {return false;}
 	void Sort() {}
 	void Lantern() {bLantern=true;}
 	int32 Reached(const FGXGoal& G) const {return WWStacks::Count(S->Made,G.Item);}

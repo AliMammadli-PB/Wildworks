@@ -1156,6 +1156,7 @@ const TArray<FWWKey>& WWKeys()
 		{ "Strike", TEXT("Use the tool"), EKeys::LeftMouseButton }, { "Take", TEXT("Take and use"), EKeys::E }, { "Tool", TEXT("Change tool"), EKeys::Q }, { "Lamp", TEXT("Lantern"), EKeys::L },
 		{ "Pack", TEXT("Pack and crafting"), EKeys::Tab }, { "Build", TEXT("Build menu"), EKeys::B }, { "Turn", TEXT("Turn what you build"), EKeys::R }, { "Undo", TEXT("Take down"), EKeys::X },
 		{ "Drop", TEXT("Drop"), EKeys::G }, { "Suit", TEXT("Suit"), EKeys::V }, { "Pocket", TEXT("Take down from afar, next pocket"), EKeys::F }, { "Page", TEXT("Next page and compass"), EKeys::C }, { "Seek", TEXT("Choose what to seek"), EKeys::LeftAlt },
+		{ "Radio", TEXT("Turn the crank of the radio"), EKeys::N }, { "Knock", TEXT("Knock twice and listen"), EKeys::K },
 		{ "Eat", TEXT("Eat"), EKeys::H }, { "Copy", TEXT("Copy part of the factory"), EKeys::Z }, { "Ledger", TEXT("Factory window"), EKeys::P }, { "Map", TEXT("Paper map"), EKeys::M }, { "Save", TEXT("Save the game"), EKeys::F5 }, { "Rate", TEXT("Show FPS"), EKeys::F6 }, { "Photo", TEXT("Photo mode"), EKeys::F7 }, { "Talk", TEXT("Talk to the friend"), EKeys::T }, { "Report", TEXT("Report a bug"), EKeys::F8 } };
 	return Keys;
 }
@@ -1761,7 +1762,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 		[S, Saved](int32 D) { S()->PadSpeed = FMath::Clamp(S()->PadSpeed + D * 10.f, 40.f, 300.f); Saved(); });
 	const struct FPart { const TCHAR* Title; TArray<FName> Ids; } Parts[] = {
 		{ TEXT("Movement"), { "Forward", "Back", "Left", "Right", "Jump", "Run", "Crouch" } },
-		{ TEXT("Tool and hand"), { "Strike", "Take", "Tool", "Lamp", "Drop", "Eat" } },
+		{ TEXT("Tool and hand"), { "Strike", "Take", "Tool", "Lamp", "Drop", "Eat", "Radio", "Knock" } },
 		{ TEXT("Building"), { "Build", "Turn", "Undo", "Copy", "Ledger" } },
 		{ TEXT("Windows"), {} } };
 	TSet<FName> Placed;

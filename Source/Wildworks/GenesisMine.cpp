@@ -319,7 +319,7 @@ void UGenesisSession::MineTick(float Dt)
 	if (!S->Milestones.Contains("Tofig")&&FVector::DistSquared2D(In,Load)<330.*330)
 	{
 		S->Milestones.Add("Tofig");
-		Feedback(GX("Tofiqin son yükü. Qırx nəfərin maaşı","Tofig's last load. The pay of forty people","Tofig'in son yükü. Kırk kişinin maaşı"));ToastTime=8;
+		Feedback(GX("Son yük. Onu bura kimin gətirdiyi yazılmayıb","The last load. Nobody wrote down who brought it here","Son yük. Onu buraya kimin getirdiği yazmıyor"));ToastTime=8;
 		C->Sound(C->UiSelect,.35f);
 	}
 }

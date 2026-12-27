@@ -1,4 +1,5 @@
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "GenesisTables.h"
 #include "GenesisCards.h"
 #include "GenesisBuilder.h"
@@ -68,6 +69,7 @@ void UGenesisSession::Interact()
 	}
 	if (Station.IsValid()&&Focus.Get()==Station.Get())
 	{
+		if(Signal->AtStation())return;
 		if(bCoreAsk()&&S->Seen.Contains("Confession")&&Voice<=0)FeedCore();
 		else if(Voice<=0||OnAir<0)Confess(); // it is not begun again while it is being said
 		return;
@@ -76,6 +78,7 @@ void UGenesisSession::Interact()
 	if(const FName Page1=NoteOf(Focus.Get());!Page1.IsNone()){ReadNote(Page1);return;}
 	auto* U=Target();
 	if (!U){SeaUse();return;}
+	if (Signal->Takes(*U)) return;
 	if (U->Kind=="Bench")
 	{
 		const FName At=U->Kind;
@@ -604,7 +607,7 @@ void UGenesisSession::Command(int32 Key)
 {
 	if(!bReady)return;
 	static const TCHAR* Names[]={TEXT("?"),TEXT("Take"),TEXT("Undo"),TEXT("Page"),TEXT("Suit"),TEXT("Drop"),TEXT("Pocket"),TEXT("Weather"),TEXT("Hour"),TEXT("Enter"),TEXT("right button"),TEXT("up"),TEXT("down"),TEXT("Save"),TEXT("Rate"),TEXT("Escape"),
-		TEXT("Pack"),TEXT("Build"),TEXT("Turn"),TEXT("Tool"),TEXT("Strike"),TEXT("Lamp"),TEXT("Ledger"),TEXT("Eat"),TEXT("Copy"),TEXT("Map"),TEXT("Photo"),TEXT("There"),TEXT("28"),TEXT("29"),TEXT("left")};
+		TEXT("Pack"),TEXT("Build"),TEXT("Turn"),TEXT("Tool"),TEXT("Strike"),TEXT("Lamp"),TEXT("Ledger"),TEXT("Eat"),TEXT("Copy"),TEXT("Map"),TEXT("Photo"),TEXT("There"),TEXT("28"),TEXT("29"),TEXT("left"),TEXT("Knock")};
 	WWDiary::Did(Names[Key>0&&Key<int32(UE_ARRAY_COUNT(Names))?Key:0]);
 	if (bFilm) return; // it has its own way out: any key, held
 	if (bOpens) return;
@@ -628,6 +631,7 @@ void UGenesisSession::Command(int32 Key)
 	if(PhotoKey(Key))return;
 	if(NoteKey(Key))return;
 	if(MapKey(Key))return;
+	if(Key==31){Signal->Knock();return;}
 	if((Aboard||Driving>=0)&&!IsModal()&&Key==1){SeaUse();return;}
 	if(Key==1&&!IsModal()&&LadderUse())return;
 	if(Climbing()&&!IsModal()&&(Key==2||Key==17||Key==19||Key==24||(Key==20&&!Title)))return; // both hands are on the rungs
@@ -698,6 +702,7 @@ void UGenesisSession::Command(int32 Key)
 		if(Pack||C->bPack){HoverCell=-1;if(Pack)C->Sound(C->UiSelect,.55f);else C->Sound(C->UiBack,.35f);}
   C->bPack=Pack;C->bBuild=Build;C->bMenu=Menu;
 		if(Pack&&!CraftAt.IsNone()){CraftAt=NAME_None;Craft=0;}
+		if(Build)if(const int32 Now1=Signal->ShelfNow();Now1>=0)Shelf=Now1;
 		C->BuildPick=-1; Building=NAME_None;StartId=0;
 		if(Preview.IsValid())Preview->Destroy();
 		Preview.Reset(); Page=0; Selected=-1;BagPage=0;ShowSuit=false;ChestOpen=0;
@@ -1138,8 +1143,8 @@ void UGenesisSession::WorkTick(float Dt)
 {
 	if(!C->bMenu||FGXCoop::Get().Two())
 	{
-		S->Time+=Dt;
-		Acc+=Dt;
+		S->Time+=Dt*Signal->Clock();
+		Acc+=Dt*Signal->Works();
 		auto& Co=FGXCoop::Get();
 		while (Acc>=.1f){Acc-=.1f;Co.Gather();S->Simulate(.1f);Co.Settle();UpdateVisuals();Checkpoint();}
 		Ride(Dt);
@@ -1434,6 +1439,7 @@ void UGenesisSession::Tick(float Dt)
 	Tables->DominoTick(Dt);
 	Parlour->Tick(Dt);
 	Lore->Tick(Dt);
+	Signal->Tick(Dt);
 	WorkTick(Dt);
 	DoorTick(Dt);
 	bool HoldMine=PC->IsInputKeyDown(WWKey("Take")), HoldUse=PC->IsInputKeyDown(WWKey("Strike"));

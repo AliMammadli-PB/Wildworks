@@ -1,6 +1,7 @@
 // The wide valley round the first wood: its trees, the rich beds far out, the animals and berries that feed the player, hunger,
 // and the eight places the crew left behind, each with a note by Sevda Quliyeva and another way to make something.
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "WWDiary.h"
 #include "GenesisCoop.h"
 #include "GenesisNeeds.h"
@@ -903,6 +904,7 @@ void UGenesisSession::Camps()
 }
 int32 UGenesisSession::PlaceOf(const AActor* A) const
 {
+	if (!FGXSignal::Old()) return -1;
 	return A&&A->Tags.Num()>1&&A->Tags[0]=="Place"?FCString::Atoi(*A->Tags[1].ToString()):-1;
 }
 void UGenesisSession::Listen(int32 Site)

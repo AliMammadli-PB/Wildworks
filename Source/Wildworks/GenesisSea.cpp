@@ -1,6 +1,7 @@
 // On the water: a raft of logs, later a boat with a motor; the light of the lamp on the rock, and the boat in which Nigar and Rauf come in.
 // What has to happen before they do is in GenesisEnd.cpp.
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "GenesisCoop.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
@@ -66,6 +67,7 @@ int32 UGenesisSession::SeaKey() const
 	if (!Isle||Title||bFilm||IsModal()||C->bBuild) return 0;
 	const FVector Me=C->GetActorLocation(),Ahead=FRotator(0,C->GetControlRotation().Yaw,0).Vector();
 	if (Aboard) return 3;
+	if (const int32 Way=Signal->Reach();Way) return Way;
 	if (const int32 Way=RoadKey();Way) return Way;
 	if (const int32 Way=ThingKey();Way) return Way;
 	if (const int32 Way=FilterKey1();Way) return Way;
@@ -89,6 +91,7 @@ FString UGenesisSession::SeaSays() const
 		case 6: case 7: case 11: return MineSays(SeaKey());
 		case 8: case 9: case 10: return RoadSays(SeaKey());
 		case 0: case 3: return FString();
+		case 50: case 51: case 52: case 53: case 54: case 55: case 56: case 57: return Signal->ReachSays(SeaKey());
 		case 22: case 23: case 24: case 25: return ThingSays(SeaKey());
 		case 26: case 27: return FilterSays(SeaKey());
 		case 28: case 29: return CampSays(SeaKey());
@@ -110,6 +113,7 @@ bool UGenesisSession::SeaUse()
 {
 	const int32 What=SeaKey();
 	const FVector Me=C->GetActorLocation(),Ahead=FRotator(0,C->GetControlRotation().Yaw,0).Vector();
+	if (What>=50&&What<=57) {Signal->ReachUse(What);return true;}
 	if (What==1)
 	{
 		const FName K=Pocket();

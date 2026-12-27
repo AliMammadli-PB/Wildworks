@@ -306,7 +306,7 @@ public:
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
 	void HangUp(FGXPickup& I,int32 Key);
 	void HangTick(const AActor* Shaken=nullptr);
-	bool Frozen() const {return bGetsReady||Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||DarkFor>0||Seated()||!Alive();}
+	bool Frozen() const {return bGetsReady||Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||bAgain||DarkFor>0||Seated()||!Alive();}
 	// GenesisFilm.cpp: the films, and lying where the opening one leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
 	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;
@@ -1176,6 +1176,10 @@ public:
 	TSharedPtr<class FGXLobby> Lobby; // GenesisLobby.h: the page of the friends, and what they ask while one is somewhere else
 	TSharedPtr<class FGXFelt> Felt; // GenesisFelt.h: dominoes with friends, each at their own PC
 	TSharedPtr<class FGXLearn> Lore; // GenesisLearn.h: the board in his house, what he has learned and may build
+	TSharedPtr<class FGXScene> Story; // GenesisScene.h: its scenes that are watched
+	TSharedPtr<class FGXSignal> Signal; // GenesisSignal.h: the story: the radio, the cut at 23:16, the night that begins again
+	bool bAgain=false; // it does so now: all is dark
+	FVector CrankPin(); // where the crank turns on the radio
 	bool Learning() const; // he stands at that board
 	bool Seated() const; // he sits at one of them: the pointer is free, and his keys go to the game
 	FVector RoomOf(FName K,FVector Where,const FQuat& R,FVector& Middle) const; // the half size of the box that has to be free for it, and the middle of that
@@ -1183,7 +1187,9 @@ public:
 	template<class F> void EachPiece(F Do) const {for (const auto& U:S->Units) Do(U);for (const auto& P:S->Sites) Do(P.U);}
 	bool Bears(int32 Id) const; // does something stand on it, or is planned to?
 	bool Shut(const FGenesisDef& D) const {return (D.Group=="Build"||D.Group=="Link"||D.Item=="Raft"||D.Item=="Rowboat"||D.Item=="Truck")&&!MayBuild(D.Item);} // not open yet: his house comes first, then what he learns in it
-	bool CanDraft(const FGenesisDef& D) const {return D.Era<=S->Age()&&!S->Kept(D.Item)&&!Shut(D);}
+	bool CanDraft(const FGenesisDef& D) const; // it may be set down, if only as a plan
+	bool OneIsSet(FName K) const; // of the story's own things there is one of each: that one stands, or is not found yet
+	void HandsOff();
 	void DraftOrNot(); // whether what is held fits as a building or as a plan
 	bool PlotFeed(bool bSay,bool bQuiet=false); // one piece of what the plan looked at still needs
 	void PlotDone(int32 I); // all of it is there: it stands

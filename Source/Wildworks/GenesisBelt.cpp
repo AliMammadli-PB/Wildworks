@@ -27,8 +27,8 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 {
 	const FRotator Face(0,U.Yaw,0);
 	if (U.Kind=="Lamp") return U.Pos+Face.RotateVector(FVector(10,0,131)); // the iron box on its post
-	if (U.Kind=="OldBox") return U.Pos+Face.RotateVector(FVector(0,0,118));
-	if (U.Kind=="Radio"||U.Kind=="Reader") return U.Pos+Face.RotateVector(FVector(-9,0,16)); // at the back of the case
+	if (U.Kind=="OldBox") return U.Pos+Face.RotateVector(FVector(0,0,110));
+	if (U.Kind=="Radio"||U.Kind=="Reader") return U.Pos+Face.RotateVector(FVector(-6,0,14)); // at the back of the case
 	if (U.Kind=="Antenna") return U.Pos+Face.RotateVector(FVector(14,0,104)); // the box on its mast
 	if (UGenesisSave::Relay(U.Kind)&&!(U.Big&&U.Kind=="Booster")) return U.Pos+Face.RotateVector(FVector(-50,57,82)); // on a corner: belts pass at the sides
 	if (U.Kind=="TruckStop") return U.Pos+Face.RotateVector(FVector(-197,16,112)); // on the post at its back

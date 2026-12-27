@@ -87,7 +87,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		if (!Mesh&&(K=="Torch"||K=="ClayLamp")) Mesh=Model("Lantern"); // not brought in yet
 		return Models.Add(K,Mesh).Get();
 	}
-	if (K=="Radio"||K=="RadioCrank"||K=="OldBox"||K=="BedFrame"||K=="Antenna"||K=="Reader") // what the story brings (Art/blender/story.py)
+	if (K=="Radio"||K=="RadioCrank"||K=="OldBox"||K=="Antenna"||K=="Reader") // what the story brings (Art/blender/story.py)
 	{
 		const FString Its=K.ToString();
 		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Its,*Its,*Its),nullptr,LOAD_NoWarn|LOAD_Quiet);
@@ -179,7 +179,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 // Where the crank of the radio turns, in the radio's own measure: on its right side.
 FVector UGenesisSession::CrankPin()
 {
-	if (const auto* Own=Model("Radio");Own&&Own->GetName()==TEXT("GX_Radio")) return FVector(0,7,9);
+	if (const auto* Own=Model("Radio");Own&&Own->GetName()==TEXT("GX_Radio")) return FVector(-1.4,-12.6,8.5);
 	const auto* Mesh=Model("Radio");
 	if (!Mesh) return FVector::ZeroVector;
 	const FBox Its=Mesh->GetBoundingBox();

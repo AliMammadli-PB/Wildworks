@@ -76,6 +76,7 @@ private:
 	bool Quiet() const; // nothing is being said, shown or slept through
 	class UAudioComponent* Loop(const TCHAR* Name);
 	void Hand(float Dt);
+	void Glow(class UStaticMeshComponent* M,bool bLit); // the green lamp on the radio's face
 	double Sees() const; // how straight he looks to where the voice comes from, -1 to 1
 	// GenesisTrail.cpp
 	void Lay();

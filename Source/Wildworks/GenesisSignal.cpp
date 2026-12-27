@@ -29,6 +29,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Sound/SoundWave.h"
 #define GX(A,E,T) Home.Tr(TEXT(A),TEXT(E),TEXT(T))
 
@@ -150,6 +151,17 @@ double FGXSignal::Sees() const
 	const FVector From=Has(TEXT("S.antenna"))&&!Has(TEXT("S.vest"))&&Spots.Contains("Vest")?Spot(TEXT("Vest")):N<0?C->GetActorLocation()+C->GetActorForwardVector()*1000:Isle->PlaceAt[N];
 	return (From-C->GetActorLocation()).GetSafeNormal2D()|C->GetControlRotation().Vector().GetSafeNormal2D();
 }
+// Its lamp beats evenly while there is current in it.
+void FGXSignal::Glow(UStaticMeshComponent* M,bool bLit)
+{
+	const int32 I=M?M->GetMaterialIndex("GX_FieldRadio_Lamp"):INDEX_NONE;
+	auto* Bulb=I<0?nullptr:M->CreateDynamicMaterialInstance(I);
+	if (!Bulb) return;
+	const float Beat=bLit?1.5f+9*FMath::Square(.5f+.5f*FMath::Sin(C->GetWorld()->GetTimeSeconds()*5.2f)):0.f;
+	TArray<FMaterialParameterInfo> Names;TArray<FGuid> Ids;
+	Bulb->GetAllScalarParameterInfo(Names,Ids);
+	for (const auto& N:Names) if (N.Name.ToString().Contains(TEXT("EmissiveStrength"))) Bulb->SetScalarParameterValueByInfo(N,Beat);
+}
 // In the hand while the key is held, or on the crank of the one that stands there.
 void FGXSignal::Hand(float Dt)
 {
@@ -186,6 +198,8 @@ void FGXSignal::Hand(float Dt)
 		Body->SetRelativeScale3D(FVector(.62));
 	}
 	if (Lever.IsValid()) Lever->SetRelativeLocationAndRotation(Home.CrankPin(),FRotator(Spin,0,0));
+	if (!R) Glow(Body.Get(),bCranks);
+	else if (On1&&FVector::DistSquared(R->Pos,C->GetActorLocation())<FMath::Square(2000.)) Glow(Cast<UStaticMeshComponent>(On1->GetRootComponent()),On()&&(CutFor>=0?Left>0:R->Live||bCranks));
 }
 void FGXSignal::CrankTick(float Dt)
 {

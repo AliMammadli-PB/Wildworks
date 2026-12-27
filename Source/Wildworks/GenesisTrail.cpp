@@ -91,10 +91,13 @@ void FGXSignal::Lay()
 	// The seven beds under the old firs, in two rows, and the tape at the last of them.
 	if (const FVector Mid=Place(TEXT("FirRing"));!Mid.IsZero())
 	{
-		auto* Frame=Found(TEXT("BedFrame"));
+		UStaticMesh* const Frames[]={Found(TEXT("OldBedA")),Found(TEXT("OldBedB")),Found(TEXT("OldBedC"))};
+		// Behind them what is left of a wall; the same mark is scratched into it seven times.
+		if (auto* Wall=Found(TEXT("ScratchWall"))) Put(TEXT("Wall"),Wall,Home.Land(Mid+FVector(0,-560,0))-FVector(0,0,18),90,true);
 		for (int32 I=0;I<7;I++)
 		{
 			const FVector P=Home.Land(Mid+FVector((I%4-1.5)*340+(I>3?170:0),I<4?-270:270,0));
+			auto* Frame=Frames[I*2%3];
 			Put(*FString::Printf(TEXT("Bed%d"),I),Frame?Frame:Home.Model("Bed"),P,(I<4?90.f:-90.f)+7*FMath::Sin(I*2.3f),true);
 			if (I==6) {Spots.Add("Tape",P+FVector(0,150,0));Put(TEXT("Tape"),Found(TEXT("TapeBox")),Home.Land(P+FVector(0,150,0)),24,false);}
 		}

@@ -2,6 +2,7 @@
 # Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
 world
 wait 5
+mark
 expect story:land = 1
 expect unit:OldBox = 1
 expect hour >= 13.9
@@ -59,7 +60,8 @@ await 60 hour < 21.6
 expect story:whole = 0
 expect unit:Burner = 1
 expect unit:Radio = 1
-wait 6
+expect live:Radio = 1
+wait 10
 read
 shot 2316-5-again
 # the next time he holds it to the end

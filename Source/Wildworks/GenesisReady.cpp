@@ -69,7 +69,7 @@ namespace WWReady
 			else if ((In.StartsWith(TEXT("/Game/Genesis/Works/"))||In.StartsWith(TEXT("/Game/Genesis/Found/GX_BigHouse"))||In.StartsWith(TEXT("/Game/Genesis/Found/GX_LearnBoard"))||In.StartsWith(TEXT("/Game/Genesis/Found/GX_Chess"))||In.StartsWith(TEXT("/Game/Genesis/Found/GX_Domino"))||In.StartsWith(TEXT("/Game/Genesis/Found/GX_HangLamp"))||In==TEXT("/Game/Props/FX"))&&One.AssetClassPath==UStaticMesh::StaticClass()->GetClassPathName()) Want.Add(One.GetSoftObjectPath());
 			// What the story of 23:16 sets down as play begins (GenesisTrail.cpp, Lay).
 			else if (One.AssetClassPath==UStaticMesh::StaticClass()->GetClassPathName()) for (const TCHAR* Of:{TEXT("OldB"),TEXT("Radio"),TEXT("ScratchWall"),TEXT("WallRubble"),TEXT("TapeBox"),TEXT("Vest"),TEXT("Canopy"),TEXT("ShipTable"),TEXT("Reader"),TEXT("Antenna"),TEXT("Diagram"),TEXT("Plate4"),TEXT("SeatStump")})
-				if (In.StartsWith(FString::Printf(TEXT("/Game/Genesis/Found/GX_%s"),Of))) {Want.Add(One.GetSoftObjectPath());break;}
+				if (In.StartsWith(FString::Printf(TEXT("/Game/Genesis/Found/GX_%s"),Of))||Its==TEXT("GX_Plug")||Its==TEXT("GX_WireSeg")) {Want.Add(One.GetSoftObjectPath());break;} // and what joins his first machine
 		}
 		for (const TCHAR* Its:{TEXT("FluePipe"),TEXT("FlueCap"),TEXT("FlueCollar"),TEXT("Torch"),TEXT("Grouse"),TEXT("Gull"),TEXT("Duck"),TEXT("DuckSwim"),TEXT("Lizard"),TEXT("LizardRun"),TEXT("BadgeBoard"),TEXT("Badge")})
 			Want.Add(FSoftObjectPath(FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),Its,Its,Its)));

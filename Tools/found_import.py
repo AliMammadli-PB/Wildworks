@@ -75,7 +75,7 @@ def wings(name, mesh):   # birds and fish: the red of the vertices says how far 
 
 n = 0
 for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
-    name = f.stem.removeprefix('GX_'); cloth = f'GX_{name}' in CLOTH
+    name = f.stem.removeprefix('GX_'); cloth = f'GX_{name}' in CLOTH or name == 'Canopy'
     if name in SKIP or not due(f): continue
     assert f.stat().st_size > 1000, f'{f.name} is only a pointer: git lfs pull'
     bring(f, DEST)

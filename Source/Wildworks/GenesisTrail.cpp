@@ -130,7 +130,8 @@ void FGXSignal::Lay()
 		// A cloth of seven metres needs ground of one slope: the evenest there is near by, and it lies along it. On the first free place one side hung two metres in the air.
 		FVector Lies=Beach,Up1=FVector::UpVector;
 		double Least=1e18;
-		for (double Far=0;Far<2400&&Least>25;Far+=200) for (int32 I=0;I<12;I++)
+		const FVector Gear=FRotator(0,Way.Rotation().Yaw+35,0).Vector(); // its harness lies three metres before it, on this side
+		for (double Far=0;Far<2400&&Least>12;Far+=200) for (int32 I=0;I<12;I++)
 		{
 			const FVector Here=Home.Land(Beach+FRotator(0,30*I+Far*.3,0).Vector()*Far);
 			if (FMath::Abs(Here.Z-Beach.Z)>260||!Good(Here,330)) continue;
@@ -139,12 +140,15 @@ void FGXSignal::Lay()
 			if (Way1.Z<0) Way1*=-1;
 			double Rough=(1-Way1.Z)*300;
 			for (int32 J=0;J<8;J++) Rough=FMath::Max(Rough,FMath::Abs((Side1(45*J,J%2?280:150)-Here)|Way1));
+			Rough=FMath::Max(Rough,1.5*FMath::Abs((Home.Land(Here+Gear*300)-Here)|Way1)); // that lies flat: there the ground counts most
 			if (Rough<Least) {Least=Rough;Lies=Here;Up1=Way1;}
 		}
-		Spots.Add("Canopy",Lies);
 		UStaticMesh* Cloth=Found(TEXT("Canopy"));
+		const FVector Harness=Home.Land(Lies+Gear*(Cloth?290:0));
+		Spots.Add("Canopy",Harness);
+		if (Cloth) Lies.Z+=FMath::Clamp((Harness-Lies)|Up1,-15.,15.)+2; // the straps on the ground, not in it
 		if (!Cloth) Cloth=Mesh(TEXT("/Game/Genesis/Found/CanopyHeath/StaticMeshes/CanopyHeath.CanopyHeath"));
-		Put(TEXT("Canopy"),Cloth,Lies,0,false)->SetActorRotation(FRotationMatrix::MakeFromZX(Up1,FRotator(0,Way.Rotation().Yaw+35,0).Vector()).Rotator());
+		Put(TEXT("Canopy"),Cloth,Lies,0,false)->SetActorRotation(FRotationMatrix::MakeFromZX(Up1,Gear).Rotator());
 		UE_LOG(LogTemp,Display,TEXT("WW 2316: the canopy lies at %s, the ground under it is even to %.0f cm"),*Lies.ToCompactString(),Least);
 		const FVector Half=Home.Land(FMath::Lerp(Start,Lies,.45));
 		VestAt=Half;bVestFell=false;VestTree=nullptr;

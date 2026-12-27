@@ -507,3 +507,6 @@ ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `Surface
 
 ## The table by the ship, 23:16 (2026-12-27)
 `Art/genesis/found/GX_ShipTable.glb`: the table, the glasses of tea, the cake and the box are modelled and painted by scripts of our own. Under the rust: Poly Haven `rust_coarse_01`, CC0 1.0. The name on the card is written with Marck Script (SIL Open Font License 1.1).
+
+## Her canopy on the shore, 23:16 (2026-12-27)
+`Art/genesis/found/GX_Canopy.glb`: the cloth, its lines, the harness and the open buckle are modelled, let fall and painted by scripts of our own; no photograph and no real maker's mark in it.

@@ -479,6 +479,7 @@ in `Art/audio/real`, `switch_01.ogg` and `slam_03.ogg` in `Art/audio/src/generat
 ## The seven beds and the scratched wall of 23:16 (2026-12-27)
 `Art/genesis/found/GX_OldBedA|B|C.glb`, `GX_OldCup.glb`, `GX_ScratchWall.glb`, `GX_WallRubble.glb`: modelled and painted by scripts of our own. Their pictures start from photographs of
 Poly Haven, all CC0 1.0: `rusty_metal_04`, `rusty_metal_05`, `rust_coarse_01`, `rough_linen` (the beds, the cup), `broken_wall`, `grey_plaster_02`, `grey_plaster_03`, `white_plaster_rough_02` (the wall, the rubble).
+`GX_Plate4.glb`, and the same plate on the three beds: our own too; its rust starts from `rusty_metal_04`, its figure is drawn with Liberation Sans (SIL Open Font License 1.1).
 
 ## The radio and the old box on the shore of 23:16 (2026-12-27)
 `Art/genesis/found/GX_Radio.glb`, `GX_RadioCrank.glb`, `GX_OldBox.glb`, `Icon_Radio.png`, `Icon_OldBox.png`: modelled and painted by scripts of our own. Photographs under the paint, all CC0 1.0: Poly Haven `rust_coarse_01`,

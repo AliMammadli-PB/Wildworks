@@ -220,7 +220,7 @@ void FGXSignal::Shape1()
 	Show(TEXT("Reader"),!Has(TEXT("S.reader")));
 	// From the night of the tape on, the bed he built himself has the plate of the old ones on the rail at its foot. Nobody put it there, and nobody says a word of it.
 	const auto* Bed=Has(TEXT("S.tape"))?S->Units.FindByPredicate([&](const FGXUnit& U){return U.Id==S->HomeBed&&U.Kind=="Bed";}):nullptr;
-	const FVector Foot=Bed?FTransform(FRotator(0,Bed->Yaw,0),Bed->Pos).TransformPosition(FVector(101.5,0,30)):FVector::ZeroVector;
+	const FVector Foot=Bed?FTransform(FRotator(0,Bed->Yaw,0),Bed->Pos).TransformPosition(FVector(102.1,0,24.2)):FVector::ZeroVector;
 	if (auto* A=Props.FindRef("Plate4").Get();A&&(!Bed||FVector::DistSquared(A->GetActorLocation(),Foot)>1)) {A->Destroy();Props.Remove("Plate4");}
 	if (Bed&&!Props.Contains("Plate4"))
 		if (auto* Sheet=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_Plate4/StaticMeshes/GX_Plate4.GX_Plate4"),nullptr,LOAD_NoWarn|LOAD_Quiet))

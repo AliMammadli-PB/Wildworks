@@ -98,11 +98,13 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
     kin = '' if name.startswith('Tree_') else next((k for k in ('Clump', 'Patch', 'OldBed', 'ReaderReel') if k in name), '')   # a clump of palms is no fern: it wore their picture, and its own bark and leaves were thrown away
     if kin:   # many models, one picture: the first brings it, the others drop their copies
         if kin not in shared:
-            shared[kin] = mesh.static_materials[0].material_interface; o = shared[kin].get_editor_property('base_property_overrides') if isinstance(shared[kin], u.MaterialInstanceConstant) else None
+            shared[kin] = mesh.static_materials[0].material_interface; shared[kin, 1] = [x.material_interface for x in mesh.static_materials][1:]; o = shared[kin].get_editor_property('base_property_overrides') if isinstance(shared[kin], u.MaterialInstanceConstant) else None
             if kin == 'Patch': shared[kin] = cover(f'{DEST}/{f.stem}'); mesh.set_material(0, shared[kin])
             elif o: o.set_editor_property('override_two_sided', True); o.set_editor_property('two_sided', True); shared[kin].set_editor_property('base_property_overrides', o); lib.update_material_instance(shared[kin]); eal.save_loaded_asset(shared[kin], False)
         elif mesh.static_materials[0].material_interface != shared[kin]:
-            mesh.set_material(0, shared[kin]); eal.save_loaded_asset(mesh, False)
+            mesh.set_material(0, shared[kin])
+            for i, x in enumerate(shared[kin, 1][:len(mesh.static_materials) - 1], 1): mesh.set_material(i, x)   # the plate on the old beds: its pictures go with the copies too
+            eal.save_loaded_asset(mesh, False)
             for d in reg.get_assets_by_path(f'{DEST}/{f.stem}', recursive=True):
                 if str(d.asset_class_path.asset_name) != 'StaticMesh': eal.delete_asset(str(d.package_name))
     if name in FLIERS: wings(name, mesh)

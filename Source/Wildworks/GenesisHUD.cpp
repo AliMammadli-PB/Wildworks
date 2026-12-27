@@ -578,7 +578,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 				if(const FVector* Bank=NearClay();Bank&&S->Def("Kiln")&&C->Inventory->CountOf("Clay")<WWStacks::Count(S->Def("Kiln")->Cost,"Clay"))
 					Point(*Bank,GX("Gil yatağı","Clay bank","Kil yatağı"),DepositTint("Clay"));
 			if(FVector Bush;WantsBerries(Bush))Point(Bush,Name("Berry"),Red);
-			if(FVector Its;FString What;Signal->Shows(Its,What))Point(Its,What,GXC::Copper);
+			{FVector Its;FString What;if(Signal->Shows(Its,What))Point(Its,What,GXC::Copper);}
 		}
 		if(C->bBuild)DrawPorts(H,W,K);
 		else DrawFull(H,K);

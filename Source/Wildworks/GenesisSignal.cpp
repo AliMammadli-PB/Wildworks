@@ -8,6 +8,7 @@
 #include "GenesisSignal.h"
 #include "GenesisScene.h"
 #include "GenesisCoop.h"
+#include "GenesisFuel.h"
 #include "GenesisPaint.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
@@ -133,7 +134,7 @@ double FGXSignal::WoodLasts() const
 		if (KW<=0) continue;
 		if (U.Kind=="Windmill"||U.Kind=="Solar") {bEver=true;continue;}
 		Has1+=U.Fuel;Makes+=KW;
-		for (const auto& T:U.Input) Has1+=T.Count*UGenesisSave::Warms(T.Item);
+		for (const auto& T:U.Input) Has1+=T.Count*(U.Kind=="Burner"?WWFuel::Burner(T.Item):U.Kind=="Bio"?WWFuel::Bio(T.Item):U.Kind=="CoalGen"&&T.Item=="Coal"?750.f:U.Kind=="FuelGen"&&T.Item=="Fuel"?1450.f:U.Kind=="Fusion"&&T.Item=="Water"?1200.f:0.f); // as Charge has it, GenesisWorld.cpp
 	}
 	Asks=FMath::Clamp(double(R->Demand),1.,FMath::Max(1.,Makes));
 	return bEver?Hours()+1000:Hours()+Has1/Asks/180;
@@ -189,8 +190,8 @@ void FGXSignal::Hand(float Dt)
 		return M;
 	};
 	if (!R&&!Body.IsValid()&&Case) Body=Make(Case,C->Camera,true);
-	USceneComponent* Under=R?Wants:Body.Get();
-	if (!Lever.IsValid()&&Turns&&Under) Lever=Make(Turns,Under,!R);
+	USceneComponent* Holds=R?Wants:Body.Get();
+	if (!Lever.IsValid()&&Turns&&Holds) Lever=Make(Turns,Holds,!R);
 	if (Body.IsValid())
 	{
 		const float T=FMath::SmoothStep(0.f,1.f,Up);

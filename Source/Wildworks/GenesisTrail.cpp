@@ -215,8 +215,8 @@ FString FGXSignal::Places() const
 		double Low=1e18,High=-1e18;
 		for (int32 I=0;I<9;I++)
 		{
-			const FVector Under=Home.Land(FVector(FMath::Lerp(Box.Min.X,Box.Max.X,.15+.35*(I%3)),FMath::Lerp(Box.Min.Y,Box.Max.Y,.15+.35*(I/3)),Box.Max.Z));
-			Low=FMath::Min(Low,Under.Z);High=FMath::Max(High,Under.Z);
+			const FVector Below=Home.Land(FVector(FMath::Lerp(Box.Min.X,Box.Max.X,.15+.35*(I%3)),FMath::Lerp(Box.Min.Y,Box.Max.Y,.15+.35*(I/3)),Box.Max.Z));
+			Low=FMath::Min(Low,Below.Z);High=FMath::Max(High,Below.Z);
 		}
 		const FVector Size=Box.GetSize();
 		All+=FString::Printf(TEXT(" | %s %s%s %.0fx%.0fx%.0f cm, its foot %.0f to %.0f cm over the ground, %.0f m away%s"),*One.Key.ToString(),M->GetStaticMesh()?*M->GetStaticMesh()->GetName():TEXT("NO MESH"),A->IsHidden()||!M->IsVisible()?TEXT(" (not seen)"):TEXT(""),
@@ -247,8 +247,11 @@ void FGXSignal::HangVest()
 	AWWResourceNode* Tree=nullptr;
 	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 		if (A->RequiredTool==EWWTool::Axe&&!A->bSpent&&A->TrunkRadius*A->GetActorScale3D().X>10&&FVector::DistSquared2D(A->GetActorLocation(),VestAt)<(Tree?FVector::DistSquared2D(Tree->GetActorLocation(),VestAt):3000.*3000)) Tree=*A;
-	if (!Tree) return;
-	const FVector Trunk=Tree->Trunk?Tree->Trunk->GetComponentLocation():Tree->GetActorLocation(),Side=(Place(TEXT("Start"))-Trunk).GetSafeNormal2D();
+	auto* Isle=AWWIsland::Of(C);
+	if (!Tree||!Isle) return;
+	const int32 At=Isle->PlaceKind.IndexOfByKey(FName("Start"));
+	const FVector Start=At==INDEX_NONE?FVector::ZeroVector:Home.Land(Isle->PlaceAt[At]);
+	const FVector Trunk=Tree->Trunk?Tree->Trunk->GetComponentLocation():Tree->GetActorLocation(),Side=(Start-Trunk).GetSafeNormal2D();
 	FVector Hangs=FVector(Trunk.X,Trunk.Y,Home.Land(Trunk+Side*70).Z)+Side*34+FVector(0,0,168);
 	// Trunks are thick and thin: by its loop, on a peg in the bark.
 	if (FHitResult Bark;Tree->ActorLineTraceSingle(Bark,Hangs+Side*200,Hangs-Side*34,ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(GenesisVest),true))) Hangs=Bark.ImpactPoint+Side*7;

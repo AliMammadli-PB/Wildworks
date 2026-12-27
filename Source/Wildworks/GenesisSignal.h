@@ -54,6 +54,8 @@ public:
 	static constexpr float NeedAntenna=12,NeedReader=75,NeedOil=145,NeedStored=14400; // kW, and kW seconds: four kWh
 	static constexpr int32 NeedFilters=4;
 	void Beep(const TCHAR* Name,float Loud,float High=1);
+	FVector Spot(const TCHAR* Name) const {const FVector* P=Spots.Find(FName(Name));return P?*P:FVector::ZeroVector;}
+	FString Places() const; // for the walks: what stands where, and how it lies on the ground
 private:
 	double Hours() const {return S->Time/180.+8;} // since the first midnight
 	int32 Night() const {return FMath::FloorToInt32((Hours()-12)/24);} // from noon to noon
@@ -89,7 +91,6 @@ private:
 	float Total() const;  // of all lines together
 	float Stored() const; // of the fullest line, kW seconds
 	bool Reads(bool bStation) const; // the reader runs, on enough
-	FVector Spot(const TCHAR* Name) const {const FVector* P=Spots.Find(FName(Name));return P?*P:FVector::ZeroVector;}
 
 	bool bCranks=false,bFed=false,bWaits=false,bWarned=false,bFell=false;
 	float Cranked=0;     // seconds in this pull
@@ -123,6 +124,5 @@ private:
 	double VestLook=0;
 	bool bVestFell=false;
 	void HangVest();
-	FString Places() const; // for the walks: what stands where, and how it lies on the ground
 	TWeakObjectPtr<class UPointLightComponent> Blaze;
 };

@@ -483,3 +483,7 @@ Poly Haven, all CC0 1.0: `rusty_metal_04`, `rusty_metal_05`, `rust_coarse_01`, `
 ## The radio and the old box on the shore of 23:16 (2026-12-27)
 `Art/genesis/found/GX_Radio.glb`, `GX_RadioCrank.glb`, `GX_OldBox.glb`, `Icon_Radio.png`, `Icon_OldBox.png`: modelled and painted by scripts of our own. Photographs under the paint, all CC0 1.0: Poly Haven `rust_coarse_01`,
 `rusty_metal_04`, `coast_sand_01`; ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `SurfaceImperfections013`. The letters are drawn with Liberation Sans (SIL OFL 1.1). No real maker's name or mark.
+
+## The tape reader of 23:16 (2026-12-27)
+`Art/genesis/found/GX_Reader.glb`, `GX_ReaderReelL.glb`, `GX_ReaderReelR.glb`, `GX_ReaderTape.glb`, `Icon_Reader.png`: modelled and painted by scripts of our own, no real maker's name or model. Photographs under the paint, all CC0 1.0: Poly Haven `rust_coarse_01`;
+ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `SurfaceImperfections013`. The letters are drawn with Liberation Sans (SIL OFL 1.1).

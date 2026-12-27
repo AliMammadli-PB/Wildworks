@@ -14,7 +14,9 @@ MODELS = {
     'OldBedA': ('GX_OldBedA.glb', None, (), 90, None), 'OldBedB': ('GX_OldBedB.glb', None, (), 90, None), 'OldBedC': ('GX_OldBedC.glb', None, (), 90, None),   # the foot, with its plate, to +X
     'ScratchWall': ('GX_ScratchWall.glb', None, (), 90, None),
     'WallRubble': ('GX_WallRubble.glb', None, (), 90, None), 'OldCup': ('GX_EnamelCup.glb', None, (), 90, None),
-    **{n: (f'GX_{n}.glb', None, (), 90, None) for n in ('Reader', 'Antenna', 'Vest', 'ShipTable', 'Canopy', 'Diagram', 'Plate4')},   # the vest hangs from zero; the drawing and the plate have their backs at zero
+    'Reader': ('GX_Reader.glb', None, ('GX_Reader_ReelL', 'GX_Reader_ReelR', 'GX_Reader_Tape'), 90, None),   # its reels turn; the left one and the tape are not there before he has put them on
+    'ReaderReelL': ('GX_Reader.glb', ('GX_Reader_ReelL',), (), 90, 'GX_Reader_ReelL'), 'ReaderReelR': ('GX_Reader.glb', ('GX_Reader_ReelR',), (), 90, 'GX_Reader_ReelR'), 'ReaderTape': ('GX_Reader.glb', ('GX_Reader_Tape',), (), 90, None),
+    **{n: (f'GX_{n}.glb', None, (), 90, None) for n in ('Antenna', 'Vest', 'ShipTable', 'Canopy', 'Diagram', 'Plate4')},   # the vest hangs from zero; the drawing and the plate have their backs at zero
 }
 
 def read(f):

@@ -107,6 +107,9 @@ private:
 	float Up=0,Spin=0,Think=0;
 	TWeakObjectPtr<class UAudioComponent> Hiss,Ratchet;
 	TWeakObjectPtr<class UStaticMeshComponent> Body,Lever;
+	void Reels(float Dt);
+	TWeakObjectPtr<class UStaticMeshComponent> Reel[4]; // of the tape reader: left and right, the tape between them, and the right one of the reader that stands in the filter house
+	float Wound=0;
 	TWeakObjectPtr<AActor> Rauf;
 	FName Tonight;       // the talk this cut is waited for with
 	float ReadRan=0;     // of the cut, seconds the reader ran on batteries

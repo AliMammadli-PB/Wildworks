@@ -87,7 +87,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		if (!Mesh&&(K=="Torch"||K=="ClayLamp")) Mesh=Model("Lantern"); // not brought in yet
 		return Models.Add(K,Mesh).Get();
 	}
-	if (K=="Receiver"||K=="Radio"||K=="RadioCrank"||K=="OldBox"||K=="Antenna"||K=="Reader") // what the story brings (Art/blender/story.py)
+	if (K=="Receiver"||K=="Radio"||K=="RadioCrank"||K=="OldBox"||K=="Antenna"||K.ToString().StartsWith(TEXT("Reader"))) // what the story brings (Art/blender/story.py)
 	{
 		const FString Its=K.ToString();
 		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Its,*Its,*Its),nullptr,LOAD_NoWarn|LOAD_Quiet);

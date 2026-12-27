@@ -202,6 +202,34 @@ void FGXSignal::Hand(float Dt)
 	if (!R) Glow(Body.Get(),bCranks);
 	else if (On1&&FVector::DistSquared(R->Pos,C->GetActorLocation())<FMath::Square(2000.)) Glow(Cast<UStaticMeshComponent>(On1->GetRootComponent()),On()&&(CutFor>=0?Left>0:R->Live||bCranks));
 }
+// The reels of the tape reader: both and the tape on the one he has set down, the empty one alone on the one in the filter house. They turn while it reads.
+void FGXSignal::Reels(float Dt)
+{
+	const auto* U=S->Units.FindByPredicate([](const FGXUnit& One){return One.Kind=="Reader";});
+	AActor* His=nullptr;
+	if (U) if (const int32* I=S->Index.Find(U->Id);I&&Home.Bodies.IsValidIndex(*I)) His=Home.Bodies[*I].Body.Get();
+	AActor* There=Props.FindRef("Reader").Get();
+	if (U&&U->Live&&(CutFor>=0||Home.Voice>0)) Wound=FMath::Fmod(Wound+Dt*70,360.f);
+	static const TCHAR* Of[]={TEXT("ReaderReelL"),TEXT("ReaderReelR"),TEXT("ReaderTape"),TEXT("ReaderReelR")};
+	for (int32 I=0;I<4;I++)
+	{
+		USceneComponent* Wants=I<3?(His?His->GetRootComponent():nullptr):There?There->GetRootComponent():nullptr;
+		if (Reel[I].IsValid()&&Reel[I]->GetAttachParent()!=Wants) {Reel[I]->DestroyComponent();Reel[I].Reset();}
+		if (!Wants) continue;
+		if (!Reel[I].IsValid())
+		{
+			auto* Its=Home.Model(Of[I]);
+			if (!Its) return; // the stand-in has none
+			auto* M=NewObject<UStaticMeshComponent>(Wants->GetOwner());
+			M->SetMobility(EComponentMobility::Movable);M->SetupAttachment(Wants);M->SetStaticMesh(Its);
+			M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->RegisterComponent();
+			Reel[I]=M;
+		}
+		if (I!=2) Reel[I]->SetRelativeLocationAndRotation(FVector(11.2,I?-9.2:9.2,22.5),FRotator(0,0,I<3?Wound:0));
+		else Reel[I]->SetRelativeLocation(FVector::ZeroVector);
+		if (I==3) Reel[I]->SetVisibility(!Has(TEXT("S.reader")));
+	}
+}
 void FGXSignal::CrankTick(float Dt)
 {
 	auto* PC=Cast<APlayerController>(C->GetController());
@@ -210,6 +238,7 @@ void FGXSignal::CrankTick(float Dt)
 	Cranked=bCranks?Cranked+Dt:0;
 	if (bCranks&&!bWas) C->Sound(C->PickSounds,.25f);
 	Hand(Dt);
+	Reels(Dt);
 	const auto* R=Radio();
 	const bool bLive=R&&R->Live;
 	if (CutFor<0)

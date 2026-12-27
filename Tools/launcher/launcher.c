@@ -1,5 +1,5 @@
 // Wildworks setup and launcher for Windows. One program, three jobs:
-//   Wildworks-Setup.exe      asks once where to (Program Files\Wildworks unless changed; Windows asks for permission once), installs itself there, then updates
+//   23-16-Setup.exe          asks once where to (Program Files\Wildworks unless changed; Windows asks for permission once), installs itself there, then updates
 //   WildworksLauncher.exe    a window with one big button: Play, or Update while the files are not the published version;
 //                            a settings page (language, how the game opens); never downloads unasked
 //   ... --uninstall          removes the game, its shortcuts and its "Installed apps" entry (saves are kept)
@@ -719,6 +719,23 @@ static void Shortcut(int folder, const WCHAR* exe, int make)
 	IShellLinkW_Release(link);
 }
 
+// Somebody who installed the game before it had this name: the shortcut that leads to this launcher gets the name, and stays where it lies.
+static void NewName(int folder)
+{
+	WCHAR where[MAX_PATH] = { 0 }, old[MAX_PATH + 20] = { 0 }, now[MAX_PATH + 20] = { 0 }, leads[MAX_PATH] = { 0 }; IShellLinkW* link; IPersistFile* file;
+	if (FAILED(SHGetFolderPathW(0, folder, 0, 0, where))) return;
+	_snwprintf(old, MAX_PATH + 19, L"%s\\" APP L".lnk", where); _snwprintf(now, MAX_PATH + 19, L"%s\\" FILE_NAME L".lnk", where);
+	if (GetFileAttributesW(old) == INVALID_FILE_ATTRIBUTES) return;
+	if (FAILED(CoCreateInstance(&CLSID_ShellLink, 0, CLSCTX_INPROC_SERVER, &IID_IShellLinkW, (void**)&link))) return;
+	if (SUCCEEDED(IShellLinkW_QueryInterface(link, &IID_IPersistFile, (void**)&file)))
+	{
+		if (SUCCEEDED(IPersistFile_Load(file, old, STGM_READ))) IShellLinkW_GetPath(link, leads, MAX_PATH, 0, 0);
+		IPersistFile_Release(file);
+	}
+	IShellLinkW_Release(link);
+	if (!_wcsicmp(leads, Self) && MoveFileExW(old, now, MOVEFILE_REPLACE_EXISTING)) Note("the shortcut has the new name");
+}
+
 // The "Installed apps" entry. Written at install and again after each update, so the version shown there is true.
 static void Register(void)
 {
@@ -1263,7 +1280,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR line, int show)
 	static char base[600];
 	if (_wgetenv(L"WW_UPDATE_URL")) { WideCharToMultiByte(CP_UTF8, 0, _wgetenv(L"WW_UPDATE_URL"), -1, base, 600, 0, 0); Base = base; }
 	Net = InternetOpenA("WildworksLauncher", INTERNET_OPEN_TYPE_PRECONFIG, 0, 0, 0);
-	if (!SetupMode) { WCHAR p[600]; OpenLog(); Full(L"WildworksLauncher.old", p); DeleteFileW(p); }
+	if (!SetupMode) { WCHAR p[600]; OpenLog(); Full(L"WildworksLauncher.old", p); DeleteFileW(p); NewName(CSIDL_PROGRAMS); NewName(CSIDL_DESKTOPDIRECTORY); }
 
 	WNDCLASSW wc = { 0 }; wc.lpfnWndProc = Proc; wc.hInstance = inst; wc.lpszClassName = L"WildworksLauncher";
 	wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1)); wc.hCursor = LoadCursorW(0, IDC_ARROW);

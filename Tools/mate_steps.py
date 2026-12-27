@@ -1,18 +1,23 @@
 """The friend's body from further off, made by hand (Art/genesis/people/GX_Mate_LOD1.glb and _LOD2.glb) in place of the two lighter ones that people_import.py let the engine make.
 Run it after people_import.py. If anything is not as it should be, nothing is saved: the engine's own lighter ones stay, and the log says why ("WW steps BAD").
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/mate_steps.py -unattended -RenderOffscreen -nosound"""
-import time
+import json, struct, time
 import unreal as u
 from pathlib import Path
 SRC, AT = Path(__file__).resolve().parents[1] / 'Art/genesis/people', '/Game/Genesis/People/GX_Mate'
 skel, eal, LONGEST = u.get_editor_subsystem(u.SkeletalMeshEditorSubsystem), u.EditorAssetLibrary, 600   # seconds for one of them
-MADE = {1: ('GX_Mate_LOD1.glb', 71678), 2: ('GX_Mate_LOD2.glb', 31064)}   # the corners each file has
+MADE = {1: 'GX_Mate_LOD1.glb', 2: 'GX_Mate_LOD2.glb'}
+
+def corners_in(f):   # what the file itself says, so that a new issue of the body needs no change here
+    b = f.read_bytes(); j = json.loads(b[20:20 + struct.unpack('<I', b[12:16])[0]])
+    return sum(j['accessors'][p['attributes']['POSITION']]['count'] for m in j['meshes'] for p in m['primitives'])
 
 def work():   # each yield gives the editor a frame: the import goes on in them
     mesh = u.load_asset(AT); assert mesh, f'{AT} is not there: people_import.py first'
     slots = len(mesh.get_editor_property('materials')); assert skel.get_lod_count(mesh) >= 3, 'no lighter ones to replace: people_import.py first'
-    for i, (name, corners) in MADE.items():
+    for i, name in MADE.items():
         f = SRC / name; assert f.exists() and f.stat().st_size > 1e6, f'{name} is missing or only a pointer: git lfs pull'
+        corners = corners_in(f)
         job, since = skel.import_lod_from_file(mesh, i, str(f)), time.time(); assert job, f'{name}: not begun'
         while not job.get_editor_property('is_complete'):
             assert time.time() - since < LONGEST, f'{name}: not done after {LONGEST} s'

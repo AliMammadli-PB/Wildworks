@@ -9,6 +9,7 @@ from pathlib import Path
 from PIL import Image
 from scipy.spatial import cKDTree
 rng = np.random.default_rng(27)
+import faces
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 def step(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def noise(P, size, seed=0, n=24):  # soft uneven spots about `size` across, from -1 to 1
@@ -121,12 +122,12 @@ def add(f, meshes, img, name, pre):  # the new part into the file: meshes are pa
     f.j['meshes'][0]['primitives'].append({'attributes': at, 'indices': idx, 'material': m}); print('WW hair', name, new, 'new triangles,', len(F), 'in the part, picture', img.shape)
 
 def rounder(f, parts, where, passes=2, least=.007, bend=9.):
-    """Outlines without corners: edges that bend by more than `bend` degrees between their ends are parted in the middle, and the middle goes out onto the arc. parts: names of the parts, where(P): which places. Both sides of a seam get the same middle, so nothing opens."""
+    """Outlines without corners: edges that bend by more than `bend` degrees between their ends (below 0: all of them) are parted in the middle, and the middle goes out onto the arc. parts: names of the parts, where(P): which places. Both sides of a seam get the same middle, so nothing opens."""
     for z in range(passes):
         least, bend = (least, bend) if z == 0 else (least * 1.2, bend * 1.1); P = [p for p in f.j['meshes'][0]['primitives'] if f.j['materials'][p['material']]['name'].endswith(parts)]; D = [{k: f.get(i) for k, i in p['attributes'].items()} for p in P]; X = np.concatenate([d['POSITION'] for d in D]).astype(float); N = np.concatenate([d['NORMAL'] for d in D]).astype(float); _, key = np.unique(np.round(X, 5), axis=0, return_inverse=True); key = key.ravel(); M = np.zeros((key.max() + 1, 3)); np.add.at(M, key, N); M = unit(M)[key]; o = 0
         for p, d in zip(P, D):
             n = len(d['POSITION']); x, m, w = X[o:o + n], M[o:o + n], key[o:o + n]; o += n; T = f.get(p['indices']).reshape(-1, 3).astype(int); E = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1); U, back = np.unique(E, axis=0, return_inverse=True); back = back.ravel().reshape(3, -1).T; a, b = U.T
-            split = (np.linalg.norm(x[a] - x[b], axis=1) > least) & ((m[a] * m[b]).sum(1) < cos(radians(bend))) & ((m[a] * m[b]).sum(1) > -.2) & where(up((x[a] + x[b]) / 2)); new = np.full(len(U), -1); new[split] = n + np.arange(split.sum()); a, b = a[split], b[split]; mid = (x[a] + x[b]) / 2; mid = mid - .25 * (((mid - x[a]) * m[a]).sum(1, keepdims=True) * m[a] + ((mid - x[b]) * m[b]).sum(1, keepdims=True) * m[b]); at = {}
+            split = (np.linalg.norm(x[a] - x[b], axis=1) > least) & ((bend < 0) | ((m[a] * m[b]).sum(1) < cos(radians(bend)))) & ((m[a] * m[b]).sum(1) > -.2) & where(up((x[a] + x[b]) / 2)); new = np.full(len(U), -1); new[split] = n + np.arange(split.sum()); a, b = a[split], b[split]; mid = (x[a] + x[b]) / 2; mid = mid - .25 * (((mid - x[a]) * m[a]).sum(1, keepdims=True) * m[a] + ((mid - x[b]) * m[b]).sum(1, keepdims=True) * m[b]); at = {}
             for k, v in d.items():
                 if k == 'POSITION': q = mid
                 elif k == 'NORMAL': q = unit(v[a].astype(float) + v[b])
@@ -149,28 +150,34 @@ def rounder(f, parts, where, passes=2, least=.007, bend=9.):
 
 # --- the friend: tousled, a hand's width on top, short over the ears -----------------------------------------------------------------
 def mate(f):
-    rounder(f, ('_body', '_head', '_Jacket'), lambda P: (P[:, 2] > 1.38) & (np.abs(P[:, 0]) < .27))
+    rounder(f, ('_body', '_head', '_Jacket'), lambda P: (P[:, 2] > 1.38) & (np.abs(P[:, 0]) < .27)); rounder(f, ('_head',), lambda P: P[:, 2] > 1.52, 1, .0055, 7.)
+    faces.move(f, up, down, [('brow', -1, (0, .3, 1.7), 13), ('browin', 1, (-.4, .2, -1.1), 9), ('mouth', 1, (1.1, -.6, 1.7), 9), ('mouth', -1, (.3, 0, .4), 8), ('cheek', 1, (0, .8, .9), 14), ('lid', 1, (0, 0, -1.5), 7), ('lid', -1, (0, 0, -1.2), 7)]); med = faces.paint(f, (.262, .931), 1., fringe=lambda x, y: .72 * step(np.abs(x - .5), .10, .15), spots=16, seed=3)
     lum = lambda s: s.C @ (.3, .59, .11); x = lambda s: s.uv[:, 0] % 1; y = lambda s: s.uv[:, 1] % 1
     S = Scalp(f, lambda s: (lum(s) < 88) & ~((np.abs(x(s) - .5) < .145) & (y(s) > .165)) & ~((np.abs(x(s) - .5) < .26) & (y(s) > .335)) & (y(s) < .47) & (s.P[:, 2] > 1.60)); g = Groom(S); crown = np.array([-.010, .072, 1.772])
     top = lambda P: step(P[:, 2], 1.705, 1.765) * (.06 + .94 * step(S.N[S.near.query(P)[1], 2], .15, .60)); front = lambda P: step(P[:, 1], .0, -.075) * top(P); nape = lambda P: step(P[:, 2], 1.675, 1.635)
     def flow(P, N):
         d = unit(P - crown); d = d - N * (d * N).sum(1, keepdims=True); r = np.linalg.norm(P - crown, axis=1); a = .75 * np.exp(-(r / .045) ** 2); d = unit(d); d = d * np.cos(a)[:, None] + np.cross(N, d) * np.sin(a)[:, None]; d = unit(d) + np.array([1., 0, 0]) * (top(P) * (.6 * step(P[:, 1], .05, -.03) + .30 * step(P[:, 1], -.04, -.09)))[:, None] + np.array([0, 0, -.75]) * (1 - top(P))[:, None] + np.array([0, .30, 0]) * (nape(P) + .6 * step(np.abs(P[:, 0]), .06, .08) * step(P[:, 2], 1.72, 1.68))[:, None]
         t = .42 * noise(P, .07, 4); d = unit(d); return d * np.cos(t)[:, None] + np.cross(N, d) * np.sin(t)[:, None]
-    length = lambda P: .019 + .038 * top(P) + .006 * front(P) - .002 * nape(P); calm = lambda v: lambda P: v * (.22 + .78 * top(P)); height = lambda P: (.0026 + .0095 * top(P) + .0055 * front(P)) * (.40 + .60 * step(S.inward(P), .0, .022)); over = lambda P: .004 + .011 * front(P); c = S.scatter(lambda P: .014 + .006 * top(P))
-    g.strands(S.scatter(.0095, least=.45, thin=.004), lambda P: length(P) * .62, flow, lambda P: height(P) * .38, .011, 3, None, over=over, roll=.15, flick=.1, least=.3)     # the low layer: closes the scalp
-    g.strands(S.scatter(.0078, thin=.009), length, flow, lambda P: height(P) * .75, lambda P: .0062 + .0010 * top(P) - .0028 * front(P), 8, c, .40, (.14, .06), over=over, flick=calm(.35))                           # the locks
-    g.strands(S.scatter(.0082, thin=.014), lambda P: length(P) * 1.05, flow, lambda P: height(P) * 1.18, lambda P: .0040 + .0004 * top(P) - .0008 * front(P), 9, c, .50, (.16, .06), over=over, flick=calm(.5), tuck=.35)     # the outline
-    fine = S.scatter(.0072); fine = fine[top(S.P[fine]) > .25]; g.strands(fine, length, flow, lambda P: height(P) * 1.22, .0030, 9, c, .35, (.18, .06), row=1, over=over, flick=.5, stray=.22, tuck=.25)   # thin locks over the broad ones
-    g.strands(S.scatter(.0170), lambda P: length(P) * .95, flow, lambda P: height(P) * 1.35, .0036, 9, None, 0, (.18, .06), row=1, over=over, flick=calm(.6), stray=calm(.35), tuck=0)  # loose ones
+    length = lambda P: .019 + .038 * top(P) + .006 * front(P) - .002 * nape(P); calm = lambda v: lambda P: v * (.22 + .78 * top(P)); height = lambda P: (.0022 + .0060 * top(P) + .0030 * front(P)) * (.40 + .60 * step(S.inward(P), .0, .022)); over = lambda P: .004 + .013 * front(P); up_ = lambda q: q[top(S.P[q]) > .16]; low = lambda q: q[top(S.P[q]) < .30]; c = S.scatter(lambda P: .014 + .006 * top(P))
+    g.strands(S.scatter(.0095, least=.45, thin=.004), lambda P: length(P) * .62, flow, lambda P: height(P) * .38, .011, 3, None, over=over, roll=.12, flick=.1, least=.3, facet=.5)     # the low layer: closes the scalp
+    # the sides and the nape: clipped, so many narrow strips that lie close and overlap; no single one may be told from the rest
+    side = lambda v: lambda P: v * (1 - .25 * nape(P)); g.strands(low(S.scatter(.0052, thin=.007)), side(.021), flow, lambda P: height(P) * .75, .0046, 4, None, 0, (.10, .05), over=over, roll=.10, flick=.12, stray=.10, tuck=.5, facet=.30, row=1)
+    g.strands(low(S.scatter(.0040, thin=.009)), side(.017), flow, lambda P: height(P) * .95, .0044, 3, None, 0, (.12, .05), over=over, roll=.10, flick=.18, stray=.13, tuck=.45, facet=.30, row=2)
+    # the top: laid forward and to one side, each lock on the one behind it
+    g.strands(up_(S.scatter(.0072, thin=.009)), length, flow, lambda P: height(P) * .80, lambda P: .0058 - .0022 * front(P), 8, c, .35, (.12, .06), over=over, flick=calm(.14), roll=.14, stray=.08, tuck=.62, facet=.55)
+    g.strands(up_(S.scatter(.0070, thin=.014)), lambda P: length(P) * 1.05, flow, lambda P: height(P) * 1.10, lambda P: .0042 - .0010 * front(P), 9, c, .40, (.14, .06), over=over, flick=calm(.20), roll=.14, stray=.09, tuck=.58, facet=.55, row=1)
+    fine = up_(S.scatter(.0062)); g.strands(fine, length, flow, lambda P: height(P) * 1.22, .0032, 9, c, .28, (.16, .06), row=1, over=over, flick=.20, roll=.14, stray=.12, tuck=.52, facet=.5)   # thin locks over the broad ones
+    g.strands(S.scatter(.0190), lambda P: length(P) * .95, flow, lambda P: height(P) * 1.35, .0042, 8, None, 0, (.18, .06), row=2, over=over, flick=calm(.35), stray=calm(.30), tuck=.25, facet=.5)  # single ones that came loose
     rim = S.scatter(.0050, least=.45); rim = rim[S.on[rim] < .9]; g.strands(rim, lambda P: .013 + .013 * front(P), flow, lambda P: .0020 + .0050 * front(P), .0048, 4, None, 0, (.2, .04), row=1, over=lambda P: over(P) * 1.1, flick=.45, stray=.30, tuck=.25, least=.6)     # the hairline: narrow and thin
-    rim = S.scatter(.0036, least=.22); rim = rim[S.on[rim] < .85]; g.strands(rim, lambda P: .011 + .011 * front(P), flow, lambda P: .0014 + .0030 * front(P), .0065, 3, None, 0, (.25, .04), row=2, over=lambda P: over(P) * 1.3, flick=.5, stray=.45, tuck=.2, least=.5)     # and single short hairs before it
-    t = tones_of(S); add(f, [(S, g.gather(t, .75))], g.picture(t), 'GX_Mate', 'm027')
+    rim = S.scatter(.0027, least=.10); rim = rim[S.on[rim] < .85]; g.strands(rim, lambda P: .010 + .014 * front(P), flow, lambda P: .0014 + .0030 * front(P), .0065, 3, None, 0, (.25, .04), row=2, over=lambda P: over(P) * 1.3, flick=.5, stray=.45, tuck=.2, least=.5)     # and single short hairs before it
+    t = tones_of(S); add(f, [(S, g.gather(t, .75)), faces.hairs(f, Scalp, Groom, t, med, 34)], g.picture(t), 'GX_Mate', 'm027')
 
 # --- Nigar: combed back into a tail ---------------------------------------------------------------------------------------------------
 def nigar(f):
-    rounder(f, ('_body', '_head'), lambda P: (P[:, 2] > 1.30) & (np.abs(P[:, 0]) < .27))
+    rounder(f, ('_body', '_head'), lambda P: (P[:, 2] > 1.30) & (np.abs(P[:, 0]) < .27)); rounder(f, ('_head',), lambda P: P[:, 2] > 1.44, 1, .0055, 7.)
+    faces.move(f, up, down, [('browout', 1, (0, .2, 1.4), 12), ('browin', -1, (0, 0, .7), 9), ('mouth', -1, (1.2, -.7, 1.6), 8.5), ('mouth', 1, (.6, -.3, .6), 8.5), ('cheek', -1, (0, .8, .8), 13), ('lid', -1, (0, 0, -1.3), 7), ('lid', 1, (0, 0, -1.0), 7)]); med = faces.paint(f, (.262, .931), .85, .55, 1., spots=10, seed=5, tail=lambda x, y: (x > .829) & (y > .64) | (x > .50) & (y > .814))   # not the neck and the breast beside it
     lum = lambda s: s.C @ (.3, .59, .11); x = lambda s: np.abs(s.uv[:, 0] % 1 - .5); y = lambda s: s.uv[:, 1] % 1; tie = np.array([.001, .148, 1.667]); away = lambda P: np.linalg.norm(P - tie, axis=1)
-    S = Scalp(f, lambda s: (lum(s) < 92) & ~((x(s) < .15) & (y(s) > .19)) & ~((x(s) > .22) & (x(s) < .295) & (y(s) > .29) & (y(s) < .43)) & (y(s) < .47) & (away(s.P) > .017)); g = Groom(S); g.H = 1024
+    S = Scalp(f, lambda s: (lum(s) < 108) & ~((x(s) < .15) & (y(s) > .19) & ((y(s) > .30) | (np.hypot(x(s) / .155, (y(s) - .30) / .115) < 1))) & ~((x(s) > .22) & (x(s) < .295) & (y(s) > .29) & (y(s) < .43)) & (y(s) < .47) & (away(s.P) > .017)); g = Groom(S); g.H = 1024
     def flow(P, N): d = tie - P; d = unit(d - N * (d * N).sum(1, keepdims=True)); t = .10 * noise(P, .05, 7); return d * np.cos(t)[:, None] + np.cross(N, d) * np.sin(t)[:, None]
     left = lambda P: np.maximum(away(P) * 1.06 - .012, .008); high = lambda P: .0012 + .0022 * step(away(P), .02, .07); c = S.scatter(.016); long = lambda n: lambda P: np.minimum(n, left(P)); no = lambda P: .05
     g.strands(S.scatter(.0105, least=.45, thin=.004), long(.060), flow, lambda P: high(P) * .5, .010, 4, None, over=no, roll=.08, flick=.1, tuck=.4, stray=.03, facet=.3, foot=.4)
@@ -178,7 +185,7 @@ def nigar(f):
     g.strands(S.scatter(.0100, least=.42, thin=.014), long(.090), flow, lambda P: high(P) * 1.35, .0058, 6, c, .20, (.04, .09), row=1, over=no, roll=.12, flick=.3, tuck=.5, stray=.05, wild=.05, facet=.35, foot=.3)
     far = lambda q: q[away(S.P[q]) > .05]; rim = far(S.scatter(.0027, least=.14)); rim = rim[S.inward(S.P[rim]) < .013]; g.strands(rim, lambda P: .042 + 0 * P[:, 0], flow, lambda P: .0014 + 0 * P[:, 0], .0052, 5, None, 0, (.08, .04), row=1, over=no, roll=.08, flick=.3, tuck=.4, stray=.08, facet=.25)   # the hairline
     f.rough(lambda X, Y, c: [((c @ (.3, .59, .11) < 96) & (Y < .47) & ~((np.abs(X - .5) < .15) & (Y > .19)), 1.)])
-    rim = far(S.scatter(.0026, least=.05)); rim = rim[S.on[rim] < .85]; g.strands(rim, lambda P: .016 + 0 * P[:, 0], flow, lambda P: .0014 + 0 * P[:, 0], .0062, 3, None, 0, (.22, .03), row=2, over=no, roll=.12, flick=.8, tuck=.2, stray=.42, facet=.3)   # baby hairs before it, at the brow, the temples and the nape
+    rim = far(S.scatter(.0019, least=.02)); rim = rim[S.on[rim] < .85]; g.strands(rim, lambda P: .021 + 0 * P[:, 0], flow, lambda P: .0014 + 0 * P[:, 0], .0058, 4, None, 0, (.22, .03), row=2, over=no, roll=.12, flick=.6, tuck=.35, stray=.26, facet=.3)   # baby hairs before it, at the brow, the temples and the nape
     fly = S.scatter(.030); g.strands(fly, long(.060), flow, lambda P: .0052 + 0 * P[:, 0], .004, 6, None, 0, (.30, .05), row=1, over=no, flick=.8, tuck=.1, stray=.22, facet=.25, roll=.1)   # single hairs that came loose
     # the tail: the same hair, hanging from the tie
     Q = Scalp(f, lambda s: np.linalg.norm(s.P - tie, axis=1) > .014, 60000, lambda x, y: (x > .45) & (y > .58)); Q.on[(Q.P[:, 1] < tie[1] - .002)] = 0; h = Groom(Q); h.H = 1024
@@ -186,11 +193,13 @@ def nigar(f):
     if (Q.on > .5).any():
         c = Q.scatter(.018); h.strands(Q.scatter(.0095), lambda P: .075 + 0 * P[:, 0], hang, lambda P: .0030 + 0 * P[:, 0], .010, 6, c, .4, (.12, .06), over=no, flick=.6, tuck=.2, facet=.45, roll=.15)
         h.strands(Q.scatter(.0130), lambda P: .085 + 0 * P[:, 0], hang, lambda P: .0060 + 0 * P[:, 0], .007, 6, c, .5, (.16, .06), row=1, over=no, flick=.9, tuck=0, stray=.2, facet=.45, roll=.15)
-    t = tones_of(S, gain=1.2); add(f, [(S, g.gather(t)), (Q, h.gather(t))], g.picture(t, (80, 34), .42), 'GX_Nigar', 'f007')
+    t = tones_of(S, gain=1.2); add(f, [(S, g.gather(t, .75)), (Q, h.gather(t, .3)), faces.hairs(f, Scalp, Groom, t, med, 0, (.0088, .0030, .0021), .88)], g.picture(t, (80, 34), .42), 'GX_Nigar', 'f007')
 
 # --- Rauf: what the cap leaves free, and the beard ---------------------------------------------------------------------------------------
 def rauf(f):
-    rounder(f, ('_body', '_head'), lambda P: (P[:, 2] > 1.36) & (np.abs(P[:, 0]) < .27))
+    CAP = lambda x, y: (y > .69) & (x > .30) | (y < .28) & (np.abs(x - .5) > .17); was = faces.sewn(f, up, CAP)
+    rounder(f, ('_body', '_head'), lambda P: (P[:, 2] > 1.36) & (np.abs(P[:, 0]) < .27)); rounder(f, ('_head',), lambda P: P[:, 2] > 1.52, 1, .0055, 7.); rounder(f, ('_head',), lambda P: P[:, 2] > 1.735, 1, .010, -1.); faces.iron(f, up, down, was, CAP)
+    faces.move(f, up, down, [('brow', 1, (0, .3, 2.2), 13), ('browout', 1, (0, 0, .6), 9), ('browin', -1, (-.3, .2, -.8), 9), ('mouth', -1, (1.0, -.6, 1.5), 9), ('mouth', 1, (.2, 0, -.3), 8), ('cheek', -1, (0, .7, .7), 13), ('lid', -1, (0, 0, -1.7), 7), ('lid', 1, (0, 0, -1.3), 7)]); med = faces.paint(f, (.189, .716), .75, .25, spots=12, seed=7)
     lum = lambda s: s.C @ (.3, .59, .11); x = lambda s: np.abs(s.uv[:, 0] % 1 - .5); y = lambda s: s.uv[:, 1] % 1; cap = Scalp(f, lambda s: lum(s) < 999, 60000, lambda x, y: (y > .69) & (x > .18) | (y < .28) & (np.abs(x - .5) > .17))
     S = Scalp(f, lambda s: (lum(s) < 72) & (x(s) > .155) & ~((x(s) < .225) & (y(s) > .372)) & ~((x(s) > .215) & (x(s) < .285) & (y(s) > .30) & (y(s) < .43)) & (y(s) < .47) & (cap.near.query(s.P)[0] > .002), skin=lambda x, y: (y < .69) & (y > .20)); g = Groom(S)
     def flow(P, N): d = np.array([0, .30, -1.]); d = d - N * (d * N).sum(1, keepdims=True); d = unit(d); t = .35 * noise(P, .03, 5); return d * np.cos(t)[:, None] + np.cross(N, d) * np.sin(t)[:, None]
@@ -206,7 +215,7 @@ def rauf(f):
     B = Scalp(f, lambda s: (s.C @ (.3, .59, .11) < 78) & (x(s) < .10) & (y(s) > .375) & (y(s) < .56) & ~((x(s) < .048) & (y(s) > .385) & (y(s) < .432)), 60000, lambda x, y: (np.abs(x - .5) < .12) & (y > .36) & (y < .58)); h = Groom(B)   # moustache and chin: short single hairs, down and a little outward
     def grown(P, N): d = np.stack([np.sign(P[:, 0]) * np.minimum(np.abs(P[:, 0]) / .02, 1) * .45, np.full(len(P), -.25), -np.ones(len(P))], 1); d = unit(d - N * (d * N).sum(1, keepdims=True)); t = .35 * noise(P, .012, 8); return d * np.cos(t)[:, None] + np.cross(N, d) * np.sin(t)[:, None]
     h.strands(B.scatter(.0019, least=.35), lambda P: .0072 + 0 * P[:, 0], grown, lambda P: .0014 + 0 * P[:, 0], .0040, 3, None, 0, (.12, .02), row=2, over=lambda P: .0015 + 0 * P[:, 0], roll=.2, flick=.5, stray=.25, tuck=0, least=.4, facet=.5)
-    t = tones_of(S, gain=1.15); add(f, [(S, g.gather(t)), (B, h.gather(t))], g.picture(t, late=.45), 'GX_Rauf', 'm022')
+    t = tones_of(S, gain=1.15); add(f, [(S, g.gather(t)), (B, h.gather(t)), faces.hairs(f, Scalp, Groom, t, med, 36)], g.picture(t, late=.45), 'GX_Rauf', 'm022')
     eye = lambda X, Y: np.hypot(X - .189, Y - .716) < .061; f.rough(lambda X, Y, c: [((X > .198) & (Y > .69) & ~eye(X, Y) | (Y < .22) & ((X < .285) | (X > .695)), .84)])   # the cap is cloth; the wet of the eyeball used to run over it
 WHO = {'GX_Mate': mate, 'GX_NigarAfloat': nigar, 'GX_RaufAfloat': rauf, 'GX_Nigar': nigar, 'GX_Rauf': rauf}   # the same heads, standing and in the water
 if __name__ == '__main__': a, b = sys.argv[1:3]; f = File(a); assert 'hair' not in f.j['asset'].get('extras', {}), 'this one has its hair already'; WHO[Path(a).stem](f); f.j['asset']['extras'] = {'hair': 'tresses.py'}; f.save(b)

@@ -65,7 +65,7 @@ wait 3
 read
 places
 tap E
-await 120 story:tower = 1
+await 420 story:tower = 1
 wait 20
 read
 quit

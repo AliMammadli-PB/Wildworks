@@ -118,30 +118,37 @@ void FGXSignal::Lay()
 	{
 		const FVector Way=(Start-Rock).GetSafeNormal2D();
 		const double Whole=FVector::Dist2D(Start,Rock);
-		FVector Beach=Start;
-		bool bSea=false;
-		for (double Far=2500;Far<Whole;Far+=500)
-		{
-			const FVector P=Home.Land(Rock+Way*Far);
-			const bool bWet=P.Z<-1000000||Home.InWater(P);
-			if (bWet) bSea=bSea||Far>6000;
-			else if (bSea&&!Home.InWater(Home.Land(Rock+Way*(Far+900)))) {Beach=Home.Land(Rock+Way*(Far+700));break;}
-		}
-		// A cloth of seven metres needs ground of one slope: the evenest there is near by, and it lies along it. On the first free place one side hung two metres in the air.
-		FVector Lies=Beach,Up1=FVector::UpVector;
+		// A cloth of seven metres needs ground of one slope, and lies along it. Straight on the shore is all cliffs, and there it hung at thirty degrees: so it is looked for a little to both sides too, and the evenest place is taken.
+		FVector Lies=Start,Up1=FVector::UpVector;
 		double Least=1e18;
 		const FVector Gear=FRotator(0,Way.Rotation().Yaw+35,0).Vector(); // its harness lies three metres before it, on this side
-		for (double Far=0;Far<2400&&Least>12;Far+=200) for (int32 I=0;I<12;I++)
+		for (const double Turn:{0.,-3.,3.,-6.,6.,-9.,9.,-12.,12.})
 		{
-			const FVector Here=Home.Land(Beach+FRotator(0,30*I+Far*.3,0).Vector()*Far);
-			if (FMath::Abs(Here.Z-Beach.Z)>260||!Good(Here,330)) continue;
-			auto Side1=[&](double Turn,double Out){return Home.Land(Here+FRotator(0,Turn,0).Vector()*Out);};
-			FVector Way1=((Side1(0,280)-Side1(180,280))^(Side1(90,280)-Side1(270,280))).GetSafeNormal();
-			if (Way1.Z<0) Way1*=-1;
-			double Rough=(1-Way1.Z)*300;
-			for (int32 J=0;J<8;J++) Rough=FMath::Max(Rough,FMath::Abs((Side1(45*J,J%2?280:150)-Here)|Way1));
-			Rough=FMath::Max(Rough,1.5*FMath::Abs((Home.Land(Here+Gear*300)-Here)|Way1)); // that lies flat: there the ground counts most
-			if (Rough<Least) {Least=Rough;Lies=Here;Up1=Way1;}
+			if (Least<12) break;
+			const FVector Toward=Way.RotateAngleAxis(Turn,FVector::UpVector);
+			FVector Beach=FVector::ZeroVector;
+			bool bSea=false;
+			for (double Far=2500;Far<FMath::Min(Whole,90000.);Far+=500)
+			{
+				const FVector P=Home.Land(Rock+Toward*Far);
+				const bool bWet=P.Z<-1000000||Home.InWater(P);
+				if (bWet) bSea=bSea||Far>6000;
+				else if (bSea&&Far>30000&&!Home.InWater(Home.Land(Rock+Toward*(Far+900)))) {Beach=Home.Land(Rock+Toward*(Far+700));break;} // nearer than that it is one of the rocks round the light
+			}
+			if (Beach.IsZero()) continue;
+			for (double Far=0;Far<3400&&Least>12;Far+=200) for (int32 I=0;I<12;I++)
+			{
+				const FVector Here=Home.Land(Beach+FRotator(0,30*I+Far*.3,0).Vector()*Far);
+				if (FMath::Abs(Here.Z-Beach.Z)>260||!Good(Here,330)) continue;
+				auto Side1=[&](double Turn1,double Out){return Home.Land(Here+FRotator(0,Turn1,0).Vector()*Out);};
+				FVector Way1=((Side1(0,280)-Side1(180,280))^(Side1(90,280)-Side1(270,280))).GetSafeNormal();
+				if (Way1.Z<0) Way1*=-1;
+				double Rough=(1-Way1.Z)*300;
+				for (int32 J=0;J<8;J++) Rough=FMath::Max(Rough,FMath::Abs((Side1(45*J,J%2?280:150)-Here)|Way1));
+				const FVector Straps=Home.Land(Here+Gear*300);
+				Rough=FMath::Max(Rough,1.5*FMath::Abs((Straps-Here)|Way1)); // that lies flat: there the ground counts most
+				if (Rough<Least&&!Home.InWater(Straps)) {Least=Rough;Lies=Here;Up1=Way1;}
+			}
 		}
 		UStaticMesh* Cloth=Found(TEXT("Canopy"));
 		const FVector Harness=Home.Land(Lies+Gear*(Cloth?290:0));

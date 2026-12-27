@@ -376,7 +376,7 @@ struct FGXHand
 		{
 			const FVector To=SpotAt+FRotator(0,45*((I+1)/2)*(I%2?1:-1),0).RotateVector(Outward)*SpotOut;
 			FHitResult Foot1,Between;
-			if (!C->GetWorld()->LineTraceSingleByChannel(Foot1,FVector(To.X,To.Y,SpotAt.Z+170),FVector(To.X,To.Y,SpotAt.Z-250),ECC_Visibility,Not)||Foot1.bStartPenetrating) continue;
+			if (!C->GetWorld()->LineTraceSingleByChannel(Foot1,FVector(To.X,To.Y,SpotAt.Z+170),FVector(To.X,To.Y,SpotAt.Z-250),ECC_Visibility,Not)||Foot1.bStartPenetrating||Foot1.ImpactPoint.Z>SpotAt.Z+75) continue; // nor on the wall beside it
 			if (C->GetWorld()->LineTraceSingleByChannel(Between,Foot1.ImpactPoint+FVector(0,0,165),SpotAt+FVector(0,0,40),ECC_Visibility,Not)&&FVector::Dist2D(Between.ImpactPoint,SpotAt)>100) continue;
 			Set=Foot1.ImpactPoint+FVector(0,0,Stands+4);
 			return;

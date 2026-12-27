@@ -876,8 +876,8 @@ struct FGXMate
 	TSharedPtr<FGXBody> Bones; // their own; none while they wear the player's body
 };
 // The jackets (UWWUserSettings::Jacket). Orange and blue are not among them: those are Nigar's and Rauf's.
-// The cloth in the picture is grey, .28 on the mean: each is the colour wanted over that. The first is the dark cloth he wears himself: he looks the same to a friend.
-static const FLinearColor GXJackets[]={{.128f,.110f,.094f},{1.07f,.125f,.107f},{1.64f,.96f,.125f},{.71f,.71f,.75f},{.46f,.25f,.125f},{.46f,.16f,.71f}};
+// The first is the jacket as its own picture has it, a dark grey of (.033, .029, .024) on the mean; each other is the colour wanted over that.
+static const FLinearColor GXJackets[]={{1,1,1},{9.1f,1.22f,1.23f},{11.1f,7.5f,1.15f},{6,6.9f,8.6f},{3.9f,2.44f,1.44f},{3.9f,1.56f,8.2f}};
 void UGenesisSession::MateTick(float Dt)
 {
 	const FWWStep Timed1(TEXT("the friend's body"));

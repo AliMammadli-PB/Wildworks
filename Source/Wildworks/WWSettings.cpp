@@ -1783,7 +1783,7 @@ const TArray<FWWSettingRow>& WWSettingRows()
 	OnOffRow(TEXT("Swearing"), &UWWUserSettings::bRude);
 	// Who plays together is on a page of its own (GenesisLobby.cpp); here is only how one is heard and seen.
 	Head(TEXT("CO-OP"));
-	Add(TEXT("Your jacket, as the friend sees it"), [S] { static const TCHAR* Names[] = { TEXT("green"), TEXT("red"), TEXT("yellow"), TEXT("grey"), TEXT("brown"), TEXT("purple") }; return WWT(Names[FMath::Clamp(S()->Jacket, 0, 5)]); },
+	Add(TEXT("Your jacket, as the friend sees it"), [S] { static const TCHAR* Names[] = { TEXT("dark grey"), TEXT("red"), TEXT("yellow"), TEXT("grey"), TEXT("brown"), TEXT("purple") }; return WWT(Names[FMath::Clamp(S()->Jacket, 0, 5)]); },
 		[S, Saved](int32 D) { S()->Jacket = (FMath::Clamp(S()->Jacket, 0, 5) + (D < 0 ? 5 : 1)) % 6; Saved(); }); // seen from the next time the two come together
 	Add(TEXT("Talking"), [S] { static const TCHAR* Names[] = { TEXT("while the key is held"), TEXT("microphone always open"), TEXT("Off") }; return WWT(Names[FMath::Clamp(S()->TalkMode, 0, 2)]); },
 		[S, Saved](int32 D) { S()->TalkMode = Wrap(S()->TalkMode + D, 3); Saved(); });

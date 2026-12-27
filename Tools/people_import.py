@@ -9,16 +9,20 @@ lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHe
 reg = u.AssetRegistryHelpers.get_asset_registry()
 S, P = u.MaterialSamplerType, u.MaterialProperty
 
+def find(pics, part, kind):   # how rough it is lies in _R, or in _M with the metal: green in both
+    return next((a for k in kind.replace('R', 'RM') for n, a in pics.items() if f'_{part}_{k}'.lower() in f'_{n}'.lower()), None)
+
 def pic(pics, part, kind):
-    p = next((a for n, a in pics.items() if f'_{part}_{kind}' in n), None); assert p, f'{part}_{kind} not among {sorted(pics)}'
+    p = find(pics, part, kind); assert p, f'{part}_{kind} not among {sorted(pics)}'
     p.set_editor_property('srgb', kind == 'C')
     p.set_editor_property('compression_settings', {'C': u.TextureCompressionSettings.TC_DEFAULT, 'N': u.TextureCompressionSettings.TC_NORMALMAP, 'R': u.TextureCompressionSettings.TC_MASKS}[kind])
+    if kind == 'C' and part == 'jacket': p.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_BC7)   # it is dark and dyed up to eleven times brighter: the plain way would show blocks
     if kind == 'N': p.set_editor_property('flip_green_channel', True)   # glTF has them for OpenGL
     if part == 'opacity':   # as many strands from afar as close by: the smaller sizes of the picture keep its cut-out share
         p.set_editor_property('do_scale_mips_for_alpha_coverage', True); p.set_editor_property('alpha_coverage_thresholds', u.Vector4(0, 0, 0, .4))
     p.set_editor_property('virtual_texture_streaming', False); eal.save_loaded_asset(p, False); return p
 
-def mother(name, pics, part, hair):   # hair: strands cut out by the picture's alpha, no other pictures
+def mother(name, pics, part, hair, plain):   # hair: strands cut out by the picture's alpha, no other pictures; plain: solid, no other pictures either
     at = f'{DEST}/{name}'
     if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))
     else: m = tools.create_asset(name, DEST, u.Material, u.MaterialFactoryNew())
@@ -32,6 +36,8 @@ def mother(name, pics, part, hair):   # hair: strands cut out by the picture's a
     if hair:
         m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED); m.set_editor_property('opacity_mask_clip_value', .4)
         rough = new('Constant', -350, 400, r=.8); ends = [(colour, 'RGB', P.MP_BASE_COLOR), (colour, 'A', P.MP_OPACITY_MASK), (rough, '', P.MP_ROUGHNESS), (dull, '', P.MP_SPECULAR)]
+    elif plain:
+        ends = [(colour, 'RGB', P.MP_BASE_COLOR), (new('ScalarParameter', -350, 400, parameter_name='Rough', default_value=.6), '', P.MP_ROUGHNESS), (dull, '', P.MP_SPECULAR)]
     else:
         normal, rough = read('Normals', 'N', S.SAMPLERTYPE_NORMAL, 300), read('Shine', 'R', S.SAMPLERTYPE_MASKS, 600)
         tint, dyed = new('VectorParameter', -700, -250, parameter_name='Tint', default_value=u.LinearColor(1, 1, 1, 1)), new('Multiply', -350, 0)
@@ -92,11 +98,14 @@ for f in sorted(SRC.glob('GX_*.glb')):
         s.set_editor_property('material_interface', x); worn.append(key)
     for s in () if name in OWN else slots:
         old = s.get_editor_property('material_interface'); word = f'{s.get_editor_property("material_slot_name")} {old.get_name() if old else ""}'
-        part = next((p for p in ('head', 'opacity', 'bandage') if p in word), 'body'); what = 'Jacket' if 'Jacket' in word else part; hair = part == 'opacity'
-        if hair not in mothers: mothers[hair] = mother('M_PersonHair' if hair else 'M_Person', pics, part, hair)
+        what = next((p for p in ('head', 'opacity', 'bandage', 'Jacket', 'Gloves', 'Sac', 'Dirnaq') if p in word), 'body')   # Sac: the short hair under the strands, Dirnaq: the nails
+        part = 'body' if what == 'Jacket' and not find(pics, what, 'C') else what.lower()   # a jacket without a picture of its own is on the body's
+        hair = part == 'opacity'; plain = not hair and not find(pics, part, 'N'); kin = 'M_PersonHair' if hair else 'M_PersonPlain' if plain else 'M_Person'
+        if kin not in mothers: mothers[kin] = mother(kin, pics, part, hair, plain)
         at = f'{DEST}/MI_{short}_{what}'; x = u.load_asset(at) if eal.does_asset_exist(at) else tools.create_asset(f'MI_{short}_{what}', DEST, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
-        lib.set_material_instance_parent(x, mothers[hair])
-        for n, k in (('Colour', 'C'),) if hair else (('Colour', 'C'), ('Normals', 'N'), ('Shine', 'R')): lib.set_material_instance_texture_parameter_value(x, n, pic(pics, part, k))
+        lib.set_material_instance_parent(x, mothers[kin])
+        for n, k in (('Colour', 'C'),) if hair or plain else (('Colour', 'C'), ('Normals', 'N'), ('Shine', 'R')): lib.set_material_instance_texture_parameter_value(x, n, pic(pics, part, k))
+        if plain: lib.set_material_instance_scalar_parameter_value(x, 'Rough', .3 if what == 'Dirnaq' else .62)
         lib.update_material_instance(x); eal.save_loaded_asset(x, False); s.set_editor_property('material_interface', x); worn.append(what)
     mesh.set_editor_property('materials', slots); eal.save_loaded_asset(mesh, False); assert eal.rename_asset(mesh.get_path_name(), f'{DEST}/{name}')
     if name == 'GX_Mate': assert 'Jacket' in worn, worn

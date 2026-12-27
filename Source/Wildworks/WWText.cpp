@@ -35,7 +35,7 @@ static const FWWTextRow TextRows[] = {
 	{ TEXT("A name has 3 to 16 letters or digits"), TEXT("Ad 3-16 hərf və ya rəqəm olur"), TEXT("Ad 3-16 harf ya da rakam olur") },
 	{ TEXT("There is no open world with that code or name"), TEXT("Bu kodla və ya adla açıq dünya yoxdur"), TEXT("Bu kodla ya da adla açık dünya yok") },
 	{ TEXT("Your jacket, as the friend sees it"), TEXT("Gödəkçən (dostun belə görür)"), TEXT("Ceketin (arkadaşın böyle görür)") },
-	{ TEXT("green"), TEXT("yaşıl"), TEXT("yeşil") },
+	{ TEXT("dark grey"), TEXT("tünd boz"), TEXT("koyu gri") },
 	{ TEXT("red"), TEXT("qırmızı"), TEXT("kırmızı") },
 	{ TEXT("yellow"), TEXT("sarı"), TEXT("sarı") },
 	{ TEXT("grey"), TEXT("boz"), TEXT("gri") },

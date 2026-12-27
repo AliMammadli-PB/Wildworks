@@ -79,7 +79,7 @@ inline float GXName(FGXPaint& P,const FString& Name,double X,double Y,float Px,c
 /** A player as a badge: head and shoulders in their jacket's colour. */
 inline void GXBadge(FGXPaint& P,const FVector2D& M,double R,int32 Coat,float Alpha=1)
 {
-	static const FLinearColor Coats[]={GXC::Hex(0x6E9A3C),GXC::Hex(0xC2443C),GXC::Hex(0xDDAE3E),GXC::Hex(0x9AA3A8),GXC::Hex(0x9A6A42),GXC::Hex(0x8A5BB8)}; // in the order of UWWUserSettings::Jacket
+	static const FLinearColor Coats[]={GXC::Hex(0x6A6359),GXC::Hex(0xC2443C),GXC::Hex(0xDDAE3E),GXC::Hex(0x9AA3A8),GXC::Hex(0x9A6A42),GXC::Hex(0x8A5BB8)}; // in the order of UWWUserSettings::Jacket
 	const FLinearColor Dim1(1,1,1,Alpha),Its=Coats[FMath::Clamp(Coat,0,5)]*Dim1;
 	P.Pen.Arc(M,0,R,0,2*PI,GXC::Hex(0x16232A)*Dim1);
 	P.Pen.Arc(M,R*.94,R,0,2*PI,Its);

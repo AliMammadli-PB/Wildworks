@@ -56,10 +56,10 @@ hour 10
 near spot:Door 2
 wait 4
 read
-# the gate under the water: down to it, and in
+# the gate under the water: it opens at 22:55. Down to it, and in
 story lastfire
 wait 6
-hour 10
+hour 22.93
 near spot:Gate 3
 wait 3
 read

@@ -88,23 +88,29 @@ void FGXSignal::Lay()
 		const FVector P=Free(Start,720,170);
 		Home.AddUnit("OldBox",P,float((Start-P).Rotation().Yaw));
 	}
-	// The seven beds under the old firs, in two rows, and the tape at the last of them.
+	// The seven beds under the old firs, and the tape at the last of them.
 	if (const FVector Mid=Place(TEXT("FirRing"));!Mid.IsZero())
 	{
 		UStaticMesh* const Frames[]={Found(TEXT("OldBedA")),Found(TEXT("OldBedB")),Found(TEXT("OldBedC"))};
-		// Behind them what is left of a wall; the same mark is scratched into it seven times.
+		// What is left of a wall; the same mark is scratched into it seven times. The beds stand before it as the designer laid them out: right of its middle, out from its face, which model, which way.
+		const FVector Face=Mid-FVector(0,300,0);
 		if (auto* Wall=Found(TEXT("ScratchWall")))
 		{
-			const FVector P=Home.Land(Mid+FVector(0,-560,0))-FVector(0,0,18);
+			const FVector P=Home.Land(Face-FVector(0,14,0))-FVector(0,0,6);
 			Put(TEXT("Wall"),Wall,P,90,true);
-			Put(TEXT("Rubble"),Found(TEXT("WallRubble")),P+FVector(0,0,16),90,false);
+			Put(TEXT("Rubble"),Found(TEXT("WallRubble")),P+FVector(0,0,5),90,false);
 		}
-		for (int32 I=0;I<7;I++)
+		struct FBed {double Right,Out;int32 Which;float Yaw;};
+		const FBed Beds1[]={{-172,235,0,-7},{178,282,1,174},{-188,384,2,9},{160,428,0,191},{-158,534,1,-18},{192,576,2,162},{97,108,0,-2}};
+		for (int32 I=0;I<int32(UE_ARRAY_COUNT(Beds1));I++)
 		{
-			const FVector P=Home.Land(Mid+FVector((I%4-1.5)*340+(I>3?170:0),I<4?-270:270,0));
-			auto* Frame=Frames[I*2%3];
-			Put(*FString::Printf(TEXT("Bed%d"),I),Frame?Frame:Home.Model("Bed"),P,(I<4?90.f:-90.f)+7*FMath::Sin(I*2.3f),true);
-			if (I==6) {Spots.Add("Tape",P+FVector(0,150,0));Put(TEXT("Tape"),Found(TEXT("TapeBox")),Home.Land(P+FVector(0,150,0)),24,false);}
+			const FVector P=Home.Land(Face+FVector(Beds1[I].Right,Beds1[I].Out,0));
+			auto* Frame=Frames[Beds1[I].Which];
+			Put(*FString::Printf(TEXT("Bed%d"),I),Frame?Frame:Home.Model("Bed"),P,Beds1[I].Yaw,true);
+			if (I<6) continue;
+			// Under the seventh, by the wall, lies the tape.
+			const FVector Lies1=Home.Land(P+FVector(45,64,0));
+			Spots.Add("Tape",Lies1);Put(TEXT("Tape"),Found(TEXT("TapeBox")),Lies1,24,false);
 		}
 	}
 	// The shore that looks to the lighthouse: from the rock towards the vale, over the water to the first dry land. The canopy lies there; the vest hangs on a tree on the way.

@@ -1,0 +1,43 @@
+# Every scene of 23:16 from its first picture to its last with its keys pressed, and that the game goes on afterwards. The two endings come last: each of them closes the game he plays.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 5
+answers 1
+scene giris
+wait 4
+shot scene-giris-1
+expect scene has giris
+wait 40
+shot scene-giris-2
+read
+await 600 scene =
+wait 2
+expect title = 0
+scene yuxu
+wait 6
+shot scene-yuxu
+read
+await 200 scene =
+wait 2
+scene yazi
+wait 5
+shot scene-yazi
+read
+await 200 scene =
+wait 2
+scene qulle
+wait 6
+shot scene-qulle-1
+wait 60
+shot scene-qulle-2
+await 700 scene =
+wait 2
+read
+scene secim
+wait 5
+shot scene-secim
+read
+await 120 scene =
+wait 3
+read
+quit

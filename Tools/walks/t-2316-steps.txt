@@ -1,0 +1,122 @@
+# 23:16 from step to step, as if everything before had been done: each time the goal is on the screen and what it is about stands there. Reads the words out; whoever looks over the walk reads whether they tell what to do.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=6 -gxhandfile=<this file>
+world
+wait 5
+sky 0
+hour 11
+story power
+wait 9
+read
+expect story:power = 1
+shot step-power
+story whole
+wait 9
+read
+expect story:whole = 1
+shot step-whole
+story dream
+wait 9
+read
+expect story:dream = 1
+shot step-dream
+story beds
+wait 9
+read
+expect story:beds = 1
+shot step-beds
+story antenna
+wait 9
+read
+expect story:antenna = 1
+shot step-antenna
+story vest
+wait 9
+read
+expect story:vest = 1
+shot step-vest
+story trail
+wait 9
+read
+expect story:trail = 1
+shot step-trail
+story cold
+wait 9
+read
+expect story:cold = 1
+shot step-cold
+story auto
+wait 9
+read
+expect story:auto = 1
+shot step-auto
+story ship
+wait 9
+read
+expect story:ship = 1
+shot step-ship
+story tea
+wait 9
+read
+expect story:tea = 1
+shot step-tea
+story reader
+wait 9
+read
+expect story:reader = 1
+shot step-reader
+story tape
+wait 9
+read
+expect story:tape = 1
+shot step-tape
+story fire1
+wait 9
+read
+expect story:fire1 = 1
+shot step-fire1
+story filter
+wait 9
+read
+expect story:filter = 1
+shot step-filter
+story breath
+wait 9
+read
+expect story:breath = 1
+shot step-breath
+story rec
+wait 9
+read
+expect story:rec = 1
+shot step-rec
+story two
+wait 9
+read
+expect story:two = 1
+shot step-two
+story genesis
+wait 9
+read
+expect story:genesis = 1
+shot step-genesis
+story reserve
+wait 9
+read
+expect story:reserve = 1
+shot step-reserve
+story lastfire
+wait 9
+read
+expect story:lastfire = 1
+shot step-lastfire
+story tower
+wait 9
+read
+expect story:tower = 1
+shot step-tower
+story stayed
+wait 9
+read
+expect story:stayed = 1
+shot step-stayed
+quit

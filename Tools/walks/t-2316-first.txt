@@ -1,0 +1,78 @@
+# 23:16, the beginning and the first night: the crank, where the voice comes from, the generator, the old box, the radio, the fire, a night that is lost and comes again, and the one that is heard.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 5
+expect story:land = 1
+expect unit:OldBox = 1
+expect hour >= 13.9
+expect hour < 14.3
+read
+shot 2316-1-start
+# her voice comes while he turns the crank
+hold N 6
+await 60 story:crank = 1
+wait 12
+# turning round with it: the needle finds the lighthouse
+down N
+pan 360 26
+up N
+await 60 story:way = 1
+wait 10
+read
+near OldBox 3.4
+wait 1
+shot 2316-2-box
+put Radio 1.6
+turn 90 0
+put Burner 4
+wait 1
+expect live:Radio = 0
+load Burner Wood 60
+link Wire Burner OldBox
+link Wire OldBox Radio
+await 20 live:Radio = 1
+await 60 story:power = 1
+near Radio 1
+wait 2
+shot 2316-3-radio
+read
+# a fire, and rest beside it: the evening comes
+turn 160 0
+give Wood 10
+put Campfire 3
+near Campfire 1.6
+wait 1
+tap E
+wait 1
+tap E
+await 60 hour >= 20
+expect hour < 20.5
+wait 3
+# Rauf's shadow over the flames, once; the hours go faster while he sits
+wait 20
+wait 8
+shot 2316-4-fire
+# the night he does not hold the crank is lost, and it is evening again; what he built stands
+near Radio 1.5
+hour 23.24
+await 60 hour < 21.6
+expect story:whole = 0
+expect unit:Burner = 1
+expect unit:Radio = 1
+wait 6
+read
+shot 2316-5-again
+# the next time he holds it to the end
+near Radio 1.5
+hour 23.2
+down N
+await 30 hour >= 23.26
+wait 6
+shot 2316-6-cut
+await 60 story:whole = 1
+up N
+wait 12
+read
+expect goal != none
+expect long < 12
+quit

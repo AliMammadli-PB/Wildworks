@@ -16,6 +16,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MediaPlayer.h"
 #include "MediaTexture.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Sound/SoundWave.h"
 #define GX(A,E,T) Home.Tr(TEXT(A),TEXT(E),TEXT(T))
@@ -51,6 +52,13 @@ bool FGXScene::Play(const TCHAR* Name)
 }
 void FGXScene::Picture(const FString& Id)
 {
+	// The second of a pair that is not drawn yet leaves the first one standing: that is better than black in the middle of it.
+	if (Id.EndsWith(TEXT("_2"))&&Last==Id.LeftChop(1)+TEXT("1")&&!FPackageName::DoesPackageExist(TEXT("/Game/Genesis/Film/Still_")+Id)
+		&&!IFileManager::Get().FileExists(*(FPaths::ProjectContentDir()/TEXT("Movies")/Id+TEXT(".mp4"))))
+	{
+		UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s: no picture %s, the one before it stays"),*Name1,*Id);
+		return;
+	}
 	Was=Now;WasFor=NowFor;Now.Reset();NowFor=0;Fade=0;
 	// The second half of a pair takes the place of the first in the same frame: it draws nearer from where that one was.
 	if (Id.EndsWith(TEXT("_2"))&&Last==Id.LeftChop(1)+TEXT("1")) NowFor=WasFor;

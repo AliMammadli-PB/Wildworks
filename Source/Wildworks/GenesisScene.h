@@ -39,6 +39,7 @@ private:
 	TStrongObjectPtr<class UTexture2D> Now,Was;
 	TStrongObjectPtr<class UMediaPlayer> Player;
 	TStrongObjectPtr<class UMediaTexture> Film;
+	FString Last; // the picture shown last, by name
 	float NowFor=0,WasFor=0,Fade=1; // how long each picture has stood, and how far the new one has come through
 	TWeakObjectPtr<class UAudioComponent> Around;
 };

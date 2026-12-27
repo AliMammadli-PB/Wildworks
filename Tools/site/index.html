@@ -2,15 +2,15 @@
 <html lang="az">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wildworks: fabrik qurma oyunu</title>
+<title>23:16 Yeddi Diş Adası: sağ qalma və fabrik qurma oyunu</title>
 <meta name="description" content="Boş əllə vadiyə gəlirsən, fabrik qurursan və planeti sağaldırsan. Windows və Linux üçün pulsuz test versiyası.">
-<meta property="og:title" content="Wildworks">
+<meta property="og:title" content="23:16 Yeddi Diş Adası">
 <meta property="og:description" content="Boş əllə vadiyə gəlirsən, fabrik qurursan və planeti sağaldırsan. Pulsuz test versiyası.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://playmint.tr/game/">
-<meta property="og:image" content="https://playmint.tr/game/img/og-1.jpg">
+<meta property="og:image" content="https://playmint.tr/game/img/og-2.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="img/icon-1.png">
+<link rel="icon" href="img/icon-2.png">
 <link rel="preload" as="image" href="img/hero-1.webp" media="(min-width:701px)">
 <style>
 @font-face{font-family:Roboto;src:url(fonts/roboto-latin-wdth-normal.woff2) format("woff2");font-weight:100 900;font-stretch:75% 100%;font-display:swap}
@@ -24,15 +24,15 @@ h2{font-size:clamp(32px,4vw,46px)}h3{font-size:23px}p{margin:0}a{color:inherit}
 .band{padding:clamp(48px,6vw,88px) max(5vw,18px)}.in{max-width:1240px;margin:0 auto}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}.dark :focus-visible{outline-color:var(--bone)}
 .hero{position:relative;min-height:min(820px,94vh);display:flex;flex-direction:column;padding:0 max(5vw,18px);background:#e9e5d8;overflow:hidden}
-.hero picture,.hero img{position:absolute;inset:0;width:100%;height:100%}.hero img{object-fit:cover;object-position:62% 100%}
+.hero picture,.hero picture img{position:absolute;inset:0;width:100%;height:100%}.hero picture img{object-fit:cover;object-position:62% 100%}
 .hero>:not(picture){position:relative;width:100%;max-width:1240px;margin-inline:auto}
 nav{display:flex;align-items:center;gap:8px 26px;padding:14px 0}
-nav b{font-size:21px;font-stretch:78%;margin-right:auto}
+nav b{font-size:21px;font-stretch:78%;margin-right:auto;display:flex;align-items:center;gap:10px}
 nav a{text-decoration:none;padding:10px 0;font-weight:500}nav a:hover{text-decoration:underline;text-underline-offset:5px}
 .lang{display:flex}.lang button{font:500 15px Roboto,sans-serif;min-width:44px;height:44px;border:0;background:none;color:var(--ink);cursor:pointer}
 .lang [aria-pressed=true]{box-shadow:inset 0 -3px var(--ink);font-weight:700}
 .pitch{padding:clamp(20px,5vh,56px) 0 0}
-h1{font-size:clamp(56px,8.4vw,112px);letter-spacing:-.02em}
+h1{font-size:clamp(56px,8.4vw,112px);letter-spacing:-.02em}h1 small{display:block;font-size:.3em;font-weight:600;letter-spacing:.02em;margin-top:.35em}
 .pitch p{font-size:clamp(18px,1.7vw,22px);line-height:1.42;max-width:25em;margin:12px 0 24px;font-weight:500}
 .get{display:flex;flex-wrap:wrap;gap:12px}
 .get a{display:block;padding:13px 24px 12px;text-decoration:none;font-weight:700;font-size:18px;line-height:1.3;background:var(--ink);color:var(--bone)}
@@ -60,19 +60,19 @@ footer{padding:30px max(5vw,18px);background:var(--ink);color:#a9babc;font-size:
 footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
 [hidden]{display:none!important}
 @media(max-width:900px){.two,.news{grid-template-columns:minmax(0,1fr)}nav a{display:none}}
-@media(max-width:700px){.hero{min-height:760px;padding-bottom:340px}.hero img{object-position:50% 100%}.news ul{grid-template-columns:minmax(0,1fr)}.eras{grid-template-columns:repeat(9,136px)}.get a{flex:1 1 100%}dl div{grid-template-columns:minmax(0,1fr)}.bar p{flex-direction:column;align-items:start;gap:6px}}
+@media(max-width:700px){.hero{min-height:760px;padding-bottom:340px}.hero picture img{object-position:50% 100%}.news ul{grid-template-columns:minmax(0,1fr)}.eras{grid-template-columns:repeat(9,136px)}.get a{flex:1 1 100%}dl div{grid-template-columns:minmax(0,1fr)}.bar p{flex-direction:column;align-items:start;gap:6px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 
 <header class="hero">
   <picture><source media="(max-width:700px)" srcset="img/hero-m-1.webp"><img src="img/hero-1.webp" width="2400" height="1200" alt="" fetchpriority="high"></picture>
-  <nav><b>Wildworks</b><a href="#new" data-t="nNew">Yeniliklər</a><a href="#pc" data-t="nPc">Kompüter tələbi</a><a href="#install" data-t="nHow">Quraşdırma</a>
+  <nav><b><img src="img/icon-2.png" width="40" height="40" alt="">23:16</b><a href="#new" data-t="nNew">Yeniliklər</a><a href="#pc" data-t="nPc">Kompüter tələbi</a><a href="#install" data-t="nHow">Quraşdırma</a>
     <span class="lang" role="group" aria-label="Dil / Language"><button type="button" data-l="az" lang="az" aria-label="Azərbaycanca">AZ</button><button type="button" data-l="en" lang="en" aria-label="English">EN</button><button type="button" data-l="tr" lang="tr" aria-label="Türkçe">TR</button></span></nav>
   <div class="pitch">
-    <h1>Wildworks</h1>
+    <h1>23:16<small data-t="isle">Yeddi Diş Adası</small></h1>
     <p data-t="pitch">Boş əllə vadiyə gəlirsən. Bir daş və bir ipdən başlayıb fabrik qurursan və planeti sağaldırsan.</p>
     <div class="get">
-      <a href="downloads/Wildworks-Setup.exe?v=3"><span data-t="win">Windows üçün yüklə</span><small id="vWin" data-t="test">Pulsuz test versiyası</small></a>
+      <a href="downloads/23-16-Setup.exe"><span data-t="win">Windows üçün yüklə</span><small id="vWin" data-t="test">Pulsuz test versiyası</small></a>
       <a href="downloads/Wildworks-Linux.tar.gz"><span data-t="lin">Linux üçün yüklə</span><small id="vLin" data-t="test">Pulsuz test versiyası</small></a>
     </div>
   </div>
@@ -106,7 +106,7 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 32
 
 <section class="band" id="install"><div class="in two">
   <div><h2>Windows</h2><ol>
-    <li data-t="w1">Yüklədiyin Wildworks-Setup.exe faylını aç və qovluğu seç.</li>
+    <li data-t="w1">Yüklədiyin 23-16-Setup.exe faylını aç və qovluğu seç.</li>
     <li data-t="w2">Windows xəbərdarlıq göstərsə, “Ətraflı məlumat”, sonra “Yenə də işə sal” seç. Fayl hələ imzalanmayıb.</li>
     <li data-t="w3">Windows icazə istəsə, “Bəli” seç. Quraşdırıcı oyunu endirir və iş masasına qısayol qoyur.</li></ol></div>
   <div><h2>Linux</h2><ol>
@@ -121,7 +121,7 @@ footer div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 32
   <p class="sub" style="margin-top:32px" data-t="f8">Xəta görsən, oyunda F8 bas və yaz. Hesabatla birlikdə oyunun versiyası, video kart, prosessor, ekran ölçüsü, FPS, oyundakı yerin, oyunun donma qeydləri və IP ünvanın bu sayta göndərilir.</p>
 </div></section>
 </main>
-<footer><div><span data-t="foot">Wildworks test versiyasıdır, hər şey dəyişə bilər.</span><span data-t="art">Bu səhifədəki şəkillər oyunun öz maşın modellərindən çəkilib, oyun ekranı deyil.</span></div></footer>
+<footer><div><span data-t="foot">23:16 test versiyasıdır, hər şey dəyişə bilər.</span><span data-t="art">Bu səhifədəki şəkillər oyunun öz maşın modellərindən çəkilib, oyun ekranı deyil.</span></div></footer>
 
 <script>
 {
@@ -140,22 +140,22 @@ const SHOTS=[
 ['lighthouse','0.8.0','Gecə mayak','The lighthouse at night','Gece deniz feneri']];
 const T={
 az:{},
-en:{title:'Wildworks: a factory building game',nNew:'What’s new',nPc:'PC needed',nHow:'Installing',pitch:'You arrive in a valley with empty hands. From one stone and one rope you build a factory, and heal a planet.',win:'Download for Windows',lin:'Download for Linux',test:'Free test version',
-erasH:'Nine eras, one valley',erasH8:'Nine eras, one island',pitch8:'You come down on an island with empty hands. From one stone and one rope you build a factory, and heal a planet.',keysP8:'Every key can be changed in the settings.',art8:'The pictures of places are from the game itself; the player’s hands look different in the game. The machine pictures are made from the game’s own models.',erasP:'Finish the goals of an era and the machines and recipes of the next one open up.',newsP:'The game finds a new version by itself when it starts. Only the files that changed are downloaded.',newIn:'New in {v}',
+en:{title:'23:16 Isle of Seven Teeth: a survival and factory game',nNew:'What’s new',nPc:'PC needed',nHow:'Installing',pitch:'You arrive in a valley with empty hands. From one stone and one rope you build a factory, and heal a planet.',win:'Download for Windows',lin:'Download for Linux',test:'Free test version',
+erasH:'Nine eras, one valley',erasH8:'Nine eras, one island',isle:'Isle of Seven Teeth',pitch8:'Every night at 23:16 a voice on the radio calls you, and the island goes dark. Start from one stone and one rope, bring back the light, build a factory, and find out whose voice it is.',keysP8:'Every key can be changed in the settings.',art8:'The pictures of places are from the game itself; the player’s hands look different in the game. The machine pictures are made from the game’s own models.',erasP:'Finish the goals of an era and the machines and recipes of the next one open up.',newsP:'The game finds a new version by itself when it starts. Only the files that changed are downloaded.',newIn:'New in {v}',
 pcH:'What PC you need',pcWin:'Windows 10 or 11, a graphics card with DirectX 12',pcLin:'A graphics card with Vulkan',disk:'Disk space',langs:'Languages',langsV:'English, Azerbaijani and Turkish',fpsH:'Speed we measured',fps1:'RTX 5080, 3840×2160, “High”, DLSS “Quality”',fps1v:'about 60 FPS',fps2:'RTX 3050 laptop, 1920×1080, version 0.4.0',
 fpsN:'The game is still heavy. On a weak PC choose “Light mode” in the settings: on the RTX 5080 it more than doubles the speed. There is no official minimum yet.',
-w1:'Open the Wildworks-Setup.exe you downloaded and choose a folder.',w2:'If Windows shows a warning, choose “More info”, then “Run anyway”. The file is not signed yet.',w3:'If Windows asks for permission, choose “Yes”. The installer downloads the game and puts a shortcut on your desktop.',l1:'Unpack the archive.',l2:'In the folder, run this file:',l3:'The game checks for a new version each time it starts.',
+w1:'Open the 23-16-Setup.exe you downloaded and choose a folder.',w2:'If Windows shows a warning, choose “More info”, then “Run anyway”. The file is not signed yet.',w3:'If Windows asks for permission, choose “Yes”. The installer downloads the game and puts a shortcut on your desktop.',l1:'Unpack the archive.',l2:'In the folder, run this file:',l3:'The game checks for a new version each time it starts.',
 keysH:'Controls',keysP:'Most keys can be changed in the settings.',f8:'If you find a bug, press F8 in the game and describe it. The game version, graphics card, processor, screen size, FPS, your place in the game, the game’s log of its stops and your IP address are sent to this site with the report.',
-foot:'Wildworks is a test version and anything may change.',art:'The pictures on this page are made from the game’s own machine models. They are not screenshots.'},
-tr:{title:'Wildworks: fabrika kurma oyunu',nNew:'Yenilikler',nPc:'Sistem gereksinimi',nHow:'Kurulum',pitch:'Vadiye boş ellerle geliyorsun. Bir taş ve bir iple başlayıp fabrika kuruyor, gezegeni iyileştiriyorsun.',win:'Windows için indir',lin:'Linux için indir',test:'Ücretsiz test sürümü',
-erasH:'Dokuz çağ, bir vadi',erasH8:'Dokuz çağ, bir ada',pitch8:'Adaya boş ellerle düşüyorsun. Bir taş ve bir iple başlayıp fabrika kuruyor, gezegeni iyileştiriyorsun.',keysP8:'Bütün tuşlar ayarlardan değiştirilebilir.',art8:'Yer resimleri oyunun kendisinden, oyuncunun elleri oyunda farklı görünür. Makine resimleri oyunun kendi modellerinden yapıldı.',erasP:'Bir çağın görevlerini bitirince sonraki çağın makineleri ve tarifleri açılır.',newsP:'Oyun açılırken yeni sürümü kendisi bulur. Yalnızca değişen dosyalar indirilir.',newIn:'{v} sürümündeki yenilikler',
+foot:'23:16 is a test version and anything may change.',art:'The pictures on this page are made from the game’s own machine models. They are not screenshots.'},
+tr:{title:'23:16 Yedi Diş Adası: hayatta kalma ve fabrika oyunu',nNew:'Yenilikler',nPc:'Sistem gereksinimi',nHow:'Kurulum',pitch:'Vadiye boş ellerle geliyorsun. Bir taş ve bir iple başlayıp fabrika kuruyor, gezegeni iyileştiriyorsun.',win:'Windows için indir',lin:'Linux için indir',test:'Ücretsiz test sürümü',
+erasH:'Dokuz çağ, bir vadi',erasH8:'Dokuz çağ, bir ada',isle:'Yedi Diş Adası',pitch8:'Her gece saat 23:16\'da telsizde bir ses seni çağırıyor, sonra ada karanlığa gömülüyor. Bir taş ve bir iple başla, ışığı yak, fabrika kur ve sesin kime ait olduğunu bul.',keysP8:'Bütün tuşlar ayarlardan değiştirilebilir.',art8:'Yer resimleri oyunun kendisinden, oyuncunun elleri oyunda farklı görünür. Makine resimleri oyunun kendi modellerinden yapıldı.',erasP:'Bir çağın görevlerini bitirince sonraki çağın makineleri ve tarifleri açılır.',newsP:'Oyun açılırken yeni sürümü kendisi bulur. Yalnızca değişen dosyalar indirilir.',newIn:'{v} sürümündeki yenilikler',
 pcH:'Hangi bilgisayar gerekli',pcWin:'Windows 10 veya 11, DirectX 12 destekleyen ekran kartı',pcLin:'Vulkan destekleyen ekran kartı',disk:'Disk alanı',langs:'Diller',langsV:'İngilizce, Azerbaycanca ve Türkçe',fpsH:'Ölçtüğümüz hız',fps1:'RTX 5080, 3840×2160, “Yüksek”, DLSS “Kalite”',fps1v:'60 FPS’e yakın',fps2:'RTX 3050 dizüstü, 1920×1080, 0.4.0 sürümü',
 fpsN:'Oyun hâlâ ağır. Zayıf bilgisayarda ayarlardan “Hafif mod” seç: RTX 5080’de hızı iki kattan fazla artırıyor. Resmî minimum gereksinim henüz yok.',
-w1:'İndirdiğin Wildworks-Setup.exe dosyasını aç ve klasörü seç.',w2:'Windows uyarı gösterirse “Ek bilgi”, sonra “Yine de çalıştır” seç. Dosya henüz imzalı değil.',w3:'Windows izin isterse “Evet” seç. Kurulum oyunu indirir ve masaüstüne kısayol koyar.',l1:'Arşivi aç.',l2:'Klasörde bu dosyayı çalıştır:',l3:'Oyun her açılışta yeni sürümü kendisi denetler.',
+w1:'İndirdiğin 23-16-Setup.exe dosyasını aç ve klasörü seç.',w2:'Windows uyarı gösterirse “Ek bilgi”, sonra “Yine de çalıştır” seç. Dosya henüz imzalı değil.',w3:'Windows izin isterse “Evet” seç. Kurulum oyunu indirir ve masaüstüne kısayol koyar.',l1:'Arşivi aç.',l2:'Klasörde bu dosyayı çalıştır:',l3:'Oyun her açılışta yeni sürümü kendisi denetler.',
 keysH:'Kontroller',keysP:'Tuşların çoğu ayarlardan değiştirilebilir.',f8:'Hata görürsen oyunda F8’e bas ve yaz. Raporla birlikte oyunun sürümü, ekran kartı, işlemci, ekran boyutu, FPS, oyundaki yerin, oyunun donma kayıtları ve IP adresin bu siteye gönderilir.',
-foot:'Wildworks bir test sürümüdür, her şey değişebilir.',art:'Bu sayfadaki resimler oyunun kendi makine modellerinden yapıldı, oyun ekranı değildir.'}};
+foot:'23:16 bir test sürümüdür, her şey değişebilir.',art:'Bu sayfadaki resimler oyunun kendi makine modellerinden yapıldı, oyun ekranı değildir.'}};
 document.querySelectorAll('[data-t]').forEach(e=>T.az[e.dataset.t]=e.textContent);
-Object.assign(T.az,{title:document.title,nNew:'Yeniliklər',newIn:'{v} versiyasında yeni',erasH8:'Doqquz dövr, bir ada',pitch8:'Boş əllə adaya düşürsən. Bir daş və bir ipdən başlayıb fabrik qurursan və planeti sağaldırsan.',keysP8:'Bütün düymələri ayarlarda dəyişmək olar.',art8:'Yerlərin şəkilləri oyunun özündəndir, oyunçunun əlləri oyunda başqa cür görünür. Maşın şəkilləri oyunun öz modellərindən çəkilib.'});
+Object.assign(T.az,{title:document.title,nNew:'Yeniliklər',newIn:'{v} versiyasında yeni',erasH8:'Doqquz dövr, bir ada',isle:'Yeddi Diş Adası',pitch8:'Hər gecə saat 23:16-da radioda bir səs səni çağırır, sonra ada qaranlığa düşür. Bir daş və bir ipdən başla, işığı yandır, fabrik qur və səsin kimin olduğunu tap.',keysP8:'Bütün düymələri ayarlarda dəyişmək olar.',art8:'Yerlərin şəkilləri oyunun özündəndir, oyunçunun əlləri oyunda başqa cür görünür. Maşın şəkilləri oyunun öz modellərindən çəkilib.'});
 const L=['az','en','tr'];
 // picture, then [name, line] in az, en, tr. Names are the game's own (GenesisEra.cpp).
 const ERAS=[
@@ -282,6 +282,12 @@ NEWS.unshift(['0.9.7',
   ['Birgə oyun üçün otaq','Dostluğu qəbul etmək oyunu başlatmır. Dostunu otağa dəvət edirsən, o gəlir, oyunu otağın sahibi başladır'],['A room for playing together','Accepting a friend no longer starts a game. Invite them to your room, they come in, and the host starts the game'],['Birlikte oyun için oda','Arkadaşlığı kabul etmek oyunu başlatmaz. Arkadaşını odaya davet edersin, gelir, oyunu oda sahibi başlatır'],
   ['Sahil, qaya və bitkilər','Sıldırım sahilin qayası artıq dartılmır, suyun kənarı hamardır, bitkilər yerə oturur'],['Shore, rock and plants','The rock of steep shores is no longer stretched, the water meets the land in a smooth line, and plants sit on the ground'],['Kıyı, kaya ve bitkiler','Dik kıyıların kayası artık uzamıyor, suyun kenarı düzgün, bitkiler yere oturuyor'],
   ...NEWS[0].slice(1)]);
+NEWS.unshift(['0.9.8',
+  ['Yeni ad, yeni hekayə','Oyunun adı indi 23:16-dır. Hər gecə bu saatda adanın cərəyanı yarım dəqiqə kəsilir. Radionu işlək saxlasan, səs sözünü bitirir. Hekayənin iki sonluğu var, dialoqlar altyazı ilədir'],['A new name, a new story','The game is called 23:16 now. Every night at that time the island loses its current for half a minute. Keep the radio alive and the voice gets to finish. There are two endings; the lines are in subtitles'],['Yeni ad, yeni hikâye','Oyunun adı artık 23:16. Her gece bu saatte adanın elektriği yarım dakika kesiliyor. Telsizi çalışır tutarsan ses sözünü bitiriyor. Hikâyenin iki sonu var, konuşmalar altyazılı'],
+  ['Köhnə oyunların qalır','Yeniləmə eyni qovluğa gəlir. Yadda saxladığın oyunlar açılır və hekayəyə elə oradan qoşulur'],['Your saved games stay','The update goes into the same folder. The games you saved open as before and join the story from where they are'],['Eski oyunların duruyor','Güncelleme aynı klasöre gelir. Kayıtlı oyunların açılır ve hikâyeye oradan katılır'],
+  ['Çantada bir növdən 250 həddi yoxdur','Hər slotda 40 əşya durur, dolanda növbəti slot dolur. Hər dövr çantaya 5 slot əlavə edir'],['No limit of 250 of a kind','Each slot holds 40 things and the next one fills after it. Every era adds 5 slots to the pack'],['Aynı türden 250 sınırı yok','Her yuvada 40 eşya durur, dolunca sıradaki dolar. Her çağ çantaya 5 yuva ekler'],
+  ['Bir neçə planın materialı birlikdə','Üç bina planlasan, zolaqda üçünə birdən nə qədər material lazım olduğunu görürsən'],['The material of several plans at once','Plan three buildings and the bar shows what all three need together'],['Birkaç planın malzemesi bir arada','Üç bina planlarsan çubukta üçüne birden ne kadar malzeme gerektiğini görürsün'],
+  ...NEWS[0].slice(1,13)]);
 const KEYS=[['W A S D','Hərəkət','Move','Hareket'],['Shift','Qaçış','Run','Koş'],['Space','Tullanma','Jump','Zıpla'],['Ctrl','Əyilmə','Crouch','Eğil'],['LMB','Alətlə vur (sol düymə)','Use the tool (left button)','Aleti kullan (sol tuş)'],['E','Götür, işlət','Take, use','Al, kullan'],['Q','Aləti dəyiş','Change tool','Alet değiştir'],['Tab','Çanta və hazırlama','Pack and crafting','Çanta ve üretim'],['B','Tikinti','Build','Yapı'],['R','Tikilini döndər','Turn what you build','Yapıyı döndür'],['X','Sök','Take down','Sök'],['C','Yataqların yeri','Where the beds are','Yatakların yeri'],['P','Fabrik pəncərəsi','Factory window','Fabrika penceresi'],['H','Ye','Eat','Ye','0.6.0'],['Z','Fabrikin surəti','Copy part of the factory','Fabrikayı kopyala','0.6.0'],['F5','Yadda saxla','Save','Kaydet'],['M','Kağız xəritə','Paper map','Kâğıt harita','0.8.0'],['Alt','Nə axtardığını seç (basılı tut)','Choose what to look for (hold)','Ne aradığını seç (basılı tut)','0.9.0'],['F7','Foto rejimi','Photo mode','Fotoğraf modu','0.9.0'],['F8','Xəta bildir','Report a bug','Hata bildir'],['Ctrl / Space','Suda: dal, yuxarı qalx','In water: dive, come up','Suda: dal, yukarı çık','0.9.3'],['F','Uzaqdan sök','Take down from afar','Uzaktan sök','0.9.3'],['T','Dostla danış (basılı saxla)','Talk to your friend (hold)','Arkadaşınla konuş (basılı tut)','0.9.3']];
 
 const $=i=>document.getElementById(i),el=(n,t)=>{const e=document.createElement(n);if(t)e.textContent=t;return e};

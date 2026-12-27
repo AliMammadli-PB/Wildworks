@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Wildworks bug reports for playmint.tr/game: takes reports from the game, lists them for the admin.
+"""23:16 bug reports for playmint.tr/game: takes reports from the game, lists them for the admin.
 Listens on localhost only; nginx puts basic auth in front of /game/admin."""
 import html, json, os, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -32,10 +32,10 @@ def page():
             rows = [json.loads(line) for line in f if line.strip()]
     e = html.escape
     out = ["<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-           "<title>Wildworks reports</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:24px;background:#14181a;color:#e6e6e0}"
+           "<title>23:16 reports</title><style>body{font:15px/1.5 system-ui,sans-serif;margin:24px;background:#14181a;color:#e6e6e0}"
            "article{border:1px solid #333b3d;border-radius:6px;padding:14px 16px;margin:0 0 14px;background:#1b2022}"
            "time{color:#f0b84a}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}p{white-space:pre-wrap;margin:8px 0;font-size:17px}small{color:#9aa3a3;display:block;overflow-wrap:anywhere}</style>"
-           f"<h1>Wildworks reports ({len(rows)})</h1>"]
+           f"<h1>23:16 reports ({len(rows)})</h1>"]
     for r in reversed(rows):  # ponytail: whole file on one page; add paging/delete past a few thousand reports
         info = " · ".join(f"{e(k)}: {e(v)}" for k, v in r.get("info", {}).items())
         log = f"<details><summary>log</summary><pre>{e(r['log'])}</pre></details>" if r.get("log") else ""

@@ -927,6 +927,7 @@ void UGenesisSession::MateTick(float Dt)
 		MateRig=MakeShared<FGXMate>();
 		MateRig->At=They.At;MateRig->Yaw=They.Yaw;MateRig->Bones=Bones;
 		UE_LOG(LogTemp,Display,TEXT("GENESIS friend's body: %s, %d bones, jacket %d"),*Wears->GetName(),Bones?Bones->Parent.Num():Rig->Parent.Num(),Co.Jacket);
+		if (Look) for (int32 I=0;I<Look->GetLODNum();I++) if (const auto* Step=Look->GetLODInfo(I)) UE_LOG(LogTemp,Display,TEXT("GENESIS friend's body, step %d: up to %.2f of the screen"),I,Step->ScreenSize.Default);
 	}
 	auto& M=*MateRig;
 	const auto& B=M.Bones?*M.Bones:*Rig;

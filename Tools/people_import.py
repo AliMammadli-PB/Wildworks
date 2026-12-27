@@ -68,6 +68,27 @@ def wet():   # strands of hair that hang in his face: one dark colour, a wet shi
         e = lib.create_material_expression(m, u.MaterialExpressionConstant, -350, 200); e.set_editor_property('r', v); assert lib.connect_material_property(e, '', p)
     assert lib.connect_material_property(c, '', P.MP_BASE_COLOR); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 
+# The friend's body has 173 thousand triangles, 107 of them hair. What share of them is drawn, and up to what size: 1 is as high as the screen;
+# at 90 degrees of sight it changes at about 5, 12 and 29 m.
+STEPS = ((1., 1.), (.5, .5), (.2, .2), (.07, .08))
+skel = u.get_editor_subsystem(u.SkeletalMeshEditorSubsystem)
+def steps(mesh, name):
+    at = f'{DEST}/LOD_{name}'; f = u.DataAssetFactory(); f.set_editor_property('data_asset_class', u.SkeletalMeshLODSettings)
+    how = u.load_asset(at) if eal.does_asset_exist(at) else tools.create_asset(f'LOD_{name}', DEST, u.SkeletalMeshLODSettings, f)
+    groups = []
+    for share, size in STEPS:
+        o = u.SkeletalMeshOptimizationSettings()
+        for k, v in dict(termination_criterion=u.SkeletalMeshTerminationCriterion.SMTC_NUM_OF_TRIANGLES, num_of_triangles_percentage=share, base_lod=0, max_bones_per_vertex=4).items(): o.set_editor_property(k, v)
+        g = u.SkeletalMeshLODGroupSettings()
+        for k, v in dict(screen_size=u.PerPlatformFloat(default=size), lod_hysteresis=.02, reduction_settings=o).items(): g.set_editor_property(k, v)
+        groups.append(g)
+    how.set_editor_property('lod_groups', groups); eal.save_loaded_asset(how, False)
+    mesh.set_editor_property('lod_settings', how)
+    assert skel.regenerate_lod(mesh, len(STEPS), False, False), 'no lighter bodies: is the plugin Skeletal Mesh Simplifier (SkeletalReduction) on?'
+    corners = [skel.get_num_verts(mesh, i) for i in range(skel.get_lod_count(mesh))]
+    u.log_warning(f'WW people: {name}, corners at each step {corners}, wanted about {[round(corners[0] * share) for share, _ in STEPS]}')
+    assert len(corners) == len(STEPS) and all(b < a * .75 for a, b in zip(corners, corners[1:])), corners
+
 for f in sorted(SRC.glob('GX_*.glb')):
     name = f.stem
     if name != 'GX_Mate' and name not in LONG: continue   # the others are only for the films
@@ -108,7 +129,7 @@ for f in sorted(SRC.glob('GX_*.glb')):
         if plain: lib.set_material_instance_scalar_parameter_value(x, 'Rough', .3 if what == 'Dirnaq' else .62)
         lib.update_material_instance(x); eal.save_loaded_asset(x, False); s.set_editor_property('material_interface', x); worn.append(what)
     mesh.set_editor_property('materials', slots); eal.save_loaded_asset(mesh, False); assert eal.rename_asset(mesh.get_path_name(), f'{DEST}/{name}')
-    if name == 'GX_Mate': assert 'Jacket' in worn, worn
+    if name == 'GX_Mate': assert 'Jacket' in worn, worn; steps(u.load_asset(f'{DEST}/{name}'), name); eal.save_asset(f'{DEST}/{name}', False)
     else:
         clip = next((a for a in got if isinstance(a, u.AnimSequence)), None); assert clip, f'{name}: no clip among {[a.get_name() for a in got]}'
         assert abs(clip.get_play_length() - LONG[name]) < .2, f'{name}: {clip.get_play_length():.2f} s, the code counts on {LONG[name]}'

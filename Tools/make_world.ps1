@@ -11,7 +11,7 @@ $editor = Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 # name, more arguments. py: plain Python (numpy, scipy, pillow), no editor.
 $steps = @(
     @('py:island_make', ''), @('py:island_surfaces', ''),
-    @('ui_import', ''), @('interface_import', ''), @('factory_import', '-wwfield'), @('machines_import', ''), @('people_import', ''), @('found_import', ''), @('found_skins', ''), @('rubble_import', ''), @('detail_import', ''), @('leaf_skins', ''), @('limb_import', ''), @('works_import', ''), @('tool_sockets', ''), @('fir_bark', '-wwfoot'), @('roots_import', ''), @('vale_stream', '-wwlook'), @('animals_import', ''), @('lighter', ''),
+    @('ui_import', ''), @('interface_import', ''), @('factory_import', '-wwfield'), @('machines_import', ''), @('people_import', ''), @('mate_steps', ''), @('found_import', ''), @('found_skins', ''), @('rubble_import', ''), @('detail_import', ''), @('leaf_skins', ''), @('limb_import', ''), @('works_import', ''), @('tool_sockets', ''), @('fir_bark', '-wwfoot'), @('roots_import', ''), @('vale_stream', '-wwlook'), @('animals_import', ''), @('lighter', ''),
     @('real_import', ''), @('audio_import', ''), @('map_import', ''), @('rain_fx', ''), @('air_fx', ''), @('heat', ''), @('genesis_catalog', ''),
     @('island_ground', ''), @('plains_ground', '-wwisland'), @('ground_hole', ''), @('detail_import', ''), @('island_water', ''), @('under_fx', ''), @('stone', ''), @('film_import', ''), @('trunk_twins', ''), @('tree_sockets', ''), @('notch_fx', ''), @('island_build', ''))
 $on = $From -eq ''

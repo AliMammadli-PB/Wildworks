@@ -30,7 +30,7 @@ FVector UGenesisSession::Socket(const FGXUnit& U) const
 	if (U.Kind=="OldBox") return U.Pos+Face.RotateVector(FVector(0,0,110));
 	if (U.Kind=="Radio") return U.Pos+Face.RotateVector(FVector(-6,0,14)); // at the back of the case
 	if (U.Kind=="Reader") return U.Pos+Face.RotateVector(FVector(-15,12.8,6.9)); // its cable goes in low at the back
-	if (U.Kind=="Antenna") return U.Pos+Face.RotateVector(FVector(14,0,104)); // the box on its mast
+	if (U.Kind=="Antenna") return U.Pos+Face.RotateVector(FVector(-55,-24.5,3)); // the end of its cable, by the stones
 	if (UGenesisSave::Relay(U.Kind)&&!(U.Big&&U.Kind=="Booster")) return U.Pos+Face.RotateVector(FVector(-50,57,82)); // on a corner: belts pass at the sides
 	if (U.Kind=="TruckStop") return U.Pos+Face.RotateVector(FVector(-197,16,112)); // on the post at its back
 	if (U.Kind=="CableTower") return U.Pos+Face.RotateVector(FVector(-114,118,112)); // on a leg

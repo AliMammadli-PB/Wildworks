@@ -492,3 +492,6 @@ ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `Surface
 ## Rauf by the fire of 23:16 (2026-12-27)
 `Art/genesis/people/GX_RaufSits.glb`: body, face, clothes and hair are Microsoft Rocketbox's (Male_Adult_17, the hair of Male_Adult_20), MIT, as the people above; the wet strands, the pose and the breathing are our own.
 `Art/genesis/found/GX_SeatStump.glb` (`Tools/seat_stump.py`): our own shape under the bark and end grain of the bed's logs (`GX_Bed.glb`, CC0, above).
+
+## The antenna of 23:16 (2026-12-27)
+`Art/genesis/found/GX_Antenna.glb`, `Icon_Antenna.png`: modelled and painted by scripts of our own. Photographs under the paint, all CC0 1.0, Poly Haven: `bark_brown_01`, `rock_boulder_dry`, `rock_face`; the peeled wood, the copper, the cable and the tape are drawn by script.

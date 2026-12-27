@@ -47,7 +47,7 @@ void UGenesisSession::SpawnUnit(const FGXUnit& U)
 	const FRotator Face(0,U.Yaw,0);
 	if (U.Kind=="Burner") Model("BurnerWheel"); // Socket asks whether it wears its own body
 	const bool Plugged=S->Def(U.Kind)->Power!=0||UGenesisSave::Packs(U.Kind)>0;
-	if (Plugged&&U.Kind!="Lamp"&&U.Kind!="Radio"&&U.Kind!="Reader")
+	if (Plugged&&U.Kind!="Lamp"&&U.Kind!="Radio"&&U.Kind!="Reader"&&U.Kind!="Antenna")
 	{
 		// The socket its wire goes into, and a lamp above it: green while it works.
 		V.Light=Spawn("Plug",Socket(U),PlugYaw(U),false);

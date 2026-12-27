@@ -433,11 +433,13 @@ void UWWUserSettings::LightStep(int32 Level)
 		Loose = LooseOf = -1;
 		return;
 	}
+	// The first two have it all drawn up anew, the third goes with the second, and another size of the light's store makes that anew.
+	static const TSet<FString> Fixed = { TEXT("r.Lumen.DiffuseIndirect.Allow"), TEXT("r.MeshCardRepresentation.SkeletalMesh"), TEXT("r.RayTracing.Geometry.SkeletalMeshes"), TEXT("r.LumenScene.SurfaceCache.AtlasSize") };
 	int32 Changed = 0;
 	for (const auto& Part : *Parts)
 	{
 		const FString Name = Part.Key.ToString(), Want = Part.Value.GetValue();
-		if (Name == TEXT("r.Lumen.DiffuseIndirect.Allow")) continue;
+		if (Fixed.Contains(Name)) continue;
 		if (auto* One = IConsoleManager::Get().FindConsoleVariable(*Name); One && One->GetString() != Want) { One->Set(*Want, ECVF_SetByScalability); ++Changed; }
 	}
 	if (Loose != Level) WWNote(TEXT("WW picture: the light to %d by its parts, %d changed; the group stands at %d"), Level, Changed, Is);

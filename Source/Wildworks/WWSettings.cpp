@@ -416,11 +416,39 @@ static void GeometryDetail(const UWWUserSettings* Settings)
 // Adaptive resolution, called about twice a second with the smoothed frame rate. The engine's own dynamic resolution
 // does not run on Vulkan, so this moves the render scale itself: down 5 % when under the target, back up when well over.
 // ponytail: steps on a timer, no GPU-time prediction; switch to r.DynamicRes if the Vulkan RHI ever supports it.
+// The light's group has one switch in it, whether there is bounced light at all, that makes the engine draw up everything in the world anew, even where it stays as it is: 400 ms (T170). That switch
+// is the same from step 1 up, so the other variables of the step are set by themselves. Between there and step 0 the whole group goes: only that helps a card that is so far behind.
+void UWWUserSettings::LightStep(int32 Level)
+{
+	auto* Whole = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.GlobalIlluminationQuality"));
+	if (!Whole || Level < 0) return;
+	static int32 Loose = -1, LooseOf = -1; // the step its parts are at, and the group's own at that time
+	const int32 Is = Whole->GetInt();
+	if (LooseOf != Is) Loose = -1; // it was set as a whole since
+	if (Loose < 0 && Is == Level) return;
+	const FConfigSection* Parts = (Level > 0) == (Is > 0) ? GConfig->GetSection(*FString::Printf(TEXT("GlobalIlluminationQuality@%s"), Level > 3 ? TEXT("Cine") : *FString::FromInt(Level)), false, GScalabilityIni) : nullptr;
+	if (!Parts)
+	{
+		Whole->SetWithCurrentPriority(Level);
+		Loose = LooseOf = -1;
+		return;
+	}
+	int32 Changed = 0;
+	for (const auto& Part : *Parts)
+	{
+		const FString Name = Part.Key.ToString(), Want = Part.Value.GetValue();
+		if (Name == TEXT("r.Lumen.DiffuseIndirect.Allow")) continue;
+		if (auto* One = IConsoleManager::Get().FindConsoleVariable(*Name); One && One->GetString() != Want) { One->Set(*Want, ECVF_SetByScalability); ++Changed; }
+	}
+	if (Loose != Level) WWNote(TEXT("WW picture: the light to %d by its parts, %d changed; the group stands at %d"), Level, Changed, Is);
+	Loose = Level;
+	LooseOf = Is;
+}
 void UWWUserSettings::Lean(bool bOn)
 {
 	bLean = bOn;
-	const int32 Mine = Eased < 0 ? GetGlobalIlluminationQuality() : FMath::Min(GetGlobalIlluminationQuality(), Eased), Want = bOn ? FMath::Min(Mine, 2) : Mine;
-	if (auto* Light = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.GlobalIlluminationQuality")); Light && Light->GetInt() != Want) Light->SetWithCurrentPriority(Want);
+	const int32 Mine = Eased < 0 ? GetGlobalIlluminationQuality() : FMath::Min(GetGlobalIlluminationQuality(), Eased);
+	LightStep(bOn ? FMath::Min(Mine, 2) : Mine);
 }
 using FGroupOf = int32 (UGameUserSettings::*)() const;
 void UWWUserSettings::Told()
@@ -477,10 +505,12 @@ void UWWUserSettings::Ease(int32 To, bool bUnseen)
 			const bool bStops = Group.Value == &UGameUserSettings::GetVisualEffectQuality || Group.Value == &UGameUserSettings::GetFoliageQuality;
 			const int32 At = bStops ? Thinned : To >= 0 && Group.Value == &UGameUserSettings::GetTextureQuality ? FMath::Max(To, 2) : To; // below High all virtual textures are made anew; their room shrinks by itself (GeometryDetail)
 			const int32 Mine = (this->*Group.Value)(), Want = At < 0 ? Mine : FMath::Min(Mine, At);
-			if (Var->GetInt() == Want) continue;
+			const bool bLight = Group.Value == &UGameUserSettings::GetGlobalIlluminationQuality;
+			if (!bLight && Var->GetInt() == Want) continue;
 			const double Began = FPlatformTime::Seconds();
-			Var->SetWithCurrentPriority(Want);
-			if (const double Took = (FPlatformTime::Seconds() - Began) * 1000; Took > 15) WWNote(TEXT("WW picture: %s to %d stood the game for %.0f ms"), Group.Key, Want, Took); // which of them does is not known yet (T170)
+			if (bLight) LightStep(bLean ? FMath::Min(Want, 2) : Want);
+			else Var->SetWithCurrentPriority(Want);
+			if (const double Took = (FPlatformTime::Seconds() - Began) * 1000; Took > 15) WWNote(TEXT("WW picture: %s to %d stood the game for %.0f ms"), Group.Key, Want, Took);
 		}
 	const double Last = FPlatformTime::Seconds();
 	GeometryDetail(this);

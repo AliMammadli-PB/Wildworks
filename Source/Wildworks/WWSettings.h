@@ -79,6 +79,7 @@ public:
 	// The light that things throw on one another is drawn a step coarser for now, because the card falls behind (Adapt): a tenth faster, and hardly seen.
 	bool bLean = false;
 	void Lean(bool bOn);
+	static void LightStep(int32 Level); // the light's group to that step without standing the game
 	// Where fewer pixels were not enough, no quality group is drawn higher than this step for now; -1: all as chosen. The choice itself stays in the menu and in the
 	// file, the player is told, and it goes back up by itself (Strain). It used to be written over the choice: one busy minute left the game at Low for good.
 	int32 Eased = -1;

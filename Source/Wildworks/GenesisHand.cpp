@@ -519,6 +519,7 @@ struct FGXHand
 			What+=TEXT(" ?? it is not over");WWNote(TEXT("HAND ?? the match is not over after %.0f s"),Clock);
 			return true;
 		}
+		if (Order==TEXT("light")) {UWWUserSettings::LightStep(int32(Number(1)));return true;} // as the game itself steps it in play
 		if (Order==TEXT("var")) // what a change of the picture costs shows in the diary's next long frame
 		{
 			if (auto* Var=IConsoleManager::Get().FindConsoleVariable(*Word(1)))

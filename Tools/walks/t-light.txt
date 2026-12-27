@@ -1,0 +1,22 @@
+# The light a step coarser and back as the game itself does it in play (T170): no frame near these may be long, but for the one down to 0 and the one up from it.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1280 -resy=720 -wwpreset=3 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 20
+mark
+light 2
+wait 5
+expect worst < 120
+mark
+light 1
+wait 5
+expect worst < 120
+mark
+light 3
+wait 5
+expect worst < 120
+mark
+light 0
+wait 5
+light 3
+wait 5
+quit

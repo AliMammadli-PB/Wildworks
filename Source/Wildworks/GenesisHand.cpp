@@ -321,6 +321,11 @@ struct FGXHand
 			for (const auto& Weak:G->Young) if (const auto* A=Weak.Get()) One(A->GetStaticMeshComponent()->GetStaticMesh(),A->GetActorTransform());
 			return Off<1e18;
 		}
+		if (What.StartsWith(TEXT("spot:"))) // a place of the story: spot:Tape
+		{
+			const FVector P=G->Signal->Spot(*What.RightChop(5));
+			return !P.IsZero()&&Take(P,40);
+		}
 		const bool bTree=What==TEXT("Tree"),bRock=What==TEXT("Rock"),bAnimal=What==TEXT("Animal");
 		for (TActorIterator<AWWResourceNode> A(G->C->GetWorld());A;++A)
 			if (!A->bSpent&&(bTree?A->RequiredTool==EWWTool::Axe&&A->TrunkRadius>0:bRock?A->RequiredTool==EWWTool::Pickaxe:A->TrunkRadius<=0&&A->Item==K))
@@ -440,6 +445,7 @@ struct FGXHand
 				G->Sort();
 				return true;
 			}
+			if (Order==TEXT("places")) {What+=G->Signal->Places();return true;} // what the story has put on the island, and how it lies there
 			if (Order==TEXT("story")) {G->Signal->Jump(Word(1));return true;} // as if everything of the story up to that step were done: story beds
 			if (Order==TEXT("scene")) {if (!G->Story->Play(*Word(1))) What+=TEXT(" ?? no such scene");return true;} // scene yuxu
 			if (Order==TEXT("answers")) {G->Story->bAuto=Number(1,1)>0;return true;} // answers 1: its keys are pressed for the player

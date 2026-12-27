@@ -133,12 +133,9 @@ void FGXSignal::Lay()
 		if (!Cloth) Cloth=Mesh(TEXT("/Game/Genesis/Found/CanopyHeath/StaticMeshes/CanopyHeath.CanopyHeath"));
 		Put(TEXT("Canopy"),Cloth,Lies,float(Way.Rotation().Yaw+35),false);
 		const FVector Half=Home.Land(FMath::Lerp(Start,Lies,.45));
-		const AWWResourceNode* Tree=nullptr;
-		for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) if (A->RequiredTool==EWWTool::Axe&&(!Tree||FVector::DistSquared2D(A->GetActorLocation(),Half)<FVector::DistSquared2D(Tree->GetActorLocation(),Half))) Tree=*A;
-		const FVector Trunk=Tree?Tree->GetActorLocation():Half,Side=(Start-Trunk).GetSafeNormal2D();
-		const FVector Hangs=Tree?FVector(Trunk.X,Trunk.Y,Home.Land(Trunk+Side*70).Z)+Side*34+FVector(0,0,168):Half+FVector(0,0,60);
-		Spots.Add("Vest",Hangs);
-		Put(TEXT("Vest"),Found(TEXT("Vest")),Hangs,float(Side.Rotation().Yaw),false);
+		VestAt=Half;bVestFell=false;VestTree=nullptr;
+		Spots.Add("Vest",Half+FVector(0,0,8));
+		Put(TEXT("Vest"),Found(TEXT("Vest")),Half+FVector(0,0,8),0,false)->SetActorRotation(FRotator(90,0,0)); // on the ground, until there are trees round it to hang on
 	}
 	// The ship: the table stands on the sand under its side, where it can be walked round.
 	if (const FVector Wreck=Place(TEXT("Wreck"));!Wreck.IsZero())
@@ -208,6 +205,68 @@ void FGXSignal::Lay()
 	Shape1();
 	Home.Sort();
 }
+FString FGXSignal::Places() const
+{
+	FString All;
+	for (const auto& One:Props) if (const auto* A=One.Value.Get())
+	{
+		const auto* M=A->GetStaticMeshComponent();
+		const FBox Box=M->Bounds.GetBox();
+		double Low=1e18,High=-1e18;
+		for (int32 I=0;I<9;I++)
+		{
+			const FVector Under=Home.Land(FVector(FMath::Lerp(Box.Min.X,Box.Max.X,.15+.35*(I%3)),FMath::Lerp(Box.Min.Y,Box.Max.Y,.15+.35*(I/3)),Box.Max.Z));
+			Low=FMath::Min(Low,Under.Z);High=FMath::Max(High,Under.Z);
+		}
+		const FVector Size=Box.GetSize();
+		All+=FString::Printf(TEXT(" | %s %s%s %.0fx%.0fx%.0f cm, its foot %.0f to %.0f cm over the ground, %.0f m away%s"),*One.Key.ToString(),M->GetStaticMesh()?*M->GetStaticMesh()->GetName():TEXT("NO MESH"),A->IsHidden()||!M->IsVisible()?TEXT(" (not seen)"):TEXT(""),
+			Size.X,Size.Y,Size.Z,Box.Min.Z-High,Box.Min.Z-Low,FVector::Dist2D(Box.GetCenter(),C->GetActorLocation())/100,Home.InWater(Box.GetCenter())?TEXT(", under water"):TEXT(""));
+	}
+	return All;
+}
+// Rauf's jacket hangs on the tree nearest to its place. The wide wood is only made of trees one can touch while he is near, so the tree is looked for when he comes.
+void FGXSignal::HangVest()
+{
+	auto* Jacket=Props.FindRef("Vest").Get();
+	if (!Jacket||bVestFell||VestAt.IsZero()) return;
+	auto Unpeg=[&]{if (auto* Peg=Props.FindRef("Peg").Get()) Peg->Destroy();Props.Remove("Peg");};
+	if (Has(TEXT("S.vest"))) {Unpeg();VestAt=FVector::ZeroVector;return;}
+	if (VestTree.IsValid())
+	{
+		if (!VestTree->bSpent) return;
+		// He has felled it: then it lies on the ground, on its back.
+		const FVector Lies=Home.Land(Jacket->GetActorLocation())+FVector(0,0,8);
+		Jacket->SetActorLocationAndRotation(Lies,FRotator(90,Jacket->GetActorRotation().Yaw,0));
+		Spots.Add("Vest",Lies);bVestFell=true;
+		Unpeg();
+		return;
+	}
+	const double Now=FPlatformTime::Seconds();
+	if (Now<VestLook||FVector::DistSquared2D(C->GetActorLocation(),VestAt)>4500.*4500) return;
+	VestLook=Now+3;
+	AWWResourceNode* Tree=nullptr;
+	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
+		if (A->RequiredTool==EWWTool::Axe&&!A->bSpent&&A->TrunkRadius*A->GetActorScale3D().X>10&&FVector::DistSquared2D(A->GetActorLocation(),VestAt)<(Tree?FVector::DistSquared2D(Tree->GetActorLocation(),VestAt):3000.*3000)) Tree=*A;
+	if (!Tree) return;
+	const FVector Trunk=Tree->Trunk?Tree->Trunk->GetComponentLocation():Tree->GetActorLocation(),Side=(Place(TEXT("Start"))-Trunk).GetSafeNormal2D();
+	FVector Hangs=FVector(Trunk.X,Trunk.Y,Home.Land(Trunk+Side*70).Z)+Side*34+FVector(0,0,168);
+	// Trunks are thick and thin: by its loop, on a peg in the bark.
+	if (FHitResult Bark;Tree->ActorLineTraceSingle(Bark,Hangs+Side*200,Hangs-Side*34,ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(GenesisVest),true))) Hangs=Bark.ImpactPoint+Side*7;
+	VestTree=Tree;
+	const float Yaw=float(Side.Rotation().Yaw);
+	Jacket->SetActorLocationAndRotation(Hangs,FRotator(0,Yaw,0));
+	Spots.Add("Vest",Hangs);
+	auto* Peg=Props.FindRef("Peg").Get();
+	if (!Peg)
+	{
+		Peg=Home.Spawn("Cube",Hangs,Yaw,false);
+		Peg->SetActorScale3D(FVector(.13,.012,.012));Peg->Tags.Add("GenesisThing");Props.Add("Peg",Peg);
+		Home.Color(Peg->GetStaticMeshComponent(),FLinearColor(.05f,.035f,.025f));
+	}
+	Peg->SetActorLocationAndRotation(Hangs-FVector(0,0,1.5)-Side*3,FRotator(0,Yaw,0));
+	UE_LOG(LogTemp,Display,TEXT("WW 2316: the jacket hangs at %s, %.0f m from its place"),*Hangs.ToCompactString(),FVector::Dist2D(Hangs,VestAt)/100);
+}
+
 // What is there as far as the story is: a thing that was taken is gone.
 void FGXSignal::Shape1()
 {
@@ -217,6 +276,7 @@ void FGXSignal::Shape1()
 	};
 	Show(TEXT("Tape"),!Has(TEXT("S.beds")));
 	Show(TEXT("Vest"),!Has(TEXT("S.vest")));
+	HangVest();
 	Show(TEXT("Reader"),!Has(TEXT("S.reader")));
 	// From the night of the tape on, the bed he built himself has the plate of the old ones on the rail at its foot. Nobody put it there, and nobody says a word of it.
 	const auto* Bed=Has(TEXT("S.tape"))?S->Units.FindByPredicate([&](const FGXUnit& U){return U.Id==S->HomeBed&&U.Kind=="Bed";}):nullptr;

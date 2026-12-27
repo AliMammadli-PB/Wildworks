@@ -495,3 +495,6 @@ ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `Surface
 
 ## The antenna of 23:16 (2026-12-27)
 `Art/genesis/found/GX_Antenna.glb`, `Icon_Antenna.png`: modelled and painted by scripts of our own. Photographs under the paint, all CC0 1.0, Poly Haven: `bark_brown_01`, `rock_boulder_dry`, `rock_face`; the peeled wood, the copper, the cable and the tape are drawn by script.
+
+## Rauf's life jacket, 23:16 (2026-12-27)
+`Art/genesis/found/GX_Vest.glb`: modelled and painted by scripts of our own (`Art/blender/saga.py` of the designer's folder), no photograph and no real maker's mark in it.

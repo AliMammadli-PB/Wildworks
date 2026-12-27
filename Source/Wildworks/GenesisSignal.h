@@ -118,5 +118,11 @@ private:
 	int32 Rounds=0;      // how often the last night by the fire has come again
 	TMap<FName,FVector> Spots;
 	TMap<FName,TWeakObjectPtr<class AStaticMeshActor>> Props;
+	TWeakObjectPtr<class AWWResourceNode> VestTree; // what Rauf's jacket hangs on
+	FVector VestAt=FVector::ZeroVector;
+	double VestLook=0;
+	bool bVestFell=false;
+	void HangVest();
+	FString Places() const; // for the walks: what stands where, and how it lies on the ground
 	TWeakObjectPtr<class UPointLightComponent> Blaze;
 };

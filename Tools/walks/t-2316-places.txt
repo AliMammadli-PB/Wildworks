@@ -1,0 +1,71 @@
+# 23:16 on foot from place to place: every thing of the story is walked up to, read and taken with the key a player takes it with. Whoever looks over the walk reads whether each foot stands on the ground (places).
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=6 -gxhandfile=<this file>
+world
+wait 5
+answers 1
+sky 0
+hour 10
+story whole
+wait 6
+places
+near spot:Tape 1.6
+wait 4
+read
+places
+tap E
+await 60 story:beds = 1
+wait 15
+read
+hour 10
+story antenna
+wait 6
+near spot:Vest 12
+wait 5
+near spot:Vest 1.6
+wait 4
+read
+places
+tap E
+await 60 story:vest = 1
+wait 25
+hour 10
+near spot:Canopy 3
+wait 4
+read
+tap E
+await 60 story:trail = 1
+wait 15
+hour 10
+near spot:Ship 1.8
+wait 4
+read
+tap E
+await 90 story:ship = 1
+wait 25
+read
+hour 10
+story tea
+wait 6
+near spot:Reader 1.6
+wait 4
+read
+tap E
+await 60 story:reader = 1
+wait 10
+hour 10
+near spot:Door 2
+wait 4
+read
+# the gate under the water: down to it, and in
+story lastfire
+wait 6
+hour 10
+near spot:Gate 3
+wait 3
+read
+places
+tap E
+await 120 story:tower = 1
+wait 20
+read
+quit

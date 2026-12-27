@@ -160,6 +160,12 @@ void FGXSignal::Lay()
 	{
 		const FVector Foot=Home.TowerAt.GetLocation();
 		Spots.Add("Door",Home.TowerAt.TransformPosition(FVector(360,0,15)));
+		// To the right of the door an old drawing hangs on the wall: the rock, the bolt, the way in under the water. The wall is round and leans in as it goes up.
+		if (auto* Sheet=Found(TEXT("Diagram")))
+		{
+			const FVector Out1=FRotator(0,24.2,0).Vector();
+			Put(TEXT("Diagram"),Sheet,Home.TowerAt.TransformPosition(Out1*314+FVector(0,0,120)),0,false)->SetActorRotation(Home.TowerAt.GetRotation()*FRotator(6.5,24.2,0).Quaternion());
+		}
 		bool bGate=false;
 		for (double Far=900;Far<9000&&!bGate;Far+=150) for (int32 I=0;I<24&&!bGate;I++)
 		{
@@ -202,6 +208,17 @@ void FGXSignal::Shape1()
 	Show(TEXT("Tape"),!Has(TEXT("S.beds")));
 	Show(TEXT("Vest"),!Has(TEXT("S.vest")));
 	Show(TEXT("Reader"),!Has(TEXT("S.reader")));
+	// From the night of the tape on, the bed he built himself has the plate of the old ones on the rail at its foot. Nobody put it there, and nobody says a word of it.
+	const auto* Bed=Has(TEXT("S.tape"))?S->Units.FindByPredicate([&](const FGXUnit& U){return U.Id==S->HomeBed&&U.Kind=="Bed";}):nullptr;
+	const FVector Foot=Bed?FTransform(FRotator(0,Bed->Yaw,0),Bed->Pos).TransformPosition(FVector(101.5,0,30)):FVector::ZeroVector;
+	if (auto* A=Props.FindRef("Plate4").Get();A&&(!Bed||FVector::DistSquared(A->GetActorLocation(),Foot)>1)) {A->Destroy();Props.Remove("Plate4");}
+	if (Bed&&!Props.Contains("Plate4"))
+		if (auto* Sheet=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_Plate4/StaticMeshes/GX_Plate4.GX_Plate4"),nullptr,LOAD_NoWarn|LOAD_Quiet))
+		{
+			auto* A=Home.Spawn("Cube",Foot,Bed->Yaw,false);
+			A->GetStaticMeshComponent()->SetStaticMesh(Sheet);A->Tags.Add("GenesisThing");
+			Props.Add("Plate4",A);
+		}
 	Show(TEXT("Plank"),!Has(TEXT("S.tower")));
 	if (auto* A=Props.FindRef("Gate").Get()) if (auto* L=A->FindComponentByClass<UPointLightComponent>()) L->SetVisibility(Has(TEXT("S.lastfire"))&&!Has(TEXT("S.end")));
 	// The well burns from the night its valve stood still until the filters are on it.

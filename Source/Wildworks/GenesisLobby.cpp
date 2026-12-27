@@ -554,7 +554,7 @@ void FGXLobby::DrawChoice(FGXPaint& P,double X,double Wide)
 			float Together=0;
 			for (const auto& M:K.Mates) Together+=M.Together;
 			P.Squeeze(World(N,false),X+16,At+20,20,float(B.GetSize().X*.64),bIs||On?FLinearColor::White:Text);
-			P.Squeeze(FString::Printf(TEXT("Slot %d, "),N)+(Together>60?Fill(GX("birlikdə {0}","together for {0}","birlikte {0}"),Home.Played(Together)):Home.Played(K.Time)),B.Max.X-14,At+20,17,float(B.GetSize().X*.32),Smoky,nullptr,2);
+			P.Squeeze(FString::Printf(TEXT("Slot %d, "),N)+(Together>60?Fill(GX("birlikdə {0}","together for {0}","birlikte {0}"),Home.Played(Together)):Home.Played(K.Played)),B.Max.X-14,At+20,17,float(B.GetSize().X*.32),Smoky,nullptr,2);
 		}
 		if (FromWorld>0) Button(P,TEXT("wup"),FBox2D(FVector2D(X+Wide-56,Y),FVector2D(X+Wide,Y+40)),FString::Printf(TEXT("↑ %d"),FromWorld),[this] {FromWorld-=2;Spots.At=TEXT("wup");},0,17);
 		if (const int32 More=All.Num()-Rows-FromWorld;More>0) Button(P,TEXT("wdown"),FBox2D(FVector2D(X+Wide-56,Y+(Rows-1)*Step),FVector2D(X+Wide,Y+Rows*Step-4)),FString::Printf(TEXT("↓ %d"),More),[this] {FromWorld+=2;Spots.At=TEXT("wdown");},0,17);

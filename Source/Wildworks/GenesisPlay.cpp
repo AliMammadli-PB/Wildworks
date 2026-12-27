@@ -1143,6 +1143,8 @@ void UGenesisSession::WorkTick(float Dt)
 {
 	if(!C->bMenu||FGXCoop::Get().Two())
 	{
+		if (S->Played<0) S->Played=S->Time>1200?S->Time:0; // a new game begins at two in the afternoon, 1080 s into its clock
+		S->Played+=Dt;
 		S->Time+=Dt*Signal->Clock();
 		Acc+=Dt*Signal->Works();
 		auto& Co=FGXCoop::Get();

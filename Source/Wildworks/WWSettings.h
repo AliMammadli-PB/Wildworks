@@ -93,13 +93,14 @@ public:
 	/** The step it had to stay at for minutes on end: the next start begins there and tries to go up again. -1: none. */
 	UPROPERTY(config) int32 Measured = -1;
 	UPROPERTY(config) FString MeasuredOn; // the build, card, driver and lines it was measured with; with others it counts for nothing
-	void Rise(); // the menu hides the game: what has room for it goes up one step now
+	void Rise(); // the menu, a scene or the dark of a night hides the game: what has room for it goes up now
 	void Told(); // to the diary: all of them once, then what was changed
 	void Chose(); // the player has set something himself: it is drawn as he set it
 	virtual void SaveSettings() override; // the engine writes down what is set, not what was chosen: never the coarser step
 private:
 	bool Strain(float FPS, float Could, bool bMore, bool bFull);
 	bool bRises = false, bLightRises = false; // there is room for a step up; it waits for Rise
+	float Spare = 1; // how many times the frame rate it needs the card could do, at the least, while that room was seen
 	int32 Starved = 0, Roomy = 0, Patience = 40, Stood = 0; // in half seconds
 	bool bRose = false;
 public:

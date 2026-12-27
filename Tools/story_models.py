@@ -14,6 +14,7 @@ MODELS = {
     'OldBedA': ('GX_OldBedA.glb', None, (), 90, None), 'OldBedB': ('GX_OldBedB.glb', None, (), 90, None), 'OldBedC': ('GX_OldBedC.glb', None, (), 90, None),   # the foot, with its plate, to +X
     'ScratchWall': ('GX_ScratchWall.glb', None, (), 90, None),
     'WallRubble': ('GX_WallRubble.glb', None, (), 90, None), 'OldCup': ('GX_EnamelCup.glb', None, (), 90, None),
+    **{n: (f'GX_{n}.glb', None, (), 90, None) for n in ('Reader', 'Antenna', 'Vest', 'ShipTable', 'Canopy', 'Diagram', 'Plate4')},   # the vest hangs from zero; the drawing and the plate have their backs at zero
 }
 
 def read(f):

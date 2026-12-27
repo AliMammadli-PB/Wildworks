@@ -477,7 +477,10 @@ void UWWUserSettings::Ease(int32 To, bool bUnseen)
 			const bool bStops = Group.Value == &UGameUserSettings::GetVisualEffectQuality || Group.Value == &UGameUserSettings::GetFoliageQuality;
 			const int32 At = bStops ? Thinned : To >= 0 && Group.Value == &UGameUserSettings::GetTextureQuality ? FMath::Max(To, 2) : To; // below High all virtual textures are made anew; their room shrinks by itself (GeometryDetail)
 			const int32 Mine = (this->*Group.Value)(), Want = At < 0 ? Mine : FMath::Min(Mine, At);
-			if (Var->GetInt() != Want) Var->SetWithCurrentPriority(Want);
+			if (Var->GetInt() == Want) continue;
+			const double Began = FPlatformTime::Seconds();
+			Var->SetWithCurrentPriority(Want);
+			if (const double Took = (FPlatformTime::Seconds() - Began) * 1000; Took > 15) WWNote(TEXT("WW picture: %s to %d stood the game for %.0f ms"), Group.Key, Want, Took);
 		}
 	GeometryDetail(this);
 }
@@ -495,7 +498,7 @@ void UWWUserSettings::Rise()
 	else if (bRises && Eased >= 0)
 	{
 		const int32 Mine = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality());
-		const int32 Next = Eased + 1 >= Mine ? -1 : Eased + 1;
+		const int32 Up = Eased + (Spare > 2.2f ? 2 : 1), Next = Up >= Mine ? -1 : Up;
 		Ease(Next, Thinned >= 0 && (Next < 0 || Thinned < Next)); // the effects and plants come along if they are behind: from a game begun at a lower level they stayed at 0 to its end (T168)
 		Roomy = Stood = 0; Starved = -8; bRose = true;
 		WWNote(TEXT("WW adaptive: drawn at preset %d again, %d is chosen"), Eased < 0 ? Mine : Eased, Mine);
@@ -529,7 +532,7 @@ bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
 	{
 		if (bRose && Stood < 240) Patience = FMath::Min(Patience * 2, 1200); // it went up and could not stay there: the next try comes later
 		Ease(FPS < 12.f && Level > 2 ? 2 : Level - 1);
-		Starved = -8; Roomy = Stood = 0; bRose = false; // the step itself costs some long frames: four seconds before it is judged. From Cinematic it went down to Medium in three
+		Starved = -8; Roomy = Stood = 0; bRose = bRises = false; // the step itself costs some long frames: four seconds before it is judged. From Cinematic it went down to Medium in three
 		WWNote(TEXT("WW adaptive: %.0f fps under the %d target, drawn at preset %d for now, %d is chosen"), FPS, AdaptiveFPS, Eased, Mine);
 		return true;
 	}
@@ -539,11 +542,18 @@ bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
 		return false;
 	}
 	// Up again: with half as many frames to spare after twenty seconds, with just enough after a minute.
-	Roomy = bFull && (bLimited || FPS > FMath::Min(AdaptiveFPS * .9f, 50.f)) && Could > FMath::Min(AdaptiveFPS, 60) * .97f ? Roomy + (Could > FMath::Min(AdaptiveFPS, 60) * 1.5f ? 3 : 1) : 0; // 60 is room enough, also where 120 are asked for
-	// Going up stands the game for a second (757 to 1513 ms in b20), so it waits until the menu hides it (Rise) or the next world is made ready (Fit).
+	const float Times = Could / FMath::Max(1, FMath::Min(AdaptiveFPS, 60)); // 60 is room enough, also where 120 are asked for
+	if (bFull && (bLimited || FPS > FMath::Min(AdaptiveFPS * .9f, 50.f)) && Times > .97f)
+	{
+		Spare = Roomy > 0 ? FMath::Min(Spare, Times) : Times;
+		Roomy += Times > 1.5f ? 3 : 1;
+	}
+	else Roomy /= 2; // one long frame is not the end of it
+	// Going up stands the game for a second (757 to 1513 ms in b20), so it waits until something hides it (Rise) or the next world is made ready (Fit).
+	// Once seen, it stays until the card really falls behind: b23 had room eight times in an hour, and never in the half second in which the menu was opened (T171).
 	const bool bWas = bRises;
-	bRises = Roomy >= Patience * 3;
-	if (bRises && !bWas) WWNote(TEXT("WW adaptive: %.0f fps, room again; the picture goes up when the menu is opened"), FPS);
+	bRises = Roomy >= Patience * 3 || (bRises && Starved < 2);
+	if (bRises && !bWas) WWNote(TEXT("WW adaptive: %.0f fps, room again; the picture goes up when it is hidden next"), FPS);
 	if (Eased != Measured && Stood >= 600) { Measured = Eased; SaveSettings(); } // five minutes are no passing slowness
 	return false;
 }

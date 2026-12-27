@@ -57,7 +57,7 @@ struct FGXPickup
 	FTransform Hung; double DownAt=0; float Down=-1; // on its way down: where from, since when, how much of the way
 };
 struct FGXKeptMate {FString Name;int64 Seen=0;float Together=0;}; // a friend who has played in it
-struct FGXKept {bool bAny=false,bWhole=false,bNewer=false;int32 Era=0,Mode=0;float Time=0;FDateTime When=FDateTime(0);TArray<FGXKeptMate> Mates;}; // a saved game as its place shows it: there is a file, it can be read, or it cannot because a newer game wrote it
+struct FGXKept {bool bAny=false,bWhole=false,bNewer=false;int32 Era=0,Mode=0;float Time=0,Played=0;FDateTime When=FDateTime(0);TArray<FGXKeptMate> Mates;}; // a saved game as its place shows it: there is a file, it can be read, or it cannot because a newer game wrote it
 struct FGXTap {const TCHAR* Keys;FString Says;int32 Key;}; // a hint at the foot of a menu: "Up|Down", what they do, and the key a click on it stands for (0: none)
 struct FGXTapped {FBox2D Box;int32 Key;};
 UCLASS()

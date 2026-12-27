@@ -299,6 +299,7 @@ void FGXSignal::CallTick(float Dt)
 		{
 			// The same evening, from its preparation on. Nothing that was built or gathered is touched.
 			bFell=true;SetClock(HourAt(AgainAt));Left=0;WarnNight=N-1;bWarned=false;
+			UWWUserSettings::Get()->Rise(); // nobody sees the world now
 			if (Why==EWhy::Machine) Home.Air(TEXT("s14.machine"));
 			else if (Why==EWhy::Fuel) Home.Air(TEXT("s14.fuel"));
 			else if (Why==EWhy::Wire) Home.Air(TEXT("s14.wire"));

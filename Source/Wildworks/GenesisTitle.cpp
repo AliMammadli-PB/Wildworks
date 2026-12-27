@@ -199,7 +199,7 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 			if (On) P.Box(R.Min.X, R.Min.Y, 5, R.GetSize().Y, Copper);
 			P.Write(Says, R.Min.X + 252, R.Min.Y + 36, 42, On ? FLinearColor::White : Hex(0xC3CECD), TEXT("SemiBold"));
 			P.Write(FString::Printf(TEXT("%s %d, %s %d"), *GX("Dövr", "Era", "Çağ"), G.Era + 1, *GX("gün", "day", "gün"), FMath::FloorToInt32((G.Time / 180 + 8) / 24) + 1), R.Min.X + 252, R.Min.Y + 76, 19, Text);
-			P.Squeeze(FString::Printf(TEXT("Slot %d, "), Last) + Played(G.Time), R.Min.X + 252, R.Min.Y + 102, 19, 296, Smoky);
+			P.Squeeze(FString::Printf(TEXT("Slot %d, "), Last) + Played(G.Played), R.Min.X + 252, R.Min.Y + 102, 19, 296, Smoky);
 		}
 		if (SaveLost) P.Write(GX("Saxlanmış oyunlardan biri açılmır: faylı zədələnib", "One of the saved games cannot be opened: its file is damaged", "Kayıtlı oyunlardan biri açılmıyor: dosyası bozulmuş"), 98, 956, 19, Red);
 		else if (Kept.ContainsByPredicate([](const FGXKept& G) { return G.bNewer; })) P.Write(GX("Saxlanmış oyunlardan biri daha yeni versiyanındır, burada açılmır", "One of the saved games is from a newer version and cannot be opened here", "Kayıtlı oyunlardan biri daha yeni bir sürümden, burada açılmıyor"), 98, 956, 19, Copper);

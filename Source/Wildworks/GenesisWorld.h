@@ -240,6 +240,7 @@ public:
 	UPROPERTY() bool Recording = false;
 	UPROPERTY() bool Awakened = false;
 	UPROPERTY() float Time = 0;
+	UPROPERTY() float Played = -1; // seconds at the game; Time is the world's clock, and a night slept through moves that by hours. -1: a save from before it was counted
 	UPROPERTY() FVector Location = FVector::ZeroVector;
 	UPROPERTY() FVector Camp = FVector::ZeroVector; // the clearing a landscape map was furnished around; zero in older saves
 	UPROPERTY() FRotator View = FRotator::ZeroRotator;

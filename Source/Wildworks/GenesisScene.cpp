@@ -40,7 +40,7 @@ bool FGXScene::Play(const TCHAR* Name)
 	if (First<0) return false;
 	static const bool bPressed=FParse::Param(FCommandLine::Get(),TEXT("gxsceneauto"));
 	bAuto|=bPressed;
-	Name1=Name;At=First-1;Drawn=0;SkipFor=0;ShotFor=99;ShotLong=0;Raps=0;RapFor=-1;Pick=0;bWasDown=true;Ended=0;
+	Name1=Name;At=First-1;Drawn=0;bRaised=false;SkipFor=0;ShotFor=99;ShotLong=0;Raps=0;RapFor=-1;Pick=0;bWasDown=true;Ended=0;
 	Now.Reset();Was.Reset();Player.Reset();Film.Reset();Fade=1;
 	Home.Hush();
 	Home.bFilm=Home.bFilmOn=true;
@@ -183,6 +183,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	if (!PC||!Plays()) return;
 	const double Clock=FPlatformTime::Seconds();
 	const float Dt=Drawn>0?FMath::Clamp(float(Clock-Drawn),0.f,.1f):0;
+	if (Drawn>0&&!bRaised) {bRaised=true;UWWUserSettings::Get()->Rise();} // the black is on the screen: a finer picture may be made ready behind it
 	Drawn=Clock;
 	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(true);
 	Since+=Dt;ShotFor+=Dt;NowFor+=Dt;WasFor+=Dt;Fade=FMath::Min(1.f,Fade+Dt/.9f);

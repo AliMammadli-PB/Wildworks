@@ -227,7 +227,7 @@ FGXKept UGenesisSession::PeekSave(const FString& Name,UGenesisCatalog* Book)
 		}
 	if (!Now.bAny) {Known.Remove(Name);return Now;}
 	if (const auto* Was=Known.Find(Name);Was&&Was->When==Now.When) return *Was;
-	if (const auto* Old=ReadSave(Name,Book)) {Now.bWhole=true;Now.Era=Old->Era;Now.Mode=Old->Mode;Now.Time=Old->Time;for (const auto& P:Old->Guests) Now.Mates.Add({P.Name,P.Seen,P.Together});}
+	if (const auto* Old=ReadSave(Name,Book)) {Now.bWhole=true;Now.Era=Old->Era;Now.Mode=Old->Mode;Now.Time=Old->Time;Now.Played=Old->Played<0?Old->Time:Old->Played;for (const auto& P:Old->Guests) Now.Mates.Add({P.Name,P.Seen,P.Together});}
 	else Now.bNewer=IsNewer(Name);
 	if ((FDateTime::UtcNow()-Now.When).GetTotalSeconds()<3) {Known.Remove(Name);return Now;} // the disk tells time in whole seconds: it may be written once more in this one
 	return Known.Add(Name,Now);

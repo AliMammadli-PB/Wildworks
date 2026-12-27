@@ -32,7 +32,7 @@ $try = @{ px1 = 'r.Nanite.MaxPixelsPerEdge 1'; fog = 'r.VolumetricFog.GridPixelS
     gi2 = 'sg.GlobalIlluminationQuality 2'; refl2 = 'sg.ReflectionQuality 2'; shade2 = 'sg.ShadowQuality 2'; post2 = 'sg.PostProcessQuality 2'; effect2 = 'sg.EffectsQuality 2' # one system a step down
     nopost = 'r.MotionBlurQuality 0,r.BloomQuality 0,r.DepthOfFieldQuality 0,r.LensFlareQuality 0,r.Tonemapper.Sharpen 0'
     px125 = 'r.Nanite.MaxPixelsPerEdge 1.25'; px15 = 'r.Nanite.MaxPixelsPerEdge 1.5'; near80 = 'r.ViewDistanceScale 0.8'; clouds0 = 'r.VolumetricCloud 0'; noshadow = 'ShowFlag.DynamicShadows 0'; nolumen = 'r.DynamicGlobalIlluminationMethod 0,r.ReflectionMethod 0'   # what a part costs, not what to ship
-    notrans = 'ShowFlag.Translucency 0'; nodecals = 'ShowFlag.Decals 0'; nowater = 'ShowFlag.SingleLayerWater 0'; nomist = 'r.LocalFogVolume 0'   # the veil of rain; the wet skin on things; the stream; the mist over it
+    notrans = 'ShowFlag.Translucency 0'; nodecals = 'ShowFlag.Decals 0'; nowater = 'r.Water.SingleLayer 0'; nomist = 'r.LocalFogVolume 0'   # the veil of rain; the wet skin on things; the stream; the mist over it
     rays0 = 'r.RayTracing.Geometry.InstancedStaticMeshes 0' }
 if ($Factory) { $More += " -gxbig=$Factory$(if ($Lamps) { ' -gxlamps' })" }   # -Lamps: a burning lamp in every aisle of it, for -Hour 22
 if ($Stroll) { $More += ' -wwstroll -wwsample=25'; $Shot = [Math]::Max($Shot, 60) }

@@ -3,12 +3,15 @@
   FilmAZ.wav, FilmEN.wav, FilmTR.wav    the short opening film of 0.8.0 and 0.9.0 (Tools/film/cut.py)
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/film_import.py -unattended -RenderOffscreen -nosound
 The pictures that move are not imported: Content/Movies/<name>.mp4 is played as it is and staged beside the packages (Config/DefaultGame.ini)."""
+import sys
 import unreal as u
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from since import due   # -wwsince=<commit>: only what changed
 CUT = Path(__file__).resolve().parents[1] / 'Art/film/cut'
 found = sorted(f for f in CUT.glob('*') if f.suffix in ('.wav', '.flac', '.png', '.jpg') and (f.stem.startswith(('Sound_', 'Still_')) or f.stem in ('FilmAZ', 'FilmEN', 'FilmTR')))
 assert found, f'nothing in {CUT}'
-for f in found:
+for f in filter(due, found):
     t = u.AssetImportTask(); t.filename, t.destination_path = str(f), '/Game/Genesis/Film'; t.automated = t.replace_existing = t.save = True
     u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t]); a = u.load_asset(f'/Game/Genesis/Film/{f.stem}'); assert a, f
     if isinstance(a, u.SoundWave):

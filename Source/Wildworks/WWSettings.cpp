@@ -510,7 +510,8 @@ void UWWUserSettings::Ease(int32 To, bool bUnseen)
 			const bool bLight = Group.Value == &UGameUserSettings::GetGlobalIlluminationQuality;
 			if (!bLight && Var->GetInt() == Want) continue;
 			const double Began = FPlatformTime::Seconds();
-			if (bLight) LightStep(bLean ? FMath::Min(Want, 2) : Want);
+			// To where there is no bounced light at all only behind a picture: in play that stood the game for over a second. A card that needs it goes there with the next world.
+			if (bLight) LightStep(!bUnseen && Want == 0 && Var->GetInt() > 0 ? 1 : bLean ? FMath::Min(Want, 2) : Want);
 			else Var->SetWithCurrentPriority(Want);
 			if (const double Took = (FPlatformTime::Seconds() - Began) * 1000; Took > 15) WWNote(TEXT("WW picture: %s to %d stood the game for %.0f ms"), Group.Key, Want, Took);
 		}

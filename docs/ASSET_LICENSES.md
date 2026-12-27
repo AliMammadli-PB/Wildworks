@@ -501,3 +501,6 @@ ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `Surface
 
 ## The drawing by the lighthouse door, 23:16 (2026-12-27)
 `Art/genesis/found/GX_Diagram.glb`: drawn, lettered and modelled by scripts of our own. Under the rust of its sheet: Poly Haven `rust_coarse_01`, CC0 1.0.
+
+## The pictures of the scenes of 23:16 (2026-12-27)
+`Art/film/cut/Still_H*.jpg`: drawn in Blender by scripts of our own, from the models of the story (above) and rooms, sea and shore built for them. Photographs under the paint are CC0 1.0 (Poly Haven, ambientCG) only; the people in them are Microsoft Rocketbox figures (MIT), changed by us. No bought character, no Megascans, no picture made by a generator. The rule they are made by: `SEHNE-QAYDASI.md` of the designer's folder.

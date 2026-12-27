@@ -6,7 +6,7 @@ import unreal as u
 from pathlib import Path
 SRC, AT = Path(__file__).resolve().parents[1] / 'Art/genesis/people', '/Game/Genesis/People/GX_Mate'
 skel, eal, LONGEST = u.get_editor_subsystem(u.SkeletalMeshEditorSubsystem), u.EditorAssetLibrary, 600   # seconds for one of them
-MADE = {1: ('GX_Mate_LOD1.glb', 71337), 2: ('GX_Mate_LOD2.glb', 30881)}   # the corners each file has
+MADE = {1: ('GX_Mate_LOD1.glb', 71609), 2: ('GX_Mate_LOD2.glb', 31019)}   # the corners each file has
 
 def work():   # each yield gives the editor a frame: the import goes on in them
     mesh = u.load_asset(AT); assert mesh, f'{AT} is not there: people_import.py first'

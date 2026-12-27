@@ -68,7 +68,7 @@ def wet():   # strands of hair that hang in his face: one dark colour, a wet shi
         e = lib.create_material_expression(m, u.MaterialExpressionConstant, -350, 200); e.set_editor_property('r', v); assert lib.connect_material_property(e, '', p)
     assert lib.connect_material_property(c, '', P.MP_BASE_COLOR); lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 
-# The friend's body has 173 thousand triangles, 107 of them hair. What share of them is drawn, and up to what size: 1 is as high as the screen;
+# The friend's body has 178 thousand triangles, 107 of them hair. What share of them is drawn, and up to what size: 1 is as high as the screen;
 # at 90 degrees of sight it changes at about 5, 12 and 29 m.
 STEPS = ((1., 1.), (.5, .5), (.2, .2), (.07, .08))
 skel = u.get_editor_subsystem(u.SkeletalMeshEditorSubsystem)

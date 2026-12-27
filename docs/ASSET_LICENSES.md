@@ -498,3 +498,6 @@ ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `Surface
 
 ## Rauf's life jacket, 23:16 (2026-12-27)
 `Art/genesis/found/GX_Vest.glb`: modelled and painted by scripts of our own (`Art/blender/saga.py` of the designer's folder), no photograph and no real maker's mark in it.
+
+## The drawing by the lighthouse door, 23:16 (2026-12-27)
+`Art/genesis/found/GX_Diagram.glb`: drawn, lettered and modelled by scripts of our own. Under the rust of its sheet: Poly Haven `rust_coarse_01`, CC0 1.0.

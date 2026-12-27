@@ -155,7 +155,7 @@ void FGXSignal::Lay()
 		auto* Its=Found(TEXT("Reader"));
 		Put(TEXT("Reader"),Its?Its:Home.Model("Receiver"),P,float(Home.FilterAt.Rotator().Yaw),false);
 	}
-	// The way in under the water: the nearest place round the tower's rock where the sea is two to seven metres deep.
+	// The way in under the water: the rock is thirty metres high and three hundred across, so it is looked for from there on out: two to seven metres down, where the ground behind it rises steepest.
 	if (Home.bTower)
 	{
 		const FVector Foot=Home.TowerAt.GetLocation();
@@ -166,13 +166,23 @@ void FGXSignal::Lay()
 			const FVector Out1=FRotator(0,24.2,0).Vector();
 			Put(TEXT("Diagram"),Sheet,Home.TowerAt.TransformPosition(Out1*314+FVector(0,0,120)),0,false)->SetActorRotation(Home.TowerAt.GetRotation()*FRotator(6.5,24.2,0).Quaternion());
 		}
-		bool bGate=false;
-		for (double Far=900;Far<9000&&!bGate;Far+=150) for (int32 I=0;I<24&&!bGate;I++)
+		FVector Best=FVector::ZeroVector;
+		double Steep=-1;
+		for (int32 I=0;I<48;I++)
 		{
-			const FVector P=Home.Land(Foot+FRotator(0,15*I,0).Vector()*Far);
-			const double Deep=P.Z<-1000000?0:Isle->Depth(P);
-			if (Deep<230||Deep>720) continue;
-			bGate=true;
+			const FVector Way=FRotator(0,7.5*I,0).Vector();
+			for (double Far=9000;Far<34000;Far+=300)
+			{
+				const FVector P=Home.Land(Foot+Way*Far);
+				const double Deep=P.Z<-1000000?0:Isle->Depth(P);
+				if (Deep<230||Deep>720) continue;
+				const double Rise=Home.Land(P-Way*700).Z-P.Z-Far*.004; // of two alike the nearer one
+				if (Rise>Steep) {Steep=Rise;Best=P;}
+			}
+		}
+		const bool bGate=Steep>0;
+		if (const FVector P=Best;bGate)
+		{
 			Spots.Add("Gate",P);
 			auto* Grate=Mesh(TEXT("/Game/Genesis/Found/GX_MineGateDoor/StaticMeshes/GX_MineGateDoor.GX_MineGateDoor"));
 			Put(TEXT("Gate"),Grate?Grate:Home.Model("Door"),P-FVector(0,0,25),float((P-Foot).Rotation().Yaw),false);
@@ -182,9 +192,9 @@ void FGXSignal::Lay()
 			Dim->SetIntensityUnits(ELightUnits::Candelas);Dim->SetIntensity(9);Dim->SetAttenuationRadius(900);Dim->SetLightColor(FLinearColor(.45f,1,.6f));Dim->SetCastShadows(false);Dim->SetVisibility(false);
 			Dim->RegisterComponent();
 		}
-		// Where he stands on the rock when he comes out again, and where the boat waits: the foot of the door, and the nearest dry ground to the water beside it.
+		// Where he stands on the rock when he comes out again, and where the boat waits: the last dry ground before the water, straight out from its door.
 		FVector Out=Home.Land(Home.TowerAt.TransformPosition(FVector(900,0,60)));
-		for (double Far=900;Far<6000;Far+=200)
+		for (double Far=900;Far<34000;Far+=200)
 		{
 			const FVector P=Home.Land(Home.TowerAt.TransformPosition(FVector(Far,0,60)));
 			if (P.Z<-1000000||Home.InWater(P)) break;

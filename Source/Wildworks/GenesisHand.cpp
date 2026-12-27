@@ -526,7 +526,7 @@ struct FGXHand
 		if (Order==TEXT("world")||Order==TEXT("title")) // until the loading picture is gone and he stands there; seven minutes at most
 		{
 			const auto* G=C?C->Genesis.Get():nullptr;
-			if (G&&G->bReady&&!G->bGetsReady&&!G->bOpens&&(G->Title!=0)==(Order==TEXT("title"))) return true;
+			if (G&&G->bReady&&G->bSetDown&&!G->bGetsReady&&!G->bOpens&&(G->Title!=0)==(Order==TEXT("title"))) return true;
 			if (FPlatformTime::Seconds()-Asked<420) return false;
 			What+=TEXT(" ?? it never came");
 			WWNote(TEXT("HAND the %s never came in seven minutes%s"),*Order,bWhole?TEXT(": the walk ends here"):TEXT(""));

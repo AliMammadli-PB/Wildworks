@@ -87,7 +87,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		if (!Mesh&&(K=="Torch"||K=="ClayLamp")) Mesh=Model("Lantern"); // not brought in yet
 		return Models.Add(K,Mesh).Get();
 	}
-	if (K=="Radio"||K=="RadioCrank"||K=="OldBox"||K=="Antenna"||K=="Reader") // what the story brings (Art/blender/story.py)
+	if (K=="Receiver"||K=="Radio"||K=="RadioCrank"||K=="OldBox"||K=="Antenna"||K=="Reader") // what the story brings (Art/blender/story.py)
 	{
 		const FString Its=K.ToString();
 		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*Its,*Its,*Its),nullptr,LOAD_NoWarn|LOAD_Quiet);
@@ -822,7 +822,7 @@ void UGenesisSession::Populate()
 		UE_LOG(LogTemp,Display,TEXT("GENESIS claim test: %d trees, %d stones"),Trees,Items.Num()-Was);
 	}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS placed. %d collectibles, station at %s"),Items.Num(),Station.IsValid()?*Station->GetActorLocation().ToCompactString():TEXT("none"));
-	bGetsReady=!Title;
+	bGetsReady=!Title;bSetDown=true;
 	int32 Standing=0,Things=0;
 	for (const auto& B:Bodies) Standing+=B.Body.IsValid();
 	for (const auto& T:C->Inventory->GetStacks()) Things+=T.Count;

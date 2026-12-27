@@ -164,6 +164,7 @@ public:
 	uint8 PlacementStage=0;
 	// Placed, but still behind the loading picture until it can be drawn without stops (GenesisReady.cpp).
 	bool bGetsReady=false;
+	bool bSetDown=false; // dev: everything of this world has been set down; bGetsReady says the rest
 	double ReadyFrom=0, ReadyLast=0, ReadyMoved=0, ReadyMean=.05, ReadyLookAt=0, ReadyEnd=0, ReadyBusy=0, ReadyCount=0, ReadyGrew=0;
 	int32 ReadyCalm=0, ReadyWay=0, ReadyLeft=0, ReadyMost=0, ReadySlow=0, ReadyWants=0, ReadySeen=0, ReadyPoor=0, ReadyLeast=0, ReadyRest=0, ReadyStuck=0, ReadyGrass=0, ReadyQuiet=0, ReadyFits=0; bool bReadyLate=false;
 	const TCHAR* ReadyLate=nullptr; // what came last

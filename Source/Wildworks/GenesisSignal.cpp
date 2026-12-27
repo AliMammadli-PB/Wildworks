@@ -487,6 +487,9 @@ void FGXSignal::Tell(float Dt)
 	if (const int32 Now=int32(Stands("Radio"))+2*int32(Stands("Antenna"))+4*int32(Stands("Reader"));Now!=Stood) {Stood=Now;Home.Sort();} // what stands is not on the shelf any more
 	const auto* R=Radio();
 	const double Of=Hours()-24.*Night();
+	// Whoever sets the radio on a line before he has turned its crank, or before he has looked where the voice comes from, is that far already: it speaks by itself now.
+	const bool bSpeaks=R&&R->Live&&!Has(TEXT("S.power"))&&FVector::DistSquared(R->Pos,C->GetActorLocation())<1500.*1500;
+	if (bSpeaks&&!Has(TEXT("S.crank"))) Mark(TEXT("S.crank"));
 	if (!Has(TEXT("S.crank")))
 	{
 		// He pulls the crank for the first time: her voice comes, and goes with his hand.
@@ -497,12 +500,12 @@ void FGXSignal::Tell(float Dt)
 	if (!Has(TEXT("S.way")))
 	{
 		Round=bCranks&&Sees()>.86?Round+Passed:FMath::Max(0.f,Round-Passed);
-		if (Round>1.4f&&Home.Voice<=0) {Mark(TEXT("S.way"));S->Seen.AddUnique("LampRock");Home.Air(TEXT("s10.way"));}
+		if ((Round>1.4f||bSpeaks)&&Home.Voice<=0) {Mark(TEXT("S.way"));S->Seen.AddUnique("LampRock");Home.Air(TEXT("s10.way"));}
 		return;
 	}
 	if (!Has(TEXT("S.power")))
 	{
-		if (R&&R->Live&&FVector::DistSquared(R->Pos,C->GetActorLocation())<1500.*1500) {Mark(TEXT("S.power"));Home.Air(TEXT("s11.on"));Home.Save();}
+		if (bSpeaks&&Home.Voice<=0) {Mark(TEXT("S.power"));Home.Air(TEXT("s11.on"));Home.Save();}
 		return;
 	}
 	if (!Has(TEXT("S.whole"))) {if (Of>=18&&Of<21&&R&&R->Live&&Quiet()) Once(TEXT("S.word"),TEXT("s11.word"));return;}

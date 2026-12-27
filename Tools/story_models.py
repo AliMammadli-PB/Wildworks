@@ -13,6 +13,7 @@ MODELS = {
     'OldBox': ('GX_ShoreJunction.glb', None, (), 90, None),
     'OldBedA': ('GX_OldBedA.glb', None, (), 90, None), 'OldBedB': ('GX_OldBedB.glb', None, (), 90, None), 'OldBedC': ('GX_OldBedC.glb', None, (), 90, None),   # the foot, with its plate, to +X
     'ScratchWall': ('GX_ScratchWall.glb', None, (), 90, None),
+    'WallRubble': ('GX_WallRubble.glb', None, (), 90, None), 'OldCup': ('GX_EnamelCup.glb', None, (), 90, None),
 }
 
 def read(f):
@@ -34,7 +35,7 @@ def placed(node):
 
 def make(name, folder):
     file, only, but, turn, pivot = MODELS[name]
-    src = next(iter(sorted(folder.rglob(file), key=lambda p: p.stat().st_mtime, reverse=True)), None)
+    src = next(iter(sorted((p for p in folder.rglob(file) if 'ilkin' not in str(p.parent)), key=lambda p: p.stat().st_mtime, reverse=True)), None)   # files_ilkin: his first tries
     if not src: print(f'{name}: no {file} yet'); return
     j, blob = read(src); out, views, accs, prims, where = bytearray(), [], [], [], {}
     def walk(i, m):

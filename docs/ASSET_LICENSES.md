@@ -475,3 +475,7 @@ M_DustPuff, M_Flame, M_Drop, M_Undone and M_Made are made by the script from its
 `Art/genesis/machine/Signal_*.flac`. The hiss, the alarm, the beep, the glass and the drop are made by the script and are our own. The knocks, the relay, the
 crank, the engine and the blow are cut from recordings already listed here, all CC0: `chess_put`, `build_set`, `tool_touch`, `chop_crack` and `gen_start`/`gen_stop`
 in `Art/audio/real`, `switch_01.ogg` and `slam_03.ogg` in `Art/audio/src/generator`.
+
+## The seven beds and the scratched wall of 23:16 (2026-12-27)
+`Art/genesis/found/GX_OldBedA|B|C.glb`, `GX_OldCup.glb`, `GX_ScratchWall.glb`, `GX_WallRubble.glb`: modelled and painted by scripts of our own. Their pictures start from photographs of
+Poly Haven, all CC0 1.0: `rusty_metal_04`, `rusty_metal_05`, `rust_coarse_01` (the beds, the cup), `broken_wall`, `grey_plaster_02`, `grey_plaster_03`, `white_plaster_rough_02` (the wall, the rubble).

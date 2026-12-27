@@ -93,7 +93,12 @@ void FGXSignal::Lay()
 	{
 		UStaticMesh* const Frames[]={Found(TEXT("OldBedA")),Found(TEXT("OldBedB")),Found(TEXT("OldBedC"))};
 		// Behind them what is left of a wall; the same mark is scratched into it seven times.
-		if (auto* Wall=Found(TEXT("ScratchWall"))) Put(TEXT("Wall"),Wall,Home.Land(Mid+FVector(0,-560,0))-FVector(0,0,18),90,true);
+		if (auto* Wall=Found(TEXT("ScratchWall")))
+		{
+			const FVector P=Home.Land(Mid+FVector(0,-560,0))-FVector(0,0,18);
+			Put(TEXT("Wall"),Wall,P,90,true);
+			Put(TEXT("Rubble"),Found(TEXT("WallRubble")),P+FVector(0,0,16),90,false);
+		}
 		for (int32 I=0;I<7;I++)
 		{
 			const FVector P=Home.Land(Mid+FVector((I%4-1.5)*340+(I>3?170:0),I<4?-270:270,0));

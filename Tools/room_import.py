@@ -1,0 +1,110 @@
+"""The room a scene of the story is played in (Art/genesis/room) to /Game/Genesis/Room, for FGXRoom (Source/Wildworks/GenesisRoom.cpp):
+  <Body>.glb (NigarHere, EliHere, RaufHere, RoomProps)  bones and clips: /Game/Genesis/Room/<Body> and <Body>_<Act> for each clip
+  GX_Room*.glb                                          what stands still: /Game/Genesis/Room/Set/GX_Room*
+Every slot gets an instance of one of four materials by its name: glass, tea (what is poured), what glows, and all the rest by its three pictures. -wwonly=<name> brings in one alone.
+  UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/room_import.py -unattended -RenderOffscreen -nosound"""
+import json, struct, sys
+import unreal as u
+from pathlib import Path
+SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/room', '/Game/Genesis/Room'
+BODIES = ('NigarHere', 'EliHere', 'RaufHere', 'RoomProps')
+GLASS, WET, GLOW = ('Glass', 'KettleGlass', 'Pane', 'Drop'), ('Tea', 'Stream'), {'Bulb': 45., 'Ember': 6., 'Dots': 8., 'LedOn': 8., 'Lamp': 6., 'Dial': 2.}
+lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
+reg, sms = u.AssetRegistryHelpers.get_asset_registry(), u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+S, P, G = u.MaterialSamplerType, u.MaterialProperty, '/InterchangeAssets/gltf/Textures'
+PLAIN = dict(Colour=f'{G}/T_White_srgb', Normals=f'{G}/T_Generic_N', Shine=f'{G}/T_White_Linear')
+only = next((w.split('=', 1)[1] for w in u.SystemLibrary.get_command_line().split() if w.startswith('-wwonly=')), '')
+
+def fresh(name):
+    at = f'{DEST}/{name}'
+    if eal.does_asset_exist(at): lib.delete_all_material_expressions(m := u.load_asset(at))
+    else: m = tools.create_asset(name, DEST, u.Material, u.MaterialFactoryNew())
+    m.set_editor_property('used_with_skeletal_mesh', True); m.set_editor_property('used_with_morph_targets', True)
+    def new(kind, x, y, **kw):
+        e = lib.create_material_expression(m, getattr(u, 'MaterialExpression' + kind), x, y)
+        for k, v in kw.items(): e.set_editor_property(k, v)
+        return e
+    def pin(e, out, p): assert lib.connect_material_property(e, out, p), p
+    return m, new, pin
+def done(m): lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
+
+def solid(name, cut=False):   # Colour, Normals, Shine (occlusion, roughness, metal), Glow times the colour; cut: strands of hair
+    m, new, pin = fresh(name); m.set_editor_property('used_with_nanite', not cut); m.set_editor_property('two_sided', cut)
+    pic = lambda n, s, y: new('TextureSampleParameter2D', -800, y, parameter_name=n, texture=u.load_asset(PLAIN[n]), sampler_type=s)
+    c, tint, dyed = pic('Colour', S.SAMPLERTYPE_COLOR, 0), new('VectorParameter', -800, -250, parameter_name='Tint', default_value=u.LinearColor(1, 1, 1, 1)), new('Multiply', -450, 0)
+    lib.connect_material_expressions(c, 'RGB', dyed, 'A'); lib.connect_material_expressions(tint, '', dyed, 'B'); pin(dyed, '', P.MP_BASE_COLOR)
+    if cut:
+        m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED); m.set_editor_property('opacity_mask_clip_value', .4); pin(c, 'A', P.MP_OPACITY_MASK)
+        pin(new('Constant', -300, 300, r=.62), '', P.MP_ROUGHNESS); pin(new('Constant', -300, 360, r=.18), '', P.MP_SPECULAR); return done(m)
+    pin(pic('Normals', S.SAMPLERTYPE_NORMAL, 300), 'RGB', P.MP_NORMAL); o = pic('Shine', S.SAMPLERTYPE_LINEAR_COLOR, 600)
+    rough, metal = new('ScalarParameter', -800, 850, parameter_name='Rough', default_value=1.), new('ScalarParameter', -800, 950, parameter_name='Metal', default_value=1.)
+    for k, (out, by, p) in enumerate((('G', rough, P.MP_ROUGHNESS), ('B', metal, P.MP_METALLIC))):
+        x = new('Multiply', -300, 600 + 150 * k); lib.connect_material_expressions(o, out, x, 'A'); lib.connect_material_expressions(by, '', x, 'B'); pin(x, '', p)
+    pin(o, 'R', P.MP_AMBIENT_OCCLUSION); glow = new('ScalarParameter', -800, -400, parameter_name='Glow', default_value=0.); lit = new('Multiply', -300, -200)
+    lib.connect_material_expressions(dyed, '', lit, 'A'); lib.connect_material_expressions(glow, '', lit, 'B'); pin(lit, '', P.MP_EMISSIVE_COLOR); return done(m)
+def clear(name, colour, opacity, rough):   # seen through: panes and glasses, and what is in them
+    m, new, pin = fresh(name); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('two_sided', False)
+    m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    edge, more, sum_ = new('Fresnel', -900, 300, exponent=4., base_reflect_fraction=.04), new('Multiply', -650, 300, const_b=.45), new('Add', -400, 300, const_b=opacity)
+    lib.connect_material_expressions(edge, '', more, 'A'); lib.connect_material_expressions(more, '', sum_, 'A'); pin(sum_, '', P.MP_OPACITY)   # a glass shows by its edge
+    pin(new('Constant3Vector', -400, 0, constant=u.LinearColor(*colour, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 150, r=rough), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 200, r=.55), '', P.MP_SPECULAR); return done(m)
+mothers = {}
+def mother(k):
+    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.9, .95, .95), .05, .04), wet=lambda: clear('M_RoomTea', (.09, .016, .003), .82, .03))[k]()
+    return mothers[k]
+
+def read(f):   # which pictures each slot has: the importer names them after themselves, so the file is asked
+    b = f.read_bytes(); j = json.loads(b[20:20 + struct.unpack('<I', b[12:16])[0]]); im = lambda t: j['images'][j['textures'][t['index']]['source']].get('name') if t else None; out = {}
+    for m in j.get('materials', ()):
+        p = m.get('pbrMetallicRoughness', {})
+        out[m['name']] = dict(Colour=im(p.get('baseColorTexture')), Normals=im(m.get('normalTexture')), Shine=im(p.get('metallicRoughnessTexture')), tint=p.get('baseColorFactor', [1, 1, 1, 1]), rough=p.get('roughnessFactor', 1.), metal=p.get('metallicFactor', 1.),
+                              cut=m.get('alphaMode') in ('MASK', 'BLEND'))
+    return out, [a.get('name', '') for a in j.get('animations', ())]
+
+def dress(short, slots, info, pics):   # an instance for every slot
+    for s in slots:
+        old = s.get_editor_property('material_interface'); word = f'{s.get_editor_property("material_slot_name")} {old.get_name() if old else ""}'
+        key = max((k for k in info if k in word), key=len, default=None); assert key, f'{short}: a slot nobody knows: {word}, not among {list(info)}'
+        i, plain = info[key], key.split('_')[-1]; kin = 'glass' if plain in GLASS else 'wet' if plain in WET else 'hair' if i['cut'] else 'solid'
+        at = f'{DEST}/Skins'; name = f'MI_{short}_{key}'; x = u.load_asset(f'{at}/{name}') if eal.does_asset_exist(f'{at}/{name}') else tools.create_asset(name, at, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
+        lib.set_material_instance_parent(x, mother(kin))
+        if kin in ('solid', 'hair'):
+            lib.set_material_instance_vector_parameter_value(x, 'Tint', u.LinearColor(*i['tint'][:3], 1))
+            for k in ('Colour',) if kin == 'hair' else ('Colour', 'Normals', 'Shine'):
+                if not i[k]: continue
+                p = pics.get(i[k]) or next((a for q, a in sorted(pics.items()) if i[k] in q), None); assert p, f'{i[k]} not among {sorted(pics)}'
+                p.set_editor_property('srgb', k == 'Colour'); p.set_editor_property('compression_settings', dict(Colour=u.TextureCompressionSettings.TC_DEFAULT, Normals=u.TextureCompressionSettings.TC_NORMALMAP, Shine=u.TextureCompressionSettings.TC_MASKS)[k])
+                if k == 'Normals': p.set_editor_property('flip_green_channel', True)   # glTF has them for OpenGL
+                if kin == 'hair': p.set_editor_property('do_scale_mips_for_alpha_coverage', True); p.set_editor_property('alpha_coverage_thresholds', u.Vector4(0, 0, 0, .4))
+                p.set_editor_property('virtual_texture_streaming', False); eal.save_loaded_asset(p, False); lib.set_material_instance_texture_parameter_value(x, k, p)
+            if kin == 'solid':
+                for k, v in (('Rough', i['rough']), ('Metal', i['metal'] if i['Shine'] or i['metal'] < 1 else 0.), ('Glow', next((g for w, g in GLOW.items() if w in key), 0.))): lib.set_material_instance_scalar_parameter_value(x, k, v)
+        lib.update_material_instance(x); eal.save_loaded_asset(x, False); s.set_editor_property('material_interface', x)
+    return slots
+
+n = 0
+for f in sorted(SRC.glob('*.glb')):
+    name = f.stem.removeprefix('GX_') if f.stem.removeprefix('GX_') in BODIES else f.stem
+    if only and only != name: continue
+    assert f.stat().st_size > 1000, f'{f.name} is only a pointer: git lfs pull'
+    info, clips = read(f); body = name in BODIES; raw, to = f'{DEST}/Raw/{name}', f'{DEST}/{name}' if body else f'{DEST}/Set/{name}'
+    acts = {c.replace('|', '_').removeprefix(f'{name}_') for c in clips} if body else set()
+    for old in [to] + [f'{DEST}/{name}_{a}' for a in acts]:
+        assert not eal.does_asset_exist(old) or eal.delete_asset(old), f'{old} does not go: close the editor, take Content/Genesis/Room away (this script makes all of it) and run again'
+        left = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir())) / f'{old.removeprefix("/Game/")}.uasset'
+        if left.exists(): left.unlink(); reg.scan_paths_synchronous([DEST], True)
+    if eal.does_directory_exist(raw): eal.delete_directory(raw)
+    t = u.AssetImportTask(); t.filename, t.destination_path = str(f), raw; t.automated = t.replace_existing = t.save = True; tools.import_asset_tasks([t])
+    got = [d.get_asset() for d in reg.get_assets_by_path(raw, recursive=True)]; pics = {a.get_name(): a for a in got if isinstance(a, u.Texture2D)}
+    mesh = next((a for a in got if isinstance(a, u.SkeletalMesh if body else u.StaticMesh)), None); assert mesh, f'{name}: nothing to see among {[a.get_name() for a in got]}'
+    kind = 'materials' if body else 'static_materials'; mesh.set_editor_property(kind, dress(name, list(mesh.get_editor_property(kind)), info, pics))
+    if not body:
+        sms.remove_collisions(mesh); s = sms.get_nanite_settings(mesh); s.enabled = mesh.get_num_triangles(0) > 3000 and not any(w in k for k in info for w in GLASS + WET); sms.set_nanite_settings(mesh, s, apply_changes=True)
+    eal.save_loaded_asset(mesh, False); assert eal.rename_asset(mesh.get_path_name(), to); said = []
+    for a in (x for x in got if isinstance(x, u.AnimSequence)):
+        act = max((c for c in acts if a.get_name() == c or a.get_name().endswith(f'_{c}')), key=len, default=None); assert act, f'{name}: a clip nobody asked for: {a.get_name()}, not among {sorted(acts)}'
+        eal.save_loaded_asset(a, False); assert eal.rename_asset(a.get_path_name(), f'{DEST}/{name}_{act}'); said.append(f'{act} {a.get_play_length():.2f}'); acts.discard(act)
+    assert not acts, f'{name}: no clip came for {sorted(acts)}'
+    e, c = mesh.get_bounds().box_extent, mesh.get_bounds().origin; n += 1
+    u.log_warning(f'WW room {name}: {2 * e.x:.0f} x {2 * e.y:.0f} x {2 * e.z:.0f} cm about ({c.x:.0f}, {c.y:.0f}, {c.z:.0f}), slots {sorted(info)}, clips {said}')
+u.log_warning(f'WW room import done: {n}')

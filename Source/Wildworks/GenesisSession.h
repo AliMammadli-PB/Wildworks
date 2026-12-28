@@ -618,6 +618,7 @@ public:
 	TArray<TWeakObjectPtr<UInstancedStaticMeshComponent>> Woods,Thicket,Herbs; bool bRooted=false; // the wild has been gone through once
 	float WildClock=0,BeastClock=0;
 	int32 WildPart=0; // which part of the work of once a second comes next; 0: none until the second is over
+	int32 LowFire=0; // the campfire he has been told of that it is dying (NotesTick)
 	TArray<TWeakObjectPtr<AStaticMeshActor>> Recorders; // of the crew, with the lamp that blinks
 	int32 BerryDay=-1;
 	FRandomStream Wilds{2087};

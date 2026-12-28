@@ -488,6 +488,9 @@ FString FGXSignal::NextStep() const
 		if (!Stands("Antenna")) return GX("B: antena qur və onu 12 kW-lıq xəttə qoş","B: build an antenna and put it on a line of 12 kW","B: anten kur ve onu 12 kW'lık hatta bağla");
 		return GX("Antenaya 12 kW ver: külək generatoru qur","Give the antenna 12 kW: build a wind turbine","Antene 12 kW ver: rüzgâr türbini kur")+Of(Power(TEXT("Antenna")),NeedAntenna,TEXT("kW"));
 	}
+	if (bEvening&&!S->Units.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="Campfire"&&U.Live;})) return Stands("Campfire")
+		?GX("Səs axıra qədər eşidildi. Ocaq sönüb: odun at, yanında otur, səhərə qədər dincəl","The voice was heard to the end. The campfire is out: put wood on it and rest beside it until morning","Ses sonuna kadar duyuldu. Ateş söndü: odun at, yanında otur, sabaha kadar dinlen")
+		:GX("Səs axıra qədər eşidildi. Ocaq qur, yanında otur, səhərə qədər dincəl","The voice was heard to the end. Build a campfire and rest beside it until morning","Ses sonuna kadar duyuldu. Ateş yak, yanında otur, sabaha kadar dinlen");
 	if (bEvening) return GX("Səs axıra qədər eşidildi. Yanan ocağın yanında otur, səhərə qədər dincəl","The voice was heard to the end. Sit by a burning campfire and rest until morning","Ses sonuna kadar duyuldu. Yanan ateşin yanında otur, sabaha kadar dinlen");
 	return GX("Köhnə qutudan bir xətt də meşəyə gedir. Yoxla","Another line runs from the old box into the forest. Follow it","Eski kutudan bir hat da ormana gidiyor. Bak")+Far;
 }

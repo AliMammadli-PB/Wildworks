@@ -187,7 +187,15 @@ void UGenesisSession::NotesTick()
 {
 	if (!HasMap()||Title||bFilm) return;
 	const FVector Me=C->GetActorLocation();
-	for (const auto& U:S->Units) if (U.Kind=="Campfire"&&U.Live&&FVector::DistSquared2D(U.Pos,Me)<700.*700) {S->LastFire=U.Id;break;}
+	for (const auto& U:S->Units) if (U.Kind=="Campfire"&&U.Live&&FVector::DistSquared2D(U.Pos,Me)<700.*700)
+	{
+		S->LastFire=U.Id;
+		// In the dark he is told before it goes out, once each time it burns low.
+		const float Left=UGenesisSave::Burning(U)/(U.Rained?2:1);
+		if (Left>75) LowFire=0;
+		else if (Left<50&&LowFire!=U.Id&&(Hour()>=19||Hour()<6)&&ToastTime<=0&&Voice<=0&&!IsModal()) {LowFire=U.Id;Feedback(GX("Ocaq sönür, odun at","The fire is dying, put wood on it","Ateş sönüyor, odun at"));ToastTime=6;}
+		break;
+	}
 	if (!FGXSignal::Old()) return; // nobody is looked for by their letters any more
 	SearchTick();
 	// The first morning says what it is about, once he is up and has been told nothing else. Who has read a page of theirs knows.

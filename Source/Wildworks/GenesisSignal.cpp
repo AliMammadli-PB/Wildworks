@@ -424,7 +424,11 @@ void FGXSignal::FireTick(float Dt)
 	{
 		// He waits for the evening here: it comes at once, so that the first 23:16 is not half an hour away.
 		if (FGXCoop::Get().Two()) return;
-		Sat=0;Home.PassTo(20.f);Home.DarkFor=.5f;Home.Checkpoint();Home.Save();
+		const int32 Warm=Fire->Id;
+		Sat=0;Home.PassTo(20.f);Home.DarkFor=.5f;
+		// He has fed it while he waited: it burns past the call, so that the one across the fire stays until then and the morning can be waited for here too.
+		if (auto* Burns=S->Units.FindByPredicate([Warm](const FGXUnit& U){return U.Id==Warm;})) {Burns->Fuel=FMath::Max(Burns->Fuel,UGenesisSave::LightFirst);Burns->Live=true;}
+		Home.Checkpoint();Home.Save();
 		return;
 	}
 	Shade=Fire->Id;

@@ -171,7 +171,7 @@ void UGenesisSession::Tidy(FName K,AActor* Body1,bool bIsle)
 	const FBox Under=Body1->GetComponentsBoundingBox(true).ExpandBy(FVector(Wider,Wider,30));
 	ALandscapeProxy::AddExclusionBox(Body1,Under); // the land's own grass; it comes back by itself when the thing is taken down
 	if (bIsle) if (auto* Isle=AWWIsland::Of(C)) Isle->Mow(Under);
-	for (int32 I=Items.Num()-1;I>=0;I--) if (const auto* A=Items[I].Model.Get();A&&Items[I].Kind!="Bag"&&Items[I].Id>0&&Under.IsInsideOrOn(A->GetActorLocation())) // a plant to be picked is a plant too
+	for (int32 I=Items.Num()-1;I>=0;I--) if (const auto* A=Items[I].Model.Get();A&&A!=Body1&&Items[I].Kind!="Bag"&&Items[I].Id>0&&Under.IsInsideOrOn(A->GetActorLocation())) // a plant to be picked is a plant too
 	{
 		Items[I].Model->Destroy();Items.RemoveAt(I);Pickup=-1;
 	}
@@ -1007,7 +1007,7 @@ void UGenesisSession::Berries()
 	for (int32 I=Items.Num()-1;I>=0;I--) if (Items[I].Kind=="Berry"&&Items[I].Id>0) {if (Items[I].Model.IsValid()) Items[I].Model->Destroy();Items.RemoveAt(I);}
 	Pickup=-1;
 	const int32 From=GXBerryId+(Day%500)*GXBerries;
-	int32 Close=0,All=0;
+	int32 Close=0,All=0,Low1=0;
 	for (int32 I=0;I<GXBerries;I++)
 	{
 		FRandomStream R(501+I*97); // the same places every day, full again: a bush once found is worth remembering
@@ -1019,11 +1019,14 @@ void UGenesisSession::Berries()
 			const FVector P=Land(I%3?Wide:Near);
 			if (P.Z<-1000000||InWater(P)||FMath::Abs(Land(P+FVector(110,0,0)).Z-P.Z)>130||FMath::Abs(Land(P-FVector(110,0,0)).Z-P.Z)>130) continue; // not on top of a trunk or a boulder
 			All++;Close+=FVector::DistSquared2D(P,Origin)<5200.*5200;
-			if (!S->Collected.Contains(From+I)) {AddPickup("Berry",P,4,From+I,R.FRandRange(0.f,360.f));if (I%2) HangUp(Items.Last(),From+I);}
+			if (S->Collected.Contains(From+I)||Built(P,30)) break; // under a floor nobody finds it
+			AddPickup("Berry",P,4,From+I,R.FRandRange(0.f,360.f));
+			if (I%2) HangUp(Items.Last(),From+I);
+			if (!Items.Last().Tree.IsValid()) {Low1++;Tidy("Berry",Items.Last().Model.Get());} // it is a hand high: the grass and the ferns round it hid it whole
 			break;
 		}
 	}
-	UE_LOG(LogTemp,Display,TEXT("GENESIS berries: %d places, %d of them within 52 m of the camp"),All,Close);
+	UE_LOG(LogTemp,Display,TEXT("GENESIS berries: %d places, %d of them within 52 m of the camp, %d on open ground"),All,Close,Low1);
 }
 
 // What building costs in this game: the book is copied and its prices changed, so everything that reads a price reads the right one.

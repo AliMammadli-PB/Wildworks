@@ -49,7 +49,7 @@ public:
 	void Draw(AWWHUD& H,float W,float K);
 	FString Where() const; // dev: how far the story is, and what it asks for
 
-	static constexpr double CallAt=23+16/60.,WarnAt=22+55/60.,WaitAt=23.25,AgainAt=21,LandAt=14;
+	static constexpr double CallAt=23+16/60.,WarnAt=22+55/60.,WaitAt=23.25,AgainAt=21,LandAt=15;
 	static constexpr float CutLong=30,Reserve=8,DarkLong=7.4f;
 	static constexpr float NeedAntenna=12,NeedReader=75,NeedOil=145,NeedStored=14400; // kW, and kW seconds: four kWh
 	static constexpr int32 NeedFilters=4;

@@ -170,6 +170,14 @@ bool UGenesisSession::HouseHolds(FVector Where,float Heading,FVector P,double Mo
 	const FVector In=FRotator(0,Heading,0).UnrotateVector(P-Where);
 	return In.X>Its.Back-More&&In.X<Its.Front+More&&FMath::Abs(In.Y)<Its.Side+More;
 }
+// What the house would stand on: its floor lies over the ground, and the box that has to be free begins above it. A fire or a bag there was shut in underneath.
+AActor* UGenesisSession::HouseShuts(FVector Where,float Heading,bool bBig) const
+{
+	auto Shut=[&](const FVector& P){return HouseHolds(Where,Heading,P,40,bBig)&&FMath::Abs(P.Z-Where.Z)<600;};
+	for (int32 I=0;I<S->Units.Num()&&I<Bodies.Num();I++) if (Bodies[I].Body.IsValid()&&Shut(S->Units[I].Pos)) return Bodies[I].Body.Get();
+	for (const auto& I:Items) if (I.Kind=="Bag"&&I.Model.IsValid()&&Shut(I.Model->GetActorLocation())) return I.Model.Get();
+	return nullptr;
+}
 bool UGenesisSession::InHouse(const FGXUnit& U,FVector P)
 {
 	if (U.Kind!="PlayerHouse") return false;

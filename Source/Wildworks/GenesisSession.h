@@ -1143,6 +1143,7 @@ public:
 	static FVector HouseMiddle(FVector Where,float Heading,bool bBig);
 	static FVector HouseMiddle(const FGXUnit& U) {return HouseMiddle(U.Pos,U.Yaw,U.Big);}
 	static FVector HouseChimney(const FGXUnit& U,bool bBelow=false); // where the smoke of its stove comes out, or that of the generator in its cellar
+	AActor* HouseShuts(FVector Where,float Heading,bool bBig) const; // what lies or stands where the house is to go, however low
 	static bool HouseHolds(FVector Where,float Heading,FVector P,double More,bool bBig); // P is within its walls, its porch or its steps, or that near to them
 	static bool InHouse(const FGXUnit& U,FVector P); // P is on the floor of one of its rooms
 	static bool InRoom(const FGXUnit& U,FVector P); // P is in one of its rooms, under its roof

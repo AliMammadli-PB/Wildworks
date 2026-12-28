@@ -770,7 +770,7 @@ void UGenesisSession::LookAt()
 	FCollisionQueryParams Check;
 	PassOver(Check,K,H,Seat,Half,Middle);
 	AActor* By=nullptr;
-	if (Blocked(Middle,R,Half,Check,&By)) {if (Valid) {Fault="Taken";FaultBy=By;}Valid=false;}
+	if (Blocked(Middle,R,Half,Check,&By)||(K=="PlayerHouse"&&(By=HouseShuts(Placement,Yaw,Shape(K)!=K))!=nullptr)) {if (Valid) {Fault="Taken";FaultBy=By;}Valid=false;}
 	FaultPlot=PlotAt(K,Placement,Yaw,Support);
 	if (FaultPlot>=0) {if (Valid) {Fault="Taken";FaultBy=nullptr;}Valid=false;}
 	if (FVector::Dist(Placement,P)>=1250) {Valid=false;Fault="Far";}
@@ -808,6 +808,7 @@ int32 UGenesisSession::PlotAt(FName K,FVector Where,float Heading,int32 Under) c
 	{
 		const auto& U=S->Sites[I].U;
 		if (U.Id==Under) continue;
+		if (U.Kind=="PlayerHouse"&&HouseHolds(U.Pos,U.Yaw,Where,20,U.Big)&&FMath::Abs(Where.Z-U.Pos.Z)<600) return I; // however low it is, the floor would close over it
 		if (const int32 Its=Sort1(U.Kind);Its&&Mine)
 		{
 			if (Its==Mine&&FVector::DistSquared(U.Pos,Where)<FMath::Square(Mine==1?40.:100.)) return I;

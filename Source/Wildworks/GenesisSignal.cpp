@@ -1,6 +1,6 @@
 // The radio, the cut at 23:16, the night that begins again, the fire, the water and the two knocks (GenesisSignal.h).
 //
-// The clock: a new game begins at 14:00. At 22:55 an old alarm is heard. At 23:16 three relays click, two quickly and one late, and for thirty seconds no
+// The clock: a new game begins at 15:00. At 22:55 an old alarm is heard. At 23:16 three relays click, two quickly and one late, and for thirty seconds no
 // generator gives anything (UGenesisSave::bCut). The radio lives those seconds on what it has in it: a line to a running generator has filled it, and the crank
 // keeps it. Batteries on its line keep it by themselves. Whoever holds it to the end hears the whole sentence. Whoever loses it sits in the dark and hears one
 // long tone, and then it is nine in the evening again: everything built and gathered is still there. The first time he says why; the second time what is missing
@@ -78,7 +78,7 @@ UAudioComponent* FGXSignal::Loop(const TCHAR* Name)
 }
 
 // ---- the beginning
-// He has come down by the shore: two in the afternoon, and the tool bag of the plane lies where the water left it, with the copper and the cable for a first generator.
+// He has come down by the shore: three in the afternoon, and the tool bag of the plane lies where the water left it, with the copper and the cable for a first generator.
 void FGXSignal::Land()
 {
 	if (!Tells()||Has(TEXT("S.land"))) return;
@@ -400,7 +400,7 @@ void FGXSignal::FireTick(float Dt)
 	const double Of=Hours()-24.*Night();
 	const bool bHour=Of>=19.5&&Of<WarnAt&&S->CallNight<Night();
 	const FGXUnit* Fire=nullptr;
-	const bool bLast=Has(TEXT("S.reserve"))&&!Has(TEXT("S.lastfire")),bFirst=!Has(TEXT("S.whole"))&&Of>=LandAt&&Of<19.9;
+	const bool bLast=Has(TEXT("S.reserve"))&&!Has(TEXT("S.lastfire")),bFirst=!Has(TEXT("S.whole"))&&Of<19.9;
 	// When the words have been heard and there is no bed, he falls asleep where he sits. The first time he dreams.
 	const bool bRests=Has(TEXT("S.whole"))&&S->CallNight>=Night()&&Of>=CallAt&&Of<29.4&&!bLast&&(!Has(TEXT("S.dream"))||!Stands("Bed"));
 	if (((bHour&&!Has(TEXT("S.auto")))||bRests||(bLast&&Of>=19.5&&Of<CallAt+.1)||bFirst)&&Has(TEXT("S.power"))&&CutFor<0&&Fell<=0&&!Home.Frozen())
@@ -574,6 +574,8 @@ FString FGXSignal::Goal() const
 	if (!Has(TEXT("S.crank"))) return FString::Printf(TEXT("%s   %s"),*Key,*GX("Basılı saxla: radionun dəstəyini fırlat","Hold: turn the crank of the radio","Basılı tut: radyonun kolunu çevir"));
 	if (!Has(TEXT("S.way"))) return FString::Printf(TEXT("%s   %s"),*Key,*GX("Basılı saxla və ətrafına dön: səs haradan gəlir","Hold it and turn round: where does the voice come from","Basılı tut ve etrafına dön: ses nereden geliyor"));
 	if (Has(TEXT("S.whole"))) return NextStep();
+	const FString Hold=FString::Printf(TEXT("%s   %s"),*Key,*GX("Dəstəyi buraxma","Do not let go of the crank","Kolu bırakma"));
+	if (CutFor>=0) return Hold; // the cut itself takes the power away: nothing is missing
 	const EWhy Now=Lacks();
 	if (Now==EWhy::Machine) return C->Inventory->CountOf("Cable")+C->Inventory->CountOf("Copper")<=0&&S->Drops.ContainsByPredicate([](const FGXUnit& D){return D.Recipe=="PlaneBag";})
 		?GX("Təyyarənin çantası sahildədir: mis və kabel oradadır","The plane's bag lies on the shore, with copper and cable in it","Uçağın çantası kıyıda: bakır ve kablo onda")
@@ -583,10 +585,10 @@ FString FGXSignal::Goal() const
 		:GX("B: generatordan radioya elektrik xətti çək","B: run a power line from the generator to the radio","B: jeneratörden radyoya elektrik hattı çek");
 	if (Now==EWhy::Fuel) return GX("Generatora odun at (E)","Put wood into the generator (E)","Jeneratöre odun at (E)");
 	if (Now==EWhy::Load) return GX("Şəbəkəyə çox şey qoşulub. Radioya güc çatmır","Too much hangs on the line. The radio gets no power","Hatta çok şey bağlı. Radyoya güç yetmiyor");
-	if (bWaits||CutFor>=0) return FString::Printf(TEXT("%s   %s"),*Key,*GX("Dəstəyi buraxma","Do not let go of the crank","Kolu bırakma"));
+	if (bWaits) return Hold;
 	const double Ends=WoodLasts(),Of=Hours()-24.*Night();
 	const int32 M=FMath::FloorToInt32(FMath::Fmod(Ends,24.)*60);
-	if (Of>=LandAt&&Of<19.9) return GX("Gecəyə hazırlaş: odun yığ. Ocaq qurub yanında otursan, axşam tez gələr","Get ready for the night: gather wood. Build a campfire and rest by it, and the evening comes sooner","Geceye hazırlan: odun topla. Ateş yakıp yanında oturursan akşam çabuk gelir")
+	if (Of<19.9) return GX("Gecəyə hazırlaş: odun yığ. Ocaq qurub yanında otursan, axşam tez gələr","Get ready for the night: gather wood. Build a campfire and rest by it, and the evening comes sooner","Geceye hazırlan: odun topla. Ateş yakıp yanında oturursan akşam çabuk gelir")
 		+(Ends<HourAt(CallAt)+.2?FString::Printf(TEXT(".   %s %02d:%02d"),*GX("Generatorun odunu bu saata qədər çatır:","The generator's wood lasts until","Jeneratörün odunu şu saate kadar yeter:"),M/60,M%60):FString());
 	return GX("23:16-da radionun yanında ol və dəstəyi 30 saniyə fırlat","At 23:16 be at the radio and turn its crank for 30 seconds","23:16'da radyonun yanında ol ve kolu 30 saniye çevir")
 		+(Ends<HourAt(CallAt)+.2?FString::Printf(TEXT(".   %s %02d:%02d"),*GX("Odun bu saata qədər çatır:","The wood lasts until","Odun şu saate kadar yeter:"),M/60,M%60):FString());

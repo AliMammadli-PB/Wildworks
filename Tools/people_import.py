@@ -97,6 +97,8 @@ for f in sorted(SRC.glob('GX_*.glb')):
     short, raw = name[3:], f'{DEST}/Raw/{name}'
     for old in (f'{DEST}/{name}', f'{DEST}/{name}Clip'):
         assert not eal.does_asset_exist(old) or eal.delete_asset(old), f'{old} does not go: close the editor, take Content/Genesis/People away (this script makes all of it) and run again'
+        left = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir())) / f'{old.removeprefix("/Game/")}.uasset'
+        if left.exists(): left.unlink(); reg.scan_paths_synchronous([DEST], True)   # deleted, and its file stayed: the new one could not take its name
     if eal.does_directory_exist(raw): eal.delete_directory(raw)
     t = u.AssetImportTask(); t.filename, t.destination_path = str(f), raw
     t.automated = t.replace_existing = t.save = True

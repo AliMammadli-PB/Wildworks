@@ -7,6 +7,7 @@
 #include "WWSound.h"
 #include "CanvasItem.h"
 #include "Components/AudioComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -46,8 +47,7 @@ bool FGXScene::Play(const TCHAR* Name)
 	Home.Hush();
 	Home.bFilm=Home.bFilmOn=true;
 	Home.FilmHush(true);
-	if (Is(Name,TEXT("giris"))&&Room.Open()) UGameplayStatics::SetGamePaused(C,false); // bodies, light and the picture's memory of the last frame need a world that runs
-	UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s begins%s"),Name,Room.IsOpen()?TEXT(", in its room"):TEXT(""));
+	UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s begins"),Name);
 	Next();
 	return true;
 }
@@ -78,6 +78,20 @@ void FGXScene::Picture(const FString& Id)
 		if (!Player->OpenFile(File)) {Player.Reset();Film.Reset();}
 	}
 	if (!Now&&!Player) UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s: no picture %s"),*Name1,*Id);
+}
+// To the stage of an act that is to be played instead of a picture: "Knock" is in Coast 4, "qayiq/Row" on the stage named qayiq. False: it is not in the game, and the picture tells it.
+bool FGXScene::Enter(const FString& Of)
+{
+	FString Stage=TEXT("otaq"),Its;
+	Of.Split(TEXT("/"),&Stage,&Its);
+	if (Room.IsOn(Stage)) return true;
+	if (!Room.Open(Stage)) return false;
+	UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s is played in %s"),*Name1,*Stage);
+	UGameplayStatics::SetGamePaused(C,false); // bodies, light and the picture's memory of the last frame need a world that runs
+	if (Player) Player->Close();
+	Player.Reset();Film.Reset();Now.Reset();Was.Reset();
+	if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(1,0,1.1f,FLinearColor::Black);
+	return true;
 }
 void FGXScene::Leave()
 {
@@ -115,18 +129,19 @@ void FGXScene::Next()
 		if (Is(B.Kind,TEXT("Act"))) // Of: what they do now, Who: what goes round after it
 		{
 			if (!Room.IsOpen()) continue;
-			const float Whole=FCString::Strlen(B.Of)?Room.Act(B.Of,B.Who):0; // no name: they go on, and only the words wait
+			const FString Its=FPaths::GetCleanFilename(B.Of);
+			const float Whole=Its.Len()?Room.Act(Its,B.Who):0; // no name: they go on, and only the words wait
 			if (B.Secs==0) continue;
 			Long=B.Secs<0?Whole:B.Secs;
 			return;
 		}
-		if (Is(B.Kind,TEXT("Shot"))&&Room.IsOpen())
+		if (Is(B.Kind,TEXT("Shot")))
 		{
-			if (At+1<Many&&Is(Beats[At+1].Kind,TEXT("Act"))) continue; // it is played instead
+			if (At+1<Many&&Is(Beats[At+1].Kind,TEXT("Act"))&&Enter(Beats[At+1].Of)) continue; // it is played instead
 			Leave();
 		}
 		if (Is(B.Kind,TEXT("Shot"))) {Picture(B.Of);ShotFor=0;ShotLong=B.Secs;Long=1.1f;return;}
-		if (Is(B.Kind,TEXT("Black"))) {Was=Now;WasFor=NowFor;Now.Reset();NowFor=0;Fade=0;if (Player) Player->Close();Player.Reset();Film.Reset();Long=FMath::Max(.6f,B.Secs);return;}
+		if (Is(B.Kind,TEXT("Black"))) {Leave();Was=Now;WasFor=NowFor;Now.Reset();NowFor=0;Fade=0;if (Player) Player->Close();Player.Reset();Film.Reset();Long=FMath::Max(.6f,B.Secs);return;}
 		if (Is(B.Kind,TEXT("Sound"))) {Home.Signal->Beep(B.Of,B.Secs);continue;}
 		if (Is(B.Kind,TEXT("Around")))
 		{
@@ -215,7 +230,7 @@ void FGXScene::PressTick(float Dt,APlayerController* PC)
 	}
 	else if (((bDown&&!bWasDown)||bLate||bHelp)&&RapFor<0)
 	{
-		if (Key=="Knock") {RapFor=0;Raps=0;if (Room.IsOpen()) Room.Act(TEXT("Knock"),TEXT("Quiet_Loop"));}
+		if (Key=="Knock") {RapFor=0;Raps=0;if (Room.IsOpen()&&Room.Has(TEXT("Knock"))) Room.Act(TEXT("Knock"),TEXT("Quiet_Loop"));}
 		else {C->Sound(C->PickSounds,.5f);bWasDown=bDown;Next();return;}
 	}
 	bWasDown=bDown;
@@ -255,7 +270,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	{
 		const float Old=RapFor;
 		RapFor+=Dt;
-		const float Lifts=Room.IsOpen()?.84f:0; // in the room his hand comes up first
+		const float Lifts=Room.IsOpen()&&Room.Has(TEXT("Knock"))?.84f:0; // in the room his hand comes up first
 		for (const float T:{.01f,.33f}) if (Old<T+Lifts&&RapFor>=T+Lifts) Home.Signal->Beep(TEXT("Signal_knock"),.8f,T>.1f?1.03f:1.f);
 		if (RapFor>1.1f+Lifts*.9f) {RapFor=-1;Next();if (!Plays()) return;}
 	}

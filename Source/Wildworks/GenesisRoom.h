@@ -1,11 +1,12 @@
-// A place in which a scene of the story is played instead of shown (GenesisScene.cpp): Coast 4, the room it all begins in. It stands far above the island in a
-// black shell of its own, so that neither its hour nor its weather comes in. What moves in it was moved in Blender, in the room's own measures: every person and
+// A place in which a scene of the story is played instead of shown (GenesisScene.cpp): Coast 4, the room it all begins in, and the stages of the other scenes
+// (GenesisRoomSet.inl, Tools/room_set.py). It stands far above the island in a black shell of its own, so that neither its hour nor its weather comes in. What moves in it was moved in Blender, in the room's own measures: every person and
 // the things on the table are bodies of bones that stand on the room's zero and play the clips of one name together, so a hand meets the glass here as it did there.
 //   /Game/Genesis/Room/<Body>            NigarHere, EliHere, EliShade (his head: only its shadow), RaufHere, RoomProps: skeletal meshes (Tools/room_import.py)
 //   /Game/Genesis/Room/<Body>_<Act>      their clips; <Act>_Loop goes round. A clip's curves are the shapes of its body: the face, the folds of a sleeve, the tea
 //   /Game/Genesis/Room/Set/<Piece>       what stands still
+// A stage other than Coast 4 ("otaq") has its clips and its things in a folder of its own: /Game/Genesis/Room/<Stage>/<Body>_<Act>, <Stage>/Props, <Stage>/Props_<Act>.
 // His eyes are a bone of the things (eye, eyeto, eyeup): they go where they went in the film, and the mouse turns them from there.
-// A mouth goes by the recording (GenesisMouths.inl, Tools/story_mouths.py), unless the act was moved with its words in it (Ask).
+// A mouth goes by the recording (GenesisMouths.inl, Tools/story_mouths.py), unless the act was moved with its words in it (Ask, or <Act>_Said).
 #pragma once
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
@@ -13,6 +14,7 @@
 #include "GenesisRoom.generated.h"
 
 class UGenesisSession;
+namespace WWRoomKit {struct FStage;}
 class UAnimSequence;
 class USkeletalMeshComponent;
 
@@ -34,11 +36,13 @@ class FGXRoom
 	UGenesisSession& Home;
 public:
 	explicit FGXRoom(UGenesisSession& Whose):Home(Whose) {}
-	static bool Built();              // it is in the game: without it the pictures tell the scene
-	bool Open();
+	static bool Built(const FString& Stage); // it is in the game: without it the pictures tell the scene
+	bool Open(const FString& Stage);         // and out of the one before it
+	bool IsOn(const FString& Stage) const;
 	void Shut();
 	bool IsOpen() const {return Set.IsValid();}
 	float Act(const FString& Name,const FString& Then); // the clip all of them play now, and the one that goes round after it; how long it is
+	bool Has(const FString& Name);    // somebody plays it here
 	bool Acts() const {return !Loops&&ActAt<ActLong;}   // it is not over yet
 	void Say(const FString& Id,const FString& Who);     // whose mouth moves, by which recording; empty: nobody's
 	void Tick(float Dt,class APlayerController* PC,bool bLook); // bLook: the eyes go with the mouse
@@ -51,6 +55,8 @@ private:
 	void Pose(FBody& B,float Dt);
 	void Hear(float From,float To);   // the sounds of the act between two of its moments
 	UAnimSequence* Clip(FBody& B,const FString& Name) const;
+	const FBody* Things() const;      // what they touch, and his eyes
+	const WWRoomKit::FStage* On=nullptr;
 	TWeakObjectPtr<AActor> Set;       // everything in it hangs on this one
 	TWeakObjectPtr<class ACameraActor> Eye;
 	TArray<FBody> Bodies;

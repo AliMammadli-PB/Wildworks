@@ -34,6 +34,7 @@ private:
 	bool Down(class APlayerController* PC,FName Key) const;
 	void Say(AWWHUD& H,float W,const FString& Who,const FString& Words) const;
 	FGXRoom Room;
+	bool Enter(const FString& Of); // onto the stage of an act
 	void Leave(); // out of the room, and the pictures go on
 	FString Name1;
 	int32 At=-1;             // the beat

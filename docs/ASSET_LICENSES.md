@@ -424,7 +424,7 @@ Our own drawing; colour from Poly Haven brown_mud_03 (CC0).
 ## The menus (`Content/Genesis/Fonts`, `Content/Genesis/Menu`)
 
 - `BarlowCondensed-Medium/SemiBold/Bold.ttf`: Barlow Condensed (The Barlow Project Authors, https://github.com/jpt/barlow), SIL Open Font License 1.1. The licence lies beside the files and in `Content/Genesis/Licenses/THIRD_PARTY.txt`.
-- `Title.jpg`: made by the game's owner with ChatGPT, 24 December 2026. Cut to 16:9 and enlarged from 1672 x 941 to 2560 x 1440; nothing in it is redrawn.
+- `Title.jpg`: made by the game's owner with ChatGPT, 24 December 2026. Cut to 16:9 and enlarged from 1672 x 941 to 2560 x 1440; nothing in it is redrawn. On 28 December 2026 only the figure's olive coat was made the dark grey that Əli wears in the scenes (384); the picture as the owner made it is in commit 30092b0cd.
 
 ## Large generator: start, loop, stop (Tools/generator_audio.py, 2026-12-25)
 `Art/audio/real/gen_start_000.flac`, `LoopGenBig.flac` and `gen_stop_000.flac` from the recordings in `Art/audio/src/generator`. Every one is CC0 1.0, read on its page on 2026-12-25; the hum of the mains is made in the script.

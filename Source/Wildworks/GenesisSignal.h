@@ -17,7 +17,7 @@ public:
 	static bool Old();  // the story before this one is told instead
 	bool Tells() const; // it is the story of this world: not of a creative one, nor of a guest's
 	bool On() const;    // and it goes on now
-	bool Opens() const {return Tells()&&S->Era<1&&S->Units.IsEmpty()&&!Has(TEXT("S.land"));} // a new game: how it began is shown (GenesisScene.cpp, "giris")
+	bool Opens() const {return Tells()&&S->Era<1&&S->Units.IsEmpty()&&!S->Awakened;} // a new game: how it began is shown (GenesisScene.cpp, "giris"), from its beginning again if he left in the middle of it
 	bool Has(const TCHAR* Step) const {return S->Milestones.Contains(FName(Step));}
 	void Mark(const TCHAR* Step);
 	void Land();        // the first moment of a new game

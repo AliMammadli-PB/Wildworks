@@ -1,5 +1,6 @@
 #include "GenesisSession.h"
 #include "GenesisSignal.h"
+#include "GenesisScene.h"
 #include "GenesisTables.h"
 #include "GenesisCards.h"
 #include "GenesisBuilder.h"
@@ -604,13 +605,43 @@ void UGenesisSession::Option(int32 N)
 	}
 	else if(N==4)Cycle();
 }
+// The menu has just opened or shut: whose the mouse is, and whether the world stands still.
+void UGenesisSession::MenuHolds()
+{
+	const bool bUp=C->bMenu;
+	if(auto* PC=Cast<APlayerController>(C->GetController()))
+	{
+		PC->bShowMouseCursor=bPointer=bUp;
+		if(bUp)PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
+		else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false)); // the click that brings the window back is a blow too
+	}
+	UGameplayStatics::SetGamePaused(C,bFilm||(FGXCoop::Get().Two()?FGXCoop::Get().bBreak:bUp)); // with a friend in it the world goes on; behind a scene it stands still all the while
+	if(bUp)UWWUserSettings::Get()->Rise();
+}
 void UGenesisSession::Command(int32 Key)
 {
 	if(!bReady)return;
 	static const TCHAR* Names[]={TEXT("?"),TEXT("Take"),TEXT("Undo"),TEXT("Page"),TEXT("Suit"),TEXT("Drop"),TEXT("Pocket"),TEXT("Weather"),TEXT("Hour"),TEXT("Enter"),TEXT("right button"),TEXT("up"),TEXT("down"),TEXT("Save"),TEXT("Rate"),TEXT("Escape"),
 		TEXT("Pack"),TEXT("Build"),TEXT("Turn"),TEXT("Tool"),TEXT("Strike"),TEXT("Lamp"),TEXT("Ledger"),TEXT("Eat"),TEXT("Copy"),TEXT("Map"),TEXT("Photo"),TEXT("There"),TEXT("28"),TEXT("29"),TEXT("left"),TEXT("Knock")};
 	WWDiary::Did(Names[Key>0&&Key<int32(UE_ARRAY_COUNT(Names))?Key:0]);
-	if (bFilm) return; // it has its own way out: any key, held
+	if (bFilm) // an old film has its own way out: any key, held. A scene of the story has none, only the menu stands over it
+	{
+		if (!Story->Plays()||bOpens||(!C->bMenu&&Key!=15)) return;
+		if (C->bMenu&&(Lobby->EdgeRoll(Key)||(bLobby&&Key!=20&&Lobby->Key(Key)))) return;
+		if (bSlots&&Key!=20) {SlotKey(Key);return;}
+		if (C->bMenu&&Key!=20&&MenuKey(Key)) return;
+		if (Key==15||(Key==10&&C->bMenu))
+		{
+			C->bMenu=!C->bMenu;bSettings=bLobby=bUnsaved=false;PauseRow=0;
+			C->Sound(C->bMenu?C->UiSelect:C->UiBack,.4f);
+			MenuHolds();
+			return;
+		}
+		if (Key!=20) return;
+		float X,Y;int32 VW,VH;
+		if (auto* PC=Cast<APlayerController>(C->GetController());PC&&WWMouse(PC,X,Y)) {PC->GetViewportSize(VW,VH);if (VH) Click(X*1080/VH,Y*1080/VH,VW*1080.f/VH);}
+		return;
+	}
 	if (bOpens) return;
 	if (Key==15&&!Title&&(!bPlaced||bGetsReady)) return; // there is no game yet to stand still behind the menu
 	if ((Key==18||Key==23)&&WWPad::Used()&&!IsModal()&&Lobby->Answer(Key==23)) return; // the pad has no 1 and 2: its cross answers a friend
@@ -708,17 +739,7 @@ void UGenesisSession::Command(int32 Key)
 		if(Preview.IsValid())Preview->Destroy();
 		Preview.Reset(); Page=0; Selected=-1;BagPage=0;ShowSuit=false;ChestOpen=0;
 		if(Menu){Save();Snap();bSettings=bLobby=bUnsaved=false;PauseRow=0;}
-		if(!Title&&Key==15)
-		{
-			if(auto* PC=Cast<APlayerController>(C->GetController()))
-			{
-				PC->bShowMouseCursor=bPointer=Menu;
-				if(Menu)PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
-				else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false)); // the click that brings the window back is a blow too
-			}
-			UGameplayStatics::SetGamePaused(C,FGXCoop::Get().Two()?FGXCoop::Get().bBreak:Menu); // with a friend in it the world goes on
-			if(Menu)UWWUserSettings::Get()->Rise();
-		}
+		if(!Title&&Key==15)MenuHolds();
 		return;
 	}
 	if(C->bMenu)return;

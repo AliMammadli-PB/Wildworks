@@ -35,7 +35,7 @@ private:
 	int32 At=-1;             // the beat
 	float Since=0,Long=0;    // seconds into it, and how long it lasts; Long<0: until a key says so
 	double Drawn=0;bool bRaised=false;
-	bool bWasDown=true,bGrip=false;
+	bool bWasDown=true,bGrip=false,bWasHeld=false;
 	float Held=0,SkipFor=0,ShotFor=0,ShotLong=0,Ended=0;
 	int32 Pick=0,Raps=0;
 	float RapFor=-1;

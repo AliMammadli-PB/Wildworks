@@ -364,7 +364,8 @@ void UGenesisSession::DrawPause(AWWHUD& H,float W,float K)
 		P.Squeeze(News,B.Max.X+20,B.GetCenter().Y,20,FMath::Max(120.,W-96-528-B.Max.X-50),Co.Two()?Green:Copper);
 	}
 
-	// Where the game stands.
+	// Where the game stands. Not over a scene: the first of them comes before the island.
+	if (bFilm) {DrawTaps(P,96,{{TEXT("Up|Down"),GX("Seç","Select","Seç"),0},{TEXT("Enter"),GX("Təsdiq","Confirm","Onayla"),9},{TEXT("Esc"),GX("Oyuna qayıt","Back to the game","Oyuna dön"),15}});return;}
 	const auto& E=Eras()[S->Era];
 	const bool Ended=S->Milestones.Contains("Genesis");
 	const int32 Goals=Ended?3:E.Goals.Num();

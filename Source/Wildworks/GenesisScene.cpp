@@ -41,7 +41,7 @@ bool FGXScene::Play(const TCHAR* Name)
 	if (First<0) return false;
 	static const bool bPressed=FParse::Param(FCommandLine::Get(),TEXT("gxsceneauto"));
 	bAuto|=bPressed;
-	Name1=Name;At=First-1;Drawn=0;bRaised=false;SkipFor=0;ShotFor=99;ShotLong=0;Raps=0;RapFor=-1;Pick=0;bWasDown=true;Ended=0;
+	Name1=Name;At=First-1;Drawn=0;bRaised=false;SkipFor=0;ShotFor=99;ShotLong=0;Raps=0;RapFor=-1;Pick=0;bWasDown=true;Ended=0;bWasHeld=false;
 	Now.Reset();Was.Reset();Player.Reset();Film.Reset();Fade=1;
 	Home.Hush();
 	Home.bFilm=Home.bFilmOn=true;
@@ -214,7 +214,15 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	H.DrawRect(FLinearColor::Black,0,0,W*K,1080*K);
 	if (!PC||!Plays()) return;
 	const double Clock=FPlatformTime::Seconds();
-	const float Dt=Drawn>0?FMath::Clamp(float(Clock-Drawn),0.f,.1f):0;
+	const bool bHeld=C->bMenu; // the menu stands over it
+	const float Dt=Drawn>0&&!bHeld?FMath::Clamp(float(Clock-Drawn),0.f,.1f):0;
+	if (bHeld!=bWasHeld)
+	{
+		bWasHeld=bHeld;
+		for (auto* One:{Voice.Get(),Around.Get()}) if (One) One->SetPaused(bHeld);
+		if (Player) {if (bHeld) Player->Pause(); else Player->Play();}
+		if (!bHeld) bWasDown=true; // the click that shut the menu gives no answer in the scene
+	}
 	if (Drawn>0&&!bRaised) {bRaised=true;UWWUserSettings::Get()->Rise();} // the black is on the screen: a finer picture may be made ready behind it
 	Drawn=Clock;
 	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(true);
@@ -246,7 +254,8 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	const auto& B=Beats[At];
 	const FString Words=GXBeatWords(B);
 	FGXPaint P(H,W,K);
-	if (Waits(B)) PressTick(Dt,PC);
+	if (bHeld) {}
+	else if (Waits(B)) PressTick(Dt,PC);
 	else if (Since>=Long)
 	{
 		// The next picture waits until this one has been seen.
@@ -301,15 +310,9 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 		else P.Write(TEXT("1  /  2")+UGenesisSession::Written(TEXT("   birini işarələ"),TEXT("   mark one of them"),TEXT("   birini işaretle")),W/2,968,18,Smoky,nullptr,1); // E did nothing before that, and no word said why
 	}
 
-	// Out of it: Escape, held.
-	const bool bOut=PC->IsInputKeyDown(EKeys::Escape);
-	SkipFor=bOut?SkipFor+Dt:0;
-	if (bOut||(Since<4&&ShotFor<4&&!Waits(B)))
-	{
-		const FString Says=UGenesisSession::Written(TEXT("ESC saxla: keç"),TEXT("Hold ESC to skip"),TEXT("ESC basılı tut: geç"));
-		const float Wide=P.Write(Says,W-36,1040,17,Muted,nullptr,2);
-		if (SkipFor>0) P.Box(W-36-Wide,1054,Wide*FMath::Min(1.f,SkipFor/1.2f),4,Copper);
-	}
+	// Nothing leads past it (Ali, 28 December): the whole story is to be understood. Only a test may, -gxsceneskip: Escape held.
+	static const bool bMayPass=FParse::Param(FCommandLine::Get(),TEXT("gxsceneskip"));
+	SkipFor=bMayPass&&PC->IsInputKeyDown(EKeys::Escape)?SkipFor+Dt:0;
 	if (SkipFor>1.2f) {SkipFor=0;Skip();}
 }
 FString FGXScene::Where() const

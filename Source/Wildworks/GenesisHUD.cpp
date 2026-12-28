@@ -508,7 +508,14 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		return;
 	}
 	LoadShown=0;
-	if(bFilm){DrawFilm(H,W,K);return;}
+	if(bFilm)
+	{
+		DrawFilm(H,W,K);
+		if(!bFilm||!C->bMenu)return;
+		Taps.Reset(); // the menu over a scene of the story
+		if(bLobby)Lobby->Draw(H,W,K);else if(bSlots)DrawSlots(H,W,K);else if(bSettings)DrawSettings(H,W,K);else DrawPause(H,W,K);
+		return;
+	}
 	if(bPhoto){DrawPhoto(H,W,K);return;}
 	if(DrawDead(H,W,K))return;
 	if(Intro>0)

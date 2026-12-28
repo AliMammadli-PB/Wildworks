@@ -847,6 +847,7 @@ public:
 	void SlotChoose();
 	void DrawSlots(AWWHUD& H,float W,float K);
 	void Command(int32 Key);
+	void MenuHolds();
 	void Option(int32 N);
 	void Click(float X,float Y,float W);
 	void Draw(AWWHUD& H,float W,float Scale);

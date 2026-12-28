@@ -192,6 +192,7 @@
 	{TEXT("qulle"),TEXT("Black"),TEXT(""),TEXT(""),2.0f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("qulle"),TEXT("Around"),TEXT("Audio/rain_heavy"),TEXT(""),0.35f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("qulle"),TEXT("Shot"),TEXT("H25a"),TEXT(""),5.0f,{TEXT(""),TEXT(""),TEXT("")}},
+	{TEXT("qulle"),TEXT("Cap"),TEXT(""),TEXT(""),0.0f,{TEXT("(kağız: “Tez qayıdıram. Çayı soyutma. 28!”)"),TEXT("(the note: “Back soon. Keep the tea warm. 28!”)"),TEXT("(kâğıt: “Çabuk dönerim. Çayı soğutma. 28!”)")}},
 	{TEXT("qulle"),TEXT("Radio"),TEXT(""),TEXT("Rauf"),0.0f,{TEXT("Çay qoy, gəlirəm!"),TEXT("Put the tea on, I'm coming!"),TEXT("Çay koy, geliyorum!")}},
 	{TEXT("qulle"),TEXT("Shot"),TEXT("H25b"),TEXT(""),4.0f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("qulle"),TEXT("Title"),TEXT(""),TEXT(""),4.0f,{TEXT("Dəftərdə üç dəfə: “Rauf: batırıq. Zarafat. Radionu 1 dəqiqə söndürdüm.”"),TEXT("Three times in the log: “Rauf: we are sinking. A joke. Switched the radio off for a minute.”"),TEXT("Defterde üç kez: “Rauf: batıyoruz. Şaka. Telsizi 1 dakika kapattım.”")}},

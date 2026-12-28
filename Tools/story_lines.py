@@ -163,7 +163,7 @@ SCENES = {
   line(R, 'Əli, əlini çək.', 'Ali, take your hand away.', 'Ali, elini çek.'), line(A, 'Çəksəm, yenə sönəcək.', 'If I do, it will go dark again.', 'Çekersem yine sönecek.'), wait(1.5), line(R, 'Çək.', 'Let go.', 'Çek.'),
   press('Letgo', 0, 'Əlini çək', 'Let go', 'Elini çek'), wait(5), title(3, '23:17', '23:17', '23:17'),
   shot('H24b', 'Mayakın işığı gecə dənizini süpürüb uzaq sahildəki kiçik pəncərəyə düşür. Pəncərədə bir kölgə ovcunu şüşəyə qoyub.', 6), wait(3), black(2),
-  around('Audio/rain_heavy', .35), shot('H25a', 'Sahil 4, gerçək gecə, fırtına. Eyni masa, üç stəkandan BUĞ QALXIR (oyunda ilk dəfə). Əli tək, radio masada, yanında kağız: “Tez qayıdıram. Çayı soyutma. 28!”', 5),
+  around('Audio/rain_heavy', .35), shot('H25a', 'Sahil 4, gerçək gecə, fırtına. Eyni masa, üç stəkandan BUĞ QALXIR (oyunda ilk dəfə). Əli tək, radio masada, yanında kağız: “Tez qayıdıram. Çayı soyutma. 28!”', 5), cap('(kağız: “Tez qayıdıram. Çayı soyutma. 28!”)', '(the note: “Back soon. Keep the tea warm. 28!”)', '(kâğıt: “Çabuk dönerim. Çayı soğutma. 28!”)'),
   radio(R, 'Çay qoy, gəlirəm!', 'Put the tea on, I am coming!', 'Çay koy, geliyorum!'),
   shot('H25b', 'Açıq növbə dəftəri yaxından, əl yazısı, üç sətir: “Rauf: batırıq. Zarafat. Radionu 1 dəqiqə söndürdüm.”', 4),
   title(4, 'Dəftərdə üç dəfə: “Rauf: batırıq. Zarafat. Radionu 1 dəqiqə söndürdüm.”', 'Three times in the log: “Rauf: we are sinking. A joke. Switched the radio off for a minute.”', 'Defterde üç kez: “Rauf: batıyoruz. Şaka. Telsizi 1 dakika kapattım.”'),

@@ -572,7 +572,7 @@ struct FGXHand
 		}
 		if (Order==TEXT("shot"))
 		{
-			if (Frame==1) FScreenshotRequest::RequestScreenshot(Folder()/(FPaths::MakeValidFileName(Word(1))+TEXT(".png")),true,false);
+			if (Frame==1) {FScreenshotRequest::RequestScreenshot(Folder()/(FPaths::MakeValidFileName(Word(1))+TEXT(".png")),true,false);WWDiary::Pictured();}
 			return Frame>5;
 		}
 		if (Order==TEXT("tap")||Order==TEXT("hold")||Order==TEXT("down")||Order==TEXT("up"))

@@ -75,7 +75,7 @@ public:
 	void Adapt(float FPS);
 	bool Fit(bool bFirst); // behind the loading picture: DLSS and the quality step go at once to what this card needs for the frame rate it is to hold, and made-up frames begin. True: it has just been changed
 	void Rescale(); // the chosen scale and DLSS at once, after a change by hand
-	void Tally(int32 Gait = 0); // called every frame of play with what the player does (0 stands, 1 walks, 2 runs, 3 drives or sails); writes some lines a minute into the log
+	void Tally(int32 Gait = 0); // called every frame of play with what the player does (0 stands, 1 walks, 2 runs, 3 drives or sails; -1: this frame does not count); writes some lines a minute into the log
 	// The light that things throw on one another is drawn a step coarser for now, because the card falls behind (Adapt): a tenth faster, and hardly seen.
 	bool bLean = false;
 	void Lean(bool bOn);
@@ -102,7 +102,7 @@ private:
 	bool Strain(float FPS, float Could, bool bMore, bool bFull);
 	bool bRises = false, bLightRises = false; // there is room for a step up; it waits for Rise
 	float Spare = 1; // how many times the frame rate it needs the card could do, at the least, while that room was seen
-	int32 Starved = 0, Roomy = 0, Patience = 40, Stood = 0; // in half seconds
+	int32 Starved = 0, Roomy = 0, Patience = 40, Stood = 0; // in half seconds; Starved counts two for one under 25 frames a second and four under 12
 	bool bRose = false;
 public:
 	/** 0 English, 1 Azerbaijani, 2 Turkish. */

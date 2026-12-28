@@ -1434,8 +1434,10 @@ void UGenesisSession::Tick(float Dt)
 		if (bPlaced&&Title&&FParse::Param(FCommandLine::Get(),TEXT("gxclick"))) Play(0,!LastSlot(),LastSlot()?LastSlot():FMath::Max(1,FreeSlot())); // dev: as if Continue (or New game, with no save) was clicked
 		return;
 	}
-	Average=FMath::Lerp(Average,Dt,FMath::Min(.2f,Dt*3));
-	if(!Title)UWWUserSettings::Get()->Tally(Driving>=0||Aboard?3:C->GetVelocity().Size2D()<40?0:C->bSprint?2:1);
+	// While it waits for the tester's next order the game stands: read as 9 to 25 frames a second where one took 6 to 17 ms, that made the picture simpler eleven times in b24 and b25.
+	const bool bStood=WWDiary::Rested();
+	if(!bStood)Average=FMath::Lerp(Average,Dt,FMath::Min(.2f,Dt*3));
+	if(!Title)UWWUserSettings::Get()->Tally(bStood?-1:Driving>=0||Aboard?3:C->GetVelocity().Size2D()<40?0:C->bSprint?2:1);
 	DevGrip(PC);
 	DevFilm(Dt,PC);
 	FitTick(Dt);

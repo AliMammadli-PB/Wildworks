@@ -17,6 +17,8 @@ namespace WWDiary
 	FString Newest(int32 Most);      // the head (this computer) and the end, no more than so many characters; before them the end of the start before this one, if that did not close by itself
 	bool Cut();                      // the start before this one did not close by itself
 	void Rest();                     // the game stands still on purpose until the next frame: no stop to be told of
+	bool Rested();                   // asked once a frame: it stood on purpose, or for a picture, and is no measure of the computer (game thread)
+	void Pictured();                 // a picture is being written: the stop of the next frames is its own (game thread)
 	void Did(const TCHAR* What);     // the player's last deed; the text stays
 	/** The last frame, ms: the game's own thread, the one that draws, the one that hands over to the driver, and the card. */
 	struct FTimes { double Game = 0, Draw = 0, Hand = 0, Card = 0; };

@@ -218,6 +218,7 @@ void UGenesisSession::DeadChoose(int32 Row)
 }
 void UGenesisSession::ToTitle() // no ?gxplay: the title screen. Made-up frames end before the map does
 {
+	KeepModels();
 	UWWUserSettings::Calm([Who=TWeakObjectPtr<AWWCharacter>(C)] {if (Who.IsValid()) UGameplayStatics::OpenLevel(Who.Get(),FName(TEXT("/Game/Maps/AnimQA")),true,TEXT("game=/Script/Wildworks.WWGameMode"));});
 }
 void UGenesisSession::DeadKey(int32 Key)

@@ -52,6 +52,7 @@ namespace WWReady
 	float Behind(int32 N) {return N<=1?0.f:N>Looks+1?1.f:.3f+.5f*float(N-2)/(Looks-1);}
 	bool bRests=false;                  // the world does: the title's, and one that is being furnished
 	int32 Peeks=0;                      // see Opening
+	TSharedPtr<FStreamableHandle> Kept;  // the models and sounds of the world he leaves, until the title has its own hold of them
 	TSharedPtr<FStreamableHandle> Stock; // what the next world will read, held from the title until it is played. The session cannot keep it: it goes with its map
 
 	/** What play would read from the disk at its first need, a file at a time: sounds, icons, skins, small models. */
@@ -170,6 +171,7 @@ void UGenesisSession::TitleRests(bool bFirst)
 		for (const auto& W:Sounds) if (W.Value) Want.AddUnique(FSoftObjectPath(W.Value.Get()));
 		WWNote(TEXT("read beside the title: %d models, sounds and pictures"),Want.Num());
 		WWReady::Stock=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Want));
+		WWReady::Kept.Reset();
 	}
 	if (bPage) // with Reflex on, the limit is left to the card, and a card that draws nothing does not keep it: 860 frames a second behind the loading picture, while shaders wait for the processor
 	{
@@ -195,6 +197,15 @@ void UGenesisSession::TitleRests(bool bFirst)
 	}
 }
 
+// On the way to the title the engine threw out 132 models and read them again in the same second: a third of the 1.0 to 1.3 s it stood after the finale (352).
+void UGenesisSession::KeepModels()
+{
+	TArray<FSoftObjectPath> Want;
+	for (const auto& M:Models) if (M.Value) Want.AddUnique(FSoftObjectPath(M.Value.Get()));
+	for (const auto& W:Sounds) if (W.Value) Want.AddUnique(FSoftObjectPath(W.Value.Get()));
+	if (!Want.IsEmpty()) WWReady::Kept=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Want));
+}
+
 // Sounds, icons and small models were read from the disk in the very frame that first asked for them: a bird, a stove pipe, all the pictures of the pack when it is opened. They are some
 // tens of megabytes together, and are fetched while the loading picture is there.
 void UGenesisSession::Fetch()
@@ -210,6 +221,7 @@ void UGenesisSession::Fetch()
 // Windows had no answer. Now the files come beside the picture, and each part has a frame of its own. The order is the old one: what a part finds must not depend on how it was cut.
 bool UGenesisSession::Stocked()
 {
+	WWReady::Kept.Reset();
 	if (!WWReady::Stock.IsValid()) // begun without the title, or faster than it could read
 	{
 		TArray<FSoftObjectPath> Want;

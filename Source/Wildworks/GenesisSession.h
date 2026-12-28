@@ -474,6 +474,7 @@ public:
 	bool bUnsaved=false; // the way out was chosen and the disk did not take the game: the next press goes all the same
 	bool MayLeave();
 	void ToTitle();
+	void KeepModels(); // what the title will want again is held over the change of maps
 	int32 DeadRow=0,Dropped=0; // the button chosen; how many things the bag holds
 	FName DiedOf;
 	bool bTellBag=false;

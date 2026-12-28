@@ -19,6 +19,7 @@
 #include "RHI.h"
 #include "RHIStats.h"
 #include "RenderTimer.h"
+#include "RenderingThread.h"
 #include "UObject/UObjectGlobals.h"
 #include <atomic>
 #if PLATFORM_WINDOWS
@@ -42,6 +43,8 @@ namespace
 	int32 DiaryFlushes = 0, DiaryLevels = 0;
 	std::atomic<double> DiaryBeat{ 0 };    // when the running frame began
 	std::atomic<const TCHAR*> DiaryNow{ nullptr }; // the step it is in
+	std::atomic<uint32> DiaryDrawer{ 0 };  // the thread that draws
+	std::atomic<int32> DiaryPicture{ 0 };  // so many frames more may stand for a picture that is being written
 	std::atomic<bool> bDiaryEnds{ false }, bDiaryCrashed{ false };
 	std::atomic<const TCHAR*> DiaryDid{ nullptr }; // the player's last deed,
 	std::atomic<double> DiaryDidAt{ 0 };           // and when
@@ -145,10 +148,10 @@ namespace
 		return Out;
 	}
 
-	// The game thread stands: it is held for a moment, its stack copied, and let go. What in the copy looks like a way back into a program, right behind a call, tells where it stands.
-	FString DiaryStands()
+	// A thread stands: it is held for a moment, its stack copied, and let go. What in the copy looks like a way back into a program, right behind a call, tells where it stands.
+	FString DiaryStands(uint32 Which)
 	{
-		const HANDLE Game = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, 0, GGameThreadId);
+		const HANDLE Game = Which ? OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, 0, Which) : nullptr;
 		if (!Game) return FString();
 		alignas(16) CONTEXT Now = {};
 		Now.ContextFlags = CONTEXT_CONTROL;
@@ -185,12 +188,12 @@ namespace
 namespace
 {
 	FString DiaryFaultText() { return FString(); }
-	FString DiaryStands() { return FString(); }
+	FString DiaryStands(uint32) { return FString(); }
 }
 #endif
 namespace
 {
-	/** Writes the lines, four times a second, and looks whether the game still turns: who ends a frozen game by force leaves the reason behind. */
+	/** Writes the lines, four times a second, and looks, in play twenty times a second, whether the game still turns: who ends a frozen game by force leaves the reason behind. */
 	class FDiaryKeeper : public FRunnable
 	{
 	public:
@@ -198,30 +201,32 @@ namespace
 		virtual uint32 Run() override
 		{
 			double Told = 0, Of = 0;
-			int32 Stands = 0;
+			int32 Stands = 0, Short = 0, Turn = 0;
 			while (!bDiaryEnds)
 			{
-				FPlatformProcess::Sleep(.25f);
+				const bool bPlay = DiaryEnteredAt > 0;
+				FPlatformProcess::Sleep(bPlay ? .05f : .25f);
 				const double Beat = DiaryBeat, Stood = FPlatformTime::Seconds() - Beat;
-				if (Beat != Of) { Of = Beat; Told = DiaryEnteredAt > 0 ? .25 : 1; } // in play half a second is a stop already
-				if (Beat > 0 && Stood > Told * 2)
+				if (Beat != Of) { Of = Beat; Told = !bPlay ? 1 : Short < 40 ? .07 : .25; } // in play .14 s is a stop already (381 ms of b23 with every thread idle: only where they stood could have told why); after forty of them, half a second
+				if (Beat > 0 && Stood > Told * 2 && (Stood > .5 || DiaryPicture <= 0))
 				{
 					Told = Stood;
+					if (Stood < .5) ++Short;
 					const TCHAR* In = DiaryNow;
 					FString Read;
 					{
 						FScopeLock Hold(&DiaryLock);
 						Read = DiaryLast;
 					}
-					WWDiary::Line(FString::Printf(TEXT("STILL IN ONE FRAME for %.1f s; in \"%s\", newest file \"%s\", packages on the way %d, shaders on the way %d%s%s"),
-						Stood, In ? In : TEXT("the engine"), *Read, GetNumAsyncPackages(), WWDiary::Shaders(), *DiaryDeed(), Stands++ < 60 ? *DiaryStands() : TEXT("")));
+					WWDiary::Line(FString::Printf(TEXT("STILL IN ONE FRAME for %.2f s; in \"%s\", newest file \"%s\", packages on the way %d, shaders on the way %d%s%s"),
+						Stood, In ? In : TEXT("the engine"), *Read, GetNumAsyncPackages(), WWDiary::Shaders(), *DiaryDeed(), Stands++ < 100 ? *(DiaryStands(GGameThreadId) + (bPlay ? TEXT("; the one that draws:") + DiaryStands(DiaryDrawer) : FString())) : TEXT("")));
 				}
 				if (bDiaryCrashed.exchange(false))
 				{
 					const TCHAR* In = DiaryNow;
 					WWDiary::Line(FString::Printf(TEXT("CRASH in \"%s\"%s | %s | the engine says: %s"), In ? In : TEXT("the engine"), *DiaryDeed(), *DiaryFaultText(), GErrorHist[0] ? *FString(GErrorHist).Left(600).Replace(TEXT("\n"), TEXT(" / ")).Replace(TEXT("\r"), TEXT("")) : TEXT("nothing")));
 				}
-				DiaryWrite(File);
+				if (!bPlay || ++Turn % 5 == 0) DiaryWrite(File);
 			}
 			DiaryWrite(File);
 			return 0;
@@ -241,6 +246,7 @@ namespace
 	// What the frame that just ended was spent on, as far as it can be told.
 	FString DiaryReason(double Took, double Ours, const TCHAR* Step, int32 Read, double Card, int32 Tasks, int32 Made)
 	{
+		if (DiaryPicture > 0) return TEXT("a picture was written"); // all 23 stops of 170 to 233 ms in b23 were the tester's own
 		if (DiaryGarbage > Took * .4) return TEXT("tidying memory up");
 		if (Read > 0 && Ours < Took * .3) return TEXT("reading files");
 		if (Ours > Took * .4) return FString::Printf(TEXT("our step %s"), Step);
@@ -329,6 +335,7 @@ namespace
 		}
 		DiarySteps.Reset(); DiaryOpenStep = INDEX_NONE;
 		DiaryGarbage = 0; DiaryLevels = 0; DiaryTasksWere = Tasks;
+		if (DiaryPicture > 0) --DiaryPicture;
 		// How it goes: every ten seconds in the first two minutes of the title and of play, then every minute.
 		const double Each = Now - FMath::Max(DiaryEnteredAt, DiaryMapAt) < 125 ? 10 : 60;
 		if (Now - DiarySince > Each)
@@ -357,7 +364,10 @@ void WWDiary::Line(const FString& What)
 
 TFunction<FString()> WWDiary::Where;
 bool WWDiary::Cut() { return bDiaryCut; }
-void WWDiary::Rest() { DiaryBeat = 0; }
+static int32 DiaryRested = 0; // two frames: whoever asks may come before or after the one that stood
+void WWDiary::Rest() { DiaryBeat = 0; DiaryRested = 2; }
+bool WWDiary::Rested() { const bool bIt = DiaryRested > 0 || DiaryPicture > 0; DiaryRested = FMath::Max(0, DiaryRested - 1); return bIt; }
+void WWDiary::Pictured() { DiaryPicture = 4; }
 void WWDiary::Did(const TCHAR* What) { DiaryDid = What; DiaryDidAt = FPlatformTime::Seconds(); }
 
 void WWDiary::Entered()
@@ -365,6 +375,7 @@ void WWDiary::Entered()
 	DiaryEnteredAt = DiarySince = FPlatformTime::Seconds();
 	DiaryFrames = DiaryLong = DiaryTold = DiaryMade = 0; DiaryLost = DiaryWorst = 0; DiaryWhy.Reset();
 	Line(TEXT("IN PLAY: the loading picture is gone"));
+	ENQUEUE_RENDER_COMMAND(WWDiaryDrawer)([](FRHICommandListImmediate&) { DiaryDrawer = FPlatformTLS::GetCurrentThreadId(); }); // the keeper looks where it stands
 }
 
 int32 WWDiary::Shaders()

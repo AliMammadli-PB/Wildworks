@@ -6,6 +6,7 @@
 #include "GenesisCoop.h"
 #include "GenesisPaint.h"
 #include "WWCharacter.h"
+#include "WWDiary.h"
 #include "WWHUD.h"
 #include "WWIsland.h"
 #include "WWSettings.h"
@@ -89,6 +90,7 @@ void UGenesisSession::PhotoTick()
 		IFileManager::Get().MakeDirectory(*Folder,true);
 		PhotoFile=Folder/FString::Printf(TEXT("23-16 %s.png"),*FDateTime::Now().ToString(TEXT("%Y-%m-%d %H.%M.%S")));
 		FScreenshotRequest::RequestScreenshot(PhotoFile,false,false);
+		WWDiary::Pictured();
 		if (bScout)
 		{
 			if (S->Shots.Num()>=80) S->Shots.RemoveAt(0);

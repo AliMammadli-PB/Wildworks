@@ -562,10 +562,11 @@ bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
 {
 	++Stood;
 	const bool bLimited = GetFrameRateLimit() > 0.f && FPS > GetFrameRateLimit() * .9f; // the player's own limit is not slowness
-	Starved = Starved < 0 ? Starved + 1 : (!bMore || FPS < 12.f) && !bLimited && FPS < FMath::Min(AdaptiveFPS * .7f, 40.f) ? Starved + 1 : 0;
+	Starved = Starved < 0 ? Starved + 1 : (!bMore || FPS < 12.f) && !bLimited && FPS < FMath::Min(AdaptiveFPS * .7f, 40.f) ? Starved + (FPS < 12.f ? 4 : FPS < 25.f ? 2 : 1) : 0;
 	const int32 Mine = FMath::Max3(GetShadowQuality(), GetGlobalIlluminationQuality(), GetViewDistanceQuality()), Level = Eased < 0 ? Mine : FMath::Min(Mine, Eased);
 	// The step itself stands the game for .9 s (b23, T170), and another program may only pass by: three seconds of a crawl, six of slow frames, twelve of ones that can still be played with.
-	if (Starved >= (FPS < 12.f ? 6 : FPS < 25.f ? 12 : 24) && Level > 0)
+	// Each half second counts for what it was itself: one long frame after three seconds of 38 was enough for the step.
+	if (Starved >= 24 && Level > 0)
 	{
 		if (bRose && Stood < 240) Patience = FMath::Min(Patience * 2, 1200); // it went up and could not stay there: the next try comes later
 		Ease(FPS < 12.f && Level > 2 ? 2 : Level - 1);
@@ -589,7 +590,7 @@ bool UWWUserSettings::Strain(float FPS, float Could, bool bMore, bool bFull)
 	// Going up stands the game for a second (757 to 1513 ms in b20), so it waits until something hides it (Rise) or the next world is made ready (Fit).
 	// Once seen, it stays until the card really falls behind: b23 had room eight times in an hour, and never in the half second in which the menu was opened (T171).
 	const bool bWas = bRises;
-	bRises = Roomy >= Patience * 3 || (bRises && Starved < 4);
+	bRises = Roomy >= Patience * 3 || (bRises && Starved < 8);
 	if (bRises && !bWas) WWNote(TEXT("WW adaptive: %.0f fps, room again; the picture goes up when it is hidden next"), FPS);
 	if (Eased != Measured && Stood >= 600) { Measured = Eased; SaveSettings(); } // five minutes are no passing slowness
 	return false;
@@ -607,7 +608,7 @@ void UWWUserSettings::Tally(int32 Gait)
 	const double Now = FPlatformTime::Seconds();
 	auto Anew = [&] { for (FGait& One : Gaits) { One.Took.Reset(); One.Sum = WWDiary::FTimes(); } Since = Now; };
 	// The menu holds the game, and this is not called then: the time until it is again is no frame. Four seconds in the menu once stood here as one of 4149 ms.
-	if (Last && GFrameCounter == Last + 1)
+	if (Last && GFrameCounter == Last + 1 && Gait >= 0)
 	{
 		FGait& Own = Gaits[FMath::Clamp(Gait, 0, int32(UE_ARRAY_COUNT(Called)) - 1)];
 		const WWDiary::FTimes T = WWDiary::Times();

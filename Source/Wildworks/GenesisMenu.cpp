@@ -5,6 +5,7 @@
 #include "GenesisCoop.h"
 #include "GenesisLobby.h"
 #include "WWCharacter.h"
+#include "WWDiary.h"
 #include "WWSettings.h"
 #include "WWText.h"
 #include "Camera/CameraComponent.h"
@@ -664,6 +665,7 @@ bool UGenesisSession::SnapTick() // true: nothing is to be drawn in this frame
 			});
 		});
 		FScreenshotRequest::RequestScreenshot(FString(),false,false);
+		WWDiary::Pictured();
 	}
 	return true;
 }

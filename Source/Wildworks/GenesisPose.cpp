@@ -150,6 +150,7 @@ FVector UGenesisSession::BladeFlat() const
 	return C->Camera->GetComponentQuat().RotateVector(Frame.GetAxisY());
 }
 // A tool's model in the frame of its own shaft, where Upper is the place on it that the frame stands at: X where the edge looks, Z to the head.
+FVector2D GXAxeSlants(){const FGXHold& Hold=HoldOf("Axe");return FVector2D(Hold.Slant,Hold.SlantL);}
 FTransform GXOnShaft(FName Tool,float Upper)
 {
 	const FGXHold& Hold=HoldOf(Tool);

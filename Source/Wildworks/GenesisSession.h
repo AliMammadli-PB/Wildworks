@@ -88,7 +88,7 @@ public:
 	UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Figure; // and whole, in the suit window; only the supplied character
 	bool bOwnHands=false; // the supplied character: its own gloved hands hold the tools
 	void MakeBody();
-	TSharedPtr<FGXBody> BonesOf(class USkeletalMesh* Skin,bool Own,float& Lift);
+	TSharedPtr<FGXBody> BonesOf(class USkeletalMesh* Skin,bool Own,float& Lift,FVector2D Slants); // Slants: how far aslant the axe's shaft crosses the right palm and the left, degrees
 	void PoseFigure(const FQuat& Turn);
 	void PoseBody(float Dt,const FTransform* Grip,const bool* Shown,const bool* OnShaft,bool Seen);
 	// and its limbs

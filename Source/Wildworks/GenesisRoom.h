@@ -8,6 +8,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
+#include "MaterialTypes.h"
 #include "GenesisRoom.generated.h"
 
 class UGenesisSession;
@@ -45,6 +46,7 @@ public:
 private:
 	struct FBody {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TWeakObjectPtr<UAnimSequence>> Clips;FString Name;bool bFace=false;};
 	struct FLamp {TWeakObjectPtr<class UPointLightComponent> Light;float Full=0;bool bStays=false;};
+	struct FShine {TWeakObjectPtr<class UMaterialInstanceDynamic> Skin;FMaterialParameterInfo By;float Full=0;FString Bar;}; // Bar: which of the clock's (digit and letter), or "radio"
 	void Pose(FBody& B,float Dt);
 	void Hear(float From,float To);   // the sounds of the act between two of its moments
 	UAnimSequence* Clip(FBody& B,const FString& Name) const;
@@ -52,6 +54,9 @@ private:
 	TWeakObjectPtr<class ACameraActor> Eye;
 	TArray<FBody> Bodies;
 	TArray<FLamp> Lamps;
+	TArray<FShine> Shines;
+	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Rains;
+	TWeakObjectPtr<UStaticMeshComponent> Drop;
 	TWeakObjectPtr<class UPointLightComponent> Green; // the lamp on the radio: it beats evenly
 	FString Name1,Then1;              // the act, and what goes round after it
 	float ActAt=0,ActLong=0,Mix=1,Clock=0,Lit=1,LitTo=1,Rise=1;

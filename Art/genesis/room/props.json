@@ -1,0 +1,102 @@
+{
+ "spout_local": [
+  -0.1392,
+  -0.0,
+  0.1618
+ ],
+ "grip_local": [
+  0,
+  0,
+  0.2338
+ ],
+ "tea": "level t in 0..1 (0 empty, 1 full): keys Tea25, Tea50, Tea75, Tea stand for the levels .25 .5 .75 1; weight of each = max(0, 1-abs(t-level)*4). All 0 = empty. Function: tea(obj,t) in props_tea.py",
+ "rest_level": 0.8,
+ "stream": "bone `stream` stands at the spout and points down, length 0.12 m: scale its Y for the real distance; not a child of kettle; Pour 0 = invisible",
+ "door": "open = rotate bone `door` about world Z by -104 (H01b), -108 (H02)",
+ "bones": {
+  "root": {
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    0.0,
+    0.2
+   ]
+  },
+  "door": {
+   "head": [
+    2.33,
+    -0.425,
+    0.005
+   ],
+   "tail": [
+    2.33,
+    -0.425,
+    0.305
+   ]
+  },
+  "kettle": {
+   "head": [
+    0.1,
+    0.88,
+    0.76
+   ],
+   "tail": [
+    0.1,
+    0.88,
+    0.86
+   ]
+  },
+  "glass": {
+   "head": [
+    -0.36,
+    0.42,
+    0.7655
+   ],
+   "tail": [
+    -0.36,
+    0.42,
+    0.8555
+   ]
+  },
+  "spoon": {
+   "head": [
+    -0.3124,
+    0.3916,
+    0.7712
+   ],
+   "tail": [
+    -0.3669,
+    0.4973,
+    0.786
+   ]
+  },
+  "saucer": {
+   "head": [
+    -0.36,
+    0.42,
+    0.76
+   ],
+   "tail": [
+    -0.36,
+    0.42,
+    0.81
+   ]
+  },
+  "stream": {
+   "head": [
+    0.0069,
+    0.9835,
+    0.9218
+   ],
+   "tail": [
+    0.0069,
+    0.9835,
+    0.8018
+   ]
+  }
+ }
+}

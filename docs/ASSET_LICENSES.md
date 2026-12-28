@@ -514,3 +514,7 @@ ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `Surface
 
 ## Her canopy on the shore, 23:16 (2026-12-27)
 `Art/genesis/found/GX_Canopy.glb`: the cloth, its lines, the harness and the open buckle are modelled, let fall and painted by scripts of our own; no photograph and no real maker's mark in it.
+
+## The room of the first scene, 23:16 (2026-12-28)
+`Art/genesis/room/GX_Room*.glb`: walls, floor, ceiling, window, door, table, generator, clock, tea glasses, basin, the watch's book, chart, plate, bed, ring, logs and porch are modelled and painted by scripts of our own. Models from Poly Haven, CC0 1.0: `painted_wooden_chair_02`, `painted_wooden_shelves`, `hanging_industrial_lamp`, `industrial_wall_lamp`, `vintage_electric_kettle`, `vintage_oil_lamp`, `vintage_binocular`, `modified_thermos`, `rubber_boots`, `wooden_crate_01`, `book_encyclopedia_set_01`, `metal_toolbox`, `metal_jerrycan_green`, `stationery_supplies`, `old_military_crate`, `wooden_bucket_01`. Photographs under the paint, Poly Haven, CC0 1.0: `blue_painted_planks`, `weathered_planks`, `wood_planks_dirt`, `rough_wood`, `wood_table_worn`, `green_metal_rust`, `rusty_metal_02`, `concrete_floor_worn_001`, `wool_boucle`, `rough_linen`. Rauf's cap is the one of his figure (above).
+`GX_RoomNight.glb`, `GX_RoomRainA.glb`, `GX_RoomRainB.glb`, `GX_RoomDrop.glb` (`Tools/room_night.py`): the sea is drawn in Blender, the lighthouse is the game's own, the sky is Poly Haven's `overcast_soil_puresky`, CC0 1.0.

@@ -3,6 +3,7 @@
 #include "WWCharacter.h"
 #include "WWSettings.h"
 #include "WWSound.h"
+#include "Algo/Find.h"
 #include "Animation/AnimInstanceProxy.h"
 #include "Animation/AnimSequence.h"
 #include "AnimationRuntime.h"
@@ -16,6 +17,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/PackageName.h"
 #include "Sound/SoundBase.h"
 
@@ -77,7 +79,7 @@ namespace WWRoom
 
 bool FGXRoom::Built()
 {
-	static const bool bThere=!FParse::Param(FCommandLine::Get(),TEXT("gxstills"))&&FPackageName::DoesPackageExist(TEXT("/Game/Genesis/Room/NigarHere"))&&FPackageName::DoesPackageExist(TEXT("/Game/Genesis/Room/Set/GX_RoomShell"));
+	static const bool bThere=!FParse::Param(FCommandLine::Get(),TEXT("gxstills"))&&FPackageName::DoesPackageExist(TEXT("/Game/Genesis/Room/NigarHere"))&&FPackageName::DoesPackageExist(TEXT("/Game/Genesis/Room/Set/GX_RoomTable"));
 	return bThere;
 }
 UAnimSequence* FGXRoom::Clip(FBody& B,const FString& Name) const
@@ -102,10 +104,10 @@ bool FGXRoom::Open()
 	A->SetRootComponent(Root);Root->RegisterComponent();
 	A->SetActorLocation(Zero);
 	Set=A;
-	auto Put=[&](const FPut& P)
+	auto Put=[&](const FPut& P)->UStaticMeshComponent*
 	{
-		auto* Mesh=Get<UStaticMesh>(FString(Folder)+TEXT("Set/")+P.Piece);
-		if (!Mesh) {UE_LOG(LogTemp,Warning,TEXT("GENESIS room: no %s"),P.Piece);return;}
+		auto* Mesh=Get<UStaticMesh>(P.Piece[0]=='/'?FString(P.Piece):FString(Folder)+TEXT("Set/")+P.Piece); // the radio is the one of the island
+		if (!Mesh) {UE_LOG(LogTemp,Warning,TEXT("GENESIS room: no %s"),P.Piece);return nullptr;}
 		auto* M=NewObject<UStaticMeshComponent>(A);
 		M->SetStaticMesh(Mesh);
 		M->SetMobility(EComponentMobility::Movable);
@@ -113,8 +115,29 @@ bool FGXRoom::Open()
 		M->SetupAttachment(Root);
 		M->SetRelativeLocationAndRotation(Ue(P.X,P.Y,P.Z),FRotator(0,-P.Yaw,0));
 		M->RegisterComponent();
+		// What shines by itself goes out with the current too: the bulbs, the bars of the clock, the lamp of the radio.
+		for (int32 I=0;I<M->GetNumMaterials();I++)
+		{
+			const auto* Skin=M->GetMaterial(I);
+			FString Of=Skin?Skin->GetName():FString();
+			if (Of.StartsWith(TEXT("MI_GX_Room"))) Of.Split(TEXT("_"),nullptr,&Of,ESearchCase::CaseSensitive,ESearchDir::FromEnd);
+			const bool bBar=Of.Len()==3&&Of[0]=='D'&&FChar::IsDigit(Of[1]),bRadio=M->GetMaterialIndex("GX_FieldRadio_Lamp")==I;
+			if (!bBar&&!bRadio&&Of!=TEXT("Dots")&&Of!=TEXT("Bulb")) continue;
+			FShine& G=Shines.AddDefaulted_GetRef();
+			G.Skin=M->CreateDynamicMaterialInstance(I);G.Bar=bBar?Of.Mid(1):bRadio?FString(TEXT("radio")):FString();
+			TArray<FMaterialParameterInfo> Params;TArray<FGuid> Ids;
+			if (G.Skin.IsValid()) G.Skin->GetAllScalarParameterInfo(Params,Ids);
+			for (const auto& N:Params) if (N.Name==TEXT("Glow")||N.Name.ToString().Contains(TEXT("EmissiveStrength"))) {G.By=N;G.Skin->GetScalarParameterValue(N,G.Full);}
+			if (bRadio) G.Full=1050;
+		}
+		return M;
 	};
 	for (const FPut& P:Puts) Put(P);
+	// Outside: the night with the sea in it, a ball that lets neither the sun nor the moon of the island in, and the rain before the window and before the door, two storeys of each.
+	if (auto* Night=Put({TEXT("GX_RoomNight"),0,0,0,0})) Night->SetCastShadow(true);
+	for (int32 I=0;I<4;I++) {auto* Rain=Put({I%2?TEXT("GX_RoomRainB"):TEXT("GX_RoomRainA"),0,0,0,0});if (Rain) Rain->SetCastShadow(false);Rains.Add(Rain);}
+	Drop=Put({TEXT("GX_RoomDrop"),0,0,0,0});
+	if (Drop.IsValid()) Drop->SetCastShadow(false);
 	for (const FGlow& G:Glows)
 	{
 		auto* L=NewObject<UPointLightComponent>(A);
@@ -157,7 +180,7 @@ bool FGXRoom::Open()
 	Lens->SetConstraintAspectRatio(false);
 	Lens->SetFieldOfView(FMath::Min(UWWUserSettings::Get()->FieldOfView,80.f)); // a small room: wider than that its walls lean
 	auto& View=Lens->PostProcessSettings;
-	static const float Ev=[]{float V=-6.6f;FParse::Value(FCommandLine::Get(),TEXT("gxroomev="),V);return V;}(),White=[]{float V=3900;FParse::Value(FCommandLine::Get(),TEXT("gxroomwhite="),V);return V;}(); // dev: how bright, and which lamp is white
+	static const float Ev=[]{float V=-5.9f;FParse::Value(FCommandLine::Get(),TEXT("gxroomev="),V);return V;}(),White=[]{float V=3500;FParse::Value(FCommandLine::Get(),TEXT("gxroomwhite="),V);return V;}(); // dev: how bright, and which lamp is white
 	View.bOverride_AutoExposureMethod=true;View.AutoExposureMethod=AEM_Manual;
 	View.bOverride_AutoExposureApplyPhysicalCameraExposure=true;View.AutoExposureApplyPhysicalCameraExposure=false;
 	View.bOverride_AutoExposureBias=true;View.AutoExposureBias=Ev;
@@ -179,7 +202,7 @@ void FGXRoom::Shut()
 	if (Home.C) Home.C->SetActorHiddenInGame(false);
 	if (Eye.IsValid()) Eye->Destroy();
 	if (Set.IsValid()) Set->Destroy();
-	Eye.Reset();Set.Reset();Bodies.Reset();Lamps.Reset();Green.Reset();
+	Eye.Reset();Set.Reset();Bodies.Reset();Lamps.Reset();Shines.Reset();Rains.Reset();Drop.Reset();Green.Reset();
 }
 float FGXRoom::Act(const FString& Name,const FString& Then)
 {
@@ -262,7 +285,38 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	// The lamps. The bulb on a line that a small generator feeds is never quite still; the green one beats evenly, and it stays when all else is out.
 	Lit=FMath::FInterpConstantTo(Lit,LitTo,Dt,Rise);
 	const float Line1=1+.012f*FMath::Sin(Clock*7.3f)+.018f*FMath::PerlinNoise1D(Clock*2.1f);
-	for (FLamp& L:Lamps) if (L.Light.IsValid()) L.Light->SetIntensity(L.Full*(L.Light==Green?.35f+.65f*FMath::SmoothStep(-.2f,.5f,FMath::Sin(Clock*2*PI/1.6f)):L.bStays?1.f:Lit*Line1));
+	const float Beat=.35f+.65f*FMath::SmoothStep(-.2f,.5f,FMath::Sin(Clock*2*PI/1.6f));
+	for (FLamp& L:Lamps) if (L.Light.IsValid()) L.Light->SetIntensity(L.Full*(L.Light==Green?Beat:L.bStays?1.f:Lit*Line1));
+	// The clock goes on from four past ten while he sits there.
+	static const TCHAR* const Bars[]={TEXT("abcdef"),TEXT("bc"),TEXT("abged"),TEXT("abgcd"),TEXT("fgbc"),TEXT("afgcd"),TEXT("afgedc"),TEXT("abc"),TEXT("abcdefg"),TEXT("abcdfg")};
+	const int32 Min=22*60+4+int32(Clock/60),Digits[]={Min/600%10,Min/60%10,Min%60/10,Min%10};
+	for (FShine& G:Shines)
+	{
+		if (!G.Skin.IsValid()) continue;
+		const bool bBar=G.Bar.Len()==2;
+		const int32 Which=bBar?FMath::Clamp(G.Bar[0]-'0',0,3):0;
+		int32 Found=0;
+		const bool bOff=bBar&&!FString(Bars[Digits[Which]]).FindChar(G.Bar[1],Found);
+		G.Skin->SetScalarParameterValueByInfo(G.By,G.Full*(bOff?0:G.Bar==TEXT("radio")?Beat:Lit*Line1));
+	}
+	for (int32 I=0;I<Rains.Num();I++) if (Rains[I].IsValid()) // 9 m a second, blown the way its streaks lean: along the wall
+	{
+		const float Down=FMath::Fmod(Clock*9+I/2*3.5f,7.f),Blown=.3f*(Down-3.5f);
+		Rains[I]->SetRelativeLocation(WWRoom::Ue(I%2?0:Blown,I%2?Blown:0,3.2f-Down));
+	}
+	static const WWRoom::FPut* const Bowl=Algo::FindByPredicate(WWRoom::Puts,[](const WWRoom::FPut& P){return !FCString::Strcmp(P.Piece,TEXT("GX_RoomBasin"));});
+	if (Drop.IsValid()&&Bowl) // the roof leaks
+	{
+		const float Falls=FMath::Fmod(Clock,5.3f),High=2.44f-4.905f*Falls*Falls;
+		const bool bAir=High>.012f;
+		Drop->SetRelativeLocation(WWRoom::Ue(Bowl->X,Bowl->Y,FMath::Max(High,.012f)));
+		if (Drop->GetVisibleFlag()&&!bAir)
+		{
+			const auto Any=WWLoadSounds(TEXT("bowl_drop"),4);
+			if (Any.Num()) WWSay(Home.C,Any[FMath::RandHelper(Any.Num())],Drop->GetComponentLocation(),EWWReach::Step,.35f);
+		}
+		Drop->SetVisibility(bAir);
+	}
 
 	// The eye: his hand on the mouse turns it; as long as it rests, it goes to whoever is there, as anybody's would.
 	FVector2D By=FVector2D::ZeroVector;

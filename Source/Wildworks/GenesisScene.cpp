@@ -85,7 +85,7 @@ float FGXScene::Speak(const TCHAR* Id,const TCHAR* Who,bool bRadio)
 	if (!Wave) {UE_LOG(LogTemp,Warning,TEXT("GENESIS voice: scene %s, nobody says %s"),*Name1,Id);return 0;}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS voice: scene %s, %s, %.1f s%s"),*Name1,Id,Wave->GetDuration(),bRadio?TEXT(", out of the receiver"):TEXT(""));
 	const float Loud=WWScene::Is(Who,TEXT("Ali"))?UWWUserSettings::Get()->SelfVolume:WWTalk;
-	if (auto* Its=Loud>0?UGameplayStatics::CreateSound2D(C,Wave,Loud,1,0,nullptr,false,false):nullptr)
+	if (auto* Its=Loud>0?UGameplayStatics::CreateSound2D(C,Wave,Loud):nullptr)
 	{
 		Its->bIsUISound=true; // the game stands still behind the scene
 		if (bRadio) {Its->SetLowPassFilterEnabled(true);Its->SetLowPassFilterFrequency(3200);}

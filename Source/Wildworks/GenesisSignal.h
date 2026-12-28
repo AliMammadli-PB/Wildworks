@@ -85,6 +85,7 @@ private:
 	// GenesisTrail.cpp
 	void Lay();
 	void Shape1(); // what stands or lies there as far as the story is
+	void Ashore(); // onto the last shore, behind its fire
 	void StepTick();
 	FName Due() const; // the talk that tonight's 23:16 is waited for with, or none
 	void Heard1(FName Talk); // it was heard to its end

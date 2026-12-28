@@ -618,6 +618,7 @@ bool AWWIsland::Plant(int32 Kind, FIntPoint Tile, double Until)
 	const int32 Rich = K.Ways & Covers ? Scalability::GetQualityLevels().FoliageQuality : 3; // a weak computer has half of the cover, the weakest none
 	if (Rich <= 0) { Begun = FBegun(); return true; }
 	const double Stray = K.Ways & Covers ? .4 : .74;
+	const int32 Lamp = PlaceKind.IndexOfByKey(FName("LampRock"));
 	for (; Begun.Row < N; Begun.Row++) for (int32 I = Tile.X * N, J = Tile.Y * N + Begun.Row; I < (Tile.X + 1) * N; I++)
 	{
 		if (I == Tile.X * N && Begun.Row > 0 && FPlatformTime::Seconds() > Until) return false; // a row is done whole; every place has its own numbers, so it does not matter when its turn comes
@@ -748,6 +749,12 @@ bool AWWIsland::Plant(int32 Kind, FIntPoint Tile, double Until)
 			return true;
 		};
 		FTransform Spot;
+		// The crown of the lighthouse's rock is bare: the wood that stood on it hid the tower from every shore (390). No top rises over the line from its door to the water a kilometre off.
+		if (Stem[Which] && PlaceKind.IsValidIndex(Lamp) && FVector::DistSquared2D(P, PlaceAt[Lamp]) < FMath::Square(27000.))
+		{
+			if (Stands(Which, 1.f, Spot) && Spot.TransformPosition(Box.Origin + FVector(0, 0, Box.BoxExtent.Z)).Z < PlaceAt[Lamp].Z + 200 - .035 * FVector::Dist2D(P, PlaceAt[Lamp])) Mesh[Which].Add(Spot);
+			continue;
+		}
 		if (!(K.Ways & Faces)) { if (Stands(Which, 1.f, Spot)) Mesh[Which].Add(Spot); continue; }
 		bool bFits = false;
 		for (float Times : { 1.f, .7f, .5f }) for (int32 M = 0; M < Models.Num() && !bFits; M++) // a long cliff seldom fits a crooked coast: then another, or a smaller one

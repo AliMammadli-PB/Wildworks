@@ -1123,6 +1123,10 @@ void UGenesisSession::DevFilm(float Dt,APlayerController* PC)
 // Twice a second the picture is fitted to what the computer can do.
 void UGenesisSession::FitTick(float Dt)
 {
+	// An evening that comes in seconds, or a night slept through: all light and shade are made anew, and that says nothing of what the computer can do.
+	static float SunWas=0;
+	if (S&&FMath::Abs(S->Time-SunWas)>.2f+8*Dt) AdaptClock=FMath::Min(AdaptClock,-4.f);
+	if (S) SunWas=S->Time;
     // Map placement and decoder startup are not sustained rendering load.
 	if (!bPlaced || bFilm || PlacementStage==2 || WWDiary::Preparing()) // nor is a frame that waited for a shader: a simpler picture would need others again
 	{

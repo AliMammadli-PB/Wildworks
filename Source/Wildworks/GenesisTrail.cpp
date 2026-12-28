@@ -293,6 +293,8 @@ void FGXSignal::Lay()
 	for (const auto& One:WWTrail::All) if (!Spots.Contains(FName(One.Name))) UE_LOG(LogTemp,Error,TEXT("GENESIS STORY FAIL: no place for %s"),One.Name);
 	for (const auto& One:Spots) UE_LOG(LogTemp,Display,TEXT("GENESIS story place %s at %s, %.0f m from where he landed"),*One.Key.ToString(),*One.Value.ToCompactString(),FVector::Dist2D(One.Value,Start)/100);
 	Shape1();
+	// b24 left him in the water before the rock of the lighthouse, seven hundred metres from the shore he should have come to (392).
+	if (Has(TEXT("S.stayed"))&&!Home.Aboard&&FVector::DistSquared2D(C->GetActorLocation(),FVector(-144000,123200,0))<3000.*3000) Ashore();
 	Home.Sort();
 }
 FString FGXSignal::Places() const
@@ -798,6 +800,28 @@ FString FGXSignal::StationSays() const
 	return GX("Kompüter evi","The computer house","Bilgisayar evi");
 }
 
+// He stands behind the fire on the last shore and looks over it at the lighthouse.
+void FGXSignal::Ashore()
+{
+	if (!Spots.Contains("Shore")) return;
+	C->GetCharacterMovement()->StopMovementImmediately();
+	const FVector Fire=Spot(TEXT("Shore")),To=(Home.TowerAt.GetLocation()-Fire).GetSafeNormal2D();
+	C->SetActorLocation(Home.Land(Fire-To*250)+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+6),false,nullptr,ETeleportType::TeleportPhysics);
+	C->bSwim=C->bUnder=false;C->Dive=0;
+	C->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	if (auto* PC=C->GetController()) PC->SetControlRotation(FRotator(-6,To.Rotation().Yaw,0)); // over the fire, at the light that burns again
+	// His own boat has come with him: it lies in the shallow water beside.
+	if (!S->Boat.IsNone()&&!Home.Aboard)
+		for (double Far=600;Far<3600;Far+=50)
+		{
+			const FVector P=Fire+FVector(-Far,-1500,0);
+			double Level=0,Deep=0;
+			if (!Home.Afloat(P,Level,Deep)||Deep<75) continue;
+			S->BoatAt=FVector(P.X,P.Y,Level);S->BoatYaw=90;Home.Moor();
+			break;
+		}
+}
+
 // ---- after a scene
 void FGXSignal::SceneOver(const FString& Name,int32 Pick)
 {
@@ -809,25 +833,7 @@ void FGXSignal::SceneOver(const FString& Name,int32 Pick)
 		// The lighthouse burns from now on, and he stands before its door again.
 		for (FName K:{FName("LampMended"),FName("LampLit")}) S->Milestones.AddUnique(K);
 		Mark(TEXT("S.tower"));Shape1();
-		if (Spots.Contains("Shore"))
-		{
-			C->GetCharacterMovement()->StopMovementImmediately();
-			const FVector Fire=Spot(TEXT("Shore")),To=(Home.TowerAt.GetLocation()-Fire).GetSafeNormal2D();
-			C->SetActorLocation(Home.Land(Fire-To*250)+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+6),false,nullptr,ETeleportType::TeleportPhysics);
-			C->bSwim=C->bUnder=false;C->Dive=0;
-			C->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-			if (auto* PC=C->GetController()) PC->SetControlRotation(FRotator(-6,To.Rotation().Yaw,0)); // over the fire, at the light that burns again
-			// His own boat has come with him: it lies in the shallow water beside.
-			if (!S->Boat.IsNone()&&!Home.Aboard)
-				for (double Far=600;Far<3600;Far+=50)
-				{
-					const FVector P=Fire+FVector(-Far,-1500,0);
-					double Level=0,Deep=0;
-					if (!Home.Afloat(P,Level,Deep)||Deep<75) continue;
-					S->BoatAt=FVector(P.X,P.Y,Level);S->BoatYaw=90;Home.Moor();
-					break;
-				}
-		}
+		Ashore();
 		S->CallNight=Night();
 		Mark(TEXT("S.stayed")); // until he has chosen: whoever leaves the game here finds the choice again on the shore
 		S->Food=FMath::Max(S->Food,60.f);Shape1();

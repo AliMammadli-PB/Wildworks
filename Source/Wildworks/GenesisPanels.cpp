@@ -15,7 +15,7 @@ float UGenesisSession::DrawMachine(AWWHUD& H,const FGXUnit& U,float W,float K)
 	FGXPaint P(H,W,K);
 	const auto& Def=*S->Def(U.Kind);
 	const auto* Now=S->Recipe(U);
-	const float X0=W-456+24,X1=W-36-24,Wide=X1-X0,Top=FMath::Max(400.f,GoalsLow+14); // under the goals, however long they are
+	const float X0=W-456+24,X1=W-36-24,Wide=X1-X0,Top=FMath::Max(210.f,GoalsLow+14); // under the goals, however long they are
 	const float Pace=S->Pace(U);
 	const bool bMarked=Def.Seconds>0&&!UGenesisSave::Relay(U.Kind),bStore=UGenesisSave::Store(U.Kind),bCrate=UGenesisSave::Crate(U.Kind);
 	const FString Stands=Why(U),Min=GX("dəq","min","dk");
@@ -202,7 +202,9 @@ void UGenesisSession::DrawPower(AWWHUD& H,float W,float K,float Top)
 	const auto* Past=Meter.Find(U->Circuit);
 	bool bDrawn=false; // has anything run in the last minute
 	if (Past&&Past->Num()>1) for (const auto& One:*Past) bDrawn|=One.X>.5f||One.Y>.5f;
-	const float X0=W-456+24,X1=W-36-24,Wide=X1-X0,High=(G.Cells?154:124)+(bDrawn?120:0);
+	const float X0=W-456+24,X1=W-36-24,Wide=X1-X0,Short=G.Cells?154:124;
+	bDrawn&=Top+Short+120<=1064; // no room under a tall machine: the curve is left out, it never goes over the machine's box
+	const float High=Short+(bDrawn?120:0);
 	Top=FMath::Min(Top,1064-High);
 	P.Box(X0-24,Top,Wide+48,High,Panel);
 	const float Named=P.Write(GX("Elektrik","Power","Elektrik"),X0,Top+30,26,Text,TEXT("SemiBold"));

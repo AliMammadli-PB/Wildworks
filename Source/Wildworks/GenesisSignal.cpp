@@ -687,6 +687,18 @@ FString FGXSignal::Goal() const
 	return GX("23:16-da radionun yanında ol və dəstəyi 30 saniyə fırlat","At 23:16 be at the radio and turn its crank for 30 seconds","23:16'da radyonun yanında ol ve kolu 30 saniye çevir")
 		+(Ends<HourAt(CallAt)+.2?FString::Printf(TEXT(".   %s %02d:%02d"),*GX("Odun bu saata qədər çatır:","The wood lasts until","Odun şu saate kadar yeter:"),M/60,M%60):FString());
 }
+bool FGXSignal::Presses() const
+{
+	if (!On()) return false;
+	if ((!S->Era&&(!Has(TEXT("S.crank"))||!Has(TEXT("S.way"))))||CutFor>=0||bWaits) return true; // the first two things he does, the cut itself, and 23:15
+	const double Of=Hours()-24.*Night();
+	return !Due().IsNone()&&S->CallNight<Night()&&Of>=(Has(TEXT("S.whole"))?WarnAt:19.9)&&Of<CallAt+.1; // the evening before the first call, later its last twenty minutes
+}
+bool FGXSignal::Cuts() const
+{
+	const auto* R=Radio();
+	return On()&&CutFor>=0&&!Tonight.IsNone()&&Tonight!="s18.fire"&&!(R&&R->Live)&&Left>0;
+}
 bool FGXSignal::Shows(FVector& Spot1,FString& What) const
 {
 	if (!On()||Fell>0||CutFor>=0) return false;
@@ -750,7 +762,7 @@ void FGXSignal::Draw(AWWHUD& H,float W,float K)
 		P.Write(TEXT("23:15"),W/2,150,Has(TEXT("S.lastfire"))?30:44,Copper,TEXT("SemiBold"),1); // smaller on the long way to the lighthouse
 		P.Write(GX("Saat səni gözləyir","The clock is waiting for you","Saat seni bekliyor"),W/2,190,20,Text,nullptr,1);
 	}
-	if (const auto* R=Radio();CutFor>=0&&!Tonight.IsNone()&&Tonight!="s18.fire"&&!(R&&R->Live)&&Left>0)
+	if (Cuts())
 	{
 		// How much is left in the radio, and how long the cut goes on.
 		const float X=W/2-190,Y=700;

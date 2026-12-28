@@ -1408,9 +1408,9 @@ void UGenesisSession::DrawCoop(AWWHUD& H,float W,float K)
 	const bool bHurts=(Co.They.Bits&FGXStand::Hurt)!=0;
 	if (ByFallen())
 	{
-		H.Middle(FString::Printf(TEXT("%s   %s"),*WWKeySays("Take"),*GX("Basılı tut: ayağa qaldır","Hold: help them up","Basılı tut: ayağa kaldır")),W/2,700,Text,1.2f);
-		H.DrawRect(Line,(W/2-150)*K,744*K,300*K,6*K);
-		H.DrawRect(Copper,(W/2-150)*K,744*K,300*K*FMath::Clamp(Lifting/4,0.f,1.f),6*K);
+		H.Middle(FString::Printf(TEXT("%s   %s"),*WWKeySays("Take"),*GX("Basılı tut: ayağa qaldır","Hold: help them up","Basılı tut: ayağa kaldır")),W/2,770,Text,1.2f);
+		H.DrawRect(Line,(W/2-150)*K,814*K,300*K,6*K);
+		H.DrawRect(Copper,(W/2-150)*K,814*K,300*K*FMath::Clamp(Lifting/4,0.f,1.f),6*K);
 	}
 	if (!PC||(Far>4000&&!bHurts)||!PC->ProjectWorldLocationToScreen(Head,P)) return;
 	if (bHurts) {H.Middle(FString::Printf(TEXT("%s   %d m"),*Co.Friend,int32(Far/100)),float(P.X/K),float(P.Y/K)-26,Red,1.05f);return;}

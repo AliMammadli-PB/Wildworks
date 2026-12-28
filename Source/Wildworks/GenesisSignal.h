@@ -37,6 +37,8 @@ public:
 	float Cranks() const {return Crank1;}     // 1: the right hand is on the crank
 	bool Grip(int32 Side,FTransform& Out) const; // where that hand holds it, before the eye
 	void PutAway() {bOpen=false;}
+	bool Presses() const; // what it asks for cannot wait: it stands large in the corner, in the place of the goal
+	bool Cuts() const;    // the box of the cut stands under the crosshair
 	bool Shows(FVector& At,FString& What) const; // where the next step is, or what he lacks once he has failed twice
 	FString UnitSays(const FGXUnit& U) const; // the line under the crosshair at the radio
 	// ---- GenesisTrail.cpp: what stands on the island for it, and the order of its steps after the first night

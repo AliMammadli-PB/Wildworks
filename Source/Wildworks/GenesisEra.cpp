@@ -170,9 +170,143 @@ void UGenesisSession::Cycle()
 	for (int32 I=S->Links.Num()-1;I>=0;I--) if (S->Links[I].From==Id&&S->Links[I].Kind!="Wire"&&(S->Links[I].Kind=="Pipe")!=Wet2) EraseLink(I);
 	Feedback(Name(Made));C->Sound(C->UiMove,.5f);
 }
-// What to do now, at the upper right: the goal that is next stands large, the others of this era small below it. No box: the
-// corner of the view only gets darker, so that the letters are read on a bright sky too.
+namespace
+{
+	// The shade in the corner that the letters are read on, over snow too: as dark under all of the words, and gone where they end. No box.
+	void GXShade(FGXPaint& P,float W,float Low,double Wide)
+	{
+		constexpr int32 Nx=10,Ny=10;
+		const double High=Low+70;
+		auto At=[&](int32 I,int32 J){return FVector2D(W-Wide*I/Nx,High*J/Ny);};
+		auto Darkness=[&](int32 I,int32 J){return GXC::Hex(0x080D10,.62f*(1-FMath::SmoothStep(.6f,1.f,float(I)/Nx))*(1-FMath::SmoothStep(float(Low/High)-.05f,1.f,float(J)/Ny)));};
+		for (int32 I=0;I<Nx;I++) for (int32 J=0;J<Ny;J++)
+		{
+			P.Pen.Tri(At(I,J),At(I+1,J),At(I+1,J+1),Darkness(I,J),Darkness(I+1,J),Darkness(I+1,J+1));
+			P.Pen.Tri(At(I,J),At(I+1,J+1),At(I,J+1),Darkness(I,J),Darkness(I+1,J+1),Darkness(I,J+1));
+		}
+		P.Pen.Flush();
+	}
+	// Words from L to R, in as many lines as they take. A key in them ("5: recipe", or before a wide gap: "N   Hold") is drawn as the key, and as the one the player has put it on. Returns the middle of the next line.
+	double GXFlow(FGXPaint& P,const FString& Said,double L,double R,double Y,float Px,const FLinearColor& Tint)
+	{
+		TArray<FString> Words;
+		Said.ParseIntoArray(Words,TEXT(" "));
+		double X=L;
+		for (int32 I=0;I<Words.Num();I++)
+		{
+			const FString& Word=Words[I];
+			FString Key;
+			if (I==0&&Said.StartsWith(Word+TEXT("   "))&&WWKeys().ContainsByPredicate([&](const FWWKey& One){return WWKeySays(One.Id)==Word;})) Key=Word;
+			else if (Word.EndsWith(TEXT(":")))
+			{
+				const FString Bare=Word.LeftChop(1);
+				if (Bare.Len()==1&&FChar::IsDigit(Bare[0])) Key=Bare;
+				else if (const FWWKey* Its=WWKeys().FindByPredicate([&](const FWWKey& One){return WWKeyName(One.Default)==Bare;})) Key=WWKeySays(Its->Id);
+			}
+			const float Cap=Px*1.44f,Wide=Key.IsEmpty()?P.Long(Word,Px):FMath::Max(Cap,P.Long(Key,Cap*.6f,TEXT("SemiBold"))+18);
+			if (X>L&&X+Wide>R) {X=L;Y+=Px*1.5f;}
+			if (Key.IsEmpty()) P.Write(Word,X,Y,Px,Tint);else if (Tint.A>.5f) P.Cap(Key,X,Y,false,Cap);
+			X+=Wide+(Key.IsEmpty()?Px*.28f:8);
+		}
+		return Y+Px*1.5f;
+	}
+	constexpr float HintLong=14; // seconds a hint stands there to be read
+}
+// What to do now, at the upper right: one thing, its name and how far it is. How to go about it stands under it only until it has been read, and comes back for whoever is stuck
+// (StillGlow). While the story asks for something that cannot wait, that stands there alone. Everything else is there while the compass key is held (DrawAllGoals).
 void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
+{
+	using namespace GXC;
+	const float Dt=C->GetWorld()->GetDeltaSeconds();
+	const bool bTalks=Voice>0; // one listens or reads: a hint waits until it is quiet
+	if (bAllGoals||(S->Ample()&&HintFor<HintLong)) {if (!bAllGoals&&!bTalks) HintFor+=Dt;DrawAllGoals(H,W,K,bAllGoals?150:0);return;}
+	FGXPaint P(H,W,K);
+	const float L=W-396,R=W-36,HourNow=Hour();
+	const FLinearColor Soft1=Hex(0xD3DCDA);
+	GXShade(P,W,FMath::Max(70.f,GoalsLow),S->Ample()?200:560);
+	P.Write(FString::Printf(TEXT("%02d:%02d"),int32(HourNow),int32(HourNow*60)%60),R,47,22,Text,TEXT("SemiBold"),2);
+	GoalsLow=70;
+	if (S->Ample()) return;
+	const bool Ended=S->Milestones.Contains("Genesis");
+	const FString Tale=Signal->Goal();
+	double Y=88;
+	if (!Tale.IsEmpty()&&(Ended||Signal->Presses()))
+	{
+		const double From=Y-16;
+		Y=GXFlow(P,Tale,L,R,Y,21,Text);
+		P.Box(L-16,From,3,Y-From-16,Copper);
+		GoalsLow=Y-12;
+		return;
+	}
+	const auto* Now=Ended?nullptr:NextGoal();
+	FString Says,Count;
+	float Part=0;
+	bool bMet=false,bHinted=false;
+	if (Now)
+	{
+		bMet=GoalMet&&C->GetWorld()->GetTimeSeconds()<GoalMetTill;
+		const FGXGoal& G=bMet?*GoalMet:*Now;
+		const int32 Need=FMath::Max(1,G.Count),Have=bMet?Need:FMath::Min(Reached(G),Need),Built=bMet?-1:Gathered(G); // what is built once fills with what it is built of
+		Says=(bMet?GX("Hazır: ","Done: ","Tamam: "):FString())+(Lore->Owns(G)&&!bMet?Lore->Titled(G):G.Item=="Genesis"?FString(TEXT("GENESIS")):Name(G.Item));
+		Count=Built>=0?FString::Printf(TEXT("%d %%"),Built):Need>1?FString::Printf(TEXT("%d / %d"),Have,Need):FString();
+		Part=Built>=0?Built/100.f:float(Have)/Need;
+	}
+	else if (Ended) for (int32 I=0;I<3&&Says.IsEmpty();I++) if (const FGXGoal G=Order(I);Filled(I)<G.Count)
+	{
+		Says=Name(G.Item);Count=FString::Printf(TEXT("%d / %d"),Filled(I),G.Count);Part=float(Filled(I))/FMath::Max(1,G.Count);
+	}
+	if (!Says.IsEmpty())
+	{
+		const float Glows=bMet?0:StillGlow();
+		if (Glows>0) {P.Box(L-16,68,R-L+28,52,FGXPen::Faint(Copper,.3f*Glows));HintFor=FMath::Min(HintFor,HintLong-8);}
+		const FLinearColor Tone1=bMet?Green:Text;
+		const float Its=Count.IsEmpty()?0:P.Write(Count,R,Y,26,Tone1,TEXT("SemiBold"),2)+16;
+		P.Squeeze(Says,L,Y,26,R-L-Its,Tone1,TEXT("SemiBold"));
+		P.Box(L,Y+22,R-L,4,Dim);P.Box(L,Y+22,(R-L)*FMath::Clamp(Part,0.f,1.f),4,bMet?Green:Copper);
+		Y+=50;
+	}
+	if (Now&&!bMet)
+	{
+		if (HintOf!=Now) {HintOf=Now;HintFor=0;}
+		if (HintFor<HintLong&&!bTalks)
+		{
+			FLinearColor Tint=Soft1;Tint.A*=FMath::Min(1.f,(HintLong-HintFor)/.8f);
+			Y=GXFlow(P,Tr(Now->Az,Now->En,Now->Turk),L,R,Y,18,Tint);
+			HintFor+=Dt;
+			bHinted=true;
+		}
+		else if (HintFor>=HintLong&&!S->Seen.Contains("Tasks")) // where the rest has gone, until he has looked once
+		{
+			const float Its=P.Cap(WWKeySays("Page"),L,Y,false,26);
+			P.Write(GX("saxla: bütün tapşırıqlar","hold: all the tasks","basılı tut: bütün görevler"),L+Its+10,Y,18,Soft1);
+			Y+=30;
+		}
+		// A line that has stood still for a minute is a fault, not advice: that stays.
+		if (Now->Auto&&Reached(*Now)<Now->Count&&FlowPast.Num()>=12&&WWStacks::Count(S->Auto,Now->Item)>0&&!FlowPast.ContainsByPredicate([&](const auto& Slice){const auto *A=Slice.Find(Now->Item),*B=Slice.Find(Now->Or);return (A&&A->X>0)||(B&&B->X>0);}))
+			{P.Write(GX("Xətt dayanıb","The line has stopped","Hat durdu"),L,Y,18,Copper);Y+=28;}
+	}
+	// The step of the story, in one short line: the evening comes whether he thinks of it or not. What is only good to know comes after the hint, and goes once it has been read.
+	const FString News=Tale.IsEmpty()?EndGoal():Tale,Line1=News.IsEmpty()&&!Ended?FriendsGoal():News;
+	if (Line1!=HintEnd) {HintEnd=Line1;HintEndFor=0;}
+	if (!Line1.IsEmpty()&&(!Tale.IsEmpty()||(HintEndFor<HintLong&&!bTalks&&!bHinted)))
+	{
+		HintEndFor+=Dt;
+		Y+=4;
+		const double From=Y-13;
+		Y=GXFlow(P,Line1,L,R,Y,18,Soft1);
+		P.Box(L-16,From,3,Y-From-14,Copper);
+	}
+	if (S->OpenGift()>=0)
+	{
+		Y+=6;
+		const float Its=P.Cap(WWKeySays("Ledger"),R,Y,true,26);
+		P.Write(GX("Hədiyyə","A gift","Hediye"),R-Its-10,Y,18,Copper,nullptr,2);
+		Y+=30;
+	}
+	GoalsLow=Y-10;
+}
+// All of it, while the compass key is held: the age, the goal with its hint and what it takes, the others of this age, what the story waits for, the side goal. Top: how far down it begins, below the compass.
+void UGenesisSession::DrawAllGoals(AWWHUD& H,float W,float K,float Top)
 {
 	using namespace GXC;
 	FGXPaint P(H,W,K);
@@ -207,25 +341,12 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		}
 	}
 
-	// The dark corner: a net of triangles, each point as dark as it is near the corner. No darker than the words need over snow, and no larger than what is written there
-	// (it was .9 and 860 by 600 whatever stood in it: over a bright sea a black blot).
-	{
-		constexpr int32 Nx=10,Ny=8;
-		const double Wide=S->Ample()?640:700,High=FMath::Clamp(GoalsLow+70.,190.,520.);
-		auto At=[&](int32 I,int32 J){return FVector2D(W-Wide*I/Nx,High*J/Ny);};
-		auto Darkness=[&](int32 I,int32 J){const float Off=FMath::Sqrt(FMath::Square(float(I)/Nx)+FMath::Square(float(J)/Ny));return Hex(0x080D10,.52f*(1-FMath::SmoothStep(.3f,1.f,Off)));};
-		for (int32 I=0;I<Nx;I++) for (int32 J=0;J<Ny;J++)
-		{
-			P.Pen.Tri(At(I,J),At(I+1,J),At(I+1,J+1),Darkness(I,J),Darkness(I+1,J),Darkness(I+1,J+1));
-			P.Pen.Tri(At(I,J),At(I+1,J+1),At(I,J+1),Darkness(I,J),Darkness(I+1,J+1),Darkness(I,J+1));
-		}
-		P.Pen.Flush();
-	}
-	P.Write(FString::Printf(TEXT("%02d:%02d"),int32(HourNow),int32(HourNow*60)%60),R,47,22,Text,TEXT("SemiBold"),2);
+	GXShade(P,W,Top>0?GoalsLow:FMath::Max(120.f,GoalsLow),S->Ample()?620:640);
+	P.Write(FString::Printf(TEXT("%02d:%02d"),int32(HourNow),int32(HourNow*60)%60),R,Top+47,22,Text,TEXT("SemiBold"),2);
 	if (S->Ample()) // nothing is asked of whoever plays it so
 	{
-		P.Squeeze(GX("Yaradıcı rejim","Creative mode","Yaratıcı mod"),L,47,30,340,Text,TEXT("SemiBold"));
-		double Low=88;
+		P.Squeeze(GX("Yaradıcı rejim","Creative mode","Yaratıcı mod"),L,Top+47,30,340,Text,TEXT("SemiBold"));
+		double Low=Top+88;
 		for (const TPair<FString,FString>& Row:{TPair<FString,FString>(WWKeySays("Build"),GX("İstədiyini qur, material bitmir","Build what you like, materials never run out","İstediğini kur, malzeme bitmez")),
 			TPair<FString,FString>(WWKeySays("Pack"),GX("Çanta: hər şey içindədir","The pack: everything is in it","Çanta: her şey içinde"))})
 		{
@@ -236,12 +357,12 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		GoalsLow=Low;
 		return;
 	}
-	P.Squeeze(FString::Printf(TEXT("%s, %d / %d"),*Tr(E.Az,E.En,E.Turk),S->Era+1,UGenesisSave::LastEra+1),L,47,22,340,Soft1,TEXT("SemiBold"));
+	P.Squeeze(FString::Printf(TEXT("%s, %d / %d"),*Tr(E.Az,E.En,E.Turk),S->Era+1,UGenesisSave::LastEra+1),L,Top+47,22,340,Soft1,TEXT("SemiBold"));
 	const int32 Ages=UGenesisSave::LastEra+1;
 	const float Each=(R-L+4)/Ages;
-	for (int32 I=0;I<Ages;I++) P.Box(L+I*Each,68,Each-4,4,I<S->Era||Ended?Copper:I==S->Era?FGXPen::Faint(Copper,.4f):Dim);
+	for (int32 I=0;I<Ages;I++) P.Box(L+I*Each,Top+68,Each-4,4,I<S->Era||Ended?Copper:I==S->Era?FGXPen::Faint(Copper,.4f):Dim);
 
-	double Y=92;
+	double Y=Top+92;
 	if (All.IsValidIndex(First))
 	{
 		FShown G=All[First];
@@ -249,35 +370,18 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 		if (bMet) G={Lore->Pic(GoalMet->Item),GX("Hazır: ","Done: ","Tamam: ")+Name(GoalMet->Item),GoalMet->Count,GoalMet->Count};
 		const int32 Part=bMet||Ended||!Now?-1:Gathered(*Now); // what is built once fills with what it is built of
 		const FLinearColor Tone1=bMet?Green:Text;
-		if (const float Glows=Ended||bMet?0.f:StillGlow();Glows>0) {P.Box(L-12,86,R-L+24,76,FGXPen::Faint(Copper,.3f*Glows));P.Box(L-12,86,4,76,FGXPen::Faint(Copper,Glows));}
-		Icon(H,G.Pic,L+34,124,72,K);
+		if (const float Glows=Ended||bMet?0.f:StillGlow();Glows>0) {P.Box(L-12,Top+86,R-L+24,76,FGXPen::Faint(Copper,.3f*Glows));P.Box(L-12,Top+86,4,76,FGXPen::Faint(Copper,Glows));}
+		Icon(H,G.Pic,L+34,Top+124,72,K);
 		const FString Count=Part>=0?FString::Printf(TEXT("%d %%"),Part):FString::Printf(TEXT("%d / %d"),G.Have,G.Need);
-		P.Write(Count,R,106,34,Tone1,TEXT("SemiBold"),2);
-		P.Squeeze(G.Says,L+84,106,34,R-L-84-P.Long(Count,34,TEXT("SemiBold"))-18,Tone1,TEXT("SemiBold"));
-		P.Box(L+84,136,R-L-84,6,Dim);
-		P.Box(L+84,136,(R-L-84)*(Part>=0?Part/100.f:float(G.Have)/FMath::Max(1,G.Need)),6,bMet?Green:Copper);
-		Y=182;
+		P.Write(Count,R,Top+106,34,Tone1,TEXT("SemiBold"),2);
+		P.Squeeze(G.Says,L+84,Top+106,34,R-L-84-P.Long(Count,34,TEXT("SemiBold"))-18,Tone1,TEXT("SemiBold"));
+		P.Box(L+84,Top+136,R-L-84,6,Dim);
+		P.Box(L+84,Top+136,(R-L-84)*(Part>=0?Part/100.f:float(G.Have)/FMath::Max(1,G.Need)),6,bMet?Green:Copper);
+		Y=Top+182;
 	}
 	// How to go about it. A key in it ("5: recipe") is drawn as the key, and as the one the player has put it on.
 	const FString Way=Ended&&!End.IsEmpty()?End:Now&&!Ended?Tr(Now->Az,Now->En,Now->Turk):GX("GENESIS sifariş verir. Hər sifariş maşınları 5 % sürətləndirir, 50 %-ə qədər","GENESIS sends orders. Each one makes all machines 5 % faster, up to 50 %","GENESIS sipariş veriyor. Her sipariş makineleri %5 hızlandırır, %50'ye kadar");
-		TArray<FString> Words;
-	Way.ParseIntoArray(Words,TEXT(" "));
-	double X=L;
-	for (const FString& Word:Words)
-	{
-		FString Key;
-		if (Word.EndsWith(TEXT(":")))
-		{
-			const FString Bare=Word.LeftChop(1);
-			if (Bare.Len()==1&&FChar::IsDigit(Bare[0])) Key=Bare;
-			else if (const FWWKey* Its=WWKeys().FindByPredicate([&](const FWWKey& One){return WWKeyName(One.Default)==Bare;})) Key=WWKeySays(Its->Id);
-		}
-		const float Wide=Key.IsEmpty()?P.Long(Word,18):FMath::Max(26.f,P.Long(Key,15.6f,TEXT("SemiBold"))+18);
-		if (X>L&&X+Wide>R) {X=L;Y+=28;}
-		if (Key.IsEmpty()) P.Write(Word,X,Y,18,Soft1);else P.Cap(Key,X,Y,false,26);
-		X+=Wide+(Key.IsEmpty()?5:8);
-	}
-	Y+=28;
+	Y=GXFlow(P,Way,L,R,Y,18,Soft1);
 	if (Now&&!Ended&&Now->Auto) for (const FString& One:P.Lines(GX("Yalnız maşınla düzələn sayılır, əl işi yox.","Only what machines make counts, not what you make by hand.","Yalnızca makineyle yapılan sayılır, el işi değil."),18,R-L)) {P.Write(One,L,Y,18,Copper);Y+=28;} // in two lines on a small screen
 	// How fast it comes, from the last minute.
 	if (Now&&!Ended&&Now->Auto&&Reached(*Now)<Now->Count)
@@ -295,6 +399,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	// What it takes and what of it is at hand.
 	if (Now&&!Ended) if (const auto Takes=Needs(*Now);!Takes.IsEmpty())
 	{
+		double X=L;
 		const FString Head=GX("Lazım:","Needed:","Gerekli:");
 		P.Write(Head,L,Y,18,Soft1,TEXT("SemiBold"));
 		X=L+P.Long(Head,18,TEXT("SemiBold"))+8;
@@ -314,8 +419,8 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	Y-=8;
 	if (const int32 Others=All.Num()-(First>=0))
 	{
+		double X=L;
 		const float Step=(R-L+6)/FMath::Max(5,Others);
-		X=L;
 		for (int32 I=0;I<All.Num();I++)
 		{
 			if (I==First) continue;

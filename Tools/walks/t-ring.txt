@@ -3,13 +3,15 @@
 world
 wait 8
 read
-# 302: it says which plant holds the fibre
 expect goal = Rope
-expect screen has girdə yarpaqlı
+# the corner asks one thing at a time: the story's radio first, the age's goals not beside it
+expect screen has radionun dəstəyini
+expect screen lacks girdə yarpaqlı
 down @Page
 wait 1.5
-# 175: the goals do not lie over the compass
-expect screen lacks girdə yarpaqlı
+# 302: all of it is there while the compass key is held (175: below the compass), and it says which plant holds the fibre
+expect screen has girdə yarpaqlı
+expect screen has Lazım
 up @Page
 wait 1
 down @Seek

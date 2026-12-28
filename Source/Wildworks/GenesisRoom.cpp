@@ -31,7 +31,7 @@
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix,int32 Count); // WWCharacter.cpp
 
 // ---- two clips, one through the other
-void FGXClip::Take(float At,TArray<FTransform>& Out) const
+void FGXReelClip::Take(float At,TArray<FTransform>& Out) const
 {
 	Out=First;
 	const float X=FMath::Clamp(At*30.f,0.f,float(Pictures-1));
@@ -47,7 +47,7 @@ void FGXClip::Take(float At,TArray<FTransform>& Out) const
 	for (int32 I=0;I<Goes.Num();I++) Out[Goes[I]].SetTranslation(FVector(FMath::Lerp(Go[A*Goes.Num()+I],Go[B*Goes.Num()+I],T)));
 	for (int32 I=0;I<Grows.Num();I++) Out[Grows[I]].SetScale3D(FVector(FMath::Lerp(Grow[A*Grows.Num()+I],Grow[B*Grows.Num()+I],T)));
 }
-float FGXClip::Is(FName Which,float At) const
+float FGXReelClip::Is(FName Which,float At) const
 {
 	const int32 I=Shapes.IndexOfByKey(Which);
 	if (I==INDEX_NONE) return 0;
@@ -89,7 +89,7 @@ struct FGXActsProxy : public FAnimInstanceProxy
 		return true;
 	}
 private:
-	TSharedPtr<const FGXClip> Now,Was;
+	TSharedPtr<const FGXReelClip> Now,Was;
 	TArray<FTransform> New,Old;
 	float NowAt=0,WasAt=0,In=1;
 };
@@ -105,7 +105,7 @@ namespace WWRoomKit
 	struct FPut {FString Piece;float X=0,Y=0,Z=0,Yaw=0;};
 	struct FCue {FString Act;float At=0;FString Sound;float Loud=0;FString Bone;}; // Bone: of the things, or of a body (NigarHere.ball_l)
 	struct FGlow {float X=0,Y=0,Z=0,Watt=0,Kelvin=0,Size=0,ToX=0,ToY=0,ToZ=0,Reach=9;bool bStays=false,bShines=true;}; // as the film's lamps: watts of Blender's point light, or of its square one, which looks somewhere; bShines: things mirror it; Reach: how many metres it lights
-	struct FActor1 {FString Name,Of;TArray<FString> In;TMap<FString,TSharedPtr<const FGXClip>> Clips;}; // Of: he wears it and it moves with him; In: the acts it is worn in, none: all
+	struct FActor1 {FString Name,Of;TArray<FString> In;TMap<FString,TSharedPtr<const FGXReelClip>> Clips;}; // Of: he wears it and it moves with him; In: the acts it is worn in, none: all
 	struct FStage // Began: what the clock on its wall shows first, in minutes; bNight: the storm outside Coast 4
 	{
 		FString Name;
@@ -150,7 +150,7 @@ namespace WWRoomKit
 			for (int32 N=R.Num();N>0&&R.bGood;N--)
 			{
 				const FString Act=R.Word();
-				auto C=MakeShared<FGXClip>();
+				auto C=MakeShared<FGXReelClip>();
 				C->Bones=Names;C->Pictures=R.Num();
 				R.Many(Its,int64(Names->Num())*8);
 				for (int32 B=0;B<Names->Num()&&R.bGood;B++) {FTransform& T=C->First.Add_GetRef(Bone(&Its[B*8]));T.SetScale3D(FVector(Its[B*8+7]));}
@@ -374,7 +374,7 @@ float FGXRoom::Act(const FString& Name,const FString& Then)
 		auto* M=B.Mesh.Get();
 		auto* Its=M?Cast<UGXActs>(M->GetAnimInstance()):nullptr;
 		if (!Its) continue;
-		const TSharedPtr<const FGXClip> Next=B.Clips.FindRef(Name);
+		const TSharedPtr<const FGXReelClip> Next=B.Clips.FindRef(Name);
 		if (Next.IsValid()) Long1=FMath::Max(Long1,Next->Long());
 		// Whoever has no clip in this act is not in the room.
 		const bool bWasThere=M->GetVisibleFlag();

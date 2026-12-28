@@ -20,7 +20,7 @@ namespace WWRoomKit {struct FStage;}
 class USkeletalMeshComponent;
 
 // One body in one act: 30 pictures a second.
-struct FGXClip
+struct FGXReelClip
 {
 	TSharedPtr<const TArray<FName>> Bones;
 	TArray<FTransform> First;                 // where each bone is in the first picture; the lists below say which of them move
@@ -39,7 +39,7 @@ class UGXActs : public UAnimInstance
 {
 	GENERATED_BODY()
 public:
-	TSharedPtr<const FGXClip> Now,Was;
+	TSharedPtr<const FGXReelClip> Now,Was;
 	float NowAt=0,WasAt=0,In=1;
 	float Is(FName Shape) const;
 protected:
@@ -64,7 +64,7 @@ public:
 	void Dark(bool bOut);             // the lamp, the clock and the radio's dial go out; only its green lamp stays
 	FString Where() const;            // dev
 private:
-	struct FBody {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TSharedPtr<const FGXClip>> Clips;FString Name;TArray<FName> Shapes;};
+	struct FBody {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TSharedPtr<const FGXReelClip>> Clips;FString Name;TArray<FName> Shapes;};
 	struct FLamp {TWeakObjectPtr<class ULocalLightComponent> Light;float Full=0;bool bStays=false;};
 	struct FShine {TWeakObjectPtr<class UMaterialInstanceDynamic> Skin;FMaterialParameterInfo By;float Full=0;FString Bar;}; // Bar: which of the clock's (digit and letter), or "radio"
 	void Pose(FBody& B,float Dt);

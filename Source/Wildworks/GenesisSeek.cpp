@@ -313,6 +313,7 @@ struct FGXFinder
 		const bool bKnown=S->Seen.Contains("Compass"),bRing=S->Seen.Contains("SeekRing");
 		if (!bKnown||!bRing) Write(!bKnown?WWKeySays("Page")+GX("   saxla: pusula","   hold: compass","   basılı tut: pusula"):WWKeySays("Seek")+GX("   saxla: nə axtarırsan","   hold: what to look for","   basılı tut: ne arıyorsun"),W/2+Half+16,Y,16,SeekWhite,0);
 	}
+	bool Free(const FVector2D& At) const {return (At.X<W-430||At.Y>Game.GoalsLow+40)&&(FMath::Abs(At.X-W/2)>Half+30||At.Y>150);} // a mark in the world goes neither over the goals in the corner nor over the compass
 	void HouseSign()
 	{
 		// His house is always there to be found: its sign on the compass, and over the roof from forty metres on.
@@ -333,7 +334,7 @@ struct FGXFinder
 			const float Far=float(FVector::Dist(Home->At,Me));
 			const auto* Whole=S->Units.FindByPredicate([&](const FGXUnit& U){return U.Kind=="PlayerHouse"&&FVector::DistSquared2D(Game.HouseMiddle(U),Home->At)<100;});
 			const double Rise=Whole?Game.HouseRidge(Whole->Big)+190:450; // over the ridge, however high the house is
-			if (const FVector P=H.Project(Home->At+FVector(0,0,Rise));P.Z>0&&Far>4000)
+			if (const FVector P=H.Project(Home->At+FVector(0,0,Rise));P.Z>0&&Far>4000&&Free({P.X/K,P.Y/K}))
 			{
 				const FVector2D At(P.X/K,P.Y/K);
 				const float A=.9f*FMath::Clamp((Far-4000)/1000,0.f,1.f)*FMath::Clamp(float((At-FVector2D(W/2,540)).Size()-50)/110,.15f,1.f); // faint where he aims
@@ -349,7 +350,7 @@ struct FGXFinder
 		if (Goal&&!C->bBuild)
 		{
 			const float Far=float(FVector::Dist(Goal->At,Me));
-			if (const FVector P=H.Project(Goal->At+FVector(0,0,170));P.Z>0&&Far>2500)
+			if (const FVector P=H.Project(Goal->At+FVector(0,0,170));P.Z>0&&Far>2500&&Free({P.X/K,P.Y/K}))
 			{
 				const float A=FMath::Clamp((Far-2500)/1000,0.f,1.f);
 				const FVector2D At(P.X/K,P.Y/K);

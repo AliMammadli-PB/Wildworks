@@ -182,9 +182,9 @@ void UGenesisSession::DrawBreath(AWWHUD& H,float W,float K)
 	{
 		FGXPaint P(H,W,K);
 		const FLinearColor Tone=C->Breath<.3f?GXC::Red:GXC::Text;
-		P.Write(GX("Hava","Air","Hava"),W/2,700,20,Tone,TEXT("SemiBold"),1);
-		P.Box(W/2-122,718,244,12,GXC::Hex(0x05090B,.6f));
-		P.Box(W/2-120,720,240*C->Breath,8,Tone);
+		P.Write(GX("Hava","Air","Hava"),W/2,752,20,Tone,TEXT("SemiBold"),1); // under the line of the crosshair
+		P.Box(W/2-122,770,244,12,GXC::Hex(0x05090B,.6f));
+		P.Box(W/2-120,772,240*C->Breath,8,Tone);
 	}
 }
 // What the crosshair is on, and what can be done with it: as a picture, or as words in Msg.
@@ -246,15 +246,15 @@ void UGenesisSession::SaysUnit(AWWHUD& H,float W,float K,FGXUnit* U,FString& Msg
 	if(U->Kind=="FishTrap")Msg=Name(U->Kind)+(U->Output.IsEmpty()?FString::Printf(TEXT("   %.0f %%"),100*U->Progress/UGenesisSave::FishSeconds)+(U->Calm<1?GX("   yaxındakı səbətlər balığı bölüşür","   the baskets near by share the fish","   yakındaki sepetler balığı paylaşıyor"):FString()):FString::Printf(TEXT("   %s %d"),*Name("Fish"),WWStacks::Count(U->Output,"Fish"))+GX("     E   Götür","     E   Take","     E   Al"))+GX("     X   Sök","     X   Take down","     X   Sök");
 	if(U->Kind=="Windmill")Msg=Name(U->Kind)+FString::Printf(TEXT("   %.1f / %.0f kW"),Def.Power*S->Gale(*U),Def.Power)+(U->Calm<1?GX("   qonşu turbin küləyi kəsir","   a turbine near by takes its wind","   yakındaki türbin rüzgârı kesiyor"):FString())+GX("     X   Sök","     X   Take down","     X   Sök");
 	if(U->Kind=="Solar")Msg=Name(U->Kind)+FString::Printf(TEXT("   %.1f / %.0f kW"),Def.Power*S->Sun()*U->Calm,Def.Power)+(U->Calm<=0?GX("   damın altında gün düşmür, açıq yerə qoy","   no sun under a roof, set it in the open","   çatının altına güneş düşmez, açık yere koy"):S->Sun()<=0?GX("   gecə yatır, səhər işləyəcək","   it sleeps at night and works in the morning","   gece uyur, sabah çalışacak"):FString())+GX("     X   Sök","     X   Take down","     X   Sök");
-	float Below=400; // the grid stands under the machine
-	if(UGenesisSave::Crate(U->Kind)||U->Kind=="Tank"||(Def.Power!=0&&U->Kind!="Lamp"&&U->Kind!="Windmill"&&U->Kind!="Solar"))
+	float Below=FMath::Max(210.f,GoalsLow+14); // the grid stands under the machine, or under the goals
+	if(!bAllGoals&&(UGenesisSave::Crate(U->Kind)||U->Kind=="Tank"||(Def.Power!=0&&U->Kind!="Lamp"&&U->Kind!="Windmill"&&U->Kind!="Solar")))
 	{
 		Below=DrawMachine(H,*U,W,K)+10;
 	}
 	if(S->Era>=3&&!C->bBuild&&(Def.Power!=0||UGenesisSave::Grid(U->Kind)||UGenesisSave::Crate(U->Kind)||U->Kind=="Tank"))Msg+=TEXT("     ")+WWKeySays("Copy")+GX("   Ətrafı ilə kopyala","   Copy with what is round it","   Çevresiyle kopyala");
 	if(const FString Its=Signal->UnitSays(*U);!Its.IsEmpty())Msg=Its;
 	if(U->Tripped)Msg=Name(U->Kind)+GX("     E   Qoruyucunu qaldır     X   Sök","     E   Reset the fuse     X   Take down","     E   Sigortayı kaldır     X   Sök");
-	if(!UGenesisSave::Crate(U->Kind)&&(Def.Power!=0||UGenesisSave::Grid(U->Kind)))DrawPower(H,W,K,Below);
+	if(!bAllGoals&&!UGenesisSave::Crate(U->Kind)&&(Def.Power!=0||UGenesisSave::Grid(U->Kind)))DrawPower(H,W,K,Below);
 }
 void UGenesisSession::DrawSight(AWWHUD& H,float W,float K,FString& Msg)
 {
@@ -561,12 +561,13 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 			if(!Ice.IsValid())Ice=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Genesis/UI/Frost.Frost"));
 			if(Ice.IsValid())H.DrawTexture(Ice.Get(),0,0,W*K,1080*K,0,0,1,1,FLinearColor(1,1,1,.85f*Numb),BLEND_Translucent);
 		}
-		if(MapUp<=0&&!bCompass)DrawGoals(H,W,K); // the map needs the corner for its title, and the wide compass its right end
+		bAllGoals=bCompass;
+		if(MapUp<=0)DrawGoals(H,W,K); // the map needs the corner for its title; while the compass is held all of them stand below it
 		const auto* Open=NextGoal();
+		TOptional<FVector> HouseAhead;
 		if(Open&&(Open->Item=="Station"||Open->Item=="Genesis")&&Station.IsValid())
 		{
-			auto P=H.Project(Station->GetActorLocation()+FVector(0,0,295));
-			if(P.Z>0)Pen.Print(FString::Printf(TEXT("  /  %dm"),int(FVector::Dist(C->GetActorLocation(),Station->GetActorLocation())/100)),P.X/K,P.Y/K,Copper,.94f);
+			HouseAhead=Station->GetActorLocation()+FVector(0,0,165);
 		}
 		// The first clay is shown without asking: nobody knows yet what a clay bank looks like.
 		// Berries the same way, once hunger has begun and the pack holds nothing against it.
@@ -574,18 +575,23 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		{
 			const FVector P=H.Project(At+FVector(0,0,130));
 			const float X=P.X/K,Y=P.Y/K;
-			if(P.Z<=0||X<60||X>W-60||Y<60||Y>1020||(X>W-600&&Y<430))return; // nor over the goals in the corner
+			if(P.Z<=0||X<60||X>W-60||Y>1020||Y<150||(X>W-520&&Y<GoalsLow+40))return; // nor over the compass and the goals in the corner
 			const FString Far=FString::Printf(TEXT("%s   %d m"),*What,FMath::RoundToInt(float(FVector::Dist2D(At,C->GetActorLocation()))/100));
-			Pen.Box(X-2,Y+18,4,16,Tint);Pen.Print(Far,X-Far.Len()*4,Y-6,Text,.8f);
+			FGXPaint Sign(H,W,K);
+			const float Half=Sign.Long(Far,18)/2;
+			Sign.Box(X-Half-10,Y-14,2*Half+20,28,Hex(0x0B1114,.72f));Sign.Box(X-2,Y+18,4,16,Tint);Sign.Write(Far,X,Y,18,Text,nullptr,1);
 		};
 		if(!bCompass&&!C->bBuild)
 		{
-			if(FVector Its;Lore->Shows(Open,Its))Point(Its,Name("learn.Board"),GXC::Copper); // all of it is at hand: there it goes
-			if(Open&&(Open->Item=="Kiln"||Open->Item=="learn.Kiln"))
-				if(const FVector* Bank=NearClay();Bank&&S->Def("Kiln")&&C->Inventory->CountOf("Clay")<WWStacks::Count(S->Def("Kiln")->Cost,"Clay"))
-					Point(*Bank,GX("Gil yatağı","Clay bank","Kil yatağı"),DepositTint("Clay"));
-			if(FVector Bush;WantsBerries(Bush))Point(Bush,Name("Berry"),Red);
-			{FVector Its;FString What;if(Signal->Shows(Its,What))Point(Its,What,GXC::Copper);}
+			// One at a time, what matters most first: five of them together were a tangle.
+			FVector Its;FString What;
+			const FVector* Bank=Open&&(Open->Item=="Kiln"||Open->Item=="learn.Kiln")?NearClay():nullptr;
+			if(S->Food<25&&WantsBerries(Its))Point(Its,Name("Berry"),Red);
+			else if(Signal->Shows(Its,What))Point(Its,What,GXC::Copper);
+			else if(HouseAhead)Point(*HouseAhead,Name("Station"),GXC::Copper);
+			else if(Lore->Shows(Open,Its))Point(Its,Name("learn.Board"),GXC::Copper); // all of it is at hand: there it goes
+			else if(Bank&&S->Def("Kiln")&&C->Inventory->CountOf("Clay")<WWStacks::Count(S->Def("Kiln")->Cost,"Clay"))Point(*Bank,GX("Gil yatağı","Clay bank","Kil yatağı"),DepositTint("Clay"));
+			else if(WantsBerries(Its))Point(Its,Name("Berry"),Red);
 		}
 		if(C->bBuild)DrawPorts(H,W,K);
 		else DrawFull(H,K);
@@ -599,12 +605,12 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 		DrawAsk(H,W,K);
 		if(Msg.IsEmpty()&&!Preview.IsValid()&&!C->bBuild&&Plot<0)if(const FString Sea=SeaSays();!Sea.IsEmpty())Msg=WWKeySays("Take")+Sea;
 		if(!Preview.IsValid()&&!C->bBuild)if(const FString Rungs=LadderSays();!Rungs.IsEmpty())Msg=Rungs;
-		if(!Msg.IsEmpty())
+		if(!Msg.IsEmpty()&&!Signal->Cuts()&&!ByFallen()) // their own words stand there
 		{
 			if(const FString Said=Builder->Worded(Msg);!Said.IsEmpty())DrawNotice(H,Said,W,K,Preview.IsValid()&&!Valid);
 		}
 		DrawVitals(Pen,H,W,K);
-		if(bCompass&&!bShown)S->Seen.AddUnique("Compass");
+		if(bCompass&&!bShown){S->Seen.AddUnique("Compass");S->Seen.AddUnique("Tasks");}
 		if(bCompass||(!C->bBuild&&MapUp<=0&&NoteUp<=0&&EraShow<=0&&Finale<=0))
 		{
 			DrawSeek(H,W,K,bCompass);

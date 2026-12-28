@@ -97,6 +97,9 @@ public:
 	void PoseArm(float Dt,int32 Side,const FTransform* Grip,const bool* OnShaft,const TArray<FTransform>& World,const FTransform& Faces,const FTransform& View,bool UsePick);
 	void MeasureHands(float& Held);
 	float HealthTrail=-1,HealthLast=-1,HealthFlash=0;
+	bool bAllGoals=false; // the compass key is held: the corner tells everything, not only what is next
+	const void* HintOf=nullptr;float HintFor=0; // the goal whose hint stands in the corner, and for how many seconds it has been read
+	FString HintEnd;float HintEndFor=0; // the same of what is only good to know
 	float GoalsLow=0; // where the goals in the corner end, on the 1080 screen: a machine's box stands under them
  float Curl[2]={0,0}; // how closed each hand is, 0 open to 1 round a tool
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Veil; // rain or snow in the air
@@ -1242,6 +1245,7 @@ public:
 	const FGXGoal* NextGoal() const; // the first goal of this era still open
 	void Sort(); // recipes and shelves hold what has been discovered
 	void DrawGoals(AWWHUD& H,float W,float K);
+	void DrawAllGoals(AWWHUD& H,float W,float K,float Top);
 	void DrawEra(AWWHUD& H,float W,float K);
 	void DrawPower(AWWHUD& H,float W,float K,float Top);
 	// GenesisPanels.cpp

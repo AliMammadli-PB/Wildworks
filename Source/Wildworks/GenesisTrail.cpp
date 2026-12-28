@@ -254,8 +254,7 @@ void FGXSignal::Lay()
 		// The shore of the last choice, a fire and a boat with the burning lighthouse across the water. The rock has no dry sand at all, and he came to himself in the sea before a
 		// cliff (T181): it is the bay in the west of the island, the sand nearest to the lighthouse that sees it (measured on Art/island/out/height.r16, 13 m from the water).
 		{
-			double Sea=0,Deep1=0;
-			const bool bSea=Home.Afloat(FVector(-102000,64400,0),Sea,Deep1);
+			const double Sea=Isle->SeaLevel; // the still water, not the wave of this moment: the shore moved by five metres from one start to the next
 			FVector Sand=FVector::ZeroVector;
 			// Nothing of his own and no tree there; a campfire may be the story's own, from the last time the game was loaded.
 			auto Bare=[&](const FVector& At1,double Room)
@@ -267,7 +266,7 @@ void FGXSignal::Lay()
 			for (int32 Pass=0;Pass<2&&Sand.IsZero();Pass++) for (int32 I=0;I<13&&Sand.IsZero();I++)
 			{
 				const double Y=64400+(I%2?1:-1)*((I+1)/2)*400;
-				for (double X=-99600;X<-95600&&bSea;X+=100)
+				for (double X=-99600;X<-95600;X+=100)
 				{
 					const FVector P=Home.Land(FVector(X,Y,0));
 					if (P.Z<Sea+165) continue;

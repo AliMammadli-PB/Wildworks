@@ -357,6 +357,7 @@ Voices that were tried. Up to 0.9.0 the game had others (Piper `fahrettin`, Koko
 ## 0.9.1 the recorded voices
 - `Art/genesis/self/*_AZ.flac` (Ali's own thoughts, `Tools/ali.json`) and `Art/genesis/tale/<id>_AZ.flac` (everybody in the story, `Tools/talk.json`, taken over by `Tools/talk_voices.py`):
   our own text, spoken by synthetic voices made for this project in ElevenLabs on the owner's paid account. No real person's voice. Azerbaijani only; English and Turkish are read.
+  0.9.8 b26: `N_<who>_<crc>_AZ` in `tale` are the sentences of the story of 23:16 (list: `python3 Tools/story_lines.py --voices <file.json>`), made the same way.
 - `Art/genesis/tale/knock_*_AZ.flac`: synthesised by `Tools/talk_voices.py`.
 - `Art/audio/src/fx/*.mp3`, and what `Tools/fx_audio.py` cuts from them into `Art/audio/real` (`needle_fall`, `hands_rub`, `tool_touch`, `sit`, `eat`, `build_set`, `door_creak`, `door_shut`, `hide_hit`, `blow`, `match`, `board`, `broom`, `card_flip`, `card_mix`, `card_put`, `clock_chime`, `clock_tick`, `cloth`, `dart`, `page`, `rocker`, `shells`, `uke`, `wheel`, `carpet`, `gate_open`, `gate_shut`, `cut_cloth`, `boat_push`, `boat_oar`, `tea_pour`, `yawn`, `hum`): made for this project with ElevenLabs sound effects on the owner's account. No recording of a real person.
 

@@ -71,7 +71,7 @@ def around(of, loud=.35): return ('Around', of, '', loud, ('', '', ''))         
 def choose(a, b): return ('Choose', '', '', 0, tuple(f'{x}|{y}' for x, y in zip(a, b)))
 CALL = ('Rauf, eşidirsən məni?', 'Rauf, can you hear me?', 'Rauf, beni duyuyor musun?')
 LISTEN = press('Knock', 10, 'İki dəfə döy', 'Knock twice', 'İki kez vur')
-def night(n, *more): return [title(1.4, f'{n}-ci gün   23:16' if n not in (3, 4, 6) else {3: '3-cü gün   23:16', 4: '4-cü gün   23:16', 6: '6-cı gün   23:16'}[n], f'Day {n}   23:16', f'{n}. gün   23:16'),
+def night(n, *more): return [shot(f'H05b_d{n}', f'H05b, divarda {n} cızıq', 1.5), title(1.4, f'{n}-ci gün   23:16' if n not in (3, 4, 6) else {3: '3-cü gün   23:16', 4: '4-cü gün   23:16', 6: '6-cı gün   23:16'}[n], f'Day {n}   23:16', f'{n}. gün   23:16'),
                              press('Take', 6, 'Radioya danış', 'Speak into the radio', 'Telsize konuş'), line(A, *CALL), cap('(yalnız xışıltı)', '(only static)', '(yalnızca hışırtı)'), *more]
 SCENES = {
  'giris': [
@@ -99,13 +99,13 @@ SCENES = {
   line(R, 'Tort mənim gəmimdə qalıb, yaddan çıxıb. Gətirirəm indi.', 'The cake is still on my boat, I forgot it. I will fetch it.', 'Pasta teknemde kalmış, unutmuşum. Getiriyorum şimdi.'),
   line(A, 'Mənim ailəm elə bu ikisidi.', 'These two are my family.', 'Benim ailem işte bu ikisi.'),
   around('Genesis/Wind', .3), shot('H05a', 'Pəncərədən gecə dənizi: Raufun kiçik qayığı fənərlə qaranlığa uzaqlaşır, bortunda turbin nişanı. Ön planda masada dolu qalan stəkan.', 5), wait(2),
-  around('Audio/rain_roof', .22), shot('H05b', 'Əlinin gözü ilə radio masası, gecə. Rəqəmli saat 23:16. Raufun stəkanı yerindədir, divarda cızılmış günlər.', 3),
+  around('Audio/rain_roof', .22), # the desk at 23:16, Rauf's glass where he left it; on the wall as many scratches as days (acilis.py of the opening film draws them)
   *night(1), *night(2, line(N, 'Rauf tapılacaq. Səbr et.', 'Rauf will be found. Be patient.', 'Rauf bulunacak. Sabret.')), *night(3), *night(4, line(N, 'Mən burdayam. Tək deyilsən.', 'I am here. You are not alone.', 'Buradayım. Yalnız değilsin.')),
   *night(6, line(N, 'Ümidini itirmə. Mən itirmirəm.', 'Do not lose hope. I am not losing mine.', 'Umudunu kaybetme. Ben kaybetmiyorum.')),
-  title(1.6, '8-ci gün   23:16', 'Day 8   23:16', '8. gün   23:16'),
+  shot('H05b_d8', 'H05b, divarda 8 cızıq', 1.5), title(1.6, '8-ci gün   23:16', 'Day 8   23:16', '8. gün   23:16'),
   radio(I, 'Sahil dörd, səkkiz gün oldu. Raufun axtarışını dayandırırıq.', 'Coast Four, it has been eight days. We are stopping the search for Rauf.', 'Sahil dört, sekiz gün oldu. Rauf\'un aranmasını durduruyoruz.'),
   line(N, 'Onlar dayandı. Biz dayanmırıq.', 'They have stopped. We have not.', 'Onlar durdu. Biz durmuyoruz.'),
-  radio(R, *STILL), sound('Signal_door', .8), cap('(qapı: ikisi tez, biri gec. Açanda heç kim yoxdur)', '(the door: two quick, one late. Nobody is there)', '(kapı: ikisi çabuk, biri geç. Açınca kimse yok)'),
+  radio(R, *STILL), sound('Signal_door', .8), wait(2.2), shot('H02_bos', 'Qapı açıqdır, heç kim yoxdur: qaranlıq və yağış.', 4), cap('(qapı: ikisi tez, biri gec. Açanda heç kim yoxdur)', '(the door: two quick, one late. Nobody is there)', '(kapı: ikisi çabuk, biri geç. Açınca kimse yok)'),
   line(A, 'İkisi tez, biri gec. Rauf qapımı belə döyür.', 'Two quick, one late. That is how Rauf knocks at my door.', 'İkisi çabuk, biri geç. Rauf kapımı böyle çalar.'),
   shot('H06', 'Masada dəniz xəritəsi, Əlinin əlləri radionu fırladır. Xəritədə qələmlə dənizə uzanan ox. Yanında Nigar, baxışı narahatdır.', 5),
   hold('Take', 3, 'radionu səs gələn tərəfə çevir', 'turn the radio to where the voice comes from', 'telsizi sesin geldiği yöne çevir'),

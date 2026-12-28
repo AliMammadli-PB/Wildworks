@@ -62,6 +62,7 @@ void FGXScene::Picture(const FString& Id)
 	Was=Now;WasFor=NowFor;Now.Reset();NowFor=0;Fade=0;
 	// The second half of a pair takes the place of the first in the same frame: it draws nearer from where that one was.
 	if (Id.EndsWith(TEXT("_2"))&&Last==Id.LeftChop(1)+TEXT("1")) NowFor=WasFor;
+	if (Id.Contains(TEXT("_d"))&&Last.LeftChop(1)==Id.LeftChop(1)) NowFor=WasFor; // and so does the same desk a day later
 	Last=Id;
 	if (Player) Player->Close();
 	Player.Reset();Film.Reset();

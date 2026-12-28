@@ -442,7 +442,7 @@ void UGenesisSession::CampTick(float Dt)
 	if(Sleep>0)
 	{
 		Sleep-=Dt;
-		if(!bSlept&&Sleep<1.6f){bSlept=true;PassNight();UWWUserSettings::Get()->Rise();}
+		if(!bSlept&&Sleep<1.6f){bSlept=true;if(!Signal->Dream(true)){PassNight();UWWUserSettings::Get()->Rise();}}
 	}
 	if(Finale>0)Finale-=Dt;
 	if((GrowClock+=Dt)>3){GrowClock=0;GrowBack();}

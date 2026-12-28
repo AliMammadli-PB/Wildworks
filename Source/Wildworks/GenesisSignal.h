@@ -27,6 +27,9 @@ public:
 	float Works() const {return Fell>0?0.f:Clock()>1?2.f:1.f;} // and how fast the factory works
 	bool Early(FName Kind) const; // open to be built before the house stands
 	float Wakes(float Morning) const; // the hour sleep takes him to
+	bool Dream(bool bBed); // the night is to pass (bBed: he lies down; else he fell asleep by his fire). True: not yet, his friend comes first (GenesisDream.cpp)
+	bool Dreaming() const {return Dreamt>=0;}
+	void DreamDraw(AWWHUD& H,float W,float K) const;
 	void Slept();       // he has slept; the night after the first whole sentence he dreamt
 	int32 ShelfNow();   // the shelf of the building list on which lies what is asked for, once for each such thing; else -1
 	bool Stills() const {return Fell>0;} // it is dark, the night is about to begin again
@@ -86,6 +89,11 @@ private:
 	void FireTick(float Dt);
 	void WaterTick(float Dt);
 	void KnockTick(float Dt);
+	int32 NextDream() const;
+	bool BySide(const FVector& Fire,double From,double Far,double Least,double Most,FVector& At) const;
+	AActor* SitDown(const FVector& Over,const FVector& Faces); // the friend, on the ground, turned to that
+	void DreamTick(float Dt);
+	void Wake();
 	void Tell(float Dt);
 	bool Once(const TCHAR* Step,const TCHAR* Scene);
 	bool Quiet() const; // nothing is being said, shown or slept through
@@ -117,6 +125,10 @@ private:
 	EWhy Why=EWhy::None;
 	float SelfRan=0;     // of the cut, seconds the radio ran on batteries
 	float Sat=0,Flash=0,Under=0,Round=0;
+	int32 Dreamt=INDEX_NONE,Woken=INDEX_NONE,DreamPart=0,DreamPick=0; // which dream, the one he has just woken from, how far it is, what he chose to say
+	float DreamFor=0,DreamDrop=0,DreamFed=0;
+	bool bDreamBed=false;
+	FVector DreamFrom=FVector::ZeroVector;FRotator DreamLook=FRotator::ZeroRotator;
 	int32 Shade=0;       // the fire the shadow sits at
 	float Knocks=-1,Third=-1;
 	int32 Hits=0;

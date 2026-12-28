@@ -310,7 +310,7 @@ public:
 	TArray<FGXFlight> Flights; // taken, and on its way into the hand
 	void HangUp(FGXPickup& I,int32 Key);
 	void HangTick(const AActor* Shaken=nullptr);
-	bool Frozen() const {return bGetsReady||Intro>0||Title>0||Sleep>0||bFilm||bPhoto||bTracks||bShore||bReturn||bAgain||DarkFor>0||Seated()||!Alive();}
+	bool Frozen() const {return bGetsReady||Intro>0||Title>0||Sleep>0||bDreams||bFilm||bPhoto||bTracks||bShore||bReturn||bAgain||DarkFor>0||Seated()||!Alive();}
 	// GenesisFilm.cpp: the films, and lying where the opening one leaves the player
 	UPROPERTY() TObjectPtr<class UMediaPlayer> FilmPlayer;
 	UPROPERTY() TObjectPtr<class UMediaTexture> FilmPicture;
@@ -339,6 +339,7 @@ public:
 	float Hour() const; // of the day, 0..24: the one clock the sun, the screen and the bed go by
 	bool Night() const {const float H=Hour();return H>=19||H<5.5f;}
 	bool BedTime() const {const float H=Hour();return H>=18||H<5.5f;} // it is dark in the wood an hour before the cold of the night
+	bool bDreams=false; // he sits by the fire and sleeps: he can look round, nothing else (GenesisDream.cpp)
 	float Sleep=0; bool bSlept=false; // seconds left of lying down and getting up; the night passes in the middle of it
 	void LieDown();
 	void PassNight();
@@ -1554,6 +1555,7 @@ public:
 	UPROPERTY() TObjectPtr<UAudioComponent> RestVoice;
 	FRotator RestEyes=FRotator::ZeroRotator;
 	float AfkFor=0,RestHealth=0,YawnIn=0;
+	bool Squats() const {return bResting||bDreams;}
 	bool bResting=false,bYawned=false;
 	int32 Toy=0;          // what he does with the tool in his hands meanwhile: turns it over, weighs it, lets it sink
 	float ToyAt=0,ToyUp=0,ToyIn=0;

@@ -827,7 +827,7 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	};
 	auto Ease=[&](float& Now,bool On,float Rate){Now=FMath::FInterpTo(Now,On?1.f:0.f,Dt,Rate);return Now;};
 	// Ducked (crouch held at a walk or standing).
-	if(Ease(B.Duck,C->bDuck||bResting,bResting?3.f:9.f)>0)
+	if(Ease(B.Duck,C->bDuck||Squats(),Squats()?3.f:9.f)>0)
 		{
 		const FName Name=V>40?"Crouch_Fwd_Loop":"Crouch_Idle_Loop";
 		if(auto* K=Clip(Name))Lay(Name,FMath::Fmod(B.Idle,K->Length),B.Duck);
@@ -955,7 +955,7 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 	TArray<FTransform> World;World.SetNum(P.Num());
 	for(int I=0;I<P.Num();I++)World[I]=B.Parent[I]<0?P[I]:P[I]*World[B.Parent[I]];
 	// Neutralise the idle clip's stagger with a planted ankle.
-    const float Plant=Ease(B.Standing,Landed && !C->bSwim && !bResting && C->Slide<=0 && V<8,10)*(1-Rungs);
+    const float Plant=Ease(B.Standing,Landed && !C->bSwim && !Squats() && C->Slide<=0 && V<8,10)*(1-Rungs);
     if(Plant>.001f && Landed && !C->bSwim)
     {
 	PlantFeet(Plant,World);

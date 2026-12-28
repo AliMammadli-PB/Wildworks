@@ -255,7 +255,7 @@ FString UGenesisSession::SideName(int32 I) const
 	return I==0?GX("Daşlı çöl","Stony heath","Taşlı bozkır"):I==1?GX("Qoca meşə","Old wood","Yaşlı orman"):I==2?GX("Bataqlıq","The fen","Bataklık"):I==3?GX("Çəmən","The meadow","Çayır")
 		:I==4?GX("Sahil","The shore","Kıyı"):I==5?GX("Quru torpaq","Dry land","Kurak topraklar"):I==6?GX("Dağ","The mountain","Dağ"):GX("Qarlıq","The snow","Karlı topraklar");
 }
-bool UGenesisSession::Prowl() const {return !bGetsReady&&!S->bAway&&Night()&&Alive()&&!Title&&!bFilm&&Intro<=0&&!C->bSwim&&FVector::DistSquared2D(C->GetActorLocation(),Origin)>9000.*9000;}
+bool UGenesisSession::Prowl() const {return !bGetsReady&&!bDreams&&!S->bAway&&Night()&&Alive()&&!Title&&!bFilm&&Intro<=0&&!C->bSwim&&FVector::DistSquared2D(C->GetActorLocation(),Origin)>9000.*9000;}
 // ---- what is painted on the land and yet stands in the way: a stone its own size. Young trees do not: they bend (Bend).
 // What does not come up to the hip is pushed through, with a rustle (AWWCharacter::Greenery).
 void UGenesisSession::Stand(FVector Here)

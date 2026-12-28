@@ -533,6 +533,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	if(bSlots){DrawSlots(H,W,K);return;}
 	if(C->bMenu){if(bSettings)DrawSettings(H,W,K);else DrawPause(H,W,K);return;}
 	if(Title){DrawTitle(H,W,K);return;}
+	if(Signal->Dreaming()){Signal->DreamDraw(H,W,K);if(OnAir>=0&&Voice>0)DrawTalk(H,W,K);return;}
 	if(bLedger){DrawLedger(H,W,K);return;}
 	if(Tables->bChess){Tables->ChessDraw(H);return;}
 	if(Tables->bDomino){Tables->DominoDraw(H);return;}

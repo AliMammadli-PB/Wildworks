@@ -685,7 +685,7 @@ void UGenesisSession::Anim(float Dt)
 	const float Paper=FMath::SmoothStep(0.f,1.f,MapUp); // both hands hold the map
 	const float Leaf=FMath::SmoothStep(0.f,1.f,NoteUp); // or a page
 	const float Dial=FMath::SmoothStep(0.f,1.f,Signal->HandUp()),DialR=FMath::SmoothStep(0.f,1.f,Signal->Cranks()); // the radio on the left hand, the right one on its crank
-	const bool Carry=!S->Held.IsNone()&&Open<.1f&&!C->bBuild&&Intro<=0&&MapUp<.12f&&NoteUp<.12f&&Dial<.12f;
+	const bool Carry=!S->Held.IsNone()&&Open<.1f&&!C->bBuild&&Intro<=0&&MapUp<.12f&&NoteUp<.12f&&Dial<.12f&&!bDreams;
 	// dev: -gxhold=0.57 holds a strike still at that point of it, for a picture of the pose.
 	static float Held=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhold="),V);return V;}();
 	MeasureHands(Held);
@@ -717,7 +717,7 @@ void UGenesisSession::Anim(float Dt)
 	// the legs at a walk, pump at a run, and come up only for something to do; then they sink again.
 	FistsUp=Pending=="Punch"?.55f:FMath::Max(0.f,FistsUp-Dt); // between two blows they stay up
 	Stride1=FMath::FInterpTo(Stride1,FMath::Clamp(float(C->GetVelocity().Size2D())/C->WalkSpeed,0.f,1.f),Dt,7);
-	Squat=FMath::FInterpTo(Squat,C->bDuck||bResting||C->Slide>0?1.f:0.f,Dt,7);
+	Squat=FMath::FInterpTo(Squat,C->bDuck||Squats()||C->Slide>0?1.f:0.f,Dt,7);
 	const FQuat Eye1=FRotator(C->Camera->GetComponentRotation().Pitch,0,0).Quaternion(); // they hang from the shoulders and do not nod with the head
 	auto Dangle=[&](int Side,FVector& P,FQuat& Q){DangleHand(Side,P,Q,T,Exert,Eye1);};
 	auto Fidget=[&](int Side,FVector& P,FVector& Way1,FVector& Thumb,float& Close){FidgetHand(Side,P,Way1,Thumb,Close,Doing1);};

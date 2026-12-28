@@ -36,7 +36,7 @@ USoundBase* UGenesisSession::Spoken(const TCHAR* Of,const FString& Id)
 	}
 	return nullptr;
 }
-static bool GXHere(const TCHAR* Scene) {return FCString::Strncmp(Scene,TEXT("s12."),4)==0||FCString::Strncmp(Scene,TEXT("s20.f"),5)==0;} // where the others stand beside him
+static bool GXHere(const TCHAR* Scene) {return FCString::Strncmp(Scene,TEXT("s12."),4)==0||FCString::Strncmp(Scene,TEXT("s20.f"),5)==0||FCString::Strncmp(Scene,TEXT("yuxu."),5)==0;} // where the others stand beside him
 static FString GXPartText(const FGXPart& P) {return P.Words[GXTongue(UWWUserSettings::Get()->WrittenIn())];}
 
 // What he says only when he knows, or does not know, something.

@@ -557,7 +557,7 @@ void FGXSignal::StepTick()
 	auto Says=[&](const FString& What,float Long){Home.Feedback(What);Home.ToastTime=Long;};
 	auto See=[&](const TCHAR* Kind){S->Seen.AddUnique(FName(Kind));};
 	bEvening=!(Of>=29.5||S->CallNight<Night());
-	if (!Has(TEXT("S.beds"))) {if (!bEvening) See(TEXT("FirRing"));return;}
+	if (!Has(TEXT("S.beds"))) {if (!bEvening) {See(TEXT("FirRing"));if (Has(TEXT("S.dream"))&&Quiet()) Once(TEXT("S.wood"),TEXT("s13.wood"));}return;}
 	if (!Has(TEXT("S.antenna")))
 	{
 		const auto* A=S->Units.FindByPredicate([](const FGXUnit& U){return U.Kind=="Antenna";});
@@ -574,6 +574,8 @@ void FGXSignal::StepTick()
 	{
 		Mark(TEXT("S.reserve"));Says(GX("4 kWh ehtiyat var. Mayaka getməzdən əvvəl gecə ocağın yanında otur","4 kWh are stored. Before the lighthouse, sit by the fire tonight","4 kWh birikti. Fenere gitmeden önce gece ateşin yanında otur"),10);
 	}
+	if (Has(TEXT("S.vest"))&&!Has(TEXT("S.trail"))&&Quiet()) Once(TEXT("S.cloth"),TEXT("s15.cloth"));
+	if (Has(TEXT("S.vest"))&&!Has(TEXT("S.lastfire"))&&S->Seen.Contains("S.cloth")&&Quiet()&&Spots.Contains("Gate")&&FVector::DistSquared2D(Spot(TEXT("Gate")),C->GetActorLocation())<9000.*9000) Once(TEXT("S.wall"),TEXT("s15.wall"));
 	// The way back from the cloth is long, and he is alone on it.
 	if (Has(TEXT("S.trail"))&&!Has(TEXT("S.cold"))&&Quiet()&&Spots.Contains("Canopy"))
 	{
@@ -666,7 +668,7 @@ FString FGXSignal::NextStep() const
 		if (!Has(TEXT("S.auto"))) return GX("Radionun xəttinə batareya qoş ki, 23:16-da özü işləsin","Put a battery on the radio's line, so that it runs by itself at 23:16","Radyonun hattına batarya bağla, 23:16'da kendi çalışsın");
 		return GX("Antenanın göstərdiyi paslı gəmiyə get","Go to the rusty ship the antenna points to","Antenin gösterdiği paslı gemiye git")+Far;
 	}
-	if (Has(TEXT("S.vest"))) return GX("Narıncı parça sahilə düşüb. Yoxla","Orange cloth has come down on the shore. Look at it","Turuncu kumaş sahile düşmüş. Bak")+Far;
+	if (Has(TEXT("S.vest"))) return GX("Sahilə düş, narıncı parçaya bax","Go down to the orange cloth on the shore","Sahile in, turuncu parçaya bak")+Far;
 	if (Has(TEXT("S.antenna"))) return GX("Cavidanın səsi gələn yerə get","Go to where Javidan's voice comes from","Cavidan'ın sesinin geldiği yere git")+Far;
 	if (Has(TEXT("S.beds")))
 	{
@@ -678,7 +680,7 @@ FString FGXSignal::NextStep() const
 		?GX("Səs axıra qədər eşidildi. Ocaq sönüb: odun at, yanında otur, səhərə qədər dincəl","The voice was heard to the end. The campfire is out: put wood on it and rest beside it until morning","Ses sonuna kadar duyuldu. Ateş söndü: odun at, yanında otur, sabaha kadar dinlen")
 		:GX("Səs axıra qədər eşidildi. Ocaq qur, yanında otur, səhərə qədər dincəl","The voice was heard to the end. Build a campfire and rest beside it until morning","Ses sonuna kadar duyuldu. Ateş yak, yanında otur, sabaha kadar dinlen");
 	if (bEvening) return GX("Səs axıra qədər eşidildi. Yanan ocağın yanında otur, səhərə qədər dincəl","The voice was heard to the end. Sit by a burning campfire and rest until morning","Ses sonuna kadar duyuldu. Yanan ateşin yanında otur, sabaha kadar dinlen");
-	return GX("Köhnə qutudan bir xətt də meşəyə gedir. Yoxla","Another line runs from the old box into the forest. Follow it","Eski kutudan bir hat da ormana gidiyor. Bak")+Far;
+	return GX("Meşəyə gedən xəttin dalınca get","Follow the line into the forest","Ormana giden hattı takip et")+Far;
 }
 
 // ---- what E does
@@ -765,7 +767,7 @@ bool FGXSignal::Takes(FGXUnit& U)
 	if (U.Kind=="Radio"&&Has(TEXT("S.power")))
 	{
 		C->Sound(C->UiMove,.4f);
-		Home.Feedback(GX("Bu radio yalnız qəbul edir","This radio only receives","Bu radyo yalnızca alıyor"));Home.ToastTime=5;
+		if (Home.Voice<=0) Home.Air(TEXT("s11.deaf"));
 		return true;
 	}
 	if (U.Kind=="OilRig"&&Burning())

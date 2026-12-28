@@ -656,7 +656,7 @@ void UGenesisSession::Command(int32 Key)
 	if (bReturn) { if(Key==1||Key==9||Key==15||Key==20){bReturn=false;DarkFor=.5f;C->Sound(C->UiSelect,.6f);}return; }
 	if (DarkFor>0) return;
 	if (TrackKey(Key)||ShoreKey(Key)) return;
-	if(Sleep>0||Waking>0)return;
+	if(Sleep>0||Waking>0||(bDreams&&Key!=15))return;
 	if(Faint>0){if(Key==9){bLost=true;Faint=0;Die(FaintBy);}return;}
 	if(Dead>0&&Key!=20){DeadKey(Key);return;}
 	if(Key==1&&ByFallen())return; // the hands go to the friend first

@@ -481,7 +481,7 @@ void AWWCharacter::Cry(bool bHard)
 // what it was. Hunger takes a little every frame and does none of that (UGenesisSession::WildTick has its own groans).
 bool AWWCharacter::Hurt(float Points, FVector Push, FVector From, FName By)
 {
-	if (!HasAuthority() || (Genesis && (!Genesis->Alive() || Genesis->S->Ample() || Genesis->S->bAway))) return false; // nor while nobody is at the game
+	if (!HasAuthority() || (Genesis && (!Genesis->Alive() || Genesis->S->Ample() || Genesis->S->bAway || Genesis->bDreams))) return false; // nor while nobody is at the game
 	if (Genesis && Points >= 2.f) Points *= Genesis->S->Pain(); // a blow, not hunger or cold: those have their own measure
 	Health -= Points;
 	SinceHurt = 0.f;
@@ -606,7 +606,7 @@ void AWWCharacter::Tick(float Dt)
 	}
 	Swim(Dt);
 	Drawn = FMath::FInterpTo(Drawn, DrawnTo, Dt, bSwim ? 5.f : 8.f);
-	Crouch = FMath::FInterpTo(Crouch, Slide > 0.f ? 62.f : bDuck ? 46.f : Genesis && Genesis->bResting ? 50.f : 0.f, Dt, Genesis && Genesis->bResting ? 3.f : 11.f);
+	Crouch = FMath::FInterpTo(Crouch, Slide > 0.f ? 62.f : bDuck ? 46.f : Genesis && Genesis->Squats() ? 50.f : 0.f, Dt, Genesis && Genesis->Squats() ? 3.f : 11.f);
 	const bool bWalking = M->IsMovingOnGround() && Speed > 40.f && Slide <= 0.f;
 	// Pushing through plants: a rustle about every metre, louder the faster the body goes. Looked up five times a second.
 	if (IsLocallyControlled() && Speed > 40.f && (BrushLook -= Dt) <= 0.f)
@@ -1280,7 +1280,7 @@ void AWWCharacter::Move(const FInputActionValue& V)
 
 void AWWCharacter::Look(const FInputActionValue& V)
 {
-	if (Genesis && Genesis->Frozen()) return;
+	if (Genesis && Genesis->Frozen() && !Genesis->bDreams) return;
 	if (bMenu || bPack || (bBuild && BuildPick < 0)) return;
 	const FVector2D A = V.Get<FVector2D>() * UWWUserSettings::Get()->MouseSensitivity * 3.f; // three times the old speed at every slider position
 	if (Genesis && Genesis->Seeking()) { Genesis->SeekPoint(A); return; } // the ring is open: the mouse points in it, the view holds still

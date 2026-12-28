@@ -43,11 +43,12 @@ namespace WWSignal
 	constexpr float Tap=.24f,Between=6; // a shorter press is a tap; hours from one talk to the next
 }
 // What Rauf and he talk about over the radio by day, one after the other. Tools/story_lines.py writes them; After, Until: steps of the story ("S.whole"); Era: the least one;
-// Needs: what he must have built, done or seen; Sees: "night", "rain" or "storm"; bShort: said again and again when nothing else is left.
-struct FGXChat {const TCHAR* Id;const TCHAR* After;const TCHAR* Until;const TCHAR* Needs;const TCHAR* Sees;int32 Era;bool bShort;};
+// Needs: what he must have built, done or seen; Sees: "day", "night", "clearnight", "rain" or "storm"; Late: how far on in the story After is; bShort: said once with what he answers, then,
+// when nothing else is left, again and again without it (<Id>.r).
+struct FGXChat {const TCHAR* Id;const TCHAR* After;const TCHAR* Until;const TCHAR* Needs;const TCHAR* Sees;int32 Era;int32 Late;bool bShort;};
 static const FGXChat GXChats[]={
 #include "GenesisChats.inl"
-	{nullptr,nullptr,nullptr,nullptr,nullptr,0,false}
+	{nullptr,nullptr,nullptr,nullptr,nullptr,0,0,false}
 };
 
 bool FGXSignal::Old() {static const bool bOld=FParse::Param(FCommandLine::Get(),TEXT("gxoldtale"));return bOld;}
@@ -159,24 +160,30 @@ bool FGXSignal::MayCrank() const
 const FGXChat* FGXSignal::NextChat() const
 {
 	const double Of=Hours()-24.*Night();
-	if (!Has(TEXT("S.crank"))||CutFor>=0||Fell>0||Hours()-S->ChatAt<WWSignal::Between||(Of>22.2&&Of<23.6)) return nullptr; // not when 23:16 is near
+	if (!Has(TEXT("S.crank"))||CutFor>=0||Fell>0||Hours()-S->ChatAt<WWSignal::Between||(Of>22.5&&Of<23.5)) return nullptr; // not when 23:16 is near
 	auto May=[&](const FGXChat& One)
 	{
 		if (!One.Id||S->Era<One.Era||(*One.After&&!Has(One.After))||(*One.Until&&Has(One.Until))) return false;
 		if (*One.Needs) if (const FName What(One.Needs);!S->Milestones.Contains(What)&&!S->Seen.Contains(What)&&!Stands(What)&&C->Inventory->CountOf(What)<=0) return false;
 		const FString Sees1=One.Sees;
-		return Sees1.IsEmpty()||(Sees1==TEXT("night")?Home.Night():Home.Wet>(Sees1==TEXT("storm")?.6f:.25f));
+		return Sees1.IsEmpty()||(Sees1==TEXT("day")?!Home.Night():Sees1==TEXT("night")?Home.Night():Sees1==TEXT("clearnight")?Home.Night()&&Home.Wet<.03f:Home.Wet>(Sees1==TEXT("storm")?.6f:.25f));
 	};
-	const FGXChat* Again=nullptr;
-	int32 Short=0;
-	for (const FGXChat& One:GXChats) if (One.Id&&One.bShort&&May(One)) Short++;
-	int32 Nth=Short?int32(Hours()/WWSignal::Between)%Short:0;
+	// What belongs to where the story is now goes before what was left over; between two of them, now and then, one of the short ones, and all of those before the tape is known (rg.29).
+	const FGXChat* Best=nullptr;const FGXChat* Short=nullptr;const FGXChat* Again=nullptr;
+	int32 Told=0,Shorts=0;
 	for (const FGXChat& One:GXChats)
 	{
+		if (!One.Id) continue;
+		const bool bSaid=S->Seen.Contains(FName(One.Id));
+		if (bSaid) {Told++;if (!One.bShort&&FCString::Strcmp(One.Id,TEXT("rg.38"))==0) return nullptr;} // after his last word there is no other
 		if (!May(One)) continue;
-		if (One.bShort) {if (Nth--==0) Again=&One;}
-		else if (!S->Seen.Contains(FName(One.Id))) return &One;
+		if (One.bShort) {Shorts++;if (!bSaid&&!Short) Short=&One;}
+		else if (!bSaid&&(!Best||One.Late>Best->Late)) Best=&One;
 	}
+	if (Best) return Short&&Best->Late<17&&(Told%4==3||FCString::Strcmp(Best->Id,TEXT("rg.29"))==0)?Short:Best;
+	if (Short||!Shorts) return Short;
+	int32 Nth=int32(Hours()/WWSignal::Between)%Shorts;
+	for (const FGXChat& One:GXChats) if (One.Id&&One.bShort&&May(One)&&Nth--==0) Again=&One;
 	return Again;
 }
 // He takes it out: a moment of hiss, and Rauf speaks, if he has something to say. While it is in the pocket it crackles now and then, so that he knows.
@@ -187,9 +194,10 @@ void FGXSignal::ChatTick(float Dt)
 	OpenFor=bOpen?OpenFor+Dt:0;
 	if (OpenFor>1.5f)
 	{
+		const bool bAgain1=S->Seen.Contains(FName(Next1->Id));
 		S->Seen.AddUnique(FName(Next1->Id));S->ChatAt=float(Hours());OpenFor=0;Calls=0;
-		UE_LOG(LogTemp,Display,TEXT("GENESIS radio talk %s"),Next1->Id);
-		Home.Air(Next1->Id);
+		UE_LOG(LogTemp,Display,TEXT("GENESIS radio talk %s%s"),Next1->Id,bAgain1?TEXT(" again"):TEXT(""));
+		Home.Air(bAgain1?FString(Next1->Id)+TEXT(".r"):FString(Next1->Id));
 		return;
 	}
 	if (bOpen||bWaits||Home.Action>0) return;
@@ -333,7 +341,7 @@ void FGXSignal::CrankTick(float Dt)
 }
 
 // ---- 23:16
-float FGXSignal::Clock() const {return Fell>0||bWaits?0.f:Shade&&CutFor<0&&Hours()<HourAt(WarnAt)?2.f:1.f;}
+float FGXSignal::Clock() const {return Fell>0||bWaits||Dreaming()?0.f:Shade&&CutFor<0&&Hours()<HourAt(WarnAt)?2.f:1.f;}
 float FGXSignal::Wakes(float Morning) const
 {
 	// To be up when something is waited for; otherwise he sleeps through it.
@@ -412,7 +420,7 @@ void FGXSignal::CallTick(float Dt)
 			else if (Why==EWhy::Load) Home.Air(TEXT("s14.load"));
 			else
 			{
-				Home.Feedback(Why==EWhy::Box?GX("Köhnə qutu ayrılıb. Cavidanın sözü yalnız qutudan gəlir","The old box is cut off. Javidan's words come only through the box","Eski kutu ayrılmış. Cavidan'ın sözü yalnızca kutudan geliyor")
+				Home.Feedback(Why==EWhy::Box?GX("Köhnə qutu ayrılıb. 23:16-dakı söz yalnız qutudan gəlir","The old box is disconnected. The 23:16 words come only through the box","Eski kutu ayrılmış. 23:16'daki söz yalnızca kutudan gelir")
 					:Why==EWhy::Air?GX("Hava çatmadı. Radio və filtr 23:16-da batareyadan işləməlidir","The air gave out. At 23:16 the radio and the filters must run on batteries","Hava yetmedi. Radyo ve filtre 23:16'da bataryadan çalışmalı")
 					:GX("Radionun yanında ol, dəstəyi 30 saniyə fırlat","Be at the radio and turn its crank for 30 seconds","Radyonun yanında ol, kolu 30 saniye çevir"));
 				Home.ToastTime=9;
@@ -471,6 +479,20 @@ void FGXSignal::CallTick(float Dt)
 }
 
 // ---- the fire and the water
+AActor* FGXSignal::SitDown(const FVector& Over,const FVector& Faces)
+{
+	auto* Look=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/People/GX_RaufSits.GX_RaufSits"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+	auto* Clip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Genesis/People/GX_RaufSitsClip.GX_RaufSitsClip"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+	if (!Look) return nullptr;
+	auto* A=C->GetWorld()->SpawnActor<AActor>();
+	auto* M=NewObject<USkeletalMeshComponent>(A);
+	A->SetRootComponent(M);
+	M->SetSkeletalMesh(Look);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->SetGenerateOverlapEvents(false);
+	M->RegisterComponent();
+	A->SetActorLocationAndRotation(Over,FRotator(0,(Faces-Over).Rotation().Yaw-90,0));
+	if (Clip) M->PlayAnimation(Clip,true);
+	return A;
+}
 // The first night, when he sits still by a fire that burns: over the flames there is somebody. The hours go twice as fast as long as he stays.
 void FGXSignal::FireTick(float Dt)
 {
@@ -498,7 +520,9 @@ void FGXSignal::FireTick(float Dt)
 	if (bRests)
 	{
 		if (FGXCoop::Get().Two()||Home.Voice>0) return;
-		Sat=0;Home.PassTo(6.5f);Home.DarkFor=.5f;Slept();Home.Checkpoint();Home.Save();
+		Sat=0;
+		if (Dream(false)) return;
+		Home.PassTo(6.5f);Home.DarkFor=.5f;Slept();Home.Checkpoint();Home.Save();
 		return;
 	}
 	if (bFirst)
@@ -515,17 +539,8 @@ void FGXSignal::FireTick(float Dt)
 	Shade=Fire->Id;
 	const auto* Seat=bShore?Props.FindRef("ShoreStump").Get():nullptr;
 	const FVector Over=Seat?Seat->GetActorLocation():Home.Land(Fire->Pos+(Fire->Pos-Me).GetSafeNormal2D()*145); // his eyes are on the fire from there
-	auto* Look=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/People/GX_RaufSits.GX_RaufSits"),nullptr,LOAD_NoWarn|LOAD_Quiet);
-	auto* Clip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Genesis/People/GX_RaufSitsClip.GX_RaufSitsClip"),nullptr,LOAD_NoWarn|LOAD_Quiet);
-	if (Look&&Over.Z>-1000000)
+	if (auto* A=Over.Z>-1000000?SitDown(Over,Fire->Pos):nullptr)
 	{
-		auto* A=C->GetWorld()->SpawnActor<AActor>();
-		auto* M=NewObject<USkeletalMeshComponent>(A);
-		A->SetRootComponent(M);
-		M->SetSkeletalMesh(Look);M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->SetGenerateOverlapEvents(false);
-		M->RegisterComponent();
-		A->SetActorLocationAndRotation(Over,FRotator(0,(Fire->Pos-Over).Rotation().Yaw-90,0));
-		if (Clip) M->PlayAnimation(Clip,true);
 		Rauf=A;
 		// What he sits on stays there when he is gone.
 		if (auto* Stump=Seat?nullptr:LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_SeatStump/StaticMeshes/GX_SeatStump.GX_SeatStump"),nullptr,LOAD_NoWarn|LOAD_Quiet))
@@ -642,9 +657,11 @@ void FGXSignal::Tick(float Dt)
 	if (Home.bFilm||Home.Intro>0) return;
 	if (!bLaid) Lay();
 	if (Home.Dead>0||Home.Sleep>0) {if (CutFor>=0) {CutFor=-1;S->bCut=false;}return;}
+	DreamTick(Dt);
+	if (Dreaming()) return;
 	BlazeTick(Dt);
 	if (Has(TEXT("S.stayed"))&&!Has(TEXT("S.end"))) if (auto* Burns=ShoreFire()) {Burns->Fuel=FMath::Max(Burns->Fuel,300.f);Burns->Live=true;}
-	if (bDream) {if (Home.Waking<=0&&Home.Voice<=0) {bDream=false;Home.Story->Play(TEXT("yuxu"));}return;}
+	if (bDream) {if (Home.Waking<=0&&Home.Voice<=0) {bDream=false;S->DreamNight=Night();Home.Story->Play(TEXT("yuxu"));}return;}
 	CrankTick(Dt);
 	ChatTick(Dt);
 	CallTick(Dt);

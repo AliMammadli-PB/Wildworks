@@ -1309,8 +1309,8 @@ int32 AWWResourceNode::Plumb(const TArray<FVector>& Nails, FVector& At)
 	const auto Was = Bole->GetCollisionEnabled();
 	Bole->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	FCollisionQueryParams Ask; Ask.bTraceComplex = true;
-	int32 Good = INDEX_NONE;
-	for (int32 I = 0; I < Nails.Num() && Good < 0; I++)
+	int32 Fits = INDEX_NONE;
+	for (int32 I = 0; I < Nails.Num() && Fits < 0; I++)
 	{
 		const FVector Side = (Nails[I] - Foot).GetSafeNormal2D();
 		double Out[3] = {};
@@ -1325,10 +1325,10 @@ int32 AWWResourceNode::Plumb(const TArray<FVector>& Nails, FVector& At)
 		}
 		if (!bWood || FMath::Max(Out[1], Out[2]) > Out[0] + 3 || FMath::Min(Out[1], Out[2]) < Out[0] - 8) continue;
 		At = FVector(Foot.X, Foot.Y, Nails[I].Z) + Side * FMath::Max3(Out[0], Out[1], Out[2]);
-		Good = I;
+		Fits = I;
 	}
 	Bole->SetCollisionEnabled(Was);
-	return Good;
+	return Fits;
 }
 
 // Whether the blow that made this cut landed on the bark that was felt out for it.

@@ -788,11 +788,13 @@ void UGenesisSession::Ride(float Dt)
 {
 	const FWWStep Step1(TEXT("belts"));
 	UStaticMesh* Basin=Model("BeltTray");
-	int32 Used=0;
+	// Every thing keeps its body for as long as it rides. When they were handed out anew in each frame, all bodies leapt a place along whenever one thing went in at the
+	// end, and the picture, which is made of many frames, smeared them or lost them in the shade. One that is given up rests a dozen frames before another thing has it.
+	int32 Spare=0;RideNow++;
 	const FVector Eye=C->Camera->GetComponentLocation();
 	for (int32 I=0;I<Lines.Num()&&I<S->Links.Num();I++)
 	{
-		const auto& V=Lines[I];const auto& L=S->Links[I];
+		const auto& V=Lines[I];auto& L=S->Links[I];
 		if (UGenesisSave::IsBelt(L.Kind)&&V.Body.IsValid())
 			if (const float Pace=S->Units[L.A].Live&&UGenesisSave::Moves(L)?UGenesisSave::Speed(L):0;Pace!=Lines[I].Pace) // its rubber runs and stops with the machine that drives it, and stands when all on it waits for room
 			{
@@ -810,24 +812,37 @@ void UGenesisSession::Ride(float Dt)
 		Lines[I].Newest=New.At;Lines[I].Fresh+=Dt;
 		const float Heat=S->Units[L.A].Kind=="Smelter"&&(New.Item=="Ingot"||New.Item=="Copper")?.62f*FMath::Pow(FMath::Max(0.f,1-V.Fresh/2.4f),1.2f):0;
 		if (Heat<=0) GXGlow(Lines[I],nullptr,FTransform::Identity,0);
-		const float Ahead=S->Units[L.A].Live?Acc*UGenesisSave::Speed(L):0;
+		const float Pace=UGenesisSave::Speed(L),Ahead=S->Units[L.A].Live?Acc*Pace:0;
 		float End=L.Length;
 		int32 K=V.Path.Num()-2;
-		for (const auto& Item:L.Load)
+		for (auto& Item:L.Load)
 		{
-			const float At=FMath::Clamp(FMath::Min(End,Item.At+Ahead),FMath::Min(Item.At,L.Length),L.Length);
+			float At=FMath::Clamp(FMath::Min(End,Item.At+Ahead),FMath::Min(Item.At,L.Length),L.Length);
 			End=At-UGenesisSave::BeltGap;
+			if (const auto* Its=Riders.IsValidIndex(Item.Body)?&Riders[Item.Body]:nullptr;Its&&Its->Seen==RideNow-1&&Its->Body.IsValid())
+			{
+				// A queue that is let go sets off within a tenth of a second, not all of it in one frame; and nothing slips back when the power fails.
+				const float Most=.1f*Pace;
+				At=Its->Shown>At?(Its->Shown-At<=Most+1?FMath::Min(Its->Shown,L.Length):At):FMath::Clamp(Its->Shown+1.6f*Pace*Dt,At-Most,At);
+			}
+			else
+			{
+				while (Riders.IsValidIndex(Spare)&&(Riders[Spare].Seen>=RideNow-12||!Riders[Spare].Body.IsValid())) Spare++;
+				Item.Body=Spare;
+			}
 			while (K>0&&V.Along[K]>At) K--;
 			const FVector From=V.Path[K],To=V.Path[K+1];
 			const float Part=(At-V.Along[K])/FMath::Max(1.f,V.Along[K+1]-V.Along[K]);
-			if (!Riders.IsValidIndex(Used))
+			if (!Riders.IsValidIndex(Item.Body))
 			{
 				auto* A=C->GetWorld()->SpawnActor<AStaticMeshActor>(From,FRotator::ZeroRotator);
 				A->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
 				A->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				Riders.Add(A);
+				Item.Body=Riders.Add({A});
 			}
-			auto* A=Riders[Used++].Get();
+			auto& Its=Riders[Item.Body];
+			Its.Seen=RideNow;Its.Shown=At;
+			auto* A=Its.Body.Get();
 			if (!A) continue;
 			auto* M=A->GetStaticMeshComponent();
 			const bool bTub=Basin&&GXLoose(Item.Item);
@@ -876,7 +891,7 @@ void UGenesisSession::Ride(float Dt)
 		if (Flying||!L.Load.IsEmpty()) for (const auto& Blade:A->GetStaticMeshComponent()->GetAttachChildren())
 			if (Blade) {const FVector Arm=Blade->GetRelativeLocation();Blade->AddLocalRotation(FRotator(0,Dt*(Arm.X*Arm.Y>0?1700:-1700),0));} // neighbours turn against each other
 	}
-	for (int32 I=Used;I<Riders.Num();I++) if (Riders[I].IsValid()) Riders[I]->SetActorHiddenInGame(true);
+	for (const auto& Its:Riders) if (Its.Seen==RideNow-1&&Its.Body.IsValid()) Its.Body->SetActorHiddenInGame(true);
 	Drill(Dt);RunWorks(Dt);
 	// The parts of machines that move.
 	for (int32 I:S->Machines)

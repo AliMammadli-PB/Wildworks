@@ -1216,7 +1216,8 @@ public:
 	void Trim(); int64 TrimAt=-1; TArray<TWeakObjectPtr<AStaticMeshActor>> RoofTrim;
 	int32 Raise=0; // cm a new platform is lifted, by the wheel
 	float DeckYaw=0;
-	TArray<TWeakObjectPtr<AStaticMeshActor>> Riders;
+	struct FGXRider{TWeakObjectPtr<AStaticMeshActor> Body;int64 Seen=0;float Shown=0;}; // what shows a thing on a belt, when it last did, and how far along
+	TArray<FGXRider> Riders;int64 RideNow=100;
 	// GenesisEra.cpp
 	struct FGXGoal{FName Item;int32 Count;bool Auto;const TCHAR* Az;const TCHAR* En;const TCHAR* Turk;FName Or=NAME_None;int32 OrCount=1;}; // Or: another way to meet it, that many of the other thing. Auto: made by machines. The words say how to begin
 	struct FGXEra{const TCHAR* Az;const TCHAR* En;const TCHAR* Turk;TArray<FGXGoal> Goals;};

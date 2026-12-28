@@ -563,6 +563,7 @@ void UGenesisSession::Right(FGXTruth& T)
 	for (auto& X:T.Links)
 		if (auto* L=S->Links.FindByPredicate([&](const FGXLink& B){return B.From==X.From&&B.To==X.To&&B.Kind==X.Kind;}))
 		{
+			for (auto& G:X.Load) if (const auto* Same=L->Load.FindByPredicate([&](const FGXCargo& Old){return Old.Item==G.Item&&FMath::Abs(Old.At-G.At)<UGenesisSave::BeltGap/2;})) G.Body=Same->Body; // the same thing goes on in the same body
 			L->Load=MoveTemp(X.Load);L->Travel=X.Travel;L->Wait=X.Wait;L->Fluid=X.Fluid;L->Fill=X.Fill;L->Draw=X.Draw;L->Drip=X.Drip;
 		}
 	if (T.bSums)

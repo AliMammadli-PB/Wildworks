@@ -100,6 +100,7 @@ struct FGXCargo // one thing riding a belt or a pipe
 	GENERATED_BODY()
 	UPROPERTY() FName Item;
 	UPROPERTY() float At = 0; // cm from the start
+	int32 Body = -1; // which of the session's Riders shows it: not saved, not sent
 };
 
 // How a belt or a pipe is led from its first end to its last: the posts it goes over, the way it runs on each of them (yaw), and the form of every length between

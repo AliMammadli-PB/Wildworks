@@ -558,7 +558,13 @@ void UGenesisSession::EraTest()
 	Expect(S->Units[First+2].Live&&WWStacks::Count(S->Units[First+4].Input,"CopperOre")>5,TEXT("ore reaches the deck by itself"));
 	Expect(Belt.Load.Num()>=2,TEXT("many things ride one belt"));
 	Ride(.01f);
-	Expect(Riders.Num()>=2&&Riders[0].IsValid()&&!Riders[0]->IsHidden(),TEXT("and are seen on it"));
+	Expect(Riders.Num()>=2&&Riders[0].Body.IsValid()&&!Riders[0].Body->IsHidden(),TEXT("and are seen on it"));
+	if (Belt.Load.Num()>=2)
+	{
+		const int32 Its=Belt.Load[1].Body;
+		for (int32 I=0;I<200&&Belt.Load.Num()&&Belt.Load[0].Body!=Its;I++) {S->Simulate(.1f);Ride(.1f);}
+		Expect(Its>=0&&Belt.Load.Num()&&Belt.Load[0].Body==Its&&Riders[Its].Seen==RideNow,TEXT("a thing on a belt keeps its own body when the one before it goes in"));
+	}
 	{
 		// The pack, the marks, the faster belt laid over the old one, the side goals, the orders and the messages.
 		const auto Bag=C->Inventory->GetStacks();const bool Was=bEndless;const int32 Old=Unit;

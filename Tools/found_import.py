@@ -1,7 +1,7 @@
 """Brings Art/genesis/found (Art/blender/found.py: models put together from CC0 scans) into the game: /Game/Genesis/Found/GX_<Name>
 and their icons. UGenesisSession::Model takes these before any other model of the same name.
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/found_import.py -unattended -RenderOffscreen -nosound"""
-import json, sys
+import json, struct, sys, tempfile
 import unreal as u
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -21,6 +21,23 @@ def bring(f, where, name=''):
     t = u.AssetImportTask(); t.filename, t.destination_path, t.destination_name = str(f), where, name
     t.automated = t.replace_existing = t.save = True
     tools.import_asset_tasks([t])
+
+KEEP = ('srgb', 'compression_settings', 'flip_green_channel', 'lod_group', 'mip_gen_settings', 'address_x', 'address_y', 'lod_bias', 'max_texture_size', 'filter', 'virtual_texture_streaming')
+
+def pictures(f):   # a model brought in again gets a new mesh, but keeps its old pictures: those of the file go over them, with the settings they have
+    b = f.read_bytes(); size = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + size]); data = b[28 + size:]; n = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        for i in j.get('images', ()):
+            at = f'{DEST}/{f.stem}/Textures/{i.get("name")}'
+            if 'bufferView' not in i or not eal.does_asset_exist(at): continue
+            v = j['bufferViews'][i['bufferView']]; s = v.get('byteOffset', 0); src = Path(tmp) / (i['name'] + ('.png' if i['mimeType'] == 'image/png' else '.jpg')); src.write_bytes(data[s:s + v['byteLength']])
+            old = u.load_asset(at); was = {k: old.get_editor_property(k) for k in KEEP}
+            bring(src, at.rsplit('/', 1)[0], i['name'])
+            new = u.load_asset(at)
+            for k in KEEP:
+                if new.get_editor_property(k) != was[k]: new.set_editor_property(k, was[k])
+            eal.save_loaded_asset(new, False); n += 1
+    if n: u.log_warning(f'WW found {f.stem}: {n} pictures anew')
 
 def cover(folder):   # what the patches of ground cover are made of: light comes through the blades, and their tips stir
     pic = next(d.get_asset() for d in reg.get_assets_by_path(folder, recursive=True) if str(d.asset_class_path.asset_name) == 'Texture2D'); at = f'{DEST}/M_GroundCover'
@@ -78,7 +95,8 @@ for f in sorted(SRC.glob('GX_*.glb')) + sorted(CLOTH.values()):
     name = f.stem.removeprefix('GX_'); cloth = f'GX_{name}' in CLOTH or name == 'Canopy'
     if name in SKIP or not due(f): continue
     assert f.stat().st_size > 1000, f'{f.name} is only a pointer: git lfs pull'
-    bring(f, DEST)
+    again = eal.does_asset_exist(f'{DEST}/{f.stem}/StaticMeshes/{f.stem}'); bring(f, DEST)
+    if again: pictures(f)
     mesh = u.load_asset(f'{DEST}/{f.stem}/StaticMeshes/{f.stem}')
     assert mesh, f'{f.stem} did not come in as {DEST}/{f.stem}/StaticMeshes/{f.stem}'
     tris = mesh.get_num_triangles(0); leafy = name in ('Leaf', 'Berry', 'HangFiber', 'HangLeaf', 'HangBerry')

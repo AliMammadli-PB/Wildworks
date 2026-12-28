@@ -1200,7 +1200,7 @@ void UGenesisSession::MeasureHands(float& Held)
 		{TEXT("axelevel_back"),TEXT("Axe"),.36f,false,0,2},{TEXT("axelevel_t45"),TEXT("Axe"),.45f,false,0,2},{TEXT("axelevel_t52"),TEXT("Axe"),.52f,false,0,2},{TEXT("axelevel_bite"),TEXT("Axe"),.57f,false,0,2},{TEXT("axelevel_past"),TEXT("Axe"),.74f,false,0,2},
 		{TEXT("axeup_back"),TEXT("Axe"),.36f,false,0,3},{TEXT("axeup_t45"),TEXT("Axe"),.45f,false,0,3},{TEXT("axeup_t52"),TEXT("Axe"),.52f,false,0,3},{TEXT("axeup_bite"),TEXT("Axe"),.57f,false,0,3},{TEXT("axeup_past"),TEXT("Axe"),.74f,false,0,3},
 		{TEXT("pick_idle"),TEXT("Pick"),-1,false,0},{TEXT("pick_back"),TEXT("Pick"),.34f,false,0},{TEXT("pick_bite"),TEXT("Pick"),.57f,false,0},{TEXT("pick_past"),TEXT("Pick"),.70f,false,0},{TEXT("pick_t20"),TEXT("Pick"),.20f,false,0},{TEXT("pick_t45"),TEXT("Pick"),.45f,false,0},{TEXT("pick_t52"),TEXT("Pick"),.52f,false,0},{TEXT("pick_t85"),TEXT("Pick"),.85f,false,0},{TEXT("pick_duck"),TEXT("Pick"),-1,true,0},{TEXT("pick_down"),TEXT("Pick"),-1,false,-60},
-		{TEXT("hammer_idle"),TEXT("Hammer"),-1,false,0},{TEXT("hammer_back"),TEXT("Hammer"),.34f,false,0},{TEXT("hammer_bite"),TEXT("Hammer"),.57f,false,0}};
+		{TEXT("hammer_idle"),TEXT("Hammer"),-1,false,0},{TEXT("hammer_back"),TEXT("Hammer"),.34f,false,0},{TEXT("hammer_bite"),TEXT("Hammer"),.57f,false,0},{TEXT("hammer_down"),TEXT("Hammer"),-1,false,-60},{TEXT("hammer_t40"),TEXT("Hammer"),-1,false,-40},{TEXT("pick_t40"),TEXT("Pick"),-1,false,-40}};
 	static int32 N=0;static double Since=0;
 	const double Now=C->GetWorld()->GetTimeSeconds();
 	if(N>=UE_ARRAY_COUNT(All))return;

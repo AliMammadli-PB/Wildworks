@@ -759,6 +759,8 @@ void UGenesisSession::Anim(float Dt)
 		Stance.Low+=Move*Calm-FVector(0,0,FMath::Sin(PI*Equip/.32f)*21)-FVector(0,0,55*(1-FMath::SmoothStep(0.f,1.f,Drawn1)))+FVector(-2,9,-10)*EatUp; // out of the way while the other hand eats
 		const FQuat Gait=FRotator(3.6f*Pump+1.6f*Speed*FMath::Sin(C->Stride-.5f)-6*Run,1.7f*Bob+Lag.Y*3,-1.3f*Bob-Lag.Y*4).Quaternion();
 		Stance.Frame=FQuat::Slerp(FQuat::Identity,Look*Gait,Calm)*Stance.Frame;
+		// Looking down brings the shoulder up to the hand, and the wrist of the one hand had to bend 26 degrees aside to stay on the handle: it goes out from him and lower instead (measured, Tools/check_hands.py).
+		if(!Two&&LookDown>0&&(S->Held=="Pick"||S->Held=="Hammer")){Stance.Low+=FVector(10,2,-6)*LookDown*Calm;Stance.Frame=FRotator(10*LookDown*Calm,0,0).Quaternion()*Stance.Frame;}
 		ToyTick(Dt,Stance);
 	}
 	HeftTick(Dt,T,bAxe,Progress,Hold,Stance);

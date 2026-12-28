@@ -7,10 +7,11 @@ bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(file
 def only(o): bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); C.view_layer.objects.active = o
 o = next(o for o in C.scene.objects if o.type == 'MESH'); only(o); m = o.matrix_world.copy(); o.parent = None; o.matrix_world = m; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 bpy.ops.mesh.separate(type='MATERIAL'); parts = []
-inner = [v.co for x in C.scene.objects if x.type == 'MESH' and x.data.materials[0].name != 'Ground' for v in x.data.vertices]; lo, hi = [min(c[k] for c in inner) for k in range(3)], [max(c[k] for c in inner) for k in range(3)]; print('room', [round(x, 2) for x in lo], [round(x, 2) for x in hi])
+OUTSIDE = 'Ground', 'Outer', 'Porch'
+inner = [v.co for x in C.scene.objects if x.type == 'MESH' and x.data.materials[0].name not in OUTSIDE for v in x.data.vertices]; lo, hi = [min(c[k] for c in inner) for k in range(3)], [max(c[k] for c in inner) for k in range(3)]; print('room', [round(x, 2) for x in lo], [round(x, 2) for x in hi])
 def side(c): return min(range(6), key=lambda k: abs(c[k % 3] - (hi if k > 2 else lo)[k % 3]))
 for x in [x for x in C.scene.objects if x.type == 'MESH']:
-    big = x.data.materials[0].name != 'Ground' and sum(d > 2 for d in x.dimensions) > 1
+    big = x.data.materials[0].name not in OUTSIDE and sum(d > 2 for d in x.dimensions) > 1
     if not big: parts.append(x); continue
     left = x
     for k in range(6):

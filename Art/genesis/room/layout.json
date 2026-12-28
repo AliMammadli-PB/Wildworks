@@ -64,44 +64,16 @@
    ],
    "yaw": 0
   },
-  "logs_in_crate": [
-   {
-    "file": "GX_RoomLog",
-    "pos": [
-     1.12,
-     1.62,
-     0.3
-    ],
-    "yaw": 86
-   },
-   {
-    "file": "GX_RoomLog",
-    "pos": [
-     1.24,
-     1.62,
-     0.3
-    ],
-    "yaw": 86
-   },
-   {
-    "file": "GX_RoomLog",
-    "pos": [
-     1.36,
-     1.62,
-     0.3
-    ],
-    "yaw": 86
-   },
-   {
-    "file": "GX_RoomLog",
-    "pos": [
-     1.48,
-     1.62,
-     0.3
-    ],
-    "yaw": 86
-   }
-  ]
+  "log": {
+   "file": "GX_RoomLog",
+   "pos": [
+    1.29,
+    1.62,
+    0.345
+   ],
+   "yaw": 88,
+   "note": "the loose log on top of the pile in the crate; the pile itself is in the shell"
+  }
  },
  "lights": {
   "lamp": {
@@ -769,6 +741,10 @@
      "yaw": 0,
      "fill": 0.9,
      "in_hand": "Nigar, right",
+     "hide": [
+      "Saucer",
+      "Steel"
+     ],
      "saucer_stays": [
       -0.84,
       0.76,

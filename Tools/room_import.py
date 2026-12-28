@@ -120,6 +120,10 @@ for f in sorted(SRC.glob('*.glb')):
     for part in parts:
         mesh = meshes[part] if len(parts) > 1 else next(iter(meshes.values())); kind = 'materials' if body else 'static_materials'; mesh.set_editor_property(kind, dress(name, list(mesh.get_editor_property(kind)), info, pics))
         if not body:
+            for k, m in enumerate(mesh.get_editor_property(kind)):   # the light of a lamp hangs inside its bulb and its glass: they throw no shadow, or the room is dark
+                if str(m.get_editor_property('material_interface').get_name()).split('_')[-1] in GLASS + WET + ('Bulb',):
+                    for i in range(mesh.get_num_sections(0)):
+                        if sms.get_lod_material_slot(mesh, 0, i) == k: sms.enable_section_cast_shadow(mesh, False, 0, i)
             sms.remove_collisions(mesh); s = sms.get_nanite_settings(mesh); s.enabled = mesh.get_num_triangles(0) > 3000 and not any(w in k for k in info for w in GLASS + WET + tuple(OWN)); sms.set_nanite_settings(mesh, s, apply_changes=True)
         eal.save_loaded_asset(mesh, False); assert eal.rename_asset(mesh.get_path_name(), f'{DEST}/{part}' if body else f'{DEST}/Set/{part}'); e, c = mesh.get_bounds().box_extent, mesh.get_bounds().origin
         u.log_warning(f'WW room {part}: {2 * e.x:.0f} x {2 * e.y:.0f} x {2 * e.z:.0f} cm about ({c.x:.0f}, {c.y:.0f}, {c.z:.0f})')

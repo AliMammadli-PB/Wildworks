@@ -7,9 +7,9 @@ ROOT = Path(__file__).resolve().parents[1]
 AT, OUT = ROOT / 'Art/genesis/room', ROOT / 'Source/Wildworks/GenesisRoomSet.inl'
 MOVES = ('GX_RoomDoor', 'GX_RoomKettle', 'GX_RoomGlass', 'GX_RoomGlassEmpty')
 RADIO = '/Game/Genesis/Found/GX_Radio/StaticMeshes/GX_Radio', '/Game/Genesis/Found/GX_RadioCrank/StaticMeshes/GX_RadioCrank'
-# act and moment of anim.json -> sound (under /Game/Audio or /Game/Genesis), loudness, where it comes from
+# act and moment of anim.json -> sound (under /Game/Audio or /Game/Genesis), loudness, where it comes from. Its 'tap' is not here: that one sound runs through the whole story (Signal_glass, Tools/story_lines.py)
 SOUND = {'step': ('step_wetwood', .5, 'NigarHere.ball_r'), 'latch': ('door_latch', .6, 'door'), 'door': ('door_plank', .8, 'door'), 'shut': ('door_shut2', .8, 'door'), 'kettle': ('kettle_put', .6, 'kettle'), 'lift': ('kettle_lift', .5, 'kettle'), 'take': ('cloth_move', .4, 'glass'),
-         'pour': ('tea_pour', .7, 'stream'), 'stir': ('tea_stir', .5, 'spoon'), 'tap': ('glass_tap', .6, 'glass'), 'back': ('glass_put', .5, 'glass'), 'cloth': ('cloth_move', .3, 'NigarHere.spine_03')}
+         'pour': ('tea_pour', .7, 'stream'), 'stir': ('tea_stir', .5, 'spoon'), 'back': ('glass_put', .5, 'glass'), 'cloth': ('cloth_move', .3, 'NigarHere.spine_03')}
 j = json.loads((AT / 'layout.json').read_text(encoding='utf-8')); shot = j['shots']['H01a']
 q, n = (lambda s: f'TEXT("{s}")'), (lambda v: f'{float(v):.4f}f')
 rows, turn = [], lambda x, y, a: (x * math.cos(math.radians(a)) - y * math.sin(math.radians(a)), x * math.sin(math.radians(a)) + y * math.cos(math.radians(a)))

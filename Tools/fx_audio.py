@@ -49,16 +49,15 @@ CUTS = [
     ('cut_cloth_000', 'cut_0', .06, 0, 90, -20), ('cut_cloth_001', 'cut_1', .2, 0, 90, -20), ('cut_cloth_002', 'cut_2', .2, 0, 90, -20),
     ('boat_push_000', 'boat_0', 0, 0, 60, -20),
     *[(f'boat_oar_{i:03d}', f'oar_{i}', 0, 0, 80, -22) for i in range(3)],
-    ('tea_pour_000', 'tea_0', .16, 2.4, 120, -23),
 ]
 VOICE = [
     *[(f'yawn_{i:03d}', f'yawn_{i}', 0, 0, 80, -20) for i in range(4)],
     *[(f'hum_{i:03d}', f'hum_{i}', 0, 0, 80, -21) for i in range(4)],
 ]
 
-def put(name, a, low, db):
+def put(name, a, low, db, silent=.03):
     a = r.band(a, low, 16000)
-    e = r.loudness(a); on = np.flatnonzero(e > .03 * e.max())   # silence before and after goes
+    e = r.loudness(a); on = np.flatnonzero(e > silent * e.max())   # silence before and after goes
     a = a[max(0, on[0] - 1) * 480:(on[-1] + 4) * 480]
     e = r.loudness(a, 50); loud = np.sqrt((e[e > .25 * e.max()] ** 2).mean())
     a = a * 10 ** (db / 20) / loud

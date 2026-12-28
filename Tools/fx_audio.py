@@ -49,6 +49,7 @@ CUTS = [
     ('cut_cloth_000', 'cut_0', .06, 0, 90, -20), ('cut_cloth_001', 'cut_1', .2, 0, 90, -20), ('cut_cloth_002', 'cut_2', .2, 0, 90, -20),
     ('boat_push_000', 'boat_0', 0, 0, 60, -20),
     *[(f'boat_oar_{i:03d}', f'oar_{i}', 0, 0, 80, -22) for i in range(3)],
+    ('tea_pour_000', 'tea_0', .16, 2.4, 120, -23),
 ]
 VOICE = [
     *[(f'yawn_{i:03d}', f'yawn_{i}', 0, 0, 80, -20) for i in range(4)],

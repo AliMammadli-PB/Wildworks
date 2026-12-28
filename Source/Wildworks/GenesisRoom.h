@@ -1,10 +1,11 @@
 // A place in which a scene of the story is played instead of shown (GenesisScene.cpp): Coast 4, the room it all begins in. It stands far above the island in a
 // black shell of its own, so that neither its hour nor its weather comes in. What moves in it was moved in Blender, in the room's own measures: every person and
 // the things on the table are bodies of bones that stand on the room's zero and play the clips of one name together, so a hand meets the glass here as it did there.
-//   /Game/Genesis/Room/<Body>            NigarHere, EliHere, RaufHere, RoomProps: skeletal meshes (Tools/room_import.py)
-//   /Game/Genesis/Room/<Body>_<Act>      their clips; <Act>_Loop goes round
+//   /Game/Genesis/Room/<Body>            NigarHere, EliHere, EliShade (his head: only its shadow), RaufHere, RoomProps: skeletal meshes (Tools/room_import.py)
+//   /Game/Genesis/Room/<Body>_<Act>      their clips; <Act>_Loop goes round. A clip's curves are the shapes of its body: the face, the folds of a sleeve, the tea
 //   /Game/Genesis/Room/Set/<Piece>       what stands still
-// The mouths go by the recordings (GenesisMouths.inl, Tools/story_mouths.py).
+// His eyes are a bone of the things (eye, eyeto, eyeup): they go where they went in the film, and the mouse turns them from there.
+// A mouth goes by the recording (GenesisMouths.inl, Tools/story_mouths.py), unless the act was moved with its words in it (Ask).
 #pragma once
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
@@ -44,8 +45,8 @@ public:
 	void Dark(bool bOut);             // the lamp, the clock and the radio's dial go out; only its green lamp stays
 	FString Where() const;            // dev
 private:
-	struct FBody {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TWeakObjectPtr<UAnimSequence>> Clips;FString Name;bool bFace=false;};
-	struct FLamp {TWeakObjectPtr<class UPointLightComponent> Light;float Full=0;bool bStays=false;};
+	struct FBody {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TWeakObjectPtr<UAnimSequence>> Clips;FString Name;TArray<FName> Shapes;};
+	struct FLamp {TWeakObjectPtr<class ULocalLightComponent> Light;float Full=0;bool bStays=false;};
 	struct FShine {TWeakObjectPtr<class UMaterialInstanceDynamic> Skin;FMaterialParameterInfo By;float Full=0;FString Bar;}; // Bar: which of the clock's (digit and letter), or "radio"
 	void Pose(FBody& B,float Dt);
 	void Hear(float From,float To);   // the sounds of the act between two of its moments
@@ -57,13 +58,12 @@ private:
 	TArray<FShine> Shines;
 	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Rains;
 	TWeakObjectPtr<UStaticMeshComponent> Drop;
-	TWeakObjectPtr<class UPointLightComponent> Green; // the lamp on the radio: it beats evenly
+	TWeakObjectPtr<ULocalLightComponent> Green; // the lamp on the radio: it beats evenly
 	FString Name1,Then1;              // the act, and what goes round after it
 	float ActAt=0,ActLong=0,Mix=1,Clock=0,Lit=1,LitTo=1,Rise=1;
 	bool Loops=false;
 	FString Mouth,Speaks;             // the digits of the recording, and who says it
 	float SaidFor=0,Jaw=0,Lips=0;
-	FVector2D Look=FVector2D::ZeroVector; // degrees right and up of straight ahead
+	FVector2D Look=FVector2D::ZeroVector; // degrees right and up of where the film looks
 	float Rests=0;                    // how long his hand has been off the mouse
-	bool bMoved=false;                // he has turned his head by himself: nothing turns it for him any more
 };

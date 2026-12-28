@@ -58,7 +58,7 @@ AIR = {
 
 # ---------------------------------------------------------------- watched, and answered with a key
 def shot(name, says, long=0): return ('Shot', name, '', long, (says, '', ''))      # what the picture shows; long: it stands at least so long
-def act(name, then='', long=0): return ('Act', name, then, long, ('', '', ''))         # what the people in the room do now, where the scene is played in its room (GenesisRoom.cpp; without it nothing): then: what goes round after it; long: the next beat waits so long, -1: until it is over. A shot right before it is its picture for a game that has no room
+def act(name, then='', long=0): return ('Act', name, then, long, ('', '', ''))         # what the people in the room do now, where the scene is played in its room (GenesisRoom.cpp; without it nothing): then: what goes round after it; long: the next beat waits so long, -1: until it is over; no name: they go on with what they do, only the next beat waits. A shot right before it is its picture for a game that has no room
 def line(who, *w): return ('Line', '', who, 0, w)
 def radio(who, *w): return ('Radio', '', who, 0, w)
 def cap(*w): return ('Cap', '', '', 0, w)                                          # a sound, in brackets
@@ -80,12 +80,12 @@ SCENES = {
   around('Audio/rain_roof', .3), shot('H01a', 'Sahil 4 radio məntəqəsinin içi, gecə, yağış. Masada köhnə radio, üstündə yaşıl lampa, açıq növbə dəftəri. Tavandan boş metal qaba damcı düşür. Pəncərədən uzaqda sönük mayak. Qapının üstündə 4. Divarda üç nəfərin qayıqda şəkli.', 8),
   act('Alone_Loop'), title(3.5, 'Sahil 4', 'Coast 4', 'Sahil 4'),
   LISTEN, line(A, 'Uşaqlıqdan belədir. Tək olanda iki dəfə döyürəm. Sükutdursa, oyağam. Üçüncü gəlirsə, ya yuxudayam, ya da tək deyiləm.', 'It has been so since I was a child. When I am alone I knock twice. If it stays silent, I am awake. If a third one comes, I am dreaming, or I am not alone.', 'Çocukluğumdan beri böyle. Yalnızken iki kez vururum. Sessizlikse uyanığım. Üçüncü gelirse ya rüyadayım ya da yalnız değilim.'),
-  sound('Signal_drop', .7), cap('(damcı qaba düşür)', '(a drop falls into the bowl)', '(kaba bir damla düşüyor)'),
-  shot('H01b', 'Qapı açılıb, Nigar içəridədir: narıncı şərf, yağışdan islanmış saç. Əlində çaynik, Əliyə baxıb gülümsəyir. Çaydan buğ QALXMIR.', 5), act('Enter', 'Here_Loop', 3.2), wait(1.2),   # her hand and the kettle, before any words lie on them
+  act('', '', .5), sound('Signal_drop', .7), cap('(damcı qaba düşür)', '(a drop falls into the bowl)', '(kaba bir damla düşüyor)'),
+  shot('H01b', 'Qapı açılıb, Nigar içəridədir: narıncı şərf, yağışdan islanmış saç. Əlində çaynik, Əliyə baxıb gülümsəyir. Çaydan buğ QALXMIR.', 5), act('Enter', 'Here_Loop', 1.7), # two steps outside, the door, and he greets her
   line(A, 'Salam. Mənim adım Əlidi. İllərdir burada, sahil dörd məntəqəsində işləyirəm. Dənizdən kim çağırsa, mən eşidirəm.', 'Hello. My name is Ali. I have worked here for years, at station Coast Four. Whoever calls from the sea, I hear them.', 'Merhaba. Benim adım Ali. Yıllardır burada, Sahil Dört istasyonunda çalışıyorum. Denizden kim çağırsa ben duyarım.'),
   line(A, 'Bu, Nigardı, mənim sevgilim.', 'This is Nigar, my love.', 'Bu, Nigar, benim sevgilim.'),
   act('Ask', 'Ask_Loop', .2), line(N, 'Çayın soyuyub. Təzəsini qoyaram.', 'Your tea has gone cold. I will pour a fresh one.', 'Çayın soğumuş. Tazesini koyayım.'),
-  press('Take', 8, 'Stəkanı ver', 'Hand Nigar the glass', 'Bardağı ver'), act('Give', '', -1), act('Tea', 'After_Loop', 6), sound('Signal_glass', .6), cap('(qaşıq stəkanın kənarına bir dəfə dəyir)', '(the spoon taps the rim of the glass once)', '(kaşık bardağın kenarına bir kez değiyor)'),
+  press('Take', 8, 'Stəkanı ver', 'Hand Nigar the glass', 'Bardağı ver'), act('Give', 'After_Loop', 12.71), sound('Signal_glass', .6), cap('(qaşıq stəkanın kənarına bir dəfə dəyir)', '(the spoon taps the rim of the glass once)', '(kaşık bardağın kenarına bir kez değiyor)'), act('', '', 2.4),   # she hands him the glass
   radio(R, 'Sahil dörd, oyan görək, çox yatırsan! Çay qoy, gəlirəm!', 'Coast Four, wake up, you sleep too much! Put the tea on, I am coming!', 'Sahil dört, uyan bakalım, çok uyuyorsun! Çay koy, geliyorum!'),
   press('Take', 8, 'Raufa cavab ver', 'Answer Rauf', 'Rauf\'a cevap ver'), line(A, 'Yatmıram, Rauf. Növbədəyəm.', 'I am not asleep, Rauf. I am on watch.', 'Uyumuyorum Rauf. Nöbetteyim.'),
   line(A, 'Bu da Raufdu, dostum. Zarafatsız danışa bilmir.', 'And that is Rauf, my friend. He cannot speak without a joke.', 'Bu da Rauf, arkadaşım. Şakasız konuşamaz.'),

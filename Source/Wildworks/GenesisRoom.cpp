@@ -6,10 +6,12 @@
 #include "Algo/Find.h"
 #include "Animation/AnimInstanceProxy.h"
 #include "Animation/AnimSequence.h"
+#include "Animation/MorphTarget.h"
 #include "AnimationRuntime.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/RectLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -67,12 +69,13 @@ namespace WWRoomKit
 	};
 	struct FPut {const TCHAR* Piece;float X,Y,Z,Yaw;};
 	struct FCue {const TCHAR* Act;float At;const TCHAR* Sound;float Loud;const TCHAR* Bone;}; // Bone: of the things (RoomProps), or of her (Nigar.)
-	struct FGlow {float X,Y,Z,Watt,Kelvin,Size;bool bStays;}; // as the pictures' lamps: watts of Blender's point light
+	struct FGlow {float X,Y,Z,Watt,Kelvin,Size,ToX,ToY,ToZ;bool bStays,bShines;}; // as the film's lamps: watts of Blender's point light, or of its square one, which looks somewhere; bShines: things mirror it
 #include "GenesisRoomSet.inl"
 	const TCHAR* const Folder=TEXT("/Game/Genesis/Room/");
-	const TCHAR* const Names[]={TEXT("NigarHere"),TEXT("EliHere"),TEXT("RaufHere"),TEXT("RoomProps")};
-	constexpr float Seat[3]={-.40f,-.30f,1.20f}; // his eyes at the table
-	constexpr float Bright=100,Through=.28f;     // candela for each of the pictures' watts per steradian; seconds from one act into the next
+	const TCHAR* const Names[]={TEXT("NigarHere"),TEXT("EliHere"),TEXT("EliShade"),TEXT("RaufHere"),TEXT("RoomProps")};
+	constexpr float Seat[3]={-.30f,-.08f,1.28f}; // his eyes at the table, as long as no clip says it
+	constexpr int32 Began=22*60+9;               // what the clock on the wall shows first
+	constexpr float Bright=100,Through=.35f;     // candela for each of the pictures' watts per steradian; seconds from one act into the next
 	FVector Ue(double X,double Y,double Z) {return FVector(X*100,-Y*100,Z*100);}
 	template<class T> T* Get(const FString& Path) {return LoadObject<T>(nullptr,*FString::Printf(TEXT("%s.%s"),*Path,*FPackageName::GetShortName(Path)),nullptr,LOAD_NoWarn|LOAD_Quiet);}
 }
@@ -140,7 +143,17 @@ bool FGXRoom::Open()
 	if (Drop.IsValid()) Drop->SetCastShadow(false);
 	for (const FGlow& G:Glows)
 	{
-		auto* L=NewObject<UPointLightComponent>(A);
+		const FVector Way(G.ToX,-G.ToY,G.ToZ);
+		const bool bFlat=!Way.IsNearlyZero();
+		ULocalLightComponent* L=nullptr;
+		if (bFlat)
+		{
+			auto* R=NewObject<URectLightComponent>(A);
+			R->SetSourceWidth(G.Size*100);R->SetSourceHeight(G.Size*100);R->SetBarnDoorLength(0);
+			R->SetRelativeRotation(Way.Rotation());
+			L=R;
+		}
+		else {auto* Bulb=NewObject<UPointLightComponent>(A);Bulb->SetSourceRadius(G.Size*100);L=Bulb;}
 		L->SetMobility(EComponentMobility::Movable);
 		L->SetupAttachment(Root);
 		L->SetRelativeLocation(Ue(G.X,G.Y,G.Z));
@@ -148,11 +161,11 @@ bool FGXRoom::Open()
 		L->SetAttenuationRadius(900);
 		L->SetUseTemperature(G.Kelvin>0);L->SetTemperature(G.Kelvin>0?G.Kelvin:6500);
 		if (G.Kelvin<=0) L->SetLightColor(G.Kelvin<-1?FLinearColor(1,.05f,.02f):FLinearColor(.12f,1,.25f)); // -2: the red of the clock; -1: the green of the radio
-		L->SetSourceRadius(G.Size*100);
+		L->SetSpecularScale(G.bShines?1:0);
 		L->SetCastShadows(G.Watt>.2f);
 		L->RegisterComponent();
 		FLamp& Lamp=Lamps.AddDefaulted_GetRef();
-		Lamp.Light=L;Lamp.Full=G.Watt/(4*PI)*Bright;Lamp.bStays=G.bStays;
+		Lamp.Light=L;Lamp.Full=G.Watt/(bFlat?PI:4*PI)*Bright;Lamp.bStays=G.bStays; // a flat one sends it all to one side, most of it straight ahead
 		L->SetIntensity(Lamp.Full);
 		if (G.Kelvin==-1) Green=L;
 	}
@@ -168,17 +181,19 @@ bool FGXRoom::Open()
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->SetGenerateOverlapEvents(false);
 		M->SetBoundsScale(3); // the clip walks away from where the bones rest
 		M->SetupAttachment(Root); // the clips are in the room's own measures: nobody is turned or moved here
+		if (FString(Name).EndsWith(TEXT("Shade"))) {M->bCastHiddenShadow=true;M->SetHiddenInGame(true);} // he does not see his own head, and the wall does
 		M->RegisterComponent();
 		M->SetVisibility(false,true);
 		FBody& B=Bodies.AddDefaulted_GetRef();
-		B.Mesh=M;B.Name=Name;B.bFace=Look1->FindMorphTarget("jaw")!=nullptr;
+		B.Mesh=M;B.Name=Name;
+		for (const auto& Shape:Look1->GetMorphTargets()) if (Shape) B.Shapes.Add(Shape->GetFName());
 	}
 	auto* E=World->SpawnActor<ACameraActor>(Zero+Ue(Seat[0],Seat[1],Seat[2]),FRotator(-14,-90,0));
 	if (!E) {Shut();return false;}
 	Eye=E;
 	auto* Lens=E->GetCameraComponent();
 	Lens->SetConstraintAspectRatio(false);
-	Lens->SetFieldOfView(FMath::Min(UWWUserSettings::Get()->FieldOfView,80.f)); // a small room: wider than that its walls lean
+	Lens->SetFieldOfView(81.2f); // the film's: his hands were moved for this one
 	auto& View=Lens->PostProcessSettings;
 	static const float Ev=[]{float V=-5.9f;FParse::Value(FCommandLine::Get(),TEXT("gxroomev="),V);return V;}(),White=[]{float V=3500;FParse::Value(FCommandLine::Get(),TEXT("gxroomwhite="),V);return V;}(); // dev: how bright, and which lamp is white
 	View.bOverride_AutoExposureMethod=true;View.AutoExposureMethod=AEM_Manual;
@@ -191,7 +206,7 @@ bool FGXRoom::Open()
 	View.bOverride_DepthOfFieldFstop=true;View.DepthOfFieldFstop=22; // the eye has no soft background here: he looks where he likes
 	PC->SetViewTarget(E);
 	Home.C->SetActorHiddenInGame(true);
-	Look=FVector2D(0,-14);bMoved=false;Clock=0;Lit=0;LitTo=1;Rise=.4f;Name1.Reset();Then1.Reset();ActAt=ActLong=0;Mix=1;Mouth.Reset();Jaw=Lips=0;
+	Look=FVector2D::ZeroVector;Rests=0;Clock=0;Lit=0;LitTo=1;Rise=.4f;Name1.Reset();Then1.Reset();ActAt=ActLong=0;Mix=1;Mouth.Reset();Jaw=Lips=0;
 	UE_LOG(LogTemp,Display,TEXT("GENESIS room: %d pieces, %d lamps, %d bodies"),int32(UE_ARRAY_COUNT(Puts)),Lamps.Num(),Bodies.Num());
 	return true;
 }
@@ -215,7 +230,7 @@ float FGXRoom::Act(const FString& Name,const FString& Then)
 		auto* Next=Clip(B,Name);
 		if (Next) Long1=FMath::Max(Long1,Next->GetPlayLength());
 		// Whoever has no clip in this act is not in the room.
-		const bool bWasThere=M->IsVisible();
+		const bool bWasThere=M->GetVisibleFlag();
 		M->SetVisibility(Next!=nullptr,true);
 		Its->Was=bWasThere&&Next?Its->Now.Get():nullptr;Its->WasAt=Its->NowAt;
 		Its->Now=Next;Its->NowAt=0;Its->In=Its->Was?0:1;
@@ -249,15 +264,20 @@ void FGXRoom::Pose(FBody& B,float Dt)
 {
 	auto* M=B.Mesh.Get();
 	auto* Its=M?Cast<UGXActs>(M->GetAnimInstance()):nullptr;
-	if (!Its||!M->IsVisible()) return;
+	if (!Its||!M->GetVisibleFlag()) return; // IsVisible would say no of the one that is only a shadow
 	Its->NowAt=Its->Now?FMath::Min(ActAt,Its->Now->GetPlayLength()):0;
 	Its->In=FMath::SmoothStep(0.f,1.f,Mix);
 	if (Mix>=1) Its->Was=nullptr;
-	if (!B.bFace) return;
-	const bool bHis=!Speaks.IsEmpty()&&B.Name.StartsWith(Speaks);
-	M->SetMorphTarget("jaw",bHis?Jaw*.42f:0.f);
-	M->SetMorphTarget("ee",bHis?FMath::Max(0.f,Lips)*.55f*FMath::Min(1.f,Jaw*3):0.f);
-	M->SetMorphTarget("oh",bHis?FMath::Max(0.f,-Lips)*.6f*FMath::Min(1.f,Jaw*3):0.f);
+	const bool bHis=!Speaks.IsEmpty()&&B.Name.StartsWith(Speaks)&&Name1!=TEXT("Ask");
+	const float Open=bHis?FMath::Min(1.f,Jaw*3):0;
+	for (const FName Shape:B.Shapes)
+	{
+		float Is=Its->GetCurveValue(Shape);
+		if (Shape=="jaw") Is=FMath::Max(Is,bHis?Jaw*.42f:0.f);
+		else if (Shape=="ee") Is=FMath::Max(Is,FMath::Max(0.f,Lips)*.55f*Open);
+		else if (Shape=="oh") Is=FMath::Max(Is,FMath::Max(0.f,-Lips)*.6f*Open);
+		M->SetMorphTarget(Shape,Is);
+	}
 }
 void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 {
@@ -287,9 +307,9 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	const float Line1=1+.012f*FMath::Sin(Clock*7.3f)+.018f*FMath::PerlinNoise1D(Clock*2.1f);
 	const float Beat=.35f+.65f*FMath::SmoothStep(-.2f,.5f,FMath::Sin(Clock*2*PI/1.6f));
 	for (FLamp& L:Lamps) if (L.Light.IsValid()) L.Light->SetIntensity(L.Full*(L.Light==Green?Beat:L.bStays?1.f:Lit*Line1));
-	// The clock goes on from four past ten while he sits there.
+	// The clock goes on while he sits there.
 	static const TCHAR* const Bars[]={TEXT("abcdef"),TEXT("bc"),TEXT("abged"),TEXT("abgcd"),TEXT("fgbc"),TEXT("afgcd"),TEXT("afgedc"),TEXT("abc"),TEXT("abcdefg"),TEXT("abcdfg")};
-	const int32 Min=22*60+4+int32(Clock/60),Digits[]={Min/600%10,Min/60%10,Min%60/10,Min%10};
+	const int32 Min=WWRoomKit::Began+int32(Clock/60),Digits[]={Min/600%10,Min/60%10,Min%60/10,Min%10};
 	for (FShine& G:Shines)
 	{
 		if (!G.Skin.IsValid()) continue;
@@ -318,7 +338,7 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 		Drop->SetVisibility(bAir);
 	}
 
-	// The eye: his hand on the mouse turns it; as long as it rests, it goes to whoever is there, as anybody's would.
+	// The eye goes where it went in the film. His hand on the mouse turns it from there; when that has rested a while, it finds its way back.
 	FVector2D By=FVector2D::ZeroVector;
 	if (bLook&&PC->PlayerInput)
 	{
@@ -326,20 +346,18 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 		By+=FVector2D(PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX),PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY))*Dt*110;
 		if (UWWUserSettings::Get()->bInvertY) By.Y=-By.Y;
 	}
-	if (By.SizeSquared()>.0004) {bMoved=true;Rests=0;} else Rests+=Dt;
-	Look.X=FMath::Clamp(Look.X+By.X,-80.,110.);Look.Y=FMath::Clamp(Look.Y+By.Y,-60.,45.);
-	const FVector Here=Set->GetActorLocation()+WWRoomKit::Ue(WWRoomKit::Seat[0],WWRoomKit::Seat[1],WWRoomKit::Seat[2]);
-	if (!bMoved||Rests>6)
+	if (By.SizeSquared()>.0004) Rests=0; else Rests+=Dt;
+	FVector Here=Set->GetActorLocation()+WWRoomKit::Ue(WWRoomKit::Seat[0],WWRoomKit::Seat[1],WWRoomKit::Seat[2]);
+	FRotator Way(-4,-11,0);
+	if (const FBody* Things=Bodies.FindByPredicate([](const FBody& One){return One.Name==TEXT("RoomProps")&&One.Mesh.IsValid()&&One.Mesh->IsVisible()&&One.Mesh->DoesSocketExist("eyeup");}))
 	{
-		FVector2D To(0,-14);
-		if (const FBody* Who=Bodies.FindByPredicate([](const FBody& One){return One.Name==TEXT("NigarHere")&&One.Mesh.IsValid()&&One.Mesh->IsVisible();}))
-		{
-			const FRotator Way=(Who->Mesh->GetSocketLocation("head")+FVector(0,0,-9)-Here).Rotation();
-			To=FVector2D(FMath::Clamp(FMath::FindDeltaAngleDegrees(-90.,Way.Yaw),-80.,110.),Way.Pitch-5);
-		}
-		Look=FMath::Vector2DInterpTo(Look,To,Dt,2.2f);
+		const auto* M=Things->Mesh.Get();
+		Here=M->GetSocketLocation("eye");
+		Way=FRotationMatrix::MakeFromXZ(M->GetSocketLocation("eyeto")-Here,M->GetSocketLocation("eyeup")-Here).Rotator();
 	}
-	const FVector Breath(0,0,.35*FMath::Sin(Clock*2*PI/4.1));
-	E->SetActorLocationAndRotation(Here+Breath,FRotator(Look.Y+.12*FMath::Sin(Clock*2*PI/4.1+.6),-90+Look.X,0));
+	Look.X=FMath::Clamp(Look.X+By.X,-100.,100.);
+	Look.Y=FMath::Clamp(Look.Y+By.Y,-70.-Way.Pitch,60.-Way.Pitch);
+	if (Rests>6) Look=FMath::Vector2DInterpTo(Look,FVector2D::ZeroVector,Dt,1.4f);
+	E->SetActorLocationAndRotation(Here,FRotator(Way.Pitch+Look.Y,Way.Yaw+Look.X,Way.Roll*FMath::Max(0.,1-Look.Size()/30)));
 }
 FString FGXRoom::Where() const {return IsOpen()?FString::Printf(TEXT("room: %s at %.1f of %.1f s, looks %.0f %.0f"),*Name1,ActAt,ActLong,Look.X,Look.Y):FString();}

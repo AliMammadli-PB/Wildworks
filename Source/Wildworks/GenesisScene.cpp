@@ -115,7 +115,7 @@ void FGXScene::Next()
 		if (Is(B.Kind,TEXT("Act"))) // Of: what they do now, Who: what goes round after it
 		{
 			if (!Room.IsOpen()) continue;
-			const float Whole=Room.Act(B.Of,B.Who);
+			const float Whole=FCString::Strlen(B.Of)?Room.Act(B.Of,B.Who):0; // no name: they go on, and only the words wait
 			if (B.Secs==0) continue;
 			Long=B.Secs<0?Whole:B.Secs;
 			return;
@@ -215,7 +215,7 @@ void FGXScene::PressTick(float Dt,APlayerController* PC)
 	}
 	else if (((bDown&&!bWasDown)||bLate||bHelp)&&RapFor<0)
 	{
-		if (Key=="Knock") {RapFor=0;Raps=0;if (Room.IsOpen()) Room.Act(TEXT("Knock"),TEXT("Alone_Loop"));}
+		if (Key=="Knock") {RapFor=0;Raps=0;if (Room.IsOpen()) Room.Act(TEXT("Knock"),TEXT("Quiet_Loop"));}
 		else {C->Sound(C->PickSounds,.5f);bWasDown=bDown;Next();return;}
 	}
 	bWasDown=bDown;
@@ -255,8 +255,9 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	{
 		const float Old=RapFor;
 		RapFor+=Dt;
-		for (const float T:{.01f,.33f}) if (Old<T&&RapFor>=T) Home.Signal->Beep(TEXT("Signal_knock"),.8f,T>.1f?1.03f:1.f);
-		if (RapFor>1.1f) {RapFor=-1;Next();if (!Plays()) return;}
+		const float Lifts=Room.IsOpen()?.84f:0; // in the room his hand comes up first
+		for (const float T:{.01f,.33f}) if (Old<T+Lifts&&RapFor>=T+Lifts) Home.Signal->Beep(TEXT("Signal_knock"),.8f,T>.1f?1.03f:1.f);
+		if (RapFor>1.1f+Lifts*.9f) {RapFor=-1;Next();if (!Plays()) return;}
 	}
 
 	// The pictures: the new one comes through the last, and both draw nearer slowly.

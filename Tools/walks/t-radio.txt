@@ -1,0 +1,46 @@
+# The radio in his hand: a tap of its key takes it out, held it turns the crank, a click puts it away; and Rauf talks over it. He looks up, so that nothing but the sky is behind his hands.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxstory -gxhandfile=<this file>
+world
+wait 5
+story whole
+wait 2
+hour 12
+sky 0
+face 90 42
+wait 1
+shot radio-00-empty
+tap @Radio
+wait .15
+shot radio-01-up
+wait 1.2
+shot radio-02-held
+wait 1.3
+shot radio-03-talk
+read
+wait 6
+shot radio-04-talk
+down @Radio
+wait .6
+shot radio-05-crank
+wait .15
+shot radio-06-crank
+wait .15
+shot radio-07-crank
+wait .15
+shot radio-08-crank
+wait .15
+shot radio-09-crank
+up @Radio
+wait .8
+shot radio-10-held
+face 90 42
+tap @Strike
+wait 1.2
+shot radio-12-away
+tap @Radio
+wait 1
+shot radio-13-again
+tap @Radio
+wait 1
+shot radio-14-away
+quit

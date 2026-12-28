@@ -64,7 +64,7 @@ namespace
 	double Strain(const FGXWrist& W)
 	{
 		auto Past=[](double V,double Least,double Most){return FMath::Square(FMath::Max(0.,FMath::Max(Least-V,V-Most)));};
-		return (Past(W.Back,-40,42)+2*Past(W.Thumbward,-27,12)+.6*Past(W.Turned,-65,65))/300+.05*(FMath::Square(W.Back/45)+FMath::Square(W.Thumbward/25)+FMath::Square(W.Turned/70));
+		return (Past(W.Back,-40,42)+3*Past(W.Thumbward,-17,14)+.6*Past(W.Turned,-65,65))/300+.05*(FMath::Square(W.Back/45)+FMath::Square(W.Thumbward/25)+FMath::Square(W.Turned/70));
 	}
 	FGXWrist WristWithin(const FGXWrist& W)
 	{

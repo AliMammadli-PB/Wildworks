@@ -47,7 +47,7 @@ struct FGXHold
 	FVector2D Centre;    // the shaft's centre line after that turn
 	float Width;         // the shaft's thickness is fitted to the hand
 	float Lower;         // the left hand's place on the shaft, from the butt; below zero: a one-handed tool
-	float Slant;         // the shaft crosses the palm a little aslant, degrees
+	float Slant,SlantL;  // the shaft crosses each palm a little aslant, degrees: with too little of it the wrist bends to the little finger to make up for it
 	FGXKey Keys[5];
 };
 struct FGXStance{FVector Low=FVector::ZeroVector;FQuat Frame=FQuat::Identity;float Upper=0,RollR=0,RollL=0;};
@@ -58,41 +58,41 @@ namespace
 		static const FGXHold Table[]={
 			// Swung as a woodsman swings (US Forest Service, An Ax to Grind): the left hand stays by the butt, the right one goes up to the
 			// head for the wind-up over the right shoulder and slides down to the left with the blow, which comes from above to the left.
-            {"Axe",-90,{-4.41,-.036},1.02f,8,8,{
+            {"Axe",-90,{-4.41,-.036},1.02f,8,10,15,{
 				{0,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20},
 				{.36f,0,    {49,9,-25},  {-.25,.38,.88},{.91,.31,.27},  41,-10,19},
 				{.57f,2.3f, {49,-22,-24},{.60,.57,.57}, {.74,-.66,-.11},19,-9,21},
 				{.74f,-2,   {41,-51,-29},{.75,.63,.20}, {.66,-.74,-.12},19,-11,18},
 				{1,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20}}},
 			// Steeply down, to the upper lip of the cut: the head goes up over the brow first.
-            {"AxeDown",-90,{-4.41,-.036},1.02f,8,8,{
+            {"AxeDown",-90,{-4.41,-.036},1.02f,8,10,15,{
 				{0,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20},
-				{.36f,0,   {57,-13,2},{-.55,.78,.30},{.49,.01,.87},41,-10,21},
+				{.36f,0,   {57,-13,2},{-.50,.70,.51},{.59,-.16,.79},41,-10,21},
 				{.57f,2.3f,{55,-22,-33},{.39,.57,.72},{.85,-.52,-.06},19,-7,20},
-				{.74f,-2,  {39,-44,-25},{.72,.62,-.30},{.65,-.76,-.01},19,-9,21},
+				{.74f,-2,  {39,-44,-25},{.68,.66,-.31},{.68,-.73,-.05},19,-9,21},
 				{1,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20}}},
 			// Level from the right, as a trunk is cut from the side.
-            {"AxeLevel",-90,{-4.41,-.036},1.02f,8,8,{
+            {"AxeLevel",-90,{-4.41,-.036},1.02f,8,10,15,{
 				{0,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20},
 				{.36f,0,   {49,3,-9},{-.55,.78,.31},{.83,.47,.31},41,-11,17},
 				{.57f,2.3f,{47,-24,-16},{.57,.77,.29},{.73,-.64,.24},19,-11,22},
 				{.74f,-2,  {41,-42,-37},{.45,-.29,.84},{.43,-.76,-.49},19,-11,18},
 				{1,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20}}},
 			// Drawn back low by the right hip and up to the left, to the lower lip.
-            {"AxeUp",-90,{-4.41,-.036},1.02f,8,8,{
+            {"AxeUp",-90,{-4.41,-.036},1.02f,8,10,15,{
 				{0,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20},
 				{.36f,0,   {42,-6,-24},{-.12,.99,.05},{.99,.11,.07},41,-7,19},
 				{.57f,2.3f,{44,-28,-6},{.62,.78,.02},{.68,-.55,.48},19,-8,19},
 				{.74f,-2,  {41,-42,-35},{.18,-.20,.96},{.37,-.89,-.26},19,-9,18},
 				{1,   0,    {48,-17,-21},{.14,.97,.17}, {.66,-.22,.71}, 36,-8,20}}},
             // Met by nothing at eye level the pick goes on down, to a low rock before the feet.
-			{"Pick",0,{-1.177,-.88},.50f,-1,6,{
+			{"Pick",0,{-1.177,-.88},.50f,-1,12,12,{
 				{0,   0,    {40,21,-18}, {.12,.10,.99}, {.72,-.69,-.02},66,26,0},
 				{.44f,0,    {31,29,5},   {-.55,.30,.78},{.80,-.10,.60}, 66,25,0},
 				{.57f,2.2f, {57,16,-24}, {.50,-.30,.82},{.77,-.29,-.57},66,20,0},
 				{.72f,.7f,  {44,27,-64}, {.65,-.74,.16},{.29,.05,-.96}, 66,29,0},
 				{1,   0,    {40,21,-18}, {.12,.10,.99}, {.72,-.69,-.02},66,26,0}}},
-			{"Hammer",-90,{.8,.35},1,-1,6,{
+			{"Hammer",-90,{.8,.35},1,-1,8,8,{
 				{0,   0,    {43,19,-16}, {.12,-.36,.92},{.99,-.03,-.14},0,27,0},
 				{.34f,0,    {37,23,-11}, {-.44,-.02,.90},{.88,-.19,.43},0,27,0},
 				{.57f,1.7f, {50,24,-19}, {.30,-.79,.54},{.68,-.21,-.70},0,35,0},
@@ -827,7 +827,7 @@ void UGenesisSession::Anim(float Dt)
         if(OnShaft)
 		{
 			P=Side?Stance.Low:High;
-			Q=Stance.Frame*FQuat(FVector::UpVector,FMath::DegreesToRadians(Side?Stance.RollL:Stance.RollR))*FRotator(Hold.Slant,0,0).Quaternion();
+			Q=Stance.Frame*FQuat(FVector::UpVector,FMath::DegreesToRadians(Side?Stance.RollL:Stance.RollR))*FRotator(Side?Hold.SlantL:Hold.Slant,0,0).Quaternion();
 			if(Side&&UE_LOG_ACTIVE(LogTemp,Verbose)){static double Next=0;const double Now=FPlatformTime::Seconds();if(Now>Next){Next=Now+.5;UE_LOG(LogTemp,Verbose,TEXT("GENESIS grip: left hand %.1f cm from the right, on the shaft %d, blow %.2f"),FVector::Dist(P,High),Holding?1:0,Progress);}}
 		}
 		if (Open>0&&!OnShaft)

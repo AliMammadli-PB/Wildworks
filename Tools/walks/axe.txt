@@ -3,7 +3,7 @@
 world
 wait 3
 give Axe 1
-tap One
+tap Two
 wait 2
 expect held = Axe
 near Tree 1.4

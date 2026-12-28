@@ -1,14 +1,14 @@
 """A scene that was moved in Blender (design: otaq-oyun/insanlar/sehne-1, scene.py, its second version: s1_v2) to what the game plays (FGXRoom): Art/genesis/room/NigarHere.glb and EliHere.glb, bodies of 65 bones
-with their paint baked; RoomProps.glb, the things they touch, each a bone at the room's zero, the tea and its falls as shapes; every one with the clips of ACTS, cut from the one long film
-so that they can wait for the player; and acts.json: how long each is, what sounds when, the faces and the other shapes as curves, and how the film was lit.
+with their paint baked, and all the faces they can make (bodies.json); RoomProps.glb, the things they touch, each a bone at the room's zero, the tea and its falls as shapes; how all of them move in the ACTS, cut from the one long film
+so that they can wait for the player: Content/Genesis/Stages/otaq.reel (Tools/reel.py); and acts.json: how long each is, what sounds when, and how the film was lit (then: Tools/room_set.py).
   python3 Tools/room_acts.py <s1.blend> <GX_RoomProps.glb> <scratch folder> [bodies [<body>]] [props] [acts]    (needs bpy; no word: all three in turn)
-The clips are written by hand into the file that Blender's exporter made of the still body: a joint below another is told in its parent's space, the first one in the glTF's own."""
+RaufHere, RaufCap and RaufHair come from the blend that holds him: bodies RaufHere RaufCap RaufHair. The other scenes: Tools/stage_acts.py."""
 import bpy, json, math, random, struct, sys
 import numpy as np
 from pathlib import Path
 from mathutils import Matrix, Quaternion, Vector
 from bpy_extras import anim_utils
-FILM, THINGS, TMP = map(Path, sys.argv[1:4]); DO = sys.argv[4:] or ['bodies', 'props', 'acts']; OUT = Path(__file__).resolve().parents[1] / 'Art/genesis/room'; D = bpy.data; C = bpy.context; FPS = 30
+FILM, THINGS, TMP = map(Path, sys.argv[1:4]); DO = sys.argv[4:] or ['bodies', 'props', 'acts']; ROOT = Path(__file__).resolve().parents[1]; OUT = ROOT / 'Art/genesis/room'; D = bpy.data; C = bpy.context; FPS = 30
 # ---- the film's clock, in seconds (OYUNA.md beside it)
 KNOCK, DOOR, HERE, SAYS, HANDS, TAP, END = 5.0, 16.35, 26.9, 27.34, 28.58, 41.29, 49.1
 sway = lambda a, b, long: (lambda t: a + (b - a) * (.5 - .5 * math.cos(2 * math.pi * t / long)))   # there and back, softly: a wait without a seam
@@ -27,8 +27,10 @@ ACTS = {
     'After_Loop': (6., *[sway(END, 48.3, 6.)] * 3),
 }
 # body: whose bones, what is on them, then the strands of hair. EliShade: his head, which only throws a shadow, for he is the eye
-WHO = {'NigarHere': ('Nigar', ('Nigar', 'NigarDirnaq', 'NigarSerf'), 'NigarTel', 'NigarYasDest'), 'EliHere': ('Eli', ('Eli', 'EliDirnaq', 'EliGloves', 'EliJacket', 'EliYaxa', 'EliSap')), 'EliShade': ('Eli', ('Eli_bas', 'EliJacket_bas'), 'EliTel')}
-SIZE = {'GX_Eli_Jacket': 4096, 'GX_Nigar_Qas': 64, 'GX_Eli_Sap': 64, 'GX_Eli_Dirnaq': 256, 'GX_Nigar_Dirnaq': 256, 'GX_Eli_Yaxa': 256, 'GX_Eli_YaxaIc': 1024}
+WHO = {'NigarHere': ('Nigar', ('Nigar', 'NigarDirnaq', 'NigarSerf'), 'NigarTel', 'NigarYasDest'), 'EliHere': ('Eli', ('Eli', 'EliDirnaq', 'EliGloves', 'EliJacket', 'EliYaxa', 'EliSap')), 'EliShade': ('Eli', ('Eli_bas', 'EliJacket_bas'), 'EliTel'),
+       'RaufHere': ('Rauf', ('Rauf', 'RaufDirnaq', 'RaufSac'), 'RaufTelYan'), 'RaufCap': ('Rauf', ('RaufPapaq',)), 'RaufHair': ('Rauf', (), 'RaufTelUst')}   # with his cap on, or with the hair that is under it
+HERE_ALL = ('NigarHere', 'EliHere', 'EliShade')   # who is in this film
+SIZE = {'GX_Eli_Jacket': 4096, 'GX_Nigar_Qas': 64, 'GX_Rauf_Qas': 64, 'GX_Rauf_Dirnaq': 256, 'GX_Rauf_Papaq': 1024, 'GX_Eli_Sap': 64, 'GX_Eli_Dirnaq': 256, 'GX_Nigar_Dirnaq': 256, 'GX_Eli_Yaxa': 256, 'GX_Eli_YaxaIc': 1024}
 STRANDS, SAG = 22000, .0015
 
 def curves(idb):   # {path: values at every picture of the film}
@@ -92,7 +94,7 @@ def bake(o):   # the paint of each of its slots into pictures of its own; return
 
 def ribbons(o, rig, name, some, wide, colours):   # its strands as thin bands; u: which strand's colour, v: along it
     bone = rig.data.bones[o.parent_bone]; at = np.array(rig.matrix_world @ bone.matrix_local @ Matrix.Translation((0, bone.length, 0)) @ o.matrix_parent_inverse @ o.matrix_basis); d = o.data; rng = np.random.default_rng(4)
-    n = len(d.points); p = np.empty(n * 3, np.float32); d.attributes['position'].data.foreach_get('vector', p); r = np.empty(n, np.float32); d.attributes['radius'].data.foreach_get('value', r); m = np.zeros(len(d.curves), np.float32); 'mel' in d.attributes and d.attributes['mel'].data.foreach_get('value', m)
+    n = len(d.points); p = np.empty(n * 3, np.float32); d.attributes['position'].data.foreach_get('vector', p); r = np.empty(n, np.float32); d.attributes['radius'].data.foreach_get('value', r); m = np.zeros(len(d.curves), np.float32); d.attributes['mel'].data.foreach_get('value', m) if 'mel' in d.attributes else m.__setitem__(slice(None), rng.random(len(m)))
     first = np.array([c.first_point_index for c in d.curves]); many = np.array([c.points_length for c in d.curves]); some = min(some, len(first)); p = p.reshape(-1, 3) @ at[:3, :3].T + at[:3, 3]; mid = np.array(rig.matrix_world @ bone.matrix_local @ Vector((0, .09, .01))); vs, fs, uv, ns, base = [], [], [], [], 0
     left = np.sort(rng.permutation(len(first))[:some])
     for steps in (3, 5, 7, 9):   # as few points as keep it above the skin it lies on
@@ -106,20 +108,20 @@ def ribbons(o, rig, name, some, wide, colours):   # its strands as thin bands; u
     v, f, q = np.concatenate(vs), np.concatenate(fs), np.concatenate(uv); me = D.meshes.new(name); me.from_pydata(v.tolist(), [], f.tolist()); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', q[f.ravel()].astype(np.float32).ravel()); me.shade_smooth(); me.normals_split_custom_set_from_vertices(np.concatenate(ns).tolist())
     me.materials.append(colours); b = D.objects.new(name, me); C.scene.collection.objects.link(b); b.vertex_groups.new(name=o.parent_bone).add(range(len(v)), 1, 'REPLACE'); print(name, some, 'strands,', len(f) * 2, 'triangles', flush=True); return b
 
-def scalp(o, tel, rig, skin):   # under her hair the skin takes its colour: fewer strands are enough then
+def scalp(o, tel, rig, skin, dark=(.022, .012, .007, 1)):   # under her hair the skin takes its colour: fewer strands are enough then
     from mathutils.kdtree import KDTree
     bone = rig.data.bones[tel.parent_bone]; at = np.array(rig.matrix_world @ bone.matrix_local @ Matrix.Translation((0, bone.length, 0)) @ tel.matrix_parent_inverse @ tel.matrix_basis); p = np.empty(len(tel.data.points) * 3, np.float32); tel.data.attributes['position'].data.foreach_get('vector', p); p = p.reshape(-1, 3)[::5] @ at[:3, :3].T + at[:3, 3]
     k = KDTree(len(p)); [k.insert(x, i) for i, x in enumerate(p.tolist())]; k.balance(); co = corners(o.data); near = np.array([len(k.find_range(x, .004)) if x[2] > 1.5 else 0 for x in co.tolist()]); a = o.data.attributes.new('scalp', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.clip((near - 4) / 14, 0, 1).astype(np.float32)); print('scalp', int((near > 18).sum()), 'points covered', flush=True)
-    t = D.materials[skin].node_tree; b = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'); m = t.nodes.new('ShaderNodeMix'); m.data_type = 'RGBA'; f = t.nodes.new('ShaderNodeAttribute'); f.attribute_name = 'scalp'; t.links.new(f.outputs['Fac'], m.inputs[0]); t.links.new(b.inputs['Base Color'].links[0].from_socket, m.inputs[6]); m.inputs[7].default_value = (.022, .012, .007, 1); t.links.new(m.outputs[2], b.inputs['Base Color'])
+    t = D.materials[skin].node_tree; b = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'); m = t.nodes.new('ShaderNodeMix'); m.data_type = 'RGBA'; f = t.nodes.new('ShaderNodeAttribute'); f.attribute_name = 'scalp'; t.links.new(f.outputs['Fac'], m.inputs[0]); t.links.new(b.inputs['Base Color'].links[0].from_socket, m.inputs[6]); m.inputs[7].default_value = dark; t.links.new(m.outputs[2], b.inputs['Base Color'])
 
 def body(name):
-    who, parts, *hair = WHO[name]; bpy.ops.wm.open_mainfile(filepath=str(FILM)); C.scene.frame_set(1200); rig = D.objects[f'{who}_Rig']; kept = {}; done = []
+    who, parts, *hair = WHO[name]; bpy.ops.wm.open_mainfile(filepath=str(FILM)); C.scene.frame_set(1200); rig = D.objects[f'{who}_Rig']; kept = {}; stay, gone = set(), set(); done = []
     for o in list(D.objects):   # the room and its lights would only slow the baking down
-        if o is not rig and o.name not in (*parts, *hair): D.objects.remove(o)
+        if o is not rig and o.name not in (*parts, *hair, 'RaufTelUst'): D.objects.remove(o)
     for h in hair: D.objects[h].hide_render = True
     rig.data.pose_position = 'REST'
     for part in parts:
-        o = D.objects[part]; sh = o.data.shape_keys; own = curves(o); keys = {k.split('"')[1]: v for (k, _), v in curves(sh).items() if k.startswith('key_blocks')} if sh else {}; o.animation_data_clear(); o.hide_viewport = o.hide_render = False
+        o = D.objects[part]; sh = o.data.shape_keys; own = curves(o); keys = [k.name for k in sh.key_blocks][1:] if sh and name != 'EliShade' else []; o.animation_data_clear(); o.hide_viewport = o.hide_render = False
         if sh: sh.animation_data_clear()
         folds = {}
         for (path, _), v in own.items():
@@ -129,13 +131,13 @@ def body(name):
             if m.type == 'DISPLACE': m.strength = 0
         for k in keys: sh.key_blocks[k].value = 0
         if part == 'Nigar': scalp(o, D.objects[hair[0]], rig, 'GX_Nigar_head')
+        if part == 'Rauf' and 'RaufTelUst' in D.objects: scalp(o, D.objects['RaufTelUst'], rig, 'GX_Rauf_head', (.012, .005, .002, 1))
         [setattr(m, 'show_render', False) for m in o.modifiers]; paint = [D.materials.get('GX_Eli_Shade') or material('GX_Eli_Shade', flat=(.05, .05, .05), rough=.8)] * len(o.data.materials) if name == 'EliShade' else bake(o); shapes = {}; see = lambda: (o.update_tag(), C.view_layer.update(), solid(o, C.evaluated_depsgraph_get()))[2]; rest = see()
-        for k, v in keys.items():
-            if abs(v).max() < .01: continue
-            sh.key_blocks[k].slider_max = max(1, sh.key_blocks[k].slider_max); sh.key_blocks[k].value = 1; shapes[k] = see(); sh.key_blocks[k].value = 0; kept[k] = v
+        for k in keys:
+            sh.key_blocks[k].slider_max = max(1, sh.key_blocks[k].slider_max); sh.key_blocks[k].value = 1; shapes[k] = see(); sh.key_blocks[k].value = 0; kept.setdefault(k, {})
         for k, (v, mods) in folds.items():
             for m, top in mods.items(): o.modifiers[m].strength = top
-            shapes[f'{part}_{k}'] = see(); kept[f'{part}_{k}'] = v
+            shapes[f'{part}_{k}'] = see(); kept[f'{part}_{k}'] = dict(part=part, mods=mods)
             for m in mods: o.modifiers[m].strength = 0
         see(); me = D.meshes.new_from_object(o.evaluated_get(C.evaluated_depsgraph_get()), preserve_all_data_layers=True, depsgraph=C.evaluated_depsgraph_get()); n = D.objects.new(f'{part}_game', me); C.scene.collection.objects.link(n); [n.vertex_groups.new(name=g.name) for g in o.vertex_groups]
         for k in range(len(me.materials)):
@@ -150,10 +152,15 @@ def body(name):
             n.shape_key_add(name='Basis', from_mix=False)
             for k, p in shapes.items():
                 far = np.linalg.norm(p - rest, axis=1).max()
-                if far < 1e-5: kept.pop(k, None); continue
+                if far < 1e-5: gone.add(k); continue
+                stay.add(k)
                 n.shape_key_add(name=k, from_mix=False).data.foreach_set('co', p.ravel())
         done.append(n); print(name, part, len(n.data.vertices), 'points', sorted(shapes), 'slots', [m.name if m else '-' for m in n.data.materials], flush=True)
     if name == 'EliShade': done.append(ribbons(D.objects[hair[0]], rig, 'Tel', 4000, 2.5, done[0].data.materials[0]))
+    elif who == 'Rauf' and hair:   # one brown, lighter and darker from strand to strand and towards the ends
+        c = next(i.default_value[:3] for n in D.materials['GX_Rauf_Tel'].node_tree.nodes if n.type == 'BSDF_HAIR_PRINCIPLED' for i in n.inputs if i.name == 'Color'); D.materials['GX_Rauf_Tel'].name = 'film Tel'; i = D.images.new('GX_Rauf_Tel_C', 64, 64)
+        g = np.array([[[*[k * (.6 + 1.3 * x / 63) * (.86 + .3 * y / 63) for k in c], 1] for x in range(64)] for y in range(64)], np.float32); g[..., :3] = np.where(g[..., :3] < .0031308, g[..., :3] * 12.92, 1.055 * np.maximum(g[..., :3], 0) ** (1 / 2.4) - .055)
+        i.pixels.foreach_set(g.ravel()); i.pack(); m = material('GX_Rauf_Tel', i, rough=.38); many = len(D.objects[hair[0]].data.curves); some = min(many, 15000); done.append(ribbons(D.objects[hair[0]], rig, 'Tel', some, .8 * many / some, m))
     elif hair:   # the colour ramp of her hair, dark to light, a little lighter towards the ends
         ramp = next(x for x in D.materials['GX_Nigar_Tel'].node_tree.nodes if x.type == 'VALTORGB').color_ramp; D.materials['GX_Nigar_Tel'].name = 'film Tel'; i = D.images.new('GX_Nigar_Tel_C', 64, 64)
         g = np.array([[[*[c * (.86 + .3 * y / 63) for c in ramp.evaluate(x / 63)[:3]], 1] for x in range(64)] for y in range(64)], np.float32); g[..., :3] = np.where(g[..., :3] < .0031308, g[..., :3] * 12.92, 1.055 * np.maximum(g[..., :3], 0) ** (1 / 2.4) - .055)
@@ -165,7 +172,8 @@ def body(name):
     for pb in rig.pose.bones: pb.matrix_basis = Matrix()
     rig.data.pose_position = 'POSE'; bpy.ops.object.select_all(action='DESELECT'); rig.hide_set(False); rig.hide_viewport = False; rig.select_set(True); b.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(TMP / f'{name}.glb'), export_format='GLB', use_selection=True, export_yup=True, export_animations=False, export_morph=True, export_morph_normal=True, export_skins=True, export_def_bones=False, export_image_format='JPEG', export_jpeg_quality=93)
-    np.savez_compressed(TMP / f'{name}.npz', **{k: v.astype(np.float32) for k, v in kept.items()}); print(name, len(b.data.vertices), 'points', len(b.data.loop_triangles) or sum(p.loop_total - 2 for p in b.data.polygons), 'triangles', len(kept), 'shapes', (TMP / f'{name}.glb').stat().st_size, flush=True)
+    all_ = json.loads((OUT / 'bodies.json').read_text()) if (OUT / 'bodies.json').exists() else {}; all_[name] = {k: v for k, v in sorted(kept.items()) if k in stay}; (OUT / 'bodies.json').write_text(json.dumps(dict(sorted(all_.items())), indent=1)); (OUT / f'{name}.glb').write_bytes((TMP / f'{name}.glb').read_bytes())
+    print(name, len(b.data.vertices), 'points', len(b.data.loop_triangles) or sum(p.loop_total - 2 for p in b.data.polygons), 'triangles', len(all_[name]), 'shapes', (TMP / f'{name}.glb').stat().st_size, flush=True)
 
 # ---- the things they touch: the game's own models (files/GX_RoomProps.glb) on the ways the film gave them
 Z3 = lambda a: np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
@@ -198,7 +206,7 @@ def tea():   # the drink as the film cut it out of the glass, on points that nev
         rim = wall[-1]; mid = rim.mean(0); mid[2] = np.clip((d - mid[:2] @ N[:2]) / max(N[2], .2), z0, z1); f = np.linspace(1, .02, TOP)[:, None, None]; seen[o.name] = np.concatenate([wall.reshape(-1, 3), (mid + (rim - mid) * f).reshape(-1, 3)]); P[on(o.name)] = seen[o.name]
     full = np.array([bool(abs(p[:, 0]).max()) for p in P]); f = [*sheet(WALL, ROUND, False), *[tuple(WALL * ROUND + i for i in q) for q in sheet(TOP, ROUND, False)], tuple(range(ROUND))[::-1], tuple(range((WALL + TOP - 1) * ROUND, (WALL + TOP) * ROUND))]; print('tea', len(seen), 'states of the film, none at', int((~full).sum()), 'pictures', flush=True); return P, f
 RINGS, SIDES = 22, 10
-def falls(name):   # a stream of the film, one tube at a picture, as one tube of always the same points; before and after it is a point where it began and where it ended
+def falls(name):   # a stream of the film, one tube at a picture, as one tube of always the same points; before and after it its bone makes it too small to be seen (a tube without any width would lose its triangles on the way in)
     n = C.scene.frame_end + 1; got = {}; a = np.arange(SIDES) * 2 * math.pi / SIDES
     for o in D.objects:
         if o.name.split('.')[0] != name: continue
@@ -208,7 +216,7 @@ def falls(name):   # a stream of the film, one tube at a picture, as one tube of
     for k in ks:
         v = got[k]; c = v.mean(1); r = np.linalg.norm(v - c[:, None], axis=2).mean(1); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; t = np.linspace(0, s[-1], RINGS); c = np.stack([np.interp(t, s, c[:, i]) for i in range(3)], 1); r = np.interp(t, s, r)
         d = np.gradient(c, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9; x = np.cross(d, [.31, .95, .1]); x /= np.linalg.norm(x, axis=1, keepdims=True); y = np.cross(d, x); P[k] = (c[:, None] + r[:, None, None] * (x[:, None] * np.cos(a)[None, :, None] + y[:, None] * np.sin(a)[None, :, None])).reshape(-1, 3)
-    P[:ks[0]] = P[ks[0]].reshape(RINGS, SIDES, 3)[0].mean(0); P[ks[-1] + 1:] = P[ks[-1]].reshape(RINGS, SIDES, 3)[-1].mean(0); print(name, len(ks), 'pictures,', ks[0], 'to', ks[-1], flush=True); return P, sheet(RINGS, SIDES, True), ks
+    print(name, len(ks), 'pictures,', ks[0], 'to', ks[-1], flush=True); return P, sheet(RINGS, SIDES, True), ks
 
 def props():
     bpy.ops.wm.open_mainfile(filepath=str(FILM)); C.scene.frame_set(0); at = {b: ways(o) for b, o in dict(door='leaf', kettle='KETTLE', spoon='SPOON', glass='GLASS', eye='CAM').items()}; there = on(next(o.name for o in D.objects['KETTLE'].children_recursive if o.type == 'MESH'))
@@ -224,16 +232,18 @@ def props():
     for k, (x, y, yaw) in enumerate(((-.34, .37, 20), (.300, .300, 190))): M = np.eye(4); M[:3, :3] = Z3(math.radians(yaw)); M[:3, 3] = x, y, .76; thing(f'Saucer{k}', own('Saucer', (*g[:2], .76)), 'root', M)
     for m in spoon: m.materials.clear(); m.materials.append(mats['Steel']); thing('Spoon', m, 'spoon', rest['spoon'])
     kept = {}
-    def flows(name, P, f, bone, mat, ks):   # the first of its shapes is the mesh, the others come in one after the other
-        me = D.meshes.new(name); me.from_pydata(P[ks[0]].tolist(), [], f); me.materials.append(mats[mat]); me.shade_smooth(); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', np.zeros(len(me.loops) * 2, np.float32)); o = thing(name, me, bone, rest.get(bone, np.eye(4))); o.shape_key_add(name='Basis', from_mix=False); R = rest.get(bone, np.eye(4)); t = np.arange(len(P))
+    def flows(name, P, f, bone, mat, ks, R):   # the first of its shapes is the mesh, the others come in one after the other
+        me = D.meshes.new(name); me.from_pydata(P[ks[0]].tolist(), [], f); me.materials.append(mats[mat]); me.shade_smooth(); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', np.zeros(len(me.loops) * 2, np.float32)); o = thing(name, me, bone, R); o.shape_key_add(name='Basis', from_mix=False); t = np.arange(len(P)); put = 0
         for i, k in enumerate(ks[1:], 1):
-            o.shape_key_add(name=f'{name}{i:02d}', from_mix=False).data.foreach_set('co', (P[k] @ R[:3, :3].T + R[:3, 3]).astype(np.float32).ravel()); x, y = [k], [1.]
+            if np.linalg.norm(P[k] - P[ks[0]], axis=1).max() < 1e-5: continue   # as it was at first
+            put += 1; o.shape_key_add(name=f'{name}{i:02d}', from_mix=False).data.foreach_set('co', (P[k] @ R[:3, :3].T + R[:3, 3]).astype(np.float32).ravel()); x, y = [k], [1.]
             if ks[i - 1] < k: x, y = [ks[i - 1], *x], [0., *y]
             if i + 1 < len(ks): x, y = [*x, ks[i + 1]], [*y, 0.]
             kept[f'{name}{i:02d}'] = np.interp(t, x, y)
-        print(name, len(ks), 'shapes of', len(me.vertices), 'points', flush=True)
-    flows('tea', T, tf, 'glass', 'Tea', keyed(T, .0012))
-    for k, (P, f, ks) in fall.items(): flows(k, P, f, 'root', 'Stream', sorted({0, ks[0] - 1, *ks[::2], ks[-1], ks[-1] + 1, len(P) - 1}))
+        print(name, put, 'shapes of', len(me.vertices), 'points', flush=True)
+    flows('tea', T, tf, 'glass', 'Tea', keyed(T, .0012), rest['glass']); seen = dict(kettle=there)
+    for k, (P, f, ks) in fall.items():
+        rest[k] = np.eye(4); rest[k][:3, 3] = P[ks[0]].reshape(RINGS, SIDES, 3)[0].mean(0); at[k] = np.repeat(rest[k][None], len(P), 0); seen[k] = (np.arange(len(P)) >= ks[0]) & (np.arange(len(P)) <= ks[-1]); flows(k, P, f, k, 'Stream', sorted({*ks[::2], ks[-1]}), np.eye(4))
     C.scene.frame_set(900); lit = [dict(name=o.name[4:], pos=[round(x, 4) for x in o.matrix_world.translation], to=[round(x, 3) for x in -o.matrix_world.col[2].xyz] if o.data.type == 'AREA' else None, watt=round(o.data.energy, 3), kelvin=o.data.temperature if o.data.use_temperature else None, size=round(o.data.size if o.data.type == 'AREA' else o.data.shadow_soft_size, 3), shines=o.visible_glossy)
            for o in D.objects if o.type == 'LIGHT' and not o.light_linking.receiver_collection]; (TMP / 'lights.json').write_text(json.dumps(lit)); C.scene.frame_set(0)
     eye = at['eye']; at['eyeto'] = eye.copy(); at['eyeto'][:, :3, 3] = eye[:, :3, 3] - eye[:, :3, 2]; at['eyeup'] = eye.copy(); at['eyeup'][:, :3, 3] = eye[:, :3, 3] + eye[:, :3, 1]; rest.update({b: at[b][0].copy() for b in ('eyeto', 'eyeup')})   # a metre before him and a metre over him
@@ -243,44 +253,34 @@ def props():
     for m in mats.values(): m.name = 'film'
     for k, m in mats.items(): m.name = k
     bpy.ops.export_scene.gltf(filepath=str(TMP / 'RoomProps.glb'), export_format='GLB', use_selection=True, export_yup=True, export_animations=False, export_morph=True, export_morph_normal=True, export_skins=True, export_def_bones=False, export_image_format='AUTO')
-    np.savez_compressed(TMP / 'RoomProps.npz', **{k: v.astype(np.float32) for k, v in kept.items()}); np.savez_compressed(TMP / 'ways.npz', there=there, **{f'at_{b}': M for b, M in at.items()}, **{f'rest_{b}': M for b, M in rest.items()}); print('RoomProps', len(b.data.vertices), 'points', len(kept), 'shapes', (TMP / 'RoomProps.glb').stat().st_size, flush=True)
+    (OUT / 'RoomProps.glb').write_bytes((TMP / 'RoomProps.glb').read_bytes()); np.savez_compressed(TMP / 'RoomProps.npz', **{k: v.astype(np.float32) for k, v in kept.items()}); np.savez_compressed(TMP / 'ways.npz', **{f'seen_{b}': v for b, v in seen.items()}, **{f'at_{b}': M for b, M in at.items()}, **{f'rest_{b}': M for b, M in rest.items()}); print('RoomProps', len(b.data.vertices), 'points', len(kept), 'shapes', (TMP / 'RoomProps.glb').stat().st_size, flush=True)
 
-# ---- the clips
-CONV = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1.]])   # Blender's space to the glTF's
-def poses():   # how every bone has moved out of its rest, at every picture
-    bpy.ops.wm.open_mainfile(filepath=str(FILM)); rigs = {w: D.objects[f'{w}_Rig'] for w in ('Eli', 'Nigar')}
-    D.batch_remove([o for o in D.objects if o not in rigs.values()]); n = C.scene.frame_end + 1; out = {}
-    names = {w: [b.name for b in r.data.bones] for w, r in rigs.items()}; back = {w: np.linalg.inv(np.array([np.array(b.matrix_local) for b in r.data.bones])) for w, r in rigs.items()}; M = {w: np.zeros((n, len(names[w]), 4, 4)) for w in rigs}
-    for f in range(n):
+# ---- the acts, into the file the game plays (Tools/reel.py)
+sys.path.insert(0, str(Path(__file__).resolve().parent)); import reel
+def poses(cast):   # how every bone has moved out of its rest, at every picture; the shapes of every body in it
+    bpy.ops.wm.open_mainfile(filepath=str(FILM)); f0, f1 = C.scene.frame_start, C.scene.frame_end; face = {n: faces(n) for n in cast}; rigs = {w: D.objects[f'{w}_Rig'] for w in {WHO[n][0] for n in cast}}
+    D.batch_remove([o for o in D.objects if o not in rigs.values()]); names = {w: [b.name for b in r.data.bones] for w, r in rigs.items()}; back = {w: np.linalg.inv(np.array([np.array(b.matrix_local) for b in r.data.bones])) for w, r in rigs.items()}; M = {w: np.zeros((f1 - f0 + 1, len(names[w]), 4, 4)) for w in rigs}
+    for n in cast:   # the body it goes to was baked from another film: it has to stand the same at rest
+        own, _, rest = reel.bones(OUT / f'{n}.glb'); r = rigs[WHO[n][0]].data.bones; off = max(np.abs(reel.CONV @ np.array(r[b].matrix_local) @ reel.CONV.T - rest[i])[:3, 3].max() for i, b in enumerate(own) if b in r); print(n, 'rests within', round(off * 1000, 2), 'mm', flush=True); assert off < .002, n
+    for f in range(f0, f1 + 1):
         C.scene.frame_set(f)
-        for w, r in rigs.items(): M[w][f] = np.array([np.array(r.pose.bones[b].matrix) for b in names[w]]) @ back[w]
-    return {w: (names[w], M[w]) for w in rigs}
-def quats(R):   # of n turned frames, without a jump of sign
-    q = np.array([Matrix(r.tolist()).to_quaternion() for r in R])
-    for i in range(1, len(q)):
-        if q[i] @ q[i - 1] < 0: q[i] *= -1
-    return q[:, [1, 2, 3, 0]]
+        for w, r in rigs.items(): M[w][f - f0] = np.array(r.matrix_world) @ np.array([np.array(r.pose.bones[b].matrix) for b in names[w]]) @ back[w]
+    return {w: (names[w], M[w]) for w in rigs}, face
+def faces(name):   # what this film does with the shapes that its body has
+    out = {}; n = C.scene.frame_end - C.scene.frame_start + 1; know = json.loads((OUT / 'bodies.json').read_text())[name]
+    for part in WHO[name][1]:
+        o = D.objects.get(part)
+        if not o: continue
+        if o.data.shape_keys:
+            v = curves(o.data.shape_keys)
+            for k in o.data.shape_keys.key_blocks[1:]:
+                if k.name in know: out[k.name] = v.get((f'key_blocks["{k.name}"].value', 0), np.full(n, k.value))
+        own = curves(o)
+        for k, x in know.items():
+            if x.get('part') == part: got = [own[(f'modifiers["{m}"].strength', 0)] / top for m, top in x['mods'].items() if (f'modifiers["{m}"].strength', 0) in own]; out.update({k: np.mean(got, 0)} if got else {})
+    return out
 def between(M, x):   # the frames M (n, j, 4, 4) at a broken moment x of the film's pictures
     x = np.clip(np.asarray(x, float), 0, len(M) - 1); i = np.floor(x).astype(int); k = np.minimum(i + 1, len(M) - 1); t = (x - i)[:, None, None, None]; R = M[i] * (1 - t) + M[k] * t; u, _, v = np.linalg.svd(R[..., :3, :3]); R[..., :3, :3] = u @ v; return R   # two neighbours are close enough for that
-def clips(name, moved):   # moved: act -> bone -> (n, 4, 4) of what has happened to it since its rest, in Blender's space, and its size (n)
-    b = (TMP / f'{name}.glb').read_bytes(); z = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + z]); data = bytearray(b[28 + z:]); skin = j['skins'][0]; assert len(j['skins']) == 1 and not j.get('animations'), name
-    v = j['bufferViews'][j['accessors'][skin['inverseBindMatrices']]['bufferView']]; ibm = np.frombuffer(bytes(data[v['byteOffset']:v['byteOffset'] + v['byteLength']]), np.float32).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float); nodes = j['nodes']; rest = {k: np.linalg.inv(m) for k, m in zip(skin['joints'], ibm)}; up = {c: i for i, n in enumerate(nodes) for c in n.get('children', ())}
-    for k in rest:
-        if up.get(k) not in rest: assert all(q not in nodes[up[k]] for q in ('rotation', 'translation', 'scale', 'matrix')) if k in up else True, f'{name}: what holds the bones is itself turned'
-    def store(a, kind):
-        a = np.asarray(a, np.float32); data.extend(b'\0' * (-len(data) % 4)); j['bufferViews'].append(dict(buffer=0, byteOffset=len(data), byteLength=a.nbytes)); data.extend(a.tobytes()); j['accessors'].append(dict(bufferView=len(j['bufferViews']) - 1, componentType=5126, count=len(a), type=kind, **(dict(min=[float(a.min())], max=[float(a.max())]) if kind == 'SCALAR' else {}))); return len(j['accessors']) - 1
-    j['animations'] = []
-    for act, bones in moved.items():
-        n = len(next(iter(bones.values()))[0]); whole = store(np.arange(n) / FPS, 'SCALAR'); ends = store([0, (n - 1) / FPS], 'SCALAR'); one = dict(name=act, samplers=[], channels=[]); G = {k: (CONV @ bones[nodes[k]['name']][0] @ CONV.T) @ g if nodes[k]['name'] in bones else np.repeat(g[None], n, 0) for k, g in rest.items()}
-        for k, g in G.items():
-            own = np.linalg.inv(G[up[k]]) @ g if up.get(k) in G else g; size = bones[nodes[k]['name']][1] if nodes[k]['name'] in bones else None; still = own[0]
-            for path, x, kind in (('translation', own[:, :3, 3], 'VEC3'), ('rotation', quats(own[:, :3, :3]), 'VEC4'), ('scale', None if size is None else np.repeat(size[:, None], 3, 1), 'VEC3')):
-                if x is None: continue
-                calm = np.ptp(x, axis=0).max() < 1e-6; one['samplers'].append(dict(input=ends if calm else whole, output=store(x[[0, -1]] if calm else x, kind), interpolation='LINEAR')); one['channels'].append(dict(sampler=len(one['samplers']) - 1, target=dict(node=k, path=path)))
-        j['animations'].append(one)
-    j['buffers'][0]['byteLength'] = len(data) + -len(data) % 4; data.extend(b'\0' * (-len(data) % 4)); t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4)
-    (OUT / f'{name}.glb').write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(data)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(data), b'BIN\0') + data); print(name, len(rest), 'bones,', {a['name']: len(a['channels']) for a in j['animations']}, (OUT / f'{name}.glb').stat().st_size, flush=True)
-
 # sound, when in the film, how loud, from where (a bone of the things, or NigarHere.<bone>)
 def heard():
     D_, A, B = DOOR, 28.64, 29.99; S = 'NigarHere.ball_%s'; pl = dict(r=(D_ + .44, D_ + 1.66, D_ + 2.76), l=(D_ + 1.08, D_ + 2.20))
@@ -290,32 +290,35 @@ def heard():
             ('kettle_lift', B + 3.98, .30, 'kettle'), ('tea_pour', B + 5.35, .75, 'glass'), ('kettle_put', B + 8.08, .45, 'kettle'), ('tea_stir', B + 9.70, .60, 'spoon'), ('glass_put', B + 12.24, .16, 'spoon'), ('glass_put', B + 12.80, .13, 'glass'), ('glass_put', B + 13.68, .38, 'glass'), ('cloth_move', 44.39, .20, 'eye'), ('cloth_move', 46.94, .18, 'eye')]
 
 def acts():
-    P = poses(); W = np.load(TMP / 'ways.npz'); F = {n: dict(np.load(TMP / f'{n}.npz')) for n in (*WHO, 'RoomProps')}; at = {k[3:]: W[k] for k in W if k.startswith('at_')}; home = {k: W[f'rest_{k}'] for k in at}; there = W['there']; first = int(there.argmax()); said = {}; moved = {n: {} for n in (*WHO, 'RoomProps')}; blink = lambda t, at_: np.clip(1 - np.abs(t - at_) / .085, 0, 1)
+    P, F = poses(HERE_ALL); W = np.load(TMP / 'ways.npz'); F['RoomProps'] = dict(np.load(TMP / 'RoomProps.npz')); at = {k[3:]: W[k] for k in W if k.startswith('at_')}; home = {k: W[f'rest_{k}'] for k in at}; seen = {k[5:]: W[k] for k in W if k.startswith('seen_')}; first = int(seen['kettle'].argmax()); said = {}; moved = {n: {} for n in (*HERE_ALL, 'RoomProps')}; blink = lambda t, at_: np.clip(1 - np.abs(t - at_) / .085, 0, 1)
     for act, (long, his, hers, face) in ACTS.items():
         t = np.arange(round(long * FPS) + 1) / FPS; at_film = lambda f: np.array([f(x) for x in t]) * FPS; said[act] = dict(long=float(t[-1]), curves={}, sounds=[]); x = at_film(his)
-        for name, (who, *_) in WHO.items():
+        for name in HERE_ALL:
+            who = WHO[name][0]
             y = x if who == 'Eli' else hers and at_film(hers)
             if y is None: continue
             names, M = P[who]; Q = between(M, y); moved[name][act] = {b: (Q[:, i], None) for i, b in enumerate(names)}; z = at_film(face) if face else y; out = {}
             for k, v in F[name].items(): out[k] = np.interp(z if who == 'Nigar' and not any(w in k for w in ('fold', 'qabaq')) else y, np.arange(len(v)), v)
             if who == 'Nigar' and act.endswith('_Loop'):
                 for k in ('blinkL', 'blinkR'): out[k] = np.maximum(out[k], np.maximum(blink(t, 1.7), blink(t, long - 1.1)))
-            said[act]['curves'][name] = {k: [round(float(q), 3) for q in v] for k, v in out.items() if abs(v).max() > .004}
-        said[act]['curves']['RoomProps'] = {k: [round(float(q), 3) for q in np.interp(x, np.arange(len(v)), v)] for k, v in F['RoomProps'].items() if np.interp(x, np.arange(len(v)), v).max() > .004}; T = {}
+            said[act]['curves'][name] = out
+        said[act]['curves']['RoomProps'] = {k: np.interp(x, np.arange(len(v)), v) for k, v in F['RoomProps'].items()}; T = {}
         tint = np.clip((x / FPS - 31.84) / 1.3, 0, 1); tint = tint * tint * (3 - 2 * tint)   # the cold tea in the water of the basin: no shape, the game reads it for the water's colour
-        if tint.max() > 0: said[act]['curves']['RoomProps']['_water'] = [round(float(q), 3) for q in tint]
+        if tint.max() > 0: said[act]['curves']['RoomProps']['_water'] = tint
         for b, M in at.items():
-            back = np.linalg.inv(home[b]); y = x if b != 'kettle' else np.maximum(x, first); size = None
-            if b == 'kettle': size = np.where(x < first - .5, .001, 1.)
+            back = np.linalg.inv(home[b]); y = x if b != 'kettle' else np.maximum(x, first); size = np.where(seen[b][np.clip(np.round(x).astype(int), 0, len(seen[b]) - 1)], 1., .001) if b in seen else None
             Q = between(M[:, None], y)[:, 0] @ back; T[b] = (Q, size)
         moved['RoomProps'][act] = T
         if not act.endswith('_Loop'): a, b = his(0), his(long); said[act]['sounds'] = [[s, round(w - a, 3), v, o] for s, w, v, o in heard() if a <= w < b and not (act == 'Knock' and w > 15)]   # her steps outside belong to her coming in
-    for n, m in moved.items(): clips(n, m)
-    (OUT / 'acts.json').write_text(json.dumps(dict(acts=said, lights=json.loads((TMP / 'lights.json').read_text())), separators=(',', ':')), encoding='utf-8'); print('acts', {a: (round(v['long'], 2), len(v['sounds']), {n: len(c) for n, c in v['curves'].items()}) for a, v in said.items()})
+    whole = {n: (OUT / f'{n}.glb', m, {a: said[a]['curves'].get(n, {}) for a in m}) for n, m in moved.items()}; whole['Things'] = whole.pop('RoomProps'); print('reel', reel.write(ROOT / 'Content/Genesis/Stages/otaq.reel', {n: reel.tracks(*w) for n, w in whole.items()}), 'bytes')
+    for v in said.values(): v.pop('curves')
+    (OUT / 'acts.json').write_text(json.dumps(dict(acts=said, lights=json.loads((TMP / 'lights.json').read_text())), separators=(',', ':')), encoding='utf-8'); print('acts', {a: (round(v['long'], 2), len(v['sounds'])) for a, v in said.items()})
 if __name__ == '__main__':
     TMP.mkdir(exist_ok=True)
     if 'bodies' in DO:
-        for n in WHO:
-            if not {*DO} & {*WHO} or n in DO: body(n)
+        for n in HERE_ALL:
+            if not {*DO} & {*WHO}: body(n)
+        for n in DO:
+            if n in WHO: body(n)
     if 'props' in DO: props()
     if 'acts' in DO: acts()

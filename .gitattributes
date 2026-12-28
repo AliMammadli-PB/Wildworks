@@ -10,3 +10,13 @@
 *.glb filter=lfs diff=lfs merge=lfs -text
 *.mp4 filter=lfs diff=lfs merge=lfs -text
 Content/Genesis/Chess/caissa.exe filter=lfs diff=lfs merge=lfs -text
+# These go in as they are: the budget of the big file store is used up (28 December 2026). GitHub takes no file over 100 MB this way.
+*.reel -filter -diff -merge -text
+Art/genesis/room/NigarHere.glb -filter -diff -merge -text
+Art/genesis/room/EliHere.glb -filter -diff -merge -text
+Art/genesis/room/EliShade.glb -filter -diff -merge -text
+Art/genesis/room/RoomProps.glb -filter -diff -merge -text
+Art/genesis/room/RaufHere.glb -filter -diff -merge -text
+Art/genesis/room/RaufCap.glb -filter -diff -merge -text
+Art/genesis/room/RaufHair.glb -filter -diff -merge -text
+Art/genesis/stages/** -filter -diff -merge -text

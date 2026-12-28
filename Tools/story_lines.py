@@ -240,6 +240,11 @@ def voice(who, w, where):
     VOICES.setdefault(name, {'file': name.split('/')[1] + '_AZ', 'folder': name.split('/')[0].lower(), 'who': who, 'az': w[0], 'en': w[1], 'tr': w[2], 'where': []})['where'].append(where)
     return name
 def q(s): return 'TEXT("' + s.replace('\\', '\\\\').replace('"', '\\"') + '")'
+# What Rauf and he talk about over the radio by day (GenesisSignal.cpp, NextChat): Tools/radio_talks.json, [{"id", "after", "until", "needs", "sees", "era", "short", "lines": [[who, az, en, tr, tone]]}], in their order
+CHATS = Path(__file__).with_name('radio_talks.json'); chats = json.loads(CHATS.read_text(encoding='utf-8')) if CHATS.exists() else []; STEPS = {'', *('S.' + x for x in 'crank way power whole dream beds antenna vest reader tape filter reserve lastfire tower'.split())}
+for t in chats:
+    assert t['id'] not in AIR and {t.get('after', ''), t.get('until', '')} <= STEPS and t['lines'], t['id']; AIR[t['id']] = [({'Əli': A}.get(l[0], l[0]), *l[1:4]) for l in t['lines']]; assert all(l[0] in (A, N, R, 'Cap') for l in AIR[t['id']]), t['id']
+(SRC / 'GenesisChats.inl').write_text('\n'.join(['// Written by Tools/story_lines.py out of Tools/radio_talks.json. Do not edit.', *(f'\t{{TEXT("{t["id"]}"),TEXT("{t.get("after", "")}"),TEXT("{t.get("until", "")}"),TEXT("{t.get("needs", "")}"),TEXT("{t.get("sees", "")}"),{int(t.get("era", 0))},{str(bool(t.get("short"))).lower()}}},' for t in chats)]) + '\n', encoding='utf-8')
 out = ['// Written by Tools/story_lines.py. Azerbaijani, English, Turkish. Do not edit.']
 for scene, parts in AIR.items():
     for n, (who, *w) in enumerate(parts):

@@ -38,8 +38,17 @@
 namespace WWSignal
 {
 	constexpr double Near=380,Fireside=360; // cm: from the radio to the hand on its crank; from the fire
-	const FVector Held(47,13,-19); // the radio in the hand, before the eye
+	const FVector Held(42,-3,-21); // the radio on the palm of his left hand, before the eye: the middle of its foot
+	constexpr double Small=.62;
+	constexpr float Tap=.24f,Between=6; // a shorter press is a tap; hours from one talk to the next
 }
+// What Rauf and he talk about over the radio by day, one after the other. Tools/story_lines.py writes them; After, Until: steps of the story ("S.whole"); Era: the least one;
+// Needs: what he must have built, done or seen; Sees: "night", "rain" or "storm"; bShort: said again and again when nothing else is left.
+struct FGXChat {const TCHAR* Id;const TCHAR* After;const TCHAR* Until;const TCHAR* Needs;const TCHAR* Sees;int32 Era;bool bShort;};
+static const FGXChat GXChats[]={
+#include "GenesisChats.inl"
+	{nullptr,nullptr,nullptr,nullptr,nullptr,0,false}
+};
 
 bool FGXSignal::Old() {static const bool bOld=FParse::Param(FCommandLine::Get(),TEXT("gxoldtale"));return bOld;}
 // Not in the creative game, not for a guest (it is the story of whose world it is), and in a test only where it is asked for.
@@ -141,11 +150,68 @@ double FGXSignal::WoodLasts() const
 	Asks=FMath::Clamp(double(R->Demand),1.,FMath::Max(1.,Makes));
 	return bEver?Hours()+1000:Hours()+Has1/Asks/180;
 }
+bool FGXSignal::MayHold() const {return On()&&!Home.IsModal()&&!Home.Frozen()&&!C->bBuild&&!C->bSwim&&!Home.bNote&&!Home.bMap&&Home.Action<=0;} // while he builds, the key turns what he builds
 bool FGXSignal::MayCrank() const
 {
-	if (!On()||Home.IsModal()||Home.Frozen()||C->bBuild||C->bSwim||Home.bNote||Home.bMap||Home.Action>0) return false;
 	const auto* R=Radio();
-	return !R||FVector::DistSquared(R->Pos,C->GetActorLocation())<FMath::Square(WWSignal::Near);
+	return MayHold()&&(bOpen||!R||FVector::DistSquared(R->Pos,C->GetActorLocation())<FMath::Square(WWSignal::Near));
+}
+const FGXChat* FGXSignal::NextChat() const
+{
+	const double Of=Hours()-24.*Night();
+	if (!Has(TEXT("S.crank"))||CutFor>=0||Fell>0||Hours()-S->ChatAt<WWSignal::Between||(Of>22.2&&Of<23.6)) return nullptr; // not when 23:16 is near
+	auto May=[&](const FGXChat& One)
+	{
+		if (!One.Id||S->Era<One.Era||(*One.After&&!Has(One.After))||(*One.Until&&Has(One.Until))) return false;
+		if (*One.Needs) if (const FName What(One.Needs);!S->Milestones.Contains(What)&&!S->Seen.Contains(What)&&!Stands(What)&&C->Inventory->CountOf(What)<=0) return false;
+		const FString Sees1=One.Sees;
+		return Sees1.IsEmpty()||(Sees1==TEXT("night")?Home.Night():Home.Wet>(Sees1==TEXT("storm")?.6f:.25f));
+	};
+	const FGXChat* Again=nullptr;
+	int32 Short=0;
+	for (const FGXChat& One:GXChats) if (One.Id&&One.bShort&&May(One)) Short++;
+	int32 Nth=Short?int32(Hours()/WWSignal::Between)%Short:0;
+	for (const FGXChat& One:GXChats)
+	{
+		if (!May(One)) continue;
+		if (One.bShort) {if (Nth--==0) Again=&One;}
+		else if (!S->Seen.Contains(FName(One.Id))) return &One;
+	}
+	return Again;
+}
+// He takes it out: a moment of hiss, and Rauf speaks, if he has something to say. While it is in the pocket it crackles now and then, so that he knows.
+void FGXSignal::ChatTick(float Dt)
+{
+	const FGXChat* Next1=NextChat();
+	if (!Next1||!Quiet()) {OpenFor=bOpen?OpenFor:0;return;}
+	OpenFor=bOpen?OpenFor+Dt:0;
+	if (OpenFor>1.5f)
+	{
+		S->Seen.AddUnique(FName(Next1->Id));S->ChatAt=float(Hours());OpenFor=0;Calls=0;
+		UE_LOG(LogTemp,Display,TEXT("GENESIS radio talk %s"),Next1->Id);
+		Home.Air(Next1->Id);
+		return;
+	}
+	if (bOpen||bWaits||Home.Action>0) return;
+	Calls-=Dt;
+	if (Calls>0) return;
+	Calls=150;
+	Beep(TEXT("Signal_relay"),.35f,1.2f);
+	Heard=FString::Printf(TEXT("%s   %s"),*WWKeySays("Radio"),*GX("Radio xışıldayır","The radio crackles","Telsiz hışırdıyor"));HeardFor=6;
+}
+bool FGXSignal::Grip(int32 Side,FTransform& Out) const
+{
+	if (!Body.IsValid()||Up<=0) return false;
+	const FTransform Its=Body->GetRelativeTransform();
+	if (Side) // it stands on his palm, the fingers forward under it, the thumb outside
+	{
+		Out=FTransform(FRotationMatrix::MakeFromXZ(FVector(1,.22,.10),FVector(-.10,-1,.12)).ToQuat(),Its.GetLocation()+FVector(-1.2,-.6,-.4));
+		return true;
+	}
+	// The other one round the knob of the crank, palm down, wherever that is in its turn.
+	const FVector Knob=Its.TransformPosition(Home.CrankPin()+FRotator(Spin,0,0).RotateVector(FVector(0,-3.6,-5.8)));
+	Out=FTransform(FRotationMatrix::MakeFromXZ(FVector(.9,-.42,.05),Its.TransformVectorNoScale(FVector(.12,1,.10))).ToQuat(),Knob);
+	return true;
 }
 double FGXSignal::Sees() const
 {
@@ -168,10 +234,11 @@ void FGXSignal::Glow(UStaticMeshComponent* M,bool bLit)
 // In the hand while the key is held, or on the crank of the one that stands there.
 void FGXSignal::Hand(float Dt)
 {
-	const auto* R=Radio();
-	const bool bHand=bCranks&&!R;
+	const auto* R=bOpen||Up>0?nullptr:Radio(); // the one that stands there, unless he has it in his hand
+	const bool bHand=bOpen||(bKey&&!R); // it comes up with the key already, whether that will be a tap or a pull
 	Up=FMath::FInterpConstantTo(Up,bHand?1.f:0.f,Dt,3.6f);
-	if (bCranks) Spin=FMath::Fmod(Spin+Dt*430,360.f);
+	Crank1=FMath::FInterpConstantTo(Crank1,bCranks&&bHand?1.f:0.f,Dt,4.5f);
+	if (bCranks&&(!bHand||Crank1>=1)) Spin=FMath::Fmod(Spin+Dt*430,360.f);
 	AActor* On1=nullptr;
 	if (R) if (const int32* I=S->Index.Find(R->Id);I&&Home.Bodies.IsValidIndex(*I)) On1=Home.Bodies[*I].Body.Get();
 	USceneComponent* Wants=R?(On1?On1->GetRootComponent():nullptr):Up>0?static_cast<USceneComponent*>(C->Camera):nullptr;
@@ -197,11 +264,12 @@ void FGXSignal::Hand(float Dt)
 	if (Body.IsValid())
 	{
 		const float T=FMath::SmoothStep(0.f,1.f,Up);
-		Body->SetRelativeLocationAndRotation(WWSignal::Held+FVector(0,-C->Sway.X*.3f,-26*(1-T)+.25f*FMath::Sin(FMath::DegreesToRadians(Spin))),FRotator(0,168,3*FMath::Sin(FMath::DegreesToRadians(Spin))));
-		Body->SetRelativeScale3D(FVector(.62));
+		const float Shakes=Crank1*FMath::Sin(FMath::DegreesToRadians(Spin)),Still=float(C->GetWorld()->GetTimeSeconds());
+		Body->SetRelativeLocationAndRotation(WWSignal::Held+FVector(0,-C->Sway.X*.35f,C->Sway.Y*.3f-30*(1-T)+.25f*Shakes+.35f*FMath::Sin(Still*1.7f)),FRotator(6-14*(1-T),170+.8f*FMath::Sin(Still*.9f),2*Shakes+.7f*FMath::Sin(Still*1.3f)));
+		Body->SetRelativeScale3D(FVector(WWSignal::Small));
 	}
 	if (Lever.IsValid()) Lever->SetRelativeLocationAndRotation(Home.CrankPin(),FRotator(Spin,0,0));
-	if (!R) Glow(Body.Get(),bCranks);
+	if (!R) Glow(Body.Get(),bCranks||bOpen);
 	else if (On1&&FVector::DistSquared(R->Pos,C->GetActorLocation())<FMath::Square(2000.)) Glow(Cast<UStaticMeshComponent>(On1->GetRootComponent()),On()&&(CutFor>=0?Left>0:R->Live||bCranks));
 }
 // The reels of the tape reader: both and the tape on the one he has set down, the empty one alone on the one in the filter house. They turn while it reads.
@@ -236,7 +304,13 @@ void FGXSignal::CrankTick(float Dt)
 {
 	auto* PC=Cast<APlayerController>(C->GetController());
 	const bool bWas=bCranks;
-	bCranks=PC&&PC->IsInputKeyDown(WWKey("Radio"))&&MayCrank();
+	const bool bWasKey=bKey;
+	bKey=PC&&PC->IsInputKeyDown(WWKey("Radio"))&&MayHold();
+	KeyFor=bKey?KeyFor+Dt:bWasKey?KeyFor:0;
+	const bool bTapped=bWasKey&&!bKey&&KeyFor<WWSignal::Tap&&MayHold();
+	if (bTapped) {bOpen=!bOpen;C->Sound(C->PickSounds,.3f);if (bOpen) Beep(TEXT("Signal_relay"),.3f,1.3f);}
+	if (bOpen&&(C->bBuild||C->bSwim||Home.Dead>0)) bOpen=false;
+	bCranks=bKey&&KeyFor>=WWSignal::Tap&&MayCrank();
 	Cranked=bCranks?Cranked+Dt:0;
 	if (bCranks&&!bWas) C->Sound(C->PickSounds,.25f);
 	Hand(Dt);
@@ -250,7 +324,7 @@ void FGXSignal::CrankTick(float Dt)
 	}
 	// What is heard of it: a hiss, clearer towards the lighthouse, and under it the ratchet of the crank.
 	const double Off=R?FVector::Dist(R->Pos,C->GetActorLocation()):0;
-	const float Loud=!On()||Fell>0?0.f:(bCranks||CutFor>=0||(bLive&&Off<900))?(bCranks?.3f:.16f)*(R&&!bCranks?FMath::Clamp(1-float(Off)/900,0.f,1.f):1.f):0.f;
+	const float Loud=!On()||Fell>0?0.f:(bCranks||bOpen||CutFor>=0||(bLive&&Off<900))?(bCranks?.3f:bOpen?.13f:.16f)*(R&&!bCranks&&!bOpen?FMath::Clamp(1-float(Off)/900,0.f,1.f):1.f):0.f;
 	const float Clear=FMath::Clamp(float(Sees()),0.f,1.f);
 	if (Loud>0&&!Hiss.IsValid()) Hiss=Loop(TEXT("Signal_hiss"));
 	if (Hiss.IsValid()) {Hiss->SetVolumeMultiplier(FMath::Max(.001f,Loud*(1-.45f*Clear*(R?0:1))*(Home.Voice>0?.5f:1.f)*WWFx));Hiss->SetPitchMultiplier(1+.12f*Clear);if (Loud<=0) {Hiss->Stop();Hiss.Reset();}}
@@ -572,6 +646,7 @@ void FGXSignal::Tick(float Dt)
 	if (Has(TEXT("S.stayed"))&&!Has(TEXT("S.end"))) if (auto* Burns=ShoreFire()) {Burns->Fuel=FMath::Max(Burns->Fuel,300.f);Burns->Live=true;}
 	if (bDream) {if (Home.Waking<=0&&Home.Voice<=0) {bDream=false;Home.Story->Play(TEXT("yuxu"));}return;}
 	CrankTick(Dt);
+	ChatTick(Dt);
 	CallTick(Dt);
 	if (Fell>0) return;
 	FireTick(Dt);

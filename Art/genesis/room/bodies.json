@@ -1,0 +1,103 @@
+{
+ "EliHere": {
+  "EliJacket_fold0": {
+   "part": "EliJacket",
+   "mods": {
+    "dirsekL+": 0.010852307081222534,
+    "dirsekL-": -0.010852307081222534
+   }
+  },
+  "EliJacket_fold1": {
+   "part": "EliJacket",
+   "mods": {
+    "dirsekR+": 0.01565619744360447,
+    "dirsekR-": -0.01565619744360447
+   }
+  },
+  "qabaqL": {},
+  "qabaqR": {}
+ },
+ "EliShade": {},
+ "NigarHere": {
+  "Nigar_fold0": {
+   "part": "Nigar",
+   "mods": {
+    "dirsekL+": 0.012099825777113438,
+    "dirsekL-": -0.012099825777113438
+   }
+  },
+  "Nigar_fold1": {
+   "part": "Nigar",
+   "mods": {
+    "dirsekR+": 0.012099976651370525,
+    "dirsekR-": -0.012099976651370525
+   }
+  },
+  "blinkL": {},
+  "blinkR": {},
+  "browDownL": {},
+  "browDownR": {},
+  "browIn": {},
+  "browUpL": {},
+  "browUpR": {},
+  "cheekL": {},
+  "cheekR": {},
+  "ee": {},
+  "frownL": {},
+  "frownR": {},
+  "jaw": {},
+  "lookD": {},
+  "lookL": {},
+  "lookR": {},
+  "lookU": {},
+  "lowerL": {},
+  "lowerR": {},
+  "oh": {},
+  "press": {},
+  "smileL": {},
+  "smileR": {},
+  "squintL": {},
+  "squintR": {},
+  "stretch": {},
+  "upperL": {},
+  "upperR": {},
+  "wideL": {},
+  "wideR": {}
+ },
+ "RaufCap": {},
+ "RaufHair": {},
+ "RaufHere": {
+  "blinkL": {},
+  "blinkR": {},
+  "browDownL": {},
+  "browDownR": {},
+  "browIn": {},
+  "browUpL": {},
+  "browUpR": {},
+  "cheekL": {},
+  "cheekR": {},
+  "ee": {},
+  "frownL": {},
+  "frownR": {},
+  "jaw": {},
+  "lookD": {},
+  "lookL": {},
+  "lookR": {},
+  "lookU": {},
+  "lowerL": {},
+  "lowerR": {},
+  "oh": {},
+  "press": {},
+  "qabaqL": {},
+  "qabaqR": {},
+  "smileL": {},
+  "smileR": {},
+  "squintL": {},
+  "squintR": {},
+  "stretch": {},
+  "upperL": {},
+  "upperR": {},
+  "wideL": {},
+  "wideR": {}
+ }
+}

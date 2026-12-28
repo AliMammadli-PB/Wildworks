@@ -1,4 +1,5 @@
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "WWDiary.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -683,7 +684,8 @@ void UGenesisSession::Anim(float Dt)
 	HouseTick(Dt);
 	const float Paper=FMath::SmoothStep(0.f,1.f,MapUp); // both hands hold the map
 	const float Leaf=FMath::SmoothStep(0.f,1.f,NoteUp); // or a page
-	const bool Carry=!S->Held.IsNone()&&Open<.1f&&!C->bBuild&&Intro<=0&&MapUp<.12f&&NoteUp<.12f;
+	const float Dial=FMath::SmoothStep(0.f,1.f,Signal->HandUp()),DialR=FMath::SmoothStep(0.f,1.f,Signal->Cranks()); // the radio on the left hand, the right one on its crank
+	const bool Carry=!S->Held.IsNone()&&Open<.1f&&!C->bBuild&&Intro<=0&&MapUp<.12f&&NoteUp<.12f&&Dial<.12f;
 	// dev: -gxhold=0.57 holds a strike still at that point of it, for a picture of the pose.
 	static float Held=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhold="),V);return V;}();
 	MeasureHands(Held);
@@ -696,7 +698,7 @@ void UGenesisSession::Anim(float Dt)
 	const float Rise=Intro>0?FMath::Sin((10-Intro)*PI*.1f):0.f;
 	// Cold or wet, standing before a fire with nothing in the hands: they go out to it, and both warm up twice as fast.
 	const float LookDown = FMath::SmoothStep(.42f,.88f,float(-C->Camera->GetForwardVector().Z));
-	const bool Cosy=LookDown<.25f&&bHearth&&!Carry&&!bEating&&Pending.IsNone()&&Speed<.08f&&Open<=0&&Paper<=0&&Leaf<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&(S->Warmth<92||Soaked>.04f||Cold>.25f||Night())
+	const bool Cosy=LookDown<.25f&&bHearth&&!Carry&&!bEating&&Pending.IsNone()&&Speed<.08f&&Open<=0&&Paper<=0&&Leaf<=0&&Dial<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&(S->Warmth<92||Soaked>.04f||Cold>.25f||Night())
 		&&(C->Camera->GetForwardVector().GetSafeNormal2D()|(HearthAt-C->GetActorLocation()).GetSafeNormal2D())>.7;
 	CosyFor=Cosy?CosyFor+Dt:0;
 	Warming=FMath::FInterpTo(Warming,CosyFor>1.2f?1.f:0.f,Dt,CosyFor>1.2f?2.6f:8.f);
@@ -708,7 +710,7 @@ void UGenesisSession::Anim(float Dt)
 	auto Paddle=[&](int Side,FVector& P,FVector& Way1,FVector& Thumb){PaddleHand(Side,P,Way1,Thumb,T,Going);};
 	// Empty hands are never quite the same twice: how they hang changes every few seconds, and whoever stands still for a while finds something to do with them.
 	EatTick(Dt);
-	const bool Idle1=LookDown<.25f&&!Carry&&EatUp<.01f&&Pending.IsNone()&&Speed<.12f&&Open<=0&&Paper<=0&&Leaf<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&Warming<.01f&&C->Slide<=0&&C->OnGround>.3f;
+	const bool Idle1=LookDown<.25f&&!Carry&&EatUp<.01f&&Pending.IsNone()&&Speed<.12f&&Open<=0&&Paper<=0&&Leaf<=0&&Dial<=0&&Intro<=0&&!C->bBuild&&!C->bSwim&&Warming<.01f&&C->Slide<=0&&C->OnGround>.3f;
 	HabitTick(Dt,Idle1);
 	const int32 Doing1=Habit>=0?Habit:HabitOut;
 	// Nobody carries empty hands before the chest. They hang beside the body, loose and mostly out of view, swing against
@@ -859,7 +861,8 @@ void UGenesisSession::Anim(float Dt)
 		if(Busy>.001f){FVector In2;Fidget(Side,In2,Way2,Thumb2,Close2);P=FMath::Lerp(P,In2+FVector(0,-C->Sway.X*.4f,C->Sway.Y*.4f+Breath*.5f),Busy);}
 		const bool Dines=Side&&bDine;
 		const bool OnRung=RungUp[Side]>.5f&&!OnShaft;
-		const float TargetCurl=Dines&&EatUp>.3f?1.f:OnRung?1-.8f*RungLift[Side]:Busy>.3f?Close2:Struck&&!Punch?.1f:Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.27f+.2f*Run+.4f*FMath::Min(1.f,FistsUp)-.16f*Reach*Hoisted-.13f*Warming-.17f*Swum+(.045f*FMath::Sin(T*1.9f+Side)+LollNow[Side].Y*(1-Warming))*(1-Swum),0.f,1.f);
+		const float Tuned=OnShaft||Dines?0.f:Side?Dial:DialR; // this hand is at the radio
+		const float TargetCurl=Dines&&EatUp>.3f?1.f:Tuned>.4f?(Side?.34f:.95f):OnRung?1-.8f*RungLift[Side]:Busy>.3f?Close2:Struck&&!Punch?.1f:Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.27f+.2f*Run+.4f*FMath::Min(1.f,FistsUp)-.16f*Reach*Hoisted-.13f*Warming-.17f*Swum+(.045f*FMath::Sin(T*1.9f+Side)+LollNow[Side].Y*(1-Warming))*(1-Swum),0.f,1.f);
 		Curl[Side]=Punch?FMath::Max(Curl[Side],FMath::SmoothStep(0.f,.24f,Progress)):FMath::FInterpTo(Curl[Side],TargetCurl,Dt,Holding||OnRung?20:11);
 		if(auto* F=Fingers[Side].Get())
 		{
@@ -872,11 +875,11 @@ void UGenesisSession::Anim(float Dt)
 		// Empty hands are carried thumbs up, leaning a little towards each other.
 		const int Flip=Ready?1:Fingers[Side]?-Sign:Sign;
 		if(Open<=0&&!OnShaft)Q=(Side?LookLate:Look)*FRotationMatrix::MakeFromXZ(P-Elbow,Skinned?FVector(0,(-.4-LollNow[Side].X)*Sign,1):FVector(0,.6*Sign,1)).ToQuat();
-		const float Slack=OnShaft?0.f:(1-Hoisted)*(1-Open)*(1-Paper)*(1-Leaf); // 1: it hangs
+		const float Slack=OnShaft?0.f:(1-Hoisted)*(1-Open)*(1-Paper)*(1-Leaf)*(1-Tuned); // 1: it hangs
 		if(Slack>.001f)Q=FQuat::Slerp(Q,Limp,Slack);
 		Hanging[Side]=Slack*(1-Warming)*(1-Swum)*(1-Busy)*(1-(Dines?EatUp:0.f))*(1-(Grab||Punch?Extend:0.f))*(1-RungUp[Side]);
 		// A fist and a hand that holds nothing go on in one line with the forearm (PoseBody); the hook used to land on a wrist folded by fifty degrees.
-		InLine1[Side]=OnShaft?0.f:(1-RungUp[Side])*(1-Open)*(1-Paper)*(1-Leaf)*(1-Warming)*(1-Swum)*(1-Busy)*(1-(Dines?EatUp:0.f))*(1-(Grab?Extend:0.f))
+		InLine1[Side]=OnShaft?0.f:(1-RungUp[Side])*(1-Open)*(1-Paper)*(1-Leaf)*(1-Tuned)*(1-Warming)*(1-Swum)*(1-Busy)*(1-(Dines?EatUp:0.f))*(1-(Grab?Extend:0.f))
 			*(1-(Struck&&!Punch?FMath::SmoothStep(0.f,.2f,Progress)*(1-FMath::SmoothStep(.62f,1.f,Progress)):0.f));
 		// Palms to the fire, fingers up, the thumbs next to each other.
 		if (Warming>.001f&&!OnShaft) Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(FVector(.55,Sign*(.1+.05*FMath::Sin(T*.8+2*Side)),.83),FVector(0,-Sign,.12)).ToQuat(),Warming);
@@ -888,6 +891,7 @@ void UGenesisSession::Anim(float Dt)
    const FVector Axis=Punch?FVector(1,-Sign*.14,.04):FVector(1,-Sign*.23,.12);
    Q=FQuat::Slerp(Q,FRotationMatrix::MakeFromXZ(Axis,FVector(0,-Sign,Punch?.48:.1)).ToQuat(),Extend);
   }
+		if(FTransform Set1;Tuned>.001f&&Signal->Grip(Side,Set1)){P=FMath::Lerp(P,Set1.GetLocation(),Tuned);Q=FQuat::Slerp(Q,Set1.GetRotation(),Tuned);}
 		if(Dines){P=FMath::Lerp(P,Dine.GetLocation(),EatUp);Q=FQuat::Slerp(Q,Dine.GetRotation(),EatUp);}
 		if(RungUp[Side]>.001f&&!OnShaft)
 		{

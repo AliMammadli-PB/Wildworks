@@ -5,9 +5,8 @@
 #include "WWSound.h"
 #include "Algo/Find.h"
 #include "Animation/AnimInstanceProxy.h"
-#include "Animation/AnimSequence.h"
 #include "Animation/MorphTarget.h"
-#include "AnimationRuntime.h"
+#include "BoneContainer.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/PointLightComponent.h"
@@ -20,12 +19,47 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
+#include "Misc/Paths.h"
+#include "ReferenceSkeleton.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "Sound/SoundBase.h"
 
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix,int32 Count); // WWCharacter.cpp
 
 // ---- two clips, one through the other
+void FGXClip::Take(float At,TArray<FTransform>& Out) const
+{
+	Out=First;
+	const float X=FMath::Clamp(At*30.f,0.f,float(Pictures-1));
+	const int32 A=FMath::Min(int32(X),Pictures-1),B=FMath::Min(A+1,Pictures-1);
+	const float T=X-A;
+	for (int32 I=0;I<Turns.Num();I++)
+	{
+		auto One=[&](int32 Picture){const int16* Q=&Turn[(Picture*Turns.Num()+I)*4];return FQuat(Q[0]/32767.,Q[1]/32767.,Q[2]/32767.,Q[3]/32767.);};
+		FQuat Q=FQuat::FastLerp(One(A),One(B),T);
+		Q.Normalize();
+		Out[Turns[I]].SetRotation(Q);
+	}
+	for (int32 I=0;I<Goes.Num();I++) Out[Goes[I]].SetTranslation(FVector(FMath::Lerp(Go[A*Goes.Num()+I],Go[B*Goes.Num()+I],T)));
+	for (int32 I=0;I<Grows.Num();I++) Out[Grows[I]].SetScale3D(FVector(FMath::Lerp(Grow[A*Grows.Num()+I],Grow[B*Grows.Num()+I],T)));
+}
+float FGXClip::Is(FName Which,float At) const
+{
+	const int32 I=Shapes.IndexOfByKey(Which);
+	if (I==INDEX_NONE) return 0;
+	const float X=FMath::Clamp(At*30.f,0.f,float(Pictures-1));
+	const int32 A=FMath::Min(int32(X),Pictures-1),B=FMath::Min(A+1,Pictures-1);
+	return FMath::Lerp(Shape[A*Shapes.Num()+I],Shape[B*Shapes.Num()+I],X-A);
+}
+float UGXActs::Is(FName Shape) const
+{
+	const float New=Now.IsValid()?Now->Is(Shape,NowAt):0;
+	return Was.IsValid()&&In<1?FMath::Lerp(Was->Is(Shape,WasAt),New,In):New;
+}
 struct FGXActsProxy : public FAnimInstanceProxy
 {
 	explicit FGXActsProxy(UAnimInstance* Its):FAnimInstanceProxy(Its) {}
@@ -36,26 +70,27 @@ struct FGXActsProxy : public FAnimInstanceProxy
 	}
 	virtual bool Evaluate(FPoseContext& Out) override
 	{
-		if (!Now) {Out.ResetToRefPose();return true;}
-		Take(*Now,NowAt,Out);
-		if (Was&&In<1)
+		Out.ResetToRefPose();
+		if (!Now.IsValid()) return true;
+		Now->Take(NowAt,New);
+		if (Was.IsValid()&&In<1&&Was->First.Num()==New.Num())
 		{
-			FPoseContext Old(Out),New(Out);
-			New=Out;
-			Take(*Was,WasAt,Old);
-			const FAnimationPoseData From(Old),To(New);
-			FAnimationPoseData Both(Out);
-			FAnimationRuntime::BlendTwoPosesTogether(From,To,1-In,Both);
+			Was->Take(WasAt,Old);
+			for (int32 I=0;I<New.Num();I++) New[I].BlendWith(Old[I],1-In);
+		}
+		const FBoneContainer& Kept=Out.Pose.GetBoneContainer();
+		for (int32 I=0;I<New.Num();I++)
+		{
+			const int32 Mesh=Kept.GetPoseBoneIndexForBoneName((*Now->Bones)[I]);
+			if (Mesh==INDEX_NONE) continue;
+			const FCompactPoseBoneIndex At=Kept.MakeCompactPoseIndex(FMeshPoseBoneIndex(Mesh));
+			if (At.GetInt()!=INDEX_NONE) Out.Pose[At]=New[I];
 		}
 		return true;
 	}
 private:
-	static void Take(const UAnimSequence& Of,float At,FPoseContext& Out)
-	{
-		FAnimationPoseData Data(Out);
-		Of.GetAnimationPose(Data,FAnimExtractContext(double(At),false));
-	}
-	const UAnimSequence *Now=nullptr,*Was=nullptr;
+	TSharedPtr<const FGXClip> Now,Was;
+	TArray<FTransform> New,Old;
 	float NowAt=0,WasAt=0,In=1;
 };
 FAnimInstanceProxy* UGXActs::CreateAnimInstanceProxy() {return new FGXActsProxy(this);}
@@ -67,41 +102,133 @@ namespace WWRoomKit
 	const FMouth Mouths[]={
 #include "GenesisMouths.inl"
 	};
-	struct FPut {const TCHAR* Piece;float X,Y,Z,Yaw;};
-	struct FCue {const TCHAR* Act;float At;const TCHAR* Sound;float Loud;const TCHAR* Bone;}; // Bone: of the things, or of a body (NigarHere.ball_l)
-	struct FGlow {float X,Y,Z,Watt,Kelvin,Size,ToX,ToY,ToZ,Reach;bool bStays,bShines;}; // as the film's lamps: watts of Blender's point light, or of its square one, which looks somewhere; bShines: things mirror it; Reach: how many metres it lights
-	struct FStage {const TCHAR* Name;TArrayView<const FPut> Puts;TArrayView<const FGlow> Glows;TArrayView<const FCue> Cues;float Ev,White,Lens;int32 Began;bool bNight;}; // Began: what the clock on its wall shows first, in minutes; bNight: the storm outside Coast 4, its rain, and its roof that leaks
-#include "GenesisRoomSet.inl"
+	struct FPut {FString Piece;float X=0,Y=0,Z=0,Yaw=0;};
+	struct FCue {FString Act;float At=0;FString Sound;float Loud=0;FString Bone;}; // Bone: of the things, or of a body (NigarHere.ball_l)
+	struct FGlow {float X=0,Y=0,Z=0,Watt=0,Kelvin=0,Size=0,ToX=0,ToY=0,ToZ=0,Reach=9;bool bStays=false,bShines=true;}; // as the film's lamps: watts of Blender's point light, or of its square one, which looks somewhere; bShines: things mirror it; Reach: how many metres it lights
+	struct FActor1 {FString Name,Of;TArray<FString> In;TMap<FString,TSharedPtr<const FGXClip>> Clips;}; // Of: he wears it and it moves with him; In: the acts it is worn in, none: all
+	struct FStage // Began: what the clock on its wall shows first, in minutes; bNight: the storm outside Coast 4
+	{
+		FString Name;
+		TArray<FPut> Puts;TArray<FGlow> Glows;TArray<FCue> Cues;TArray<FActor1> Whom;
+		float Ev=0,White=6500,Lens=80;int32 Began=0;bool bNight=false;
+	};
 	const TCHAR* const Folder=TEXT("/Game/Genesis/Room/");
-	const TCHAR* const Names[]={TEXT("NigarHere"),TEXT("EliHere"),TEXT("EliShade"),TEXT("RaufHere")};
 	constexpr float Seat[3]={-.30f,-.08f,1.28f}; // his eyes at the table, as long as no clip says it
 	constexpr float Bright=100,Through=.35f;     // candela for each of the pictures' watts per steradian; seconds from one act into the next
 	FVector Ue(double X,double Y,double Z) {return FVector(X*100,-Y*100,Z*100);}
 	template<class T> T* Get(const FString& Path) {return LoadObject<T>(nullptr,*FString::Printf(TEXT("%s.%s"),*Path,*FPackageName::GetShortName(Path)),nullptr,LOAD_NoWarn|LOAD_Quiet);}
-	const FStage* Find(const FString& Name) {return Algo::FindByPredicate(Stages,[&](const FStage& One){return Name==One.Name;});}
-	FString Own(const FString& Stage) {return Stage==Stages[0].Name?FString(Folder):FString(Folder)+Stage+TEXT("/");} // where its clips and its things are
-	FString Props(const FString& Stage) {return Own(Stage)+(Stage==Stages[0].Name?TEXT("RoomProps"):TEXT("Props"));}
+	FString Props(const FString& Stage) {return FString(Folder)+(Stage==TEXT("otaq")?FString(TEXT("RoomProps")):Stage+TEXT("/Props"));}
+	FString File(const FString& Stage,const TCHAR* Kind) {return FPaths::ProjectContentDir()/TEXT("Genesis/Stages")/Stage+Kind;}
+
+	// Tools/reel.py wrote it, in this order.
+	struct FReel
+	{
+		TArray<uint8> Data;int64 At=4;bool bGood=false;
+		explicit FReel(const FString& From) {bGood=FFileHelper::LoadFileToArray(Data,*From)&&Data.Num()>8&&!FMemory::Memcmp(Data.GetData(),"GXR2",4);}
+		bool Next(void* To,int64 Size)
+		{
+			bGood&=Size>=0&&At+Size<=Data.Num();
+			if (!bGood) return false;
+			if (Size>0) FMemory::Memcpy(To,Data.GetData()+At,Size);
+			At+=Size;return true;
+		}
+		int32 Num() {uint32 N=0;Next(&N,4);if (N>50000000) bGood=false;return bGood?int32(N):0;}
+		template<class T> void Many(TArray<T>& To,int64 Count) {bGood&=Count>=0&&At+Count*int64(sizeof(T))<=Data.Num();if (!bGood) return;To.SetNumUninitialized(int32(Count));Next(To.GetData(),Count*sizeof(T));}
+		FString Word() {TArray<ANSICHAR> W;Many(W,Num());W.Add(0);return bGood?FString(UTF8_TO_TCHAR(W.GetData())):FString();}
+	};
+	bool Moves(const FString& From,FStage& Out)
+	{
+		FReel R(From);
+		auto Bone=[](const float* F){FQuat Q(F[3],F[4],F[5],F[6]);Q.Normalize();return FTransform(Q,FVector(F[0],F[1],F[2]));};
+		for (int32 Left=R.Num();Left>0&&R.bGood;Left--)
+		{
+			FActor1& One=Out.Whom.AddDefaulted_GetRef();
+			One.Name=R.Word();
+			auto Names=MakeShared<TArray<FName>>();
+			TArray<float> Rest,Its;
+			for (int32 N=R.Num();N>0&&R.bGood;N--) {Names->Add(FName(*R.Word()));R.Many(Its,7);Rest.Append(Its);}
+			for (int32 N=R.Num();N>0&&R.bGood;N--)
+			{
+				const FString Act=R.Word();
+				auto C=MakeShared<FGXClip>();
+				C->Bones=Names;C->Pictures=R.Num();
+				R.Many(Its,int64(Names->Num())*8);
+				for (int32 B=0;B<Names->Num()&&R.bGood;B++) {FTransform& T=C->First.Add_GetRef(Bone(&Its[B*8]));T.SetScale3D(FVector(Its[B*8+7]));}
+				for (auto* List:{&C->Turns,&C->Goes,&C->Grows}) {R.Many(*List,R.Num());for (const int32 I:*List) R.bGood&=Names->IsValidIndex(I);}
+				for (int32 S=R.Num();S>0&&R.bGood;S--) C->Shapes.Add(FName(*R.Word()));
+				const int64 P=C->Pictures;
+				R.Many(C->Turn,P*C->Turns.Num()*4);R.Many(C->Go,P*C->Goes.Num());R.Many(C->Grow,P*C->Grows.Num());R.Many(C->Shape,P*C->Shapes.Num());
+				R.bGood&=P>1;
+				if (R.bGood) One.Clips.Add(Act,C);
+			}
+			// The bones of the body it is for have to rest as those did that were moved: told once, for a turn too many here is a broken arm there.
+			const auto* Mesh=R.bGood?Get<USkeletalMesh>(One.Name==TEXT("Things")?Props(Out.Name):FString(Folder)+One.Name):nullptr;
+			if (!Mesh) continue;
+			const FReferenceSkeleton& Its1=Mesh->GetRefSkeleton();
+			int32 Off=0,Gone=0;float Far=0,Bent=0;FName Worst;
+			for (int32 B=0;B<Names->Num();B++)
+			{
+				const int32 I=Its1.FindBoneIndex((*Names)[B]);
+				if (I==INDEX_NONE) {Gone++;continue;}
+				const FTransform Is=Its1.GetRefBonePose()[I],Was=Bone(&Rest[B*7]);
+				const float D=float(FVector::Dist(Is.GetTranslation(),Was.GetTranslation())),W=float(FMath::RadiansToDegrees(Is.GetRotation().AngularDistance(Was.GetRotation())));
+				if (D>.05f||W>.3f) Off++;
+				if (D+W>Far+Bent) {Far=D;Bent=W;Worst=(*Names)[B];}
+			}
+			TSet<FName> Has,Lacks;
+			for (const auto& Shape:Mesh->GetMorphTargets()) if (Shape) Has.Add(Shape->GetFName());
+			for (const auto& C:One.Clips) for (const FName Shape:C.Value->Shapes) if (!Has.Contains(Shape)&&!Shape.ToString().StartsWith(TEXT("_"))) Lacks.Add(Shape);
+			if (Lacks.Num()) UE_LOG(LogTemp,Warning,TEXT("GENESIS reel %s: %s has no %s and %d shapes more"),*Out.Name,*One.Name,*Lacks.Array()[0].ToString(),Lacks.Num()-1);
+			UE_LOG(LogTemp,Display,TEXT("GENESIS reel %s: %s, %d acts, %d bones, %d missing, %d rest elsewhere; the furthest %s by %.3f cm and %.2f degrees"),*Out.Name,*One.Name,One.Clips.Num(),Names->Num(),Gone,Off,*Worst.ToString(),Far,Bent);
+		}
+		if (!R.bGood||R.At!=R.Data.Num()) {UE_LOG(LogTemp,Warning,TEXT("GENESIS reel %s cannot be read"),*From);return false;}
+		return true;
+	}
+	bool Read(FStage& Out) // <Stage>.json, then its reel
+	{
+		FString Text;TSharedPtr<FJsonObject> J;
+		if (!FFileHelper::LoadFileToString(Text,*File(Out.Name,TEXT(".json")))||!FJsonSerializer::Deserialize(TJsonReaderFactory<TCHAR>::Create(Text),J)||!J.IsValid()||!Moves(File(Out.Name,TEXT(".reel")),Out)) return false;
+		using FRow=TArray<TSharedPtr<FJsonValue>>;
+		auto Rows=[&](const TCHAR* Name1,int32 Wide,TFunctionRef<void(const FRow&)> Each)
+		{
+			const FRow* List=nullptr;
+			if (J->TryGetArrayField(Name1,List)) for (const auto& V:*List) if (V->AsArray().Num()>=Wide) Each(V->AsArray());
+		};
+		auto Is=[](const FRow& R,int32 I){return float(R[I]->AsNumber());};
+		Rows(TEXT("puts"),5,[&](const FRow& R){Out.Puts.Add({R[0]->AsString(),Is(R,1),Is(R,2),Is(R,3),Is(R,4)});});
+		Rows(TEXT("cues"),5,[&](const FRow& R){Out.Cues.Add({R[0]->AsString(),Is(R,1),R[2]->AsString(),Is(R,3),R[4]->AsString()});});
+		Rows(TEXT("lamps"),12,[&](const FRow& R){Out.Glows.Add({Is(R,0),Is(R,1),Is(R,2),Is(R,3),Is(R,4),Is(R,5),Is(R,6),Is(R,7),Is(R,8),Is(R,9),R[10]->AsBool(),R[11]->AsBool()});});
+		Rows(TEXT("worn"),2,[&](const FRow& R) // [what, whose, the acts it is worn in]
+		{
+			FActor1 One;One.Name=R[0]->AsString();One.Of=R[1]->AsString();
+			if (R.Num()>2) for (const auto& V:R[2]->AsArray()) One.In.Add(V->AsString());
+			Out.Whom.Add(MoveTemp(One));
+		});
+		auto Set=[&](const TCHAR* Name1,float& To){double V=To;J->TryGetNumberField(Name1,V);To=float(V);};
+		Set(TEXT("ev"),Out.Ev);Set(TEXT("white"),Out.White);Set(TEXT("lens"),Out.Lens);
+		float Began=0;Set(TEXT("clock"),Began);Out.Began=int32(Began);
+		J->TryGetBoolField(TEXT("night"),Out.bNight);
+		for (FActor1& One:Out.Whom)
+		{
+			if (One.Of.IsEmpty()) continue;
+			const auto* Of=Out.Whom.FindByPredicate([&](const FActor1& Who){return Who.Name==One.Of&&Who.Of.IsEmpty();});
+			if (Of) for (const auto& C:Of->Clips) if (One.In.IsEmpty()||One.In.Contains(C.Key)) One.Clips.Add(C.Key,C.Value);
+		}
+		return true;
+	}
 }
 
 bool FGXRoom::Built(const FString& Stage)
 {
 	static const bool bStills=FParse::Param(FCommandLine::Get(),TEXT("gxstills"));
-	return !bStills&&WWRoomKit::Find(Stage)&&FPackageName::DoesPackageExist(WWRoomKit::Props(Stage));
+	return !bStills&&IFileManager::Get().FileExists(*WWRoomKit::File(Stage,TEXT(".json")))&&IFileManager::Get().FileExists(*WWRoomKit::File(Stage,TEXT(".reel")))&&FPackageName::DoesPackageExist(WWRoomKit::Props(Stage));
 }
-bool FGXRoom::IsOn(const FString& Stage) const {return IsOpen()&&On&&Stage==On->Name;}
+bool FGXRoom::IsOn(const FString& Stage) const {return IsOpen()&&On.IsValid()&&Stage==On->Name;}
 const FGXRoom::FBody* FGXRoom::Things() const {return Bodies.FindByPredicate([](const FBody& One){return One.Name==TEXT("Things")&&One.Mesh.IsValid();});}
 bool FGXRoom::Has(const FString& Name)
 {
-	for (FBody& B:Bodies) if (Clip(B,Name)) return true;
+	for (const FBody& B:Bodies) if (B.Clips.Contains(Name)) return true;
 	return false;
-}
-UAnimSequence* FGXRoom::Clip(FBody& B,const FString& Name) const
-{
-	if (const auto* Has=B.Clips.Find(Name)) return Has->Get();
-	if (!On) return nullptr;
-	auto* Its=WWRoomKit::Get<UAnimSequence>((B.Name==TEXT("Things")?WWRoomKit::Props(On->Name):WWRoomKit::Own(On->Name)+B.Name)+TEXT("_")+Name);
-	B.Clips.Add(Name,Its);
-	return Its;
 }
 bool FGXRoom::Open(const FString& Stage)
 {
@@ -109,8 +236,11 @@ bool FGXRoom::Open(const FString& Stage)
 	if (IsOn(Stage)) return true;
 	auto* PC=Cast<APlayerController>(Home.C->GetController());
 	if (!PC||!Built(Stage)) return false;
+	auto Its0=MakeShared<FStage>();
+	Its0->Name=Stage;
+	if (!Read(*Its0)) return false;
 	Shut();
-	On=Find(Stage);
+	On=Its0;
 	auto* World=Home.C->GetWorld();
 	// Over the island and not beside it: what is streamed in goes by where the eye is, seen from above, and has to be there when he lands.
 	const FVector Zero=FVector(Home.C->GetActorLocation().X,Home.C->GetActorLocation().Y,2000000);
@@ -122,8 +252,8 @@ bool FGXRoom::Open(const FString& Stage)
 	Set=A;
 	auto Put=[&](const FPut& P)->UStaticMeshComponent*
 	{
-		auto* Mesh=Get<UStaticMesh>(P.Piece[0]=='/'?FString(P.Piece):FString(Folder)+TEXT("Set/")+P.Piece); // the radio is the one of the island
-		if (!Mesh) {UE_LOG(LogTemp,Warning,TEXT("GENESIS room: no %s"),P.Piece);return nullptr;}
+		auto* Mesh=Get<UStaticMesh>(P.Piece.StartsWith(TEXT("/"))?P.Piece:FString(Folder)+TEXT("Set/")+P.Piece); // the radio is the one of the island
+		if (!Mesh) {UE_LOG(LogTemp,Warning,TEXT("GENESIS room: no %s"),*P.Piece);return nullptr;}
 		auto* M=NewObject<UStaticMeshComponent>(A);
 		M->SetStaticMesh(Mesh);
 		M->SetMobility(EComponentMobility::Movable);
@@ -149,7 +279,7 @@ bool FGXRoom::Open(const FString& Stage)
 		}
 		return M;
 	};
-	for (const FPut& P:On->Puts) if (P.Piece[0]) Put(P);
+	for (const FPut& P:On->Puts) Put(P);
 	// Outside: the night with the sea in it, a ball that lets neither the sun nor the moon of the island in, and the rain before the window and before the door, two storeys of each.
 	if (auto* Night=On->bNight?Put({TEXT("GX_RoomNight"),0,0,0,0}):nullptr) Night->SetCastShadow(true);
 	for (int32 I=0;I<(On->bNight?4:0);I++) {auto* Rain=Put({I%2?TEXT("GX_RoomRainB"):TEXT("GX_RoomRainA"),0,0,0,0});if (Rain) Rain->SetCastShadow(false);Rains.Add(Rain);}
@@ -183,12 +313,11 @@ bool FGXRoom::Open(const FString& Stage)
 		L->SetIntensity(Lamp.Full);
 		if (G.Kelvin==-1) Green=L;
 	}
-	TArray<FString> Whom={TEXT("Things")};
-	for (const TCHAR* Name:Names) Whom.Add(Name);
-	for (const FString& Name:Whom)
+	for (const FActor1& One:On->Whom)
 	{
+		const FString& Name=One.Name;
 		auto* Look1=Get<USkeletalMesh>(Name==TEXT("Things")?Props(Stage):FString(Folder)+Name);
-		if (!Look1) continue;
+		if (!Look1) {UE_LOG(LogTemp,Warning,TEXT("GENESIS room: no body %s"),*Name);continue;}
 		auto* M=NewObject<USkeletalMeshComponent>(A);
 		M->SetSkeletalMesh(Look1);
 		M->SetAnimationMode(EAnimationMode::AnimationBlueprint);
@@ -201,7 +330,7 @@ bool FGXRoom::Open(const FString& Stage)
 		M->RegisterComponent();
 		M->SetVisibility(false,true);
 		FBody& B=Bodies.AddDefaulted_GetRef();
-		B.Mesh=M;B.Name=Name;
+		B.Mesh=M;B.Name=Name;B.Clips=One.Clips;
 		for (const auto& Shape:Look1->GetMorphTargets()) if (Shape) B.Shapes.Add(Shape->GetFName());
 	}
 	auto* E=World->SpawnActor<ACameraActor>(Zero+Ue(Seat[0],Seat[1],Seat[2]),FRotator(-14,-90,0));
@@ -224,7 +353,7 @@ bool FGXRoom::Open(const FString& Stage)
 	PC->SetViewTarget(E);
 	Home.C->SetActorHiddenInGame(true);
 	Look=FVector2D::ZeroVector;Rests=0;Clock=0;Lit=0;LitTo=1;Rise=.4f;Name1.Reset();Then1.Reset();ActAt=ActLong=0;Mix=1;Mouth.Reset();Jaw=Lips=0;
-	UE_LOG(LogTemp,Display,TEXT("GENESIS room %s: %d pieces, %d lamps, %d bodies"),On->Name,On->Puts.Num(),Lamps.Num(),Bodies.Num());
+	UE_LOG(LogTemp,Display,TEXT("GENESIS room %s: %d pieces, %d lamps, %d bodies"),*On->Name,On->Puts.Num(),Lamps.Num(),Bodies.Num());
 	return true;
 }
 void FGXRoom::Shut()
@@ -234,7 +363,7 @@ void FGXRoom::Shut()
 	if (Home.C) Home.C->SetActorHiddenInGame(false);
 	if (Eye.IsValid()) Eye->Destroy();
 	if (Set.IsValid()) Set->Destroy();
-	Eye.Reset();Set.Reset();Bodies.Reset();Lamps.Reset();Shines.Reset();Rains.Reset();Drop.Reset();Water.Reset();Green.Reset();On=nullptr;
+	Eye.Reset();Set.Reset();Bodies.Reset();Lamps.Reset();Shines.Reset();Rains.Reset();Drop.Reset();Water.Reset();Green.Reset();On.Reset();
 }
 float FGXRoom::Act(const FString& Name,const FString& Then)
 {
@@ -245,13 +374,13 @@ float FGXRoom::Act(const FString& Name,const FString& Then)
 		auto* M=B.Mesh.Get();
 		auto* Its=M?Cast<UGXActs>(M->GetAnimInstance()):nullptr;
 		if (!Its) continue;
-		auto* Next=Clip(B,Name);
-		if (Next) Long1=FMath::Max(Long1,Next->GetPlayLength());
+		const TSharedPtr<const FGXClip> Next=B.Clips.FindRef(Name);
+		if (Next.IsValid()) Long1=FMath::Max(Long1,Next->Long());
 		// Whoever has no clip in this act is not in the room.
 		const bool bWasThere=M->GetVisibleFlag();
-		M->SetVisibility(Next!=nullptr,true);
-		Its->Was=bWasThere&&Next?Its->Now.Get():nullptr;Its->WasAt=Its->NowAt;
-		Its->Now=Next;Its->NowAt=0;Its->In=Its->Was?0:1;
+		M->SetVisibility(Next.IsValid(),true);
+		Its->Was=bWasThere&&Next.IsValid()?Its->Now:nullptr;Its->WasAt=Its->NowAt;
+		Its->Now=Next;Its->NowAt=0;Its->In=Its->Was.IsValid()?0:1;
 	}
 	Name1=Name;Then1=Then;ActAt=0;ActLong=Long1;Mix=0;Loops=Then.IsEmpty()&&Name.EndsWith(TEXT("_Loop"));
 	return Long1;
@@ -265,17 +394,17 @@ void FGXRoom::Say(const FString& Id,const FString& Who)
 void FGXRoom::Dark(bool bOut) {LitTo=bOut?0:1;Rise=1.6f;if (bOut) Lit=0;} // out at once, back with the engine
 void FGXRoom::Hear(float From,float To)
 {
-	if (!On) return;
+	if (!On.IsValid()) return;
 	for (const auto& Q:On->Cues)
 	{
 		if (Q.Loud<=0||Name1!=Q.Act||Q.At<From||Q.At>=To) continue;
 		FString Whose,Bone=Q.Bone;
-		if (!FString(Bone).Split(TEXT("."),&Whose,&Bone)) Whose=TEXT("Things");
+		if (!Q.Bone.Split(TEXT("."),&Whose,&Bone)) Whose=TEXT("Things");
 		const FBody* B=Bodies.FindByPredicate([&](const FBody& One){return One.Name==Whose;});
 		const FVector At=B&&B->Mesh.IsValid()?B->Mesh->GetSocketLocation(FName(Bone)):Eye.IsValid()?Eye->GetActorLocation():FVector::ZeroVector;
-		const auto Any=WWLoadSounds(Q.Sound,6);
+		const auto Any=WWLoadSounds(*Q.Sound,6);
 		if (Any.Num()) WWSay(Home.C,Any[FMath::RandHelper(Any.Num())],At,EWWReach::Step,Q.Loud);
-		else UE_LOG(LogTemp,Warning,TEXT("GENESIS room: no sound %s"),Q.Sound);
+		else UE_LOG(LogTemp,Warning,TEXT("GENESIS room: no sound %s"),*Q.Sound);
 	}
 }
 void FGXRoom::Pose(FBody& B,float Dt)
@@ -283,14 +412,14 @@ void FGXRoom::Pose(FBody& B,float Dt)
 	auto* M=B.Mesh.Get();
 	auto* Its=M?Cast<UGXActs>(M->GetAnimInstance()):nullptr;
 	if (!Its||!M->GetVisibleFlag()) return; // IsVisible would say no of the one that is only a shadow
-	Its->NowAt=Its->Now?FMath::Min(ActAt,Its->Now->GetPlayLength()):0;
+	Its->NowAt=Its->Now.IsValid()?FMath::Min(ActAt,Its->Now->Long()):0;
 	Its->In=FMath::SmoothStep(0.f,1.f,Mix);
-	if (Mix>=1) Its->Was=nullptr;
+	if (Mix>=1) Its->Was.Reset();
 	const bool bHis=!Speaks.IsEmpty()&&B.Name.StartsWith(Speaks)&&Name1!=TEXT("Ask")&&!Name1.EndsWith(TEXT("_Said"));
 	const float Open=bHis?FMath::Min(1.f,Jaw*3):0;
 	for (const FName Shape:B.Shapes)
 	{
-		float Is=Its->GetCurveValue(Shape);
+		float Is=Its->Is(Shape);
 		if (Shape=="jaw") Is=FMath::Max(Is,bHis?Jaw*.42f:0.f);
 		else if (Shape=="ee") Is=FMath::Max(Is,FMath::Max(0.f,Lips)*.55f*Open);
 		else if (Shape=="oh") Is=FMath::Max(Is,FMath::Max(0.f,-Lips)*.6f*Open);
@@ -300,7 +429,7 @@ void FGXRoom::Pose(FBody& B,float Dt)
 void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 {
 	auto* E=Eye.Get();
-	if (!IsOpen()||!On||!E||!PC) return;
+	if (!IsOpen()||!On.IsValid()||!E||!PC) return;
 	Clock+=Dt;Mix=FMath::Min(1.f,Mix+Dt/WWRoomKit::Through);
 	const float From=ActAt;
 	ActAt+=Dt;
@@ -320,8 +449,13 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	Lips=FMath::FInterpTo(Lips,bSays?(Mouth[At+1]-'4')/(Mouth[At+1]>'4'?5.f:4.f):0.f,Dt,16);
 	for (FBody& B:Bodies) Pose(B,Dt);
 	const FBody* Touched=Things();
-	if (Water.IsValid()&&Touched)
-		if (const auto* Its=Touched->Mesh->GetAnimInstance()) Water->SetScalarParameterValue("Stain",Its->GetCurveValue("_water"));
+	// What is no shape of theirs, but of the scene (Tools/stage_acts.py): the tea in the basin, the width of the picture, how bright it is.
+	if (const auto* Its=Touched?Cast<UGXActs>(Touched->Mesh->GetAnimInstance()):nullptr)
+	{
+		if (Water.IsValid()) Water->SetScalarParameterValue("Stain",Its->Is("_water"));
+		if (const float Wide=Its->Is("_lens");Wide>1) E->GetCameraComponent()->SetFieldOfView(Wide);
+		if (Its->Now.IsValid()&&Its->Now->Shapes.Contains("_ev")) E->GetCameraComponent()->PostProcessSettings.AutoExposureBias=Its->Is("_ev");
+	}
 
 	// The lamps. The bulb on a line that a small generator feeds is never quite still; the green one beats evenly, and it stays when all else is out.
 	Lit=FMath::FInterpConstantTo(Lit,LitTo,Dt,Rise);
@@ -345,7 +479,7 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 		const float Down=FMath::Fmod(Clock*9+I/2*3.5f,7.f),Blown=.3f*(Down-3.5f);
 		Rains[I]->SetRelativeLocation(WWRoomKit::Ue(I%2?0:Blown,I%2?Blown:0,3.2f-Down));
 	}
-	const WWRoomKit::FPut* const Bowl=Algo::FindByPredicate(On->Puts,[](const WWRoomKit::FPut& P){return !FCString::Strcmp(P.Piece,TEXT("GX_RoomBasin"));});
+	const auto* const Bowl=Algo::FindByPredicate(On->Puts,[](const WWRoomKit::FPut& P){return P.Piece==TEXT("GX_RoomBasin");});
 	if (Drop.IsValid()&&Bowl) // the roof leaks
 	{
 		const float Falls=FMath::Fmod(Clock,5.3f),High=2.44f-4.905f*Falls*Falls;
@@ -381,4 +515,4 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	if (Rests>6) Look=FMath::Vector2DInterpTo(Look,FVector2D::ZeroVector,Dt,1.4f);
 	E->SetActorLocationAndRotation(Here,FRotator(Way.Pitch+Look.Y,Way.Yaw+Look.X,Way.Roll*FMath::Max(0.,1-Look.Size()/30)));
 }
-FString FGXRoom::Where() const {return IsOpen()?FString::Printf(TEXT("room %s: %s at %.1f of %.1f s, looks %.0f %.0f"),On?On->Name:TEXT(""),*Name1,ActAt,ActLong,Look.X,Look.Y):FString();}
+FString FGXRoom::Where() const {return IsOpen()?FString::Printf(TEXT("room %s: %s at %.1f of %.1f s, looks %.0f %.0f"),On.IsValid()?*On->Name:TEXT(""),*Name1,ActAt,ActLong,Look.X,Look.Y):FString();}

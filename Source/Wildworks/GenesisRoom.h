@@ -1,22 +1,37 @@
 // A place in which a scene of the story is played instead of shown (GenesisScene.cpp): Coast 4, the room it all begins in, and the stages of the other scenes
-// (GenesisRoomSet.inl, Tools/room_set.py). It stands far above the island in a black shell of its own, so that neither its hour nor its weather comes in. What moves in it was moved in Blender, in the room's own measures: every person and
+// (Tools/room_set.py). It stands far above the island in a black shell of its own, so that neither its hour nor its weather comes in. What moves in it was moved in Blender, in the room's own measures: every person and
 // the things on the table are bodies of bones that stand on the room's zero and play the clips of one name together, so a hand meets the glass here as it did there.
-//   /Game/Genesis/Room/<Body>            NigarHere, EliHere, EliShade (his head: only its shadow), RaufHere, RoomProps: skeletal meshes (Tools/room_import.py)
-//   /Game/Genesis/Room/<Body>_<Act>      their clips; <Act>_Loop goes round. A clip's curves are the shapes of its body: the face, the folds of a sleeve, the tea
+//   /Game/Genesis/Room/<Body>            NigarHere, EliHere, EliShade (his head: only its shadow), RaufHere, RaufCap, RaufHair: skeletal meshes (Tools/room_import.py)
+//   /Game/Genesis/Room/RoomProps         the things of Coast 4 that move; another stage's are <Stage>/Props
 //   /Game/Genesis/Room/Set/<Piece>       what stands still
-// A stage other than Coast 4 ("otaq") has its clips and its things in a folder of its own: /Game/Genesis/Room/<Stage>/<Body>_<Act>, <Stage>/Props, <Stage>/Props_<Act>.
+//   Content/Genesis/Stages/<Stage>.reel  how they all move, act by act (Tools/reel.py): bones, and the shapes of the face, of a sleeve, of the tea. <Act>_Loop goes round
+//   Content/Genesis/Stages/<Stage>.json  what stands where, the lamps, what sounds when, how bright it is
 // His eyes are a bone of the things (eye, eyeto, eyeup): they go where they went in the film, and the mouse turns them from there.
 // A mouth goes by the recording (GenesisMouths.inl, Tools/story_mouths.py), unless the act was moved with its words in it (Ask, or <Act>_Said).
 #pragma once
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
+#include "Templates/SharedPointer.h"
 #include "Materials/MaterialParameters.h"
 #include "GenesisRoom.generated.h"
 
 class UGenesisSession;
 namespace WWRoomKit {struct FStage;}
-class UAnimSequence;
 class USkeletalMeshComponent;
+
+// One body in one act: 30 pictures a second.
+struct FGXClip
+{
+	TSharedPtr<const TArray<FName>> Bones;
+	TArray<FTransform> First;                 // where each bone is in the first picture; the lists below say which of them move
+	TArray<int32> Turns,Goes,Grows;
+	TArray<FName> Shapes;
+	TArray<int16> Turn;TArray<FVector3f> Go;TArray<float> Grow,Shape; // picture by picture
+	int32 Pictures=0;
+	float Long() const {return FMath::Max(0,Pictures-1)/30.f;}
+	void Take(float At,TArray<FTransform>& Out) const;
+	float Is(FName Which,float At) const;     // of a shape
+};
 
 // Two clips at one time each, and how far the second has come through the first. Nothing else is asked of it.
 UCLASS(Transient,NotBlueprintable)
@@ -24,9 +39,9 @@ class UGXActs : public UAnimInstance
 {
 	GENERATED_BODY()
 public:
-	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Now;
-	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Was;
+	TSharedPtr<const FGXClip> Now,Was;
 	float NowAt=0,WasAt=0,In=1;
+	float Is(FName Shape) const;
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;
 };
@@ -49,14 +64,13 @@ public:
 	void Dark(bool bOut);             // the lamp, the clock and the radio's dial go out; only its green lamp stays
 	FString Where() const;            // dev
 private:
-	struct FBody {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TWeakObjectPtr<UAnimSequence>> Clips;FString Name;TArray<FName> Shapes;};
+	struct FBody {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TSharedPtr<const FGXClip>> Clips;FString Name;TArray<FName> Shapes;};
 	struct FLamp {TWeakObjectPtr<class ULocalLightComponent> Light;float Full=0;bool bStays=false;};
 	struct FShine {TWeakObjectPtr<class UMaterialInstanceDynamic> Skin;FMaterialParameterInfo By;float Full=0;FString Bar;}; // Bar: which of the clock's (digit and letter), or "radio"
 	void Pose(FBody& B,float Dt);
 	void Hear(float From,float To);   // the sounds of the act between two of its moments
-	UAnimSequence* Clip(FBody& B,const FString& Name) const;
 	const FBody* Things() const;      // what they touch, and his eyes
-	const WWRoomKit::FStage* On=nullptr;
+	TSharedPtr<const WWRoomKit::FStage> On;
 	TWeakObjectPtr<AActor> Set;       // everything in it hangs on this one
 	TWeakObjectPtr<class ACameraActor> Eye;
 	TArray<FBody> Bodies;

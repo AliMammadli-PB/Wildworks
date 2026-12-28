@@ -281,6 +281,7 @@ public:
 	UPROPERTY() int32 CallNight=-1; // the last night whose 23:16 is behind him (GenesisSignal.cpp),
 	UPROPERTY() int32 Missed=0;     // how often running the voice was lost,
 	UPROPERTY() int32 Kept2316=0;   // and how often it was kept to its end
+	UPROPERTY() float ChatAt=-99;   // the hour at which he last talked with Rauf over the radio, since the first midnight
 	bool bCut=false; // these seconds no generator gives anything: it is 23:16
 	UPROPERTY() TArray<FGXBed> Outer; // the rich beds far out, found once like the others
 	UPROPERTY() TArray<FGXBed> Places; // what the crew left behind; Item is not used

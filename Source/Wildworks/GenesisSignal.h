@@ -31,6 +31,12 @@ public:
 	int32 ShelfNow();   // the shelf of the building list on which lies what is asked for, once for each such thing; else -1
 	bool Stills() const {return Fell>0;} // it is dark, the night is about to begin again
 	FString Goal() const;
+	// The radio in his hand: a tap of its key takes it out and puts it away, and Rauf talks over it by day too; held, the key turns the crank.
+	bool InHand() const {return bOpen;}
+	float HandUp() const {return Up;}
+	float Cranks() const {return Crank1;}     // 1: the right hand is on the crank
+	bool Grip(int32 Side,FTransform& Out) const; // where that hand holds it, before the eye
+	void PutAway() {bOpen=false;}
 	bool Shows(FVector& At,FString& What) const; // where the next step is, or what he lacks once he has failed twice
 	FString UnitSays(const FGXUnit& U) const; // the line under the crosshair at the radio
 	// ---- GenesisTrail.cpp: what stands on the island for it, and the order of its steps after the first night
@@ -66,7 +72,10 @@ private:
 	const FGXUnit* Radio() const;
 	EWhy Lacks() const;
 	double WoodLasts() const; // until which hour the generators beside the radio run, in Hours
+	bool MayHold() const;
 	bool MayCrank() const;
+	void ChatTick(float Dt);
+	const struct FGXChat* NextChat() const; // what Rauf would say now
 	void CrankTick(float Dt);
 	void CallTick(float Dt);
 	void Begin();
@@ -95,6 +104,8 @@ private:
 	float Stored() const; // of the fullest line, kW seconds
 	bool Reads(bool bStation) const; // the reader runs, on enough
 
+	bool bOpen=false,bKey=false; // it is out; the key is down
+	float KeyFor=0,OpenFor=0,Crank1=0,Calls=0; // seconds the key is held, and it has been out; Calls: until it crackles in the pocket again
 	bool bCranks=false,bFed=false,bWaits=false,bWarned=false,bFell=false;
 	float Cranked=0;     // seconds in this pull
 	float Left=Reserve;  // what the radio still has in it

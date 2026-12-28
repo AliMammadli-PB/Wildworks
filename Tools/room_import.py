@@ -1,13 +1,14 @@
 """The room a scene of the story is played in (Art/genesis/room) to /Game/Genesis/Room, for FGXRoom (Source/Wildworks/GenesisRoom.cpp):
-  <Body>.glb (NigarHere, EliHere, EliShade, RaufHere, RoomProps)  bones and clips: /Game/Genesis/Room/<Body> and <Body>_<Act> for each clip; how its shapes go (acts.json, Tools/room_acts.py) becomes curves of the clip
+  <Body>.glb (NigarHere, EliHere, EliShade, RaufHere, RaufCap, RaufHair, RoomProps)  bodies of bones: /Game/Genesis/Room/<Body>. How they move does not come in: the game reads it from Content/Genesis/Stages (Tools/reel.py)
   GX_Room*.glb                                          what stands still: /Game/Genesis/Room/Set/GX_Room*; a file of several meshes (GX_RoomShell, Tools/room_split.py) gives one of each, by its own name
+  Art/genesis/stages/<stage>/Props.glb and GX_*.glb     the things that move on another scene's stage, /Game/Genesis/Room/<stage>/Props, and what stands still there, /Game/Genesis/Room/Set/GX_*
 Every slot gets an instance of a material by its name: glass, tea (what is poured), strands of hair (Tel), the night and the rain outside (Tools/room_night.py), and all the rest by its four pictures. -wwonly=<name> brings in one alone.
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/room_import.py -unattended -RenderOffscreen -nosound"""
 import json, struct, sys
 import unreal as u
 from pathlib import Path
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/room', '/Game/Genesis/Room'
-BODIES = ('NigarHere', 'EliHere', 'EliShade', 'RaufHere', 'RoomProps')
+BODIES = ('NigarHere', 'EliHere', 'EliShade', 'RaufHere', 'RaufCap', 'RaufHair', 'RaufVest', 'RoomProps', 'Props')
 GLASS, WET, OWN = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water'), ('Tea', 'Stream'), {'Night': 'night', 'Rain': 'rain'}
 LIGHT = 100.   # what shines with 1 in Blender shines with 100 candela a square metre here, as the lamps of GenesisRoom.cpp do
 lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
@@ -85,7 +86,7 @@ def read(f):   # which pictures each slot has: the importer names them after the
         out[m['name']] = dict(Colour=im(p.get('baseColorTexture')), Normals=im(m.get('normalTexture')), Shine=im(p.get('metallicRoughnessTexture')), Shines=im(m.get('emissiveTexture')), light=m.get('emissiveFactor', [0, 0, 0]),
                               glow=m.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1.) * LIGHT * any(m.get('emissiveFactor', ())), tint=p.get('baseColorFactor', [1, 1, 1, 1]), rough=p.get('roughnessFactor', 1.), metal=p.get('metallicFactor', 1.),
                               cut=m.get('alphaMode') in ('MASK', 'BLEND'))
-    return out, [a.get('name', '') for a in j.get('animations', ())], [n['name'] for n in j['nodes'] if 'mesh' in n]
+    return out, {k for m in j['meshes'] for k in m.get('extras', {}).get('targetNames', ())}, [n['name'] for n in j['nodes'] if 'mesh' in n]
 
 def dress(short, slots, info, pics):   # an instance for every slot
     for s in slots:
@@ -110,34 +111,24 @@ def dress(short, slots, info, pics):   # an instance for every slot
         lib.update_material_instance(x); eal.save_loaded_asset(x, False); s.set_editor_property('material_interface', x)
     return slots
 
-MOVED = json.loads((SRC / 'acts.json').read_text(encoding='utf-8'))['acts'] if (SRC / 'acts.json').exists() else {}
-def straight(v, off=.004):   # the keys a curve needs, if between two it goes straight
-    keep, todo = {0, len(v) - 1}, [(0, len(v) - 1)]
-    while todo:
-        a, b = todo.pop(); far, k = max(((abs(v[i] - v[a] - (v[b] - v[a]) * (i - a) / (b - a)), i) for i in range(a + 1, b)), default=(0, 0))
-        if far > off: keep.add(k); todo += [(a, k), (k, b)]
-    return sorted(keep)
-def curves(clip, of):   # how the shapes of the body go in this clip, 30 to the second
-    for name, v in of.items():
-        assert u.AnimationLibrary.add_curve(clip, name, u.RawCurveTrackTypes.RCT_FLOAT, False) is not False, name; at = straight(v); u.AnimationLibrary.add_float_curve_keys(clip, name, [k / 30. for k in at], [float(v[k]) for k in at])
-        got = u.AnimationLibrary.get_float_keys(clip, name); assert len(got[0]) == len(at), f'{clip.get_name()}: {name} has {len(got[0])} keys, not {len(at)}'
 n = 0
-for f in sorted(SRC.glob('*.glb')):
-    name = f.stem.removeprefix('GX_') if f.stem.removeprefix('GX_') in BODIES else f.stem
-    if only and only != name: continue
+for f in sorted(SRC.glob('*.glb')) + sorted((SRC.parent / 'stages').glob('*/*.glb')):
+    name = f.stem.removeprefix('GX_') if f.stem.removeprefix('GX_') in BODIES else f.stem; stage = f'{f.parent.name}/' if f.parent != SRC else ''; body = name in BODIES
+    if only and only not in (name, stage + name, stage.strip('/')): continue
+    if body: name = stage + name
     assert f.stat().st_size > 1000, f'{f.name} is only a pointer: git lfs pull'
-    info, clips, parts = read(f); body = name in BODIES; raw = f'{DEST}/Raw/{name}'; parts = [name] if body or len(parts) < 2 else parts
-    acts = {c.replace('|', '_').removeprefix(f'{name}_') for c in clips} if body else set()
-    for old in ([f'{DEST}/{name}'] if body else [f'{DEST}/Set/{p}' for p in parts]) + [f'{DEST}/{name}_{a}' for a in acts]:
+    info, shapes, parts = read(f); raw = f'{DEST}/Raw/{name}'; parts = [name] if body or len(parts) < 2 else parts
+    clips = [str(d.package_name) for d in reg.get_assets_by_path(DEST, recursive=False) if body and str(d.asset_name).startswith(f'{name}_')]   # of the time when they came in too
+    for old in ([f'{DEST}/{name}'] if body else [f'{DEST}/Set/{p}' for p in parts]) + clips:
         assert not eal.does_asset_exist(old) or eal.delete_asset(old), f'{old} does not go: close the editor, take Content/Genesis/Room away (this script makes all of it) and run again'
         left = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir())) / f'{old.removeprefix("/Game/")}.uasset'
         if left.exists(): left.unlink(); reg.scan_paths_synchronous([DEST], True)
     if eal.does_directory_exist(raw): eal.delete_directory(raw)
     t = u.AssetImportTask(); t.filename, t.destination_path = str(f), raw; t.automated = t.replace_existing = t.save = True; tools.import_asset_tasks([t])
-    got = [d.get_asset() for d in reg.get_assets_by_path(raw, recursive=True)]; pics = {a.get_name(): a for a in got if isinstance(a, u.Texture2D)}; said = []
+    got = [d.get_asset() for d in reg.get_assets_by_path(raw, recursive=True)]; pics = {a.get_name(): a for a in got if isinstance(a, u.Texture2D)}
     meshes = {a.get_name(): a for a in got if isinstance(a, u.SkeletalMesh if body else u.StaticMesh)}; assert len(meshes) == len(parts), f'{name}: {len(parts)} meshes in the file, came {sorted(meshes)}'
     for part in parts:
-        mesh = meshes[part] if len(parts) > 1 else next(iter(meshes.values())); kind = 'materials' if body else 'static_materials'; mesh.set_editor_property(kind, dress(name, list(mesh.get_editor_property(kind)), info, pics))
+        mesh = meshes[part] if len(parts) > 1 else next(iter(meshes.values())); kind = 'materials' if body else 'static_materials'; mesh.set_editor_property(kind, dress(name.replace('/', '_'), list(mesh.get_editor_property(kind)), info, pics))
         if not body:
             for k, m in enumerate(mesh.get_editor_property(kind)):   # the light of a lamp hangs inside its bulb and its glass: they throw no shadow, or the room is dark
                 if str(m.get_editor_property('material_interface').get_name()).split('_')[-1] in GLASS + WET + ('Bulb',):
@@ -146,11 +137,6 @@ for f in sorted(SRC.glob('*.glb')):
             sms.remove_collisions(mesh); s = sms.get_nanite_settings(mesh); s.enabled = mesh.get_num_triangles(0) > 3000 and not any(w in k for k in info for w in GLASS + WET + tuple(OWN)); sms.set_nanite_settings(mesh, s, apply_changes=True)
         eal.save_loaded_asset(mesh, False); assert eal.rename_asset(mesh.get_path_name(), f'{DEST}/{part}' if body else f'{DEST}/Set/{part}'); e, c = mesh.get_bounds().box_extent, mesh.get_bounds().origin
         u.log_warning(f'WW room {part}: {2 * e.x:.0f} x {2 * e.y:.0f} x {2 * e.z:.0f} cm about ({c.x:.0f}, {c.y:.0f}, {c.z:.0f})')
-    for a in (x for x in got if isinstance(x, u.AnimSequence)):
-        act = max((c for c in acts if a.get_name() == c or a.get_name().endswith(f'_{c}')), key=len, default=None); assert act, f'{name}: a clip nobody asked for: {a.get_name()}, not among {sorted(acts)}'
-        long, of = MOVED.get(act, {}).get('long', a.get_play_length()), MOVED.get(act, {}).get('curves', {}).get(name, {}); assert abs(a.get_play_length() - long) < .05, f'{name}_{act}: {a.get_play_length():.2f} s, moved for {long}'
-        curves(a, of); eal.save_loaded_asset(a, False); assert eal.rename_asset(a.get_path_name(), f'{DEST}/{name}_{act}'); said.append(f'{act} {long:.2f} s, {len(of)} curves'); acts.discard(act)
-    assert not acts, f'{name}: no clip came for {sorted(acts)}'
-    if body: want = {k for a in MOVED.values() for k in a['curves'].get(name, {}) if k[0] != '_'}; has = {str(m) for m in mesh.get_all_morph_target_names()}; assert want <= has, f'{name}: no shapes {sorted(want - has)[:9]} among {len(has)}'
-    n += 1; u.log_warning(f'WW room {name}: slots {sorted(info)}, clips {said}')
+    if body: has = {str(m) for m in mesh.get_all_morph_target_names()}; assert shapes <= has, f'{name}: no shapes {sorted(shapes - has)[:9]} among {len(has)}'
+    n += 1; u.log_warning(f'WW room {name}: slots {sorted(info)}, {len(shapes)} shapes')
 u.log_warning(f'WW room import done: {n}')

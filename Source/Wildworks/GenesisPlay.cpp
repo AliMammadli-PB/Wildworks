@@ -664,6 +664,7 @@ void UGenesisSession::Command(int32 Key)
 	if(NoteKey(Key))return;
 	if(MapKey(Key))return;
 	if(Key==31){Signal->Knock();return;}
+	if(Signal->InHand()&&!IsModal()&&(Key==20||Key==19||Key==17)){Signal->PutAway();C->Sound(C->PickSounds,.25f);if(Key==20)return;} // the hands are wanted for something else
 	if((Aboard||Driving>=0)&&!IsModal()&&Key==1){SeaUse();return;}
 	if(Key==1&&!IsModal()&&LadderUse())return;
 	if(Climbing()&&!IsModal()&&(Key==2||Key==17||Key==19||Key==24||(Key==20&&!Title)))return; // both hands are on the rungs

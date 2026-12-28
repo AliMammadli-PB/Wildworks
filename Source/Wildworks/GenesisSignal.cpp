@@ -362,7 +362,9 @@ void FGXSignal::CallTick(float Dt)
 			return;
 		}
 		// At the gate under the lighthouse 23:15 waits for him.
-		if (Has(TEXT("S.lastfire"))&&Now>=HourAt(WaitAt)&&Spots.Contains("Gate")&&FVector::DistSquared2D(Spot(TEXT("Gate")),C->GetActorLocation())<9000.*9000) {SetClock(HourAt(WaitAt)+.0005);bWaits=true;return;}
+		if (Now<HourAt(WaitAt)) Waited=0;
+		// On the way there too, for half an hour: from his fire it took longer than the night lasts, and whoever had not known the way lost a day (T181).
+		if (Has(TEXT("S.lastfire"))&&Now>=HourAt(WaitAt)&&Spots.Contains("Gate")&&(Waited<1800||FVector::DistSquared2D(Spot(TEXT("Gate")),C->GetActorLocation())<9000.*9000)) {Waited+=Dt;SetClock(HourAt(WaitAt)+.0005);bWaits=true;return;}
 		if (Now>=HourAt(CallAt)) Begin();
 		return;
 	}
@@ -402,8 +404,11 @@ void FGXSignal::FireTick(float Dt)
 	const FGXUnit* Fire=nullptr;
 	const bool bLast=Has(TEXT("S.reserve"))&&!Has(TEXT("S.lastfire")),bFirst=!Has(TEXT("S.whole"))&&Of<19.9;
 	// When the words have been heard and there is no bed, he falls asleep where he sits. The first time he dreams.
-	const bool bRests=Has(TEXT("S.whole"))&&S->CallNight>=Night()&&Of>=CallAt&&Of<29.4&&!bLast&&(!Has(TEXT("S.dream"))||!Stands("Bed"));
-	if (((bHour&&!Has(TEXT("S.auto")))||bRests||(bLast&&Of>=19.5&&Of<CallAt+.1)||bFirst)&&Has(TEXT("S.power"))&&CutFor<0&&Fell<=0&&!Home.Frozen())
+	// On the last shore he sits by the fire every night, until the boat has gone.
+	const auto* Last1=Has(TEXT("S.stayed"))&&!Has(TEXT("S.end"))?ShoreFire():nullptr;
+	const bool bShore=Last1&&FVector::DistSquared2D(Last1->Pos,Me)<600.*600;
+	const bool bRests=!bShore&&Has(TEXT("S.whole"))&&S->CallNight>=Night()&&Of>=CallAt&&Of<29.4&&!bLast&&(!Has(TEXT("S.dream"))||!Stands("Bed"));
+	if (((bHour&&!Has(TEXT("S.auto")))||bRests||(bLast&&Of>=19.5&&Of<CallAt+.1)||bFirst||(bShore&&Of>=19&&Of<30))&&Has(TEXT("S.power"))&&CutFor<0&&Fell<=0&&!Home.Frozen())
 		for (const auto& U:S->Units) if (U.Kind=="Campfire"&&U.Live&&FVector::DistSquared2D(U.Pos,Me)<FMath::Square(WWSignal::Fireside+(Shade?140:0))) {Fire=&U;break;}
 	const bool bStill=Fire&&C->GetVelocity().Size2D()<30&&!Home.IsModal();
 	Sat=bStill?Sat+Dt:0;
@@ -432,7 +437,8 @@ void FGXSignal::FireTick(float Dt)
 		return;
 	}
 	Shade=Fire->Id;
-	const FVector Over=Home.Land(Fire->Pos+(Fire->Pos-Me).GetSafeNormal2D()*145); // his eyes are on the fire from there
+	const auto* Seat=bShore?Props.FindRef("ShoreStump").Get():nullptr;
+	const FVector Over=Seat?Seat->GetActorLocation():Home.Land(Fire->Pos+(Fire->Pos-Me).GetSafeNormal2D()*145); // his eyes are on the fire from there
 	auto* Look=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/People/GX_RaufSits.GX_RaufSits"),nullptr,LOAD_NoWarn|LOAD_Quiet);
 	auto* Clip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Genesis/People/GX_RaufSitsClip.GX_RaufSitsClip"),nullptr,LOAD_NoWarn|LOAD_Quiet);
 	if (Look&&Over.Z>-1000000)
@@ -446,7 +452,7 @@ void FGXSignal::FireTick(float Dt)
 		if (Clip) M->PlayAnimation(Clip,true);
 		Rauf=A;
 		// What he sits on stays there when he is gone.
-		if (auto* Stump=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_SeatStump/StaticMeshes/GX_SeatStump.GX_SeatStump"),nullptr,LOAD_NoWarn|LOAD_Quiet))
+		if (auto* Stump=Seat?nullptr:LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_SeatStump/StaticMeshes/GX_SeatStump.GX_SeatStump"),nullptr,LOAD_NoWarn|LOAD_Quiet))
 		{
 			if (auto* Old=Props.FindRef("Stump").Get()) Old->Destroy();
 			auto* Under1=Home.Spawn("Cube",Over,float(A->GetActorRotation().Yaw),true);
@@ -561,6 +567,7 @@ void FGXSignal::Tick(float Dt)
 	if (!bLaid) Lay();
 	if (Home.Dead>0||Home.Sleep>0) {if (CutFor>=0) {CutFor=-1;S->bCut=false;}return;}
 	BlazeTick(Dt);
+	if (Has(TEXT("S.stayed"))&&!Has(TEXT("S.end"))) if (auto* Burns=ShoreFire()) {Burns->Fuel=FMath::Max(Burns->Fuel,300.f);Burns->Live=true;}
 	if (bDream) {if (Home.Waking<=0&&Home.Voice<=0) {bDream=false;Home.Story->Play(TEXT("yuxu"));}return;}
 	CrankTick(Dt);
 	CallTick(Dt);
@@ -606,7 +613,23 @@ FString FGXSignal::Goal() const
 bool FGXSignal::Shows(FVector& Spot1,FString& What) const
 {
 	if (!On()||Fell>0||CutFor>=0) return false;
-	if (Has(TEXT("S.whole"))) return Target(Spot1,What);
+	if (Has(TEXT("S.whole")))
+	{
+		if (!Target(Spot1,What)) return false;
+		// The way under the lighthouse is on the far side of its rock: the mark leads round it, not through it.
+		if (Has(TEXT("S.lastfire"))&&!Has(TEXT("S.tower")))
+		{
+			const FVector Mid=Home.TowerAt.GetLocation(),Mine=C->GetActorLocation()-Mid;
+			const float Turn=FMath::FindDeltaAngleDegrees(float(Mine.Rotation().Yaw),float((Spot1-Mid).Rotation().Yaw));
+			if (FMath::Abs(Turn)>40)
+			{
+				const FVector Past=FRotator(0,Mine.Rotation().Yaw+FMath::Sign(Turn)*FMath::Min(50.f,FMath::Abs(Turn)-15),0).Vector()*27000;
+				Spot1=FVector(Mid.X+Past.X,Mid.Y+Past.Y,Spot1.Z+300);
+				What=GX("Qayanın arxasına dolan","Go round the rock","Kayanın arkasına dolan");
+			}
+		}
+		return true;
+	}
 	if (S->Missed<2)
 	{
 		if (!Has(TEXT("S.way"))||Has(TEXT("S.power"))) return false;
@@ -647,7 +670,7 @@ void FGXSignal::Draw(AWWHUD& H,float W,float K)
 	if (Home.IsModal()||!On()) return;
 	if (bWaits)
 	{
-		P.Write(TEXT("23:15"),W/2,150,44,Copper,TEXT("SemiBold"),1);
+		P.Write(TEXT("23:15"),W/2,150,Has(TEXT("S.lastfire"))?30:44,Copper,TEXT("SemiBold"),1); // smaller on the long way to the lighthouse
 		P.Write(GX("Saat səni gözləyir","The clock is waiting for you","Saat seni bekliyor"),W/2,190,20,Text,nullptr,1);
 	}
 	if (const auto* R=Radio();CutFor>=0&&!Tonight.IsNone()&&Tonight!="s18.fire"&&!(R&&R->Live)&&Left>0)

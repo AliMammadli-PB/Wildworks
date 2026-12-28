@@ -1064,6 +1064,7 @@ void UGenesisSession::Grows()
 // A loss that nobody explains looks like a fault of the game. Soon: it has not happened yet and can still be helped.
 void UGenesisSession::Danger(FName By,bool bSoon)
 {
+	if (bSoon&&(By=="Wolf"||By=="Boar"||By=="Stag")&&(Aboard||C->bSwim)) return; // none of them follows him onto the water
 	if (bSoon&&By=="Tree") SelfUnder=C->GetActorLocation(); // it only leans: he shouts when it comes (Self, tree.falls)
 	else if (bSoon) Self(By=="Wolf"?FName("wolf.near"):FName("boar.warns"));
 	else if (By=="Water") Self("swim.tired");

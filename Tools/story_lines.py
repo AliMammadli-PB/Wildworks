@@ -62,6 +62,7 @@ def line(who, *w): return ('Line', '', who, 0, w)
 def radio(who, *w): return ('Radio', '', who, 0, w)
 def cap(*w): return ('Cap', '', '', 0, w)                                          # a sound, in brackets
 def title(long, *w): return ('Title', '', '', long, w)                             # words in the middle of the screen
+def read(long, *w): return ('Read', '', '', long, ('', *w))                         # what is written in the picture, for those who play in another language: English, Turkish. In Azerbaijani the picture says it itself
 def press(key, late, *w): return ('Press', key, '', late, w)                       # late: he does it himself after so many seconds; 0: it waits
 def hold(key, long, *w): return ('Hold', key, '', long, w)
 def wait(long): return ('Wait', '', '', long, ('', '', ''))
@@ -153,7 +154,7 @@ SCENES = {
   line(A, 'Bəs qapını kim döyürdü?', 'Then who was knocking at the door?', 'Peki kapıyı kim çalıyordu?'), sound('Signal_metal', .8), cap('(Rauf dəmiri döyür: iki tez, bir gec)', '(Rauf knocks on the metal: two quick, one late)', '(Rauf demire vuruyor: ikisi çabuk, biri geç)'),
   line(R, 'Nigar çoxdan sahildədir. Səni gözləyir.', 'Nigar has been ashore for a long time. She is waiting for you.', 'Nigar çoktan sahilde. Seni bekliyor.'),
   shot('H22b', 'Divarda əl ilə yazı: “Mayakı elə işə sal ki, sən gedəndən sonra da yansın. İşıq olsa, dənizdəki evi tapar.” Yanında pəncərədən dənizin o üzündə bir işıqlı nöqtə. (Yazı oyunda altyazı kimi də verilir.)', 5),
-  title(5, 'Mayakı elə işə sal ki, sən gedəndən sonra da yansın. İşıq olsa, dənizdəki evi tapar.', 'Start the lighthouse so that it burns on when you are gone. With a light, whoever is at sea finds home.', 'Feneri öyle çalıştır ki sen gittikten sonra da yansın. Işık olursa denizdeki evi bulur.'),
+  read(5, 'Start the lighthouse so that it burns on when you are gone. With a light, whoever is at sea finds home.', 'Feneri öyle çalıştır ki sen gittikten sonra da yansın. Işık olursa denizdeki evi bulur.'),
   shot('H23', 'Panel yaxından: dörd böyük qol/düymə, 23:15 göstərən mexaniki saat, sönük “Müstəqil qidalanma” lampası, Əlinin əli.', 5),
   title(1.6, '23:15', '23:15', '23:15'),
   press('Take', 0, '200 kW ilə şlüzü aç', 'Open the sluice with 200 kW', '200 kW ile savağı aç'), sound('Signal_relay'), press('Take', 0, 'Ehtiyatı başlanğıc mühərrikinə ver', 'Give the reserve to the starting motor', 'Yedek gücü marş motoruna ver'), sound('Signal_relay'),
@@ -166,7 +167,7 @@ SCENES = {
   around('Audio/rain_heavy', .35), shot('H25a', 'Sahil 4, gerçək gecə, fırtına. Eyni masa, üç stəkandan BUĞ QALXIR (oyunda ilk dəfə). Əli tək, radio masada, yanında kağız: “Tez qayıdıram. Çayı soyutma. 28!”', 5), cap('(kağız: “Tez qayıdıram. Çayı soyutma. 28!”)', '(the note: “Back soon. Keep the tea warm. 28!”)', '(kâğıt: “Çabuk dönerim. Çayı soğutma. 28!”)'),
   radio(R, 'Çay qoy, gəlirəm!', 'Put the tea on, I am coming!', 'Çay koy, geliyorum!'),
   shot('H25b', 'Açıq növbə dəftəri yaxından, əl yazısı, üç sətir: “Rauf: batırıq. Zarafat. Radionu 1 dəqiqə söndürdüm.”', 4),
-  title(4, 'Dəftərdə üç dəfə: “Rauf: batırıq. Zarafat. Radionu 1 dəqiqə söndürdüm.”', 'Three times in the log: “Rauf: we are sinking. A joke. Switched the radio off for a minute.”', 'Defterde üç kez: “Rauf: batıyoruz. Şaka. Telsizi 1 dakika kapattım.”'),
+  read(4, 'Three times in the log: “Rauf: we are sinking. A joke. Switched the radio off for a minute.”', 'Defterde üç kez: “Rauf: batıyoruz. Şaka. Telsizi 1 dakika kapattım.”'),
   shot('H25c', 'Fırtınada kiçik qayıqda Rauf və Nigar, ayaqlarının altında su. Rauf öz narıncı jiletini Nigara geyindirib kəmərini sıxır, gülümsəyir. Bortda turbin nişanı.', 6), wait(2.5),
   shot('H25d', 'Sahil 4: rəqəmli saat 23:16, radio, Əlinin üzü yan tərəfdən, gülür.', 3),
   radio(R, 'Sahil dörd, çay qoy, batırıq!', 'Coast Four, put the tea on, we are sinking!', 'Sahil dört, çay koy, batıyoruz!'), line(A, 'Rauf, efiri zibilləmə.', 'Rauf, do not litter the air.', 'Rauf, telsizi meşgul etme.'),
@@ -174,7 +175,7 @@ SCENES = {
   shot('H25e', 'Qayıqda: radionun şkalası sönüb, Nigar əlini ona uzadıb, ağzı açıq. Rauf ona gülümsəyib fənəri götürür. Dalğa.', 5), wait(2.5),
   around('Audio/rain_roof', .3), shot('H25f', 'Sahil 4: üstü örtülü üç stəkan, buğ yoxdur. Tort üçün boş yer. Saat 23:56.', 4), press('Knock', 6, 'İki dəfə döy', 'Knock twice', 'İki kez vur'), wait(6),
   cap('(sükut. Heç nə)', '(silence. Nothing)', '(sessizlik. Hiçbir şey)'), title(2.4, 'Qırx dəqiqə sonra', 'Forty minutes later', 'Kırk dakika sonra'), cap('(uzaqda bir işıq: ikisi tez, biri gec)', '(far off a light: two quick, one late)', '(uzakta bir ışık: ikisi çabuk, biri geç)'),
-  shot('H25g', 'Kağızın arxası yaxından: “Raufun qayığındayam. Tort sürprizdir.” Döşəmədə sınmış stəkan.', 4), title(3, '“Raufun qayığındayam. Tort sürprizdir.”', '“I am on Rauf\'s boat. The cake is a surprise.”', '“Rauf\'un teknesindeyim. Pasta sürpriz.”'),
+  shot('H25g', 'Kağızın arxası yaxından: “Raufun qayığındayam. Tort sürprizdir.” Döşəmədə sınmış stəkan.', 4), read(3, '“I am on Rauf\'s boat. The cake is a surprise.”', '“Rauf\'un teknesindeyim. Pasta sürpriz.”'),
   around('Audio/rain_heavy', .4), shot('H25h', 'Gecə dənizi, fırtına: Əli kiçik qayıqdan əyilib suda jiletli Nigarın əlindən tutur. Uzaqda bir fənər sönür.', 6), cap('(ikisi tez... üçüncü gəlmir)', '(two quick... the third does not come)', '(ikisi çabuk... üçüncü gelmiyor)'), wait(2.5),
   around('Genesis/Wind', .14), shot('H25i', 'Səhər, sakit dəniz: suyun üstündə yalnız yun papaq və yaş hədiyyə qutusu üzür.', 5), wait(3), black(1.5),
   shot('H26', 'Mayakın içi: Rauf qapının sürgüsündə, qapının arxasından ağ işıq gəlir.', 4), line(A, 'Mən səni eşitmişdim.', 'I had heard you.', 'Ben seni duymuştum.'), line(R, 'Bilirəm.', 'I know.', 'Biliyorum.'), wait(3),
@@ -184,7 +185,7 @@ SCENES = {
   shot('H26c_1', 'Yaşıl lampa və köhnə ekranda GENESIS-in xətti', 2.5), shot('H26c_2', 'Ürək cihazı, üstündə GENESIS yazılıb', 5.5), sound('Signal_beep', .35),
   shot('H26a_1', 'Tavandan metal qaba düşən damcı', 2), shot('H26a_2', 'Dərman damcısı (sistem)', 2.5), sound('Signal_drop', .8),
   shot('H26b_1', 'Çarpayının ayağında paslı lövhəcik “4”', 2), shot('H26b_2', 'Təmiz lövhəcik “Otaq 4”', 3),
-  shot('H26d_1', 'Yeddi paslı çarpayı, divarda yeddi cizgi', 3.5), shot('H26d_2', 'Çarpayıdan asılan həkim vərəqi: “Hər axşam 23:16”, yeddi dolu sətir, qadın əli səkkizincini yazır', 10),  cap('(vərəq: “Oyatmaq üçün: tanış səslər və əşyalar. Hər axşam 23:16”)', '(the chart: “To wake him: familiar voices and things. Every evening, 23:16”)', '(çizelge: “Uyandırmak için: tanıdık sesler ve eşyalar. Her akşam 23:16”)'),
+  shot('H26d_1', 'Yeddi paslı çarpayı, divarda yeddi cizgi', 3.5), shot('H26d_2', 'Çarpayıdan asılan həkim vərəqi: “Hər axşam 23:16”, yeddi dolu sətir, qadın əli səkkizincini yazır', 10),  read(4, '(the chart: “To wake him: familiar voices and things. Every evening, 23:16”)', '(çizelge: “Uyandırmak için: tanıdık sesler ve eşyalar. Her akşam 23:16”)'),
   shot('H26e_1', 'Radio və xışıltı', 2), shot('H26e_2', 'Ağ xalat, döş nişanı “Dr. İlkin”, telefonla danışır', 5.5), sound('Signal_alarm', .22),
   shot('H26f_1', 'Fırlanan yeddinci lent', 2), shot('H26f_2', 'Maskanın altında tərpənən dodaqlar', 4.5), sound('Signal_steps', .5),   # her steps in the corridor: seven, and one more (s15.way1); her hands come with the last
   shot('H26g_1', 'Budaqdan asılan yaş jilet, sıxılmış kəmər', 2), shot('H26g_2', 'Dizinin üstündə jilet saxlayan qadın əlləri, narıncı şərf', 6),

@@ -251,15 +251,44 @@ void FGXSignal::Lay()
 			Dim->SetIntensityUnits(ELightUnits::Candelas);Dim->SetIntensity(9);Dim->SetAttenuationRadius(900);Dim->SetLightColor(FLinearColor(.45f,1,.6f));Dim->SetCastShadows(false);Dim->SetVisibility(false);
 			Dim->RegisterComponent();
 		}
-		// Where he stands on the rock when he comes out again, and where the boat waits: the last dry ground before the water, straight out from its door.
-		FVector Out=Home.Land(Home.TowerAt.TransformPosition(FVector(900,0,60)));
-		for (double Far=900;Far<34000;Far+=200)
+		// The shore of the last choice, a fire and a boat with the burning lighthouse across the water. The rock has no dry sand at all, and he came to himself in the sea before a
+		// cliff (T181): it is the bay in the west of the island, the sand nearest to the lighthouse that sees it (measured on Art/island/out/height.r16, 13 m from the water).
 		{
-			const FVector P=Home.Land(Home.TowerAt.TransformPosition(FVector(Far,0,60)));
-			if (P.Z<-1000000||Home.InWater(P)) break;
-			Out=P;
+			double Sea=0,Deep1=0;
+			const bool bSea=Home.Afloat(FVector(-102000,64400,0),Sea,Deep1);
+			FVector Sand=FVector::ZeroVector;
+			// Nothing of his own and no tree there; a campfire may be the story's own, from the last time the game was loaded.
+			auto Bare=[&](const FVector& At1,double Room)
+			{
+				for (const auto& U:S->Units) if (U.Kind!="Campfire"&&FVector::DistSquared2D(U.Pos,At1)<FMath::Square(Room+260)) return false;
+				for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A) if (!A->bSpent&&FVector::DistSquared2D(A->GetActorLocation(),At1)<FMath::Square(Room)) return false;
+				return true;
+			};
+			for (int32 Pass=0;Pass<2&&Sand.IsZero();Pass++) for (int32 I=0;I<13&&Sand.IsZero();I++)
+			{
+				const double Y=64400+(I%2?1:-1)*((I+1)/2)*400;
+				for (double X=-99600;X<-95600&&bSea;X+=100)
+				{
+					const FVector P=Home.Land(FVector(X,Y,0));
+					if (P.Z<Sea+165) continue;
+					if (P.Z<Sea+260&&(Pass||(Bare(P,420)&&Bare(P+FVector(-1000,300,0),280)))) Sand=P;
+					break;
+				}
+			}
+			if (Sand.IsZero()) {Sand=Home.Land(Home.TowerAt.TransformPosition(FVector(900,0,60)));UE_LOG(LogTemp,Error,TEXT("GENESIS STORY FAIL: no sand for the last shore"));}
+			Spots.Add("Shore",Sand);
+			// Whoever looks over the fire at the lighthouse has the stump on his left and the boat on his right.
+			const FVector To=(Home.TowerAt.GetLocation()-Sand).GetSafeNormal2D(),Seat=Home.Land(Sand+FVector(To.Y,-To.X,0)*150);
+			if (auto* Sits=Found(TEXT("SeatStump"))) Home.Tidy("ShoreStump",Put(TEXT("ShoreStump"),Sits,Seat,float((Sand-Seat).Rotation().Yaw-90),true));
+			// The boat lies with its stern in the water, as steep as the sand is there.
+			FVector Keel=Sand;
+			for (double Far=300;Far<2600;Far+=50) {Keel=Home.Land(Sand+FVector(-Far,300,0));if (Keel.Z<Sea+22) break;}
+			const FVector Bow1=Home.Land(Keel+FVector(190,0,0)),Tail=Home.Land(Keel-FVector(190,0,0));
+			auto* Boat1=Put(TEXT("ShoreBoat"),Home.Model("Rowboat"),FVector(Keel.X,Keel.Y,(Bow1.Z+FMath::Max(Tail.Z,Sea-22))/2+18),0,true);
+			Boat1->SetActorRotation(FRotator(FMath::RadiansToDegrees(FMath::Atan2(Bow1.Z-FMath::Max(Tail.Z,Sea-22),380.)),0,4));
+			Home.Tidy("ShoreBoat",Boat1);
+			UE_LOG(LogTemp,Display,TEXT("WW 2316: the last shore at %s, %.0f cm over the sea, its boat at %s"),*Sand.ToCompactString(),Sand.Z-Sea,*Keel.ToCompactString());
 		}
-		Spots.Add("Shore",Out);
 		if (!bGate) UE_LOG(LogTemp,Error,TEXT("GENESIS STORY FAIL: no water to dive in round the lighthouse"));
 	}
 	for (const auto& One:WWTrail::All) if (!Spots.Contains(FName(One.Name))) UE_LOG(LogTemp,Error,TEXT("GENESIS STORY FAIL: no place for %s"),One.Name);
@@ -382,6 +411,13 @@ void FGXSignal::Shape1()
 			Props.Add("Plate4",A);
 		}
 	Show(TEXT("Plank"),!Has(TEXT("S.tower")));
+	// The last shore is there once he has been in the lighthouse; when he has gone, the boat is gone too.
+	for (const TCHAR* One:{TEXT("ShoreStump"),TEXT("ShoreBoat")}) if (auto* A=Props.FindRef(FName(One)).Get())
+	{
+		const bool bThere=Has(TEXT("S.stayed"))&&(!Has(TEXT("S.end"))||FCString::Strcmp(One,TEXT("ShoreBoat"))!=0);
+		A->SetActorHiddenInGame(!bThere);A->SetActorEnableCollision(bThere);
+	}
+	if (Has(TEXT("S.stayed"))&&!Has(TEXT("S.end"))&&Spots.Contains("Shore")&&!ShoreFire()) Home.AddUnit("Campfire",Spot(TEXT("Shore")),0);
 	if (auto* A=Props.FindRef("Gate").Get()) if (auto* L=A->FindComponentByClass<UPointLightComponent>()) L->SetVisibility(Has(TEXT("S.lastfire"))&&!Has(TEXT("S.end")));
 	// The well burns from the night its valve stood still until the filters are on it.
 	const auto* Rig=S->Units.FindByPredicate([](const FGXUnit& U){return U.Kind=="OilRig";});
@@ -422,6 +458,11 @@ void FGXSignal::Shape1()
 		}
 		Blaze.Reset();Tongues.Reset();
 	}
+}
+FGXUnit* FGXSignal::ShoreFire() const
+{
+	const FVector* At=Spots.Find("Shore");
+	return At?S->Units.FindByPredicate([At](const FGXUnit& U){return U.Kind=="Campfire"&&FVector::DistSquared2D(U.Pos,*At)<250.*250;}):nullptr;
 }
 // The fire of the well: tongues that leap and lean with the wind, embers, and a black column over them. A single great flame hung in the mast as a white sheet (T180).
 void FGXSignal::BlazeTick(float Dt)
@@ -538,6 +579,8 @@ void FGXSignal::StepTick()
 		if (Gone>90000) Once(TEXT("S.way2"),TEXT("s15.way2"));
 		else if (Gone>35000) Once(TEXT("S.way1"),TEXT("s15.way1"));
 	}
+	if (Has(TEXT("S.lastfire"))&&!Has(TEXT("S.tower"))&&C->bSwim&&!C->bUnder&&Home.ToastTime<=0&&Spots.Contains("Gate")&&FVector::DistSquared2D(Spot(TEXT("Gate")),C->GetActorLocation())<900.*900)
+		{Home.Feedback(FString::Printf(TEXT("%s   %s"),*WWKeySays("Crouch"),*GX("Basılı saxla: dal. Giriş aşağıdadır","Hold: dive. The way in is down there","Basılı tut: dal. Giriş aşağıda")));Home.ToastTime=4;}
 	if (Has(TEXT("S.lastfire"))&&!Has(TEXT("S.tower"))&&C->bUnder&&Spots.Contains("Gate")&&FVector::DistSquared(Spot(TEXT("Gate")),C->GetActorLocation())<1600.*1600) Once(TEXT("S.under"),TEXT("s21.under"));
 }
 bool FGXSignal::Hides(FName Kind) const
@@ -646,9 +689,12 @@ int32 FGXSignal::Reach() const
 		if (!Has(One.Needs)||Has(One.Done)||!Spots.Contains(FName(One.Name))) continue;
 		const FVector P=Spot(One.Name)+FVector(0,0,One.Rise);
 		if (FVector::DistSquared(P,Eye)>One.Reach*One.Reach) continue;
+		if (One.What==WWTrail::Gate&&(!C->bUnder||Home.Voice>0)) continue; // it is down there: from the surface the plank came away by itself, and her words under the water were never heard
 		// Close to it nobody has to aim.
 		if (((P-Eye).GetSafeNormal()|Look)>.62||FVector::DistSquared2D(P,Me)<130.*130) return One.What;
 	}
+	// The boat on the last shore asks the same as the fire.
+	if (const auto* A=Props.FindRef("ShoreBoat").Get();A&&!A->IsHidden()&&!Has(TEXT("S.end"))&&FVector::DistSquared2D(A->GetActorLocation(),Me)<330.*330) return WWTrail::Shore;
 	return 0;
 }
 FString FGXSignal::ReachSays(int32 What) const
@@ -767,21 +813,33 @@ void FGXSignal::SceneOver(const FString& Name,int32 Pick)
 		if (Spots.Contains("Shore"))
 		{
 			C->GetCharacterMovement()->StopMovementImmediately();
-			C->SetActorLocation(Spot(TEXT("Shore"))+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+6),false,nullptr,ETeleportType::TeleportPhysics);
+			const FVector Fire=Spot(TEXT("Shore")),To=(Home.TowerAt.GetLocation()-Fire).GetSafeNormal2D();
+			C->SetActorLocation(Home.Land(Fire-To*250)+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+6),false,nullptr,ETeleportType::TeleportPhysics);
 			C->bSwim=C->bUnder=false;C->Dive=0;
 			C->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-			if (auto* PC=C->GetController()) PC->SetControlRotation(FRotator(0,(Home.TowerAt.GetLocation()-Spot(TEXT("Shore"))).Rotation().Yaw+180,0));
+			if (auto* PC=C->GetController()) PC->SetControlRotation(FRotator(-6,To.Rotation().Yaw,0)); // over the fire, at the light that burns again
+			// His own boat has come with him: it lies in the shallow water beside.
+			if (!S->Boat.IsNone()&&!Home.Aboard)
+				for (double Far=600;Far<3600;Far+=50)
+				{
+					const FVector P=Fire+FVector(-Far,-1500,0);
+					double Level=0,Deep=0;
+					if (!Home.Afloat(P,Level,Deep)||Deep<75) continue;
+					S->BoatAt=FVector(P.X,P.Y,Level);S->BoatYaw=90;Home.Moor();
+					break;
+				}
 		}
 		S->CallNight=Night();
 		Mark(TEXT("S.stayed")); // until he has chosen: whoever leaves the game here finds the choice again on the shore
+		S->Food=FMath::Max(S->Food,60.f);Shape1();
 		Home.SavePoint();Home.Checkpoint();Home.Save();
 		Home.Story->Play(TEXT("secim"));
 	}
 	else if (Name==TEXT("secim")) Home.Story->Play(Pick?TEXT("qayiq"):TEXT("ocaq"));
-	else if (Name==TEXT("ocaq")) {Home.PassTo(7);Home.Checkpoint();Home.Save();}
+	else if (Name==TEXT("ocaq")) {Home.PassTo(7);S->Food=FMath::Max(S->Food,55.f);Home.Checkpoint();Home.Save();}
 	else if (Name==TEXT("qayiq"))
 	{
-		Mark(TEXT("S.end"));Shape1();Home.PassTo(7);
+		Mark(TEXT("S.end"));Shape1();Home.PassTo(7);S->Food=FMath::Max(S->Food,55.f);
 		Home.SavePoint();
 		if (Home.MayLeave()) Home.ToTitle();
 	}

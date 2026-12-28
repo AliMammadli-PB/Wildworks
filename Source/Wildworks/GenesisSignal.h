@@ -42,6 +42,7 @@ public:
 	bool AtStation();        // E at the computer house
 	FString StationSays() const;
 	bool Hides(FName Kind) const; // not to be seen on the shelves yet
+	FGXUnit* ShoreFire() const; // the fire of the last shore
 	bool Burning() const {return Has(TEXT("S.fire1"))&&!Has(TEXT("S.filter"));} // the well is on fire
 	bool Stands(FName Kind) const {return S->Units.ContainsByPredicate([Kind](const FGXUnit& U){return U.Kind==Kind;});}
 	static bool Single(FName Kind) {return Kind=="Radio"||Kind=="Antenna"||Kind=="Reader";} // there is one of it
@@ -127,6 +128,6 @@ private:
 	void HangVest();
 	TWeakObjectPtr<class UPointLightComponent> Blaze; // the fire of the well: its light, its tongues, and when the next smoke goes up
 	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Tongues;
-	float BlazeAt=0;
+	float BlazeAt=0,Waited=0; // Waited: how long 23:15 has stood still for his way to the lighthouse
 	void BlazeTick(float Dt);
 };

@@ -76,7 +76,7 @@ int32 UGenesisSession::SeaKey() const
 	if (const int32 Way=AfterKey();Way) return Way;
 	if (const int32 Way=MineKey();Way||InMine(Me)) return Way;
 	if (const int32 Way=EndKey();Way) return Way;
-	if (Vessel.IsValid()&&FVector::DistSquared2D(Vessel->GetActorLocation(),Me)<340.*340&&FMath::Abs(Vessel->GetActorLocation().Z-Me.Z)<260) return 2;
+	if (Vessel.IsValid()&&FVector::DistSquared2D(Vessel->GetActorLocation(),Me)<460.*460&&FMath::Abs(Vessel->GetActorLocation().Z-Me.Z)<260) return 2;
 	double Level=0,Deep=0;
 	if (!Pocket().IsNone()&&Afloat(Me+Ahead*330,Level,Deep)&&Deep>55&&Me.Z-Level<420) return 1;
 	return 0;

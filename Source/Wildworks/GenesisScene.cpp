@@ -101,7 +101,7 @@ void FGXScene::Next()
 			}
 			continue;
 		}
-		Long=Waits(B)?-1:Is(B.Kind,TEXT("Wait"))||Is(B.Kind,TEXT("Title"))?B.Secs:Read+.35f;
+		Long=Waits(B)?-1:Is(B.Kind,TEXT("Read"))?FMath::Max(B.Secs,GXBeatWords(B).IsEmpty()?0.f:Read):Is(B.Kind,TEXT("Wait"))||Is(B.Kind,TEXT("Title"))?B.Secs:Read+.35f;
 		return;
 	}
 }
@@ -235,12 +235,13 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	if (&B!=&Beats[At]) return; // the new beat is drawn from the next frame on
 
 	// A soft dark foot under the words, so that they are read over any picture.
-	const bool bFoot=Is(B.Kind,TEXT("Line"))||Is(B.Kind,TEXT("Radio"))||Is(B.Kind,TEXT("Cap"))||Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold"));
+	const bool bFoot=Is(B.Kind,TEXT("Line"))||Is(B.Kind,TEXT("Radio"))||Is(B.Kind,TEXT("Cap"))||Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold"))||(Is(B.Kind,TEXT("Read"))&&!Words.IsEmpty());
 	if (bFoot&&(Now||Player)) for (int32 I=0;I<18;I++) P.Box(0,800+I*16,W,16,FLinearColor(0,0,0,.034f*(I+1)));
 	if (Since<Long||Long<0)
 	{
 		if (Is(B.Kind,TEXT("Line"))) Say(H,W,Home.Called(B.Who),Words);
 		else if (Is(B.Kind,TEXT("Radio"))) Say(H,W,Home.Called(B.Who)+TEXT("   /   ")+UGenesisSession::Written(TEXT("radio"),TEXT("radio"),TEXT("telsiz")),Words);
+		else if (Is(B.Kind,TEXT("Read"))) Say(H,W,FString(),Words); // at the foot: in the middle it lay over the writing itself (T182)
 		else if (Is(B.Kind,TEXT("Cap"))) H.Middle(Words,W/2,934,Smoky,1.25f);
 		else if (Is(B.Kind,TEXT("Title")))
 		{
@@ -273,7 +274,8 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 			P.Cap(FString::FromInt(I+1),W/2-394,Y);
 			P.Write(I?Two:One,W/2-330,Y,26,Text,bThis?TEXT("SemiBold"):nullptr);
 		}
-		P.Write(WWKeySays("Take")+UGenesisSession::Written(TEXT("   seç"),TEXT("   choose"),TEXT("   seç")),W/2,968,18,Smoky,nullptr,1);
+		if (Pick) P.Write(WWKeySays("Take")+UGenesisSession::Written(TEXT("   seç"),TEXT("   choose"),TEXT("   seç")),W/2,968,18,Text,nullptr,1);
+		else P.Write(TEXT("1  /  2")+UGenesisSession::Written(TEXT("   birini işarələ"),TEXT("   mark one of them"),TEXT("   birini işaretle")),W/2,968,18,Smoky,nullptr,1); // E did nothing before that, and no word said why
 	}
 
 	// Out of it: Escape, held.

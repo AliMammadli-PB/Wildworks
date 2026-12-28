@@ -157,8 +157,20 @@ void FGXSignal::Lay()
 		if (!Cloth) Cloth=Mesh(TEXT("/Game/Genesis/Found/CanopyHeath/StaticMeshes/CanopyHeath.CanopyHeath"));
 		Put(TEXT("Canopy"),Cloth,Lies,0,false)->SetActorRotation(FRotationMatrix::MakeFromZX(Up1,Gear).Rotator());
 		UE_LOG(LogTemp,Display,TEXT("WW 2316: the canopy lies at %s, the ground under it is even to %.0f cm"),*Lies.ToCompactString(),Least);
-		const FVector Half=Home.Land(FMath::Lerp(Start,Lies,.45));
-		VestAt=Half;bVestFell=false;VestTree=nullptr;
+		// Among the firs and the oaks, on dry ground: what grows in the fen on the way leans, and stands in water.
+		auto Woody=[&](const FVector& P)
+		{
+			for (int32 I=0;I<8;I++) if (const auto Kind=Isle->Biome(P+FRotator(0,45*I,0).Vector()*1400);Kind!=EWWBiome::OldWood&&Kind!=EWWBiome::Vale) return false;
+			for (int32 I=0;I<8;I++) if (Home.InWater(Home.Land(P+FRotator(0,45*I,0).Vector()*700))) return false;
+			return !Home.InWater(Home.Land(P));
+		};
+		const FVector Mid=FMath::Lerp(Start,Lies,.45);
+		FVector Half=Home.Land(Mid);
+		bool bWood=Woody(Mid);
+		for (double Far=500;Far<20000&&!bWood;Far+=500) for (int32 I=0;I<16&&!bWood;I++)
+			if (const FVector P=Mid+FRotator(0,22.5*I,0).Vector()*Far;Woody(P)) {Half=Home.Land(P);bWood=true;}
+		if (!bWood) UE_LOG(LogTemp,Display,TEXT("WW 2316: no dry wood for the jacket within 200 m of %s"),*Half.ToCompactString());
+		VestAt=Half;bVestFell=false;bVestWide=false;VestTree=nullptr;VestTrunk=FVector::ZeroVector;
 		Spots.Add("Vest",Half+FVector(0,0,8));
 		Put(TEXT("Vest"),Found(TEXT("Vest")),Half+FVector(0,0,8),0,false)->SetActorRotation(FRotator(90,0,0)); // on the ground, until there are trees round it to hang on
 	}
@@ -249,7 +261,8 @@ FString FGXSignal::Places() const
 	}
 	return All;
 }
-// Rauf's jacket hangs on the tree nearest to its place. The wide wood is only made of trees one can touch while he is near, so the tree is looked for when he comes.
+// Rauf's jacket hangs on the straight tree nearest to its place. The wide wood is only made of trees one can touch while he is near: so when he comes all of
+// those round the place are made so first, and the one that is chosen stays the one, also when it has been a picture again in between.
 void FGXSignal::HangVest()
 {
 	auto* Jacket=Props.FindRef("Vest").Get();
@@ -266,21 +279,47 @@ void FGXSignal::HangVest()
 		Unpeg();
 		return;
 	}
-	const double Now=FPlatformTime::Seconds();
-	if (Now<VestLook||FVector::DistSquared2D(C->GetActorLocation(),VestAt)>4500.*4500) return;
-	VestLook=Now+3;
-	AWWResourceNode* Tree=nullptr;
+	const double Now=FPlatformTime::Seconds(),Round1=bVestWide?2400:1400;
+	if (Now<VestLook||FVector::DistSquared2D(C->GetActorLocation(),VestAt)>FMath::Square(6900-Round1)) return; // from 70 m on they are given back
+	VestLook=Now+.25;
+	if (VestTrunk.IsZero()&&Home.Lend(VestAt,Round1,2)>0) return;
+	TArray<AWWResourceNode*> Trees;
 	for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
-		if (A->RequiredTool==EWWTool::Axe&&!A->bSpent&&A->TrunkRadius*A->GetActorScale3D().X>10&&FVector::DistSquared2D(A->GetActorLocation(),VestAt)<(Tree?FVector::DistSquared2D(Tree->GetActorLocation(),VestAt):3000.*3000)) Tree=*A;
+	{
+		if (A->RequiredTool!=EWWTool::Axe) continue;
+		if (!VestTrunk.IsZero()) {if (FVector::DistSquared2D(A->GetActorLocation(),VestTrunk)<50*50) {VestTree=*A;return;}}
+		else if (!A->bSpent&&A->TrunkRadius*A->GetActorScale3D().X>12&&FVector::DistSquared2D(A->GetActorLocation(),VestAt)<Round1*Round1) Trees.Add(*A);
+	}
 	auto* Isle=AWWIsland::Of(C);
-	if (!Tree||!Isle) return;
+	if (!VestTrunk.IsZero()||!Isle) return;
+	Trees.Sort([this](const AWWResourceNode& A,const AWWResourceNode& B){return FVector::DistSquared2D(A.GetActorLocation(),VestAt)<FVector::DistSquared2D(B.GetActorLocation(),VestAt);});
 	const int32 At=Isle->PlaceKind.IndexOfByKey(FName("Start"));
 	const FVector Start=At==INDEX_NONE?FVector::ZeroVector:Home.Land(Isle->PlaceAt[At]);
-	const FVector Trunk=Tree->Trunk?Tree->Trunk->GetComponentLocation():Tree->GetActorLocation(),Side=(Start-Trunk).GetSafeNormal2D();
-	FVector Hangs=FVector(Trunk.X,Trunk.Y,Home.Land(Trunk+Side*70).Z)+Side*34+FVector(0,0,168);
-	// Trunks are thick and thin: by its loop, on a peg in the bark.
-	if (FHitResult Bark;Tree->ActorLineTraceSingle(Bark,Hangs+Side*200,Hangs-Side*34,ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(GenesisVest),true))) Hangs=Bark.ImpactPoint+Side*7;
-	VestTree=Tree;
+	FVector Hangs,Side;
+	AWWResourceNode* Tree=nullptr;
+	for (auto* One:Trees)
+	{
+		// To the side he comes from if it can be, over dry ground he can stand on.
+		const FVector Foot=One->Trunk->GetComponentLocation(),Way=(Start-Foot).GetSafeNormal2D();
+		TArray<FVector> Nails;
+		for (const double Turn:{0.,40.,-40.,80.,-80.,120.,-120.,180.})
+		{
+			const FVector Out=Way.RotateAngleAxis(Turn,FVector::UpVector),Bed1=Home.Land(Foot+Out*70);
+			if (!Home.InWater(Bed1)&&!Home.InWater(Home.Land(Foot+Out*180))) Nails.Add(FVector(Foot.X,Foot.Y,Bed1.Z+168)+Out*170);
+		}
+		const int32 Which=One->Plumb(Nails,Hangs);
+		if (Which==INDEX_NONE) continue;
+		Tree=One;Side=(Nails[Which]-Foot).GetSafeNormal2D();
+		break;
+	}
+	if (!Tree)
+	{
+		UE_LOG(LogTemp,Display,TEXT("WW 2316: none of %d trees within %.0f m holds the jacket"),Trees.Num(),Round1/100);
+		bVestWide=true;VestLook=Now+5;
+		return;
+	}
+	VestTree=Tree;VestTrunk=Tree->GetActorLocation();
+	Hangs+=Side*7; // by its loop, on a peg in the bark
 	const float Yaw=float(Side.Rotation().Yaw);
 	Jacket->SetActorLocationAndRotation(Hangs,FRotator(0,Yaw,0));
 	Spots.Add("Vest",Hangs);
@@ -292,7 +331,7 @@ void FGXSignal::HangVest()
 		Home.Color(Peg->GetStaticMeshComponent(),FLinearColor(.05f,.035f,.025f));
 	}
 	Peg->SetActorLocationAndRotation(Hangs-FVector(0,0,1.5)-Side*3,FRotator(0,Yaw,0));
-	UE_LOG(LogTemp,Display,TEXT("WW 2316: the jacket hangs at %s, %.0f m from its place"),*Hangs.ToCompactString(),FVector::Dist2D(Hangs,VestAt)/100);
+	UE_LOG(LogTemp,Display,TEXT("WW 2316: the jacket hangs at %s on %s, %.0f cm from its middle, %.0f m from its place"),*Hangs.ToCompactString(),Tree->Mesh->GetStaticMesh()?*Tree->Mesh->GetStaticMesh()->GetName():TEXT("?"),FVector::Dist2D(Hangs,Tree->Trunk->GetComponentLocation()),FVector::Dist2D(Hangs,VestAt)/100);
 }
 
 // What is there as far as the story is: a thing that was taken is gone.

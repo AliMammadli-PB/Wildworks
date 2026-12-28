@@ -120,9 +120,9 @@ private:
 	TMap<FName,FVector> Spots;
 	TMap<FName,TWeakObjectPtr<class AStaticMeshActor>> Props;
 	TWeakObjectPtr<class AWWResourceNode> VestTree; // what Rauf's jacket hangs on
-	FVector VestAt=FVector::ZeroVector;
+	FVector VestAt=FVector::ZeroVector,VestTrunk=FVector::ZeroVector; // its place in the wood, and where that tree stands, once it is chosen
 	double VestLook=0;
-	bool bVestFell=false;
+	bool bVestFell=false,bVestWide=false; // Wide: none close by will do, it is looked for further round
 	void HangVest();
 	TWeakObjectPtr<class UPointLightComponent> Blaze;
 };

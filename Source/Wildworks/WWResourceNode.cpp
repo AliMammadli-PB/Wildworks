@@ -1298,6 +1298,39 @@ void AWWResourceNode::TrueTrunk()
 	Exact->RegisterComponent();
 }
 
+int32 AWWResourceNode::Plumb(const TArray<FVector>& Nails, FVector& At)
+{
+	if (Nails.IsEmpty()) return INDEX_NONE;
+	TrueTrunk();
+	const FVector Foot = Trunk->GetComponentLocation();
+	const float Wide = TrunkRadius * GetActorScale3D().X;
+	const bool bTrue = Exact && Exact->GetStaticMesh() && Mesh->GetStaticMesh() == FullMesh && Mesh->GetComponentTransform().InverseTransformPosition(Nails[0]).Z + 60. < Exact->GetStaticMesh()->GetBounds().Origin.Z + Exact->GetStaticMesh()->GetBounds().BoxExtent.Z;
+	UStaticMeshComponent* Bole = bTrue ? Exact.Get() : Mesh.Get();
+	const auto Was = Bole->GetCollisionEnabled();
+	Bole->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	FCollisionQueryParams Ask; Ask.bTraceComplex = true;
+	int32 Good = INDEX_NONE;
+	for (int32 I = 0; I < Nails.Num() && Good < 0; I++)
+	{
+		const FVector Side = (Nails[I] - Foot).GetSafeNormal2D();
+		double Out[3] = {};
+		bool bWood = true;
+		for (int32 K = 0; K < 3 && bWood; K++)
+		{
+			const FVector From = Nails[I] - FVector(0, 0, K * 29), To(Foot.X, Foot.Y, From.Z);
+			FHitResult H;
+			bWood = Bole->LineTraceComponent(H, From, To, Ask);
+			Out[K] = (H.ImpactPoint - To) | Side;
+			bWood = bWood && Out[K] > Wide * .5 && Out[K] < Wide * 1.7 + 6;
+		}
+		if (!bWood || FMath::Max(Out[1], Out[2]) > Out[0] + 3 || FMath::Min(Out[1], Out[2]) < Out[0] - 8) continue;
+		At = FVector(Foot.X, Foot.Y, Nails[I].Z) + Side * FMath::Max3(Out[0], Out[1], Out[2]);
+		Good = I;
+	}
+	Bole->SetCollisionEnabled(Was);
+	return Good;
+}
+
 // Whether the blow that made this cut landed on the bark that was felt out for it.
 bool AWWResourceNode::Lies(const FWWCut& Cut) const
 {

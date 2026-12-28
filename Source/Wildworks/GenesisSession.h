@@ -398,7 +398,7 @@ public:
 	class AWWAnimal* SpawnBeast(FRandomStream& R,double Away);
 	class AWWAnimal* Breed(EWWAnimal Kind,FVector P,float Heading,class AWWAnimal* Dam=nullptr,bool bKid=false);
 	void Berries();
-	void Lend(FVector At,double Reach,int32 Most);
+	int32 Lend(FVector At,double Reach,int32 Most); // how many it lent; 0: all that stand there are real ones
 	void ValeTrees();
 	bool ValeFloor();
 	bool OnTrail(FVector P,double Room) const; // something of the trail lies there, or will

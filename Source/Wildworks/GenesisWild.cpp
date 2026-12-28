@@ -91,8 +91,9 @@ void UGenesisSession::Scar(AWWResourceNode* Tree)
 {
 	if (const FGXWound* Was=S->Wounds.FindByPredicate([&](const FGXWound& W){return UGenesisSave::SameTree(W.Tree,Tree->GetActorLocation());})) Tree->Wound(Was->Places,Was->Blows,Was->Leans);
 }
-void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
+int32 UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 {
+	int32 Lent=0;
 	const FWWStep Step1(TEXT("trees to fell"));
 	for (const auto& Weak:Woods)
 	{
@@ -102,7 +103,7 @@ void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 		{
 			FTransform Was;
 			if (!Wood->GetInstanceTransform(I,Was,true)||Was.GetScale3D().GetAbsMax()<.005||FVector::Dist2D(Was.GetLocation(),At)>Reach) continue;
-			if (Most--<=0) return;
+			if (Lent>=Most) return Lent;
 			FTransform Gone=Was;Gone.SetScale3D(FVector(.001));
 			if (!Wood->UpdateInstanceTransform(I,Gone,true,true,true)) continue;
 			auto* N=C->GetWorld()->SpawnActorDeferred<AWWResourceNode>(AWWResourceNode::StaticClass(),Was,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
@@ -111,7 +112,7 @@ void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 			N->SpentMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Props/tree_stump_01/StaticMeshes/tree_stump_01.tree_stump_01"));
 			N->FinishSpawning(Was);
 			Dress(N);
-			Loans.Add({N,Wood,I,Was});
+			Loans.Add({N,Wood,I,Was});Lent++;
 			if (const int32 Felled=S->Cut.IndexOfByPredicate([&](const FVector& P){return UGenesisSave::SameTree(P,Was.GetLocation());});Felled>=0)
 			{
 				N->StayFelled(S->CutWhere.IsValidIndex(Felled)?S->CutWhere[Felled]:FVector::ZeroVector);
@@ -120,6 +121,7 @@ void UGenesisSession::Lend(FVector At,double Reach,int32 Most)
 			else Scar(N);
 		}
 	}
+	return Lent;
 }
 void UGenesisSession::Rooted(UInstancedStaticMeshComponent* T)
 {

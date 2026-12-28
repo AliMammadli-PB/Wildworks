@@ -79,6 +79,9 @@ public:
 	void Wounds(TArray<FVector>& Places, TArray<int32>& Blows, TArray<float>* Leans = nullptr) const;
 	void Wound(const TArray<FVector>& Places, const TArray<int32>& Blows, const TArray<float>& Leans = {});
 	void Twigs(UStaticMesh* Look, float Turn);
+	/** Which of these nails can be driven in and something hung on it: the first whose way to the middle of the trunk meets wood, the trunk itself and not
+	 *  the post that stands in for it, which goes straight down from there for 58 cm. At: on the bark. INDEX_NONE: it leans, or a branch is in the way. */
+	int32 Plumb(const TArray<FVector>& Nails, FVector& At);
 	/** Its own foot stands where it was felled, not the stump model. */
 	bool OwnStump() const {return bStump;}
 	AWWResourceNode();

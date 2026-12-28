@@ -52,24 +52,24 @@ for f in sorted(Path(sys.argv[1] if len(sys.argv) > 1 else 'Saved/Hands').glob('
     if not d['tool']: continue
     t = np.array(d['tool']).reshape(-1, 3); a, b, c = (t[np.array(d['faces']).reshape(-1, 3)[:, k]] for k in range(3))
     pts = surface(a, b, c); tree = cKDTree(pts); axis = np.array(d['shaft'])
-    _, one = np.unique(p.round(3), axis=0, return_inverse=True); one = one.reshape(-1); lie = np.zeros((one.max()+1, 3))  # which way the skin looks at each point, over the seams too
-    for k in range(3): np.add.at(lie, one[tri[:, k]], np.cross(p[tri[:, 1]]-p[tri[:, 0]], p[tri[:, 2]]-p[tri[:, 0]]))
-    lie = lie[one] / np.maximum(np.linalg.norm(lie[one], axis=1, keepdims=True), 1e-9)
     for side, g in zip('rl', np.array(d['grip'])):
         along = (pts-g) @ axis; ring = np.abs(along) < 5; off = (pts-g) - np.outer(along, axis); r = np.linalg.norm(off[ring], axis=1)
         if not len(r): print(f'  {side} holds nothing'); continue   # one-handed: the other hangs
         line = f"  {side} grip, handle radius {np.percentile(r, 5):.1f}-{np.percentile(r, 95):.1f}:"
-        u = np.cross(axis, [1., 0, 0]); u /= np.linalg.norm(u); w = np.cross(axis, u); arc = []
-        back = f'  {side} from the handle to the outer skin, cm:'
+        u = np.cross(axis, [1., 0, 0]); u /= np.linalg.norm(u); w = np.cross(axis, u); arc = []; turn = (np.degrees(np.arctan2(off[ring] @ w, off[ring] @ u)) // 12).astype(int) % 30
+        back = f'  {side} how high the outer skin stands over the handle at the thinnest, cm:'
         for name in FINGERS + ('hand',):
             m = np.array([n.startswith(name) and n.endswith('_'+side) for n in of]); q = p[m]
             if not len(q): continue
             dist, _ = tree.query(q); close = dist < 3; inside = np.zeros(len(q), bool)
             if close.any(): inside[close] = winding(q[close], a, b, c) > .5
             line += f" {name} {('in %.1f (%d%%)' % (dist[inside].max(), inside.mean()*100)) if inside.any() else 'gap %.1f' % dist.min()}"
-            away = (q-g) - np.outer((q-g) @ axis, axis); away /= np.maximum(np.linalg.norm(away, axis=1, keepdims=True), 1e-9)
-            n = lie[m] * (np.sign(((q-q.mean(0)) * lie[m]).sum()) or 1); outer = (n * away).sum(1) > .7   # its skin on the side away from the handle
-            if outer.any(): least = np.where(inside, -dist, dist)[outer].min(); back += f" {name} {least:.1f}{'' if least >= .3 else ' COMES THROUGH'}"
+            t3 = tri[m[tri].all(1) & ~np.char.endswith(of[tri[:, 0]], '_metacarpal_'+side)]   # the finger itself: how high it stands over the handle all the way round it
+            if name != 'hand' and len(t3):
+                q3 = surface(*(p[t3[:, k]] for k in range(3))) - g; up = np.linalg.norm(q3 - np.outer(q3 @ axis, axis), axis=1); at3 = (np.degrees(np.arctan2(q3 @ w, q3 @ u)) // 12).astype(int) % 30
+                top = np.array([up[at3 == k].max(initial=0) for k in range(30)]); wood = np.array([r[turn == k].max(initial=0) for k in range(30)])
+                there = (top > 0) & (wood > 0); inner = np.all([np.roll(there, k) for k in range(-2, 3)], axis=0)   # its two ends are rounded off
+                if inner.any(): least = (top - wood)[inner].min(); back += f" {name} {least:.1f}{'' if least >= .3 else ' COMES THROUGH'}"
             touch = q[dist < .8] - g; arc += list(np.degrees(np.arctan2(touch @ w, touch @ u)))
         print(back)
         z = np.sort(np.array(arc)); gap = np.diff(np.append(z, z[0]+360)).max() if len(z) else 360

@@ -234,8 +234,9 @@ TSharedPtr<FGXBody> UGenesisSession::BonesOf(USkeletalMesh* Skin,bool Own,float&
 	TMap<const USkeleton*,TArray<FQuat>> Rests; // one T pose per library
 	auto Load=[&](int Library,const TCHAR* Name)->FGXClip*
 	{
-		const FString Path=Library==1?FString::Printf(TEXT("/Game/Genesis/Arms/UAL1/UAL1Rig_%s.UAL1Rig_%s"),Name,Name):FString::Printf(TEXT("/Game/Genesis/Arms/UAL2/UAL2/SkeletalMeshes/UAL2%s.UAL2%s"),Name,Name);
-		auto* Seq=LoadObject<UAnimSequence>(nullptr,*Path);
+		const FString Path=Library==1?FString::Printf(TEXT("/Game/Genesis/Arms/UAL1/UAL1Rig_%s.UAL1Rig_%s"),Name,Name):FString::Printf(TEXT("/Game/Genesis/Arms/UAL%d/UAL%d/SkeletalMeshes/UAL%d%s.UAL%d%s"),Library,Library,Library,Name,Library,Name);
+		auto* Seq=LoadObject<UAnimSequence>(nullptr,*Path,nullptr,Library==3?LOAD_NoWarn|LOAD_Quiet:LOAD_None);
+		if(Library==3&&(!Seq||!Seq->GetSkeleton()))return nullptr; // not brought in yet: the older clip of that name does
 		if(!Seq||!Seq->GetSkeleton()){UE_LOG(LogTemp,Warning,TEXT("WW body: clip %s is missing"),Name);return nullptr;}
 		BodyClips.Add(Seq);
 		FGXClip& K=B.Clips.Add(Name);
@@ -244,7 +245,7 @@ TSharedPtr<FGXBody> UGenesisSession::BonesOf(USkeletalMesh* Skin,bool Own,float&
 		for(int I=0;I<N;I++)K.From.Add(Theirs.FindBoneIndex(Ref.GetBoneName(I)));
 		return &K;
 	};
-	for(int Library:{1,2})
+	for(int Library:{1,3,2})
 		if(auto* T=Load(Library,TEXT("A_TPose")))
 		{
 			TArray<FTransform> World;Walk(T->Seq,0,World);
@@ -295,7 +296,11 @@ TSharedPtr<FGXBody> UGenesisSession::BonesOf(USkeletalMesh* Skin,bool Own,float&
 	static const TCHAR* First[]={TEXT("Idle_Loop"),TEXT("Walk_Loop"),TEXT("Jog_Fwd_Loop"),TEXT("Sprint_Loop"),TEXT("Jump_Start"),TEXT("Jump_Loop"),TEXT("Jump_Land"),
 		TEXT("Crouch_Idle_Loop"),TEXT("Crouch_Fwd_Loop"),TEXT("PickUp_Table"),TEXT("Interact"),TEXT("Punch_Jab"),TEXT("Punch_Cross"),TEXT("Sword_Idle"),TEXT("Swim_Idle_Loop"),TEXT("Swim_Fwd_Loop")};
 	static const TCHAR* Second[]={TEXT("Slide_Start"),TEXT("Slide_Loop"),TEXT("TreeChopping_Loop"),TEXT("Farm_Harvest")};
-	for(auto* Name:First)Load(1,Name);
+	// The third library is the first two with the arms, wrists and fingers put right (UAL3_License.txt). In the old clips both hands are
+	// clenched as for a blow, whatever they do: the hand at rest was taken from there too, and an empty hand never opened.
+	int Mended=0;
+	for(auto* Name:First)if(Rests.Num()==3&&Load(3,Name))Mended++;else Load(1,Name);
+	UE_LOG(LogTemp,Display,TEXT("WW body: %d clips with mended arms"),Mended);
 	for(auto* Name:Second)Load(2,Name);
 	for(auto& [Name,K]:B.Clips)if(auto* R=Rests.Find(K.Seq->GetSkeleton()))K.Rest=*R;
 	for(auto It=B.Clips.CreateIterator();It;++It)if(!It.Value().Rest.Num())It.RemoveCurrent();
@@ -865,12 +870,14 @@ void UGenesisSession::PoseBody(float Dt,const FTransform* Grip,const bool* Shown
 }
 
 // ---- the friend (GenesisCoop.cpp): the same body and the same clips, moved by what their PC tells twenty times a second
-extern FTransform GXInHand(FName Tool);
+extern FTransform GXOnShaft(FName Tool,float Upper); // GenesisPose.cpp
 extern UPointLightComponent* GXLight(AActor* On,USceneComponent* To,FVector At,float Candela,float Reach,FLinearColor Tint);
 struct FGXMate
 {
 	FVector At=FVector::ZeroVector;
 	float Yaw=0,Phase=0,Idle=0,Duck=0,Swim=0,Air=0,Act=0,Lie=0,Pitch=0,Climb=0,Tilt=0;
+	float Grips[2]={0,0};       // how far each arm is on the tool: 0 the clip has it, 1 it holds
+	double Turn[2]={0,0},Out[2]={0,0}; // as the player's: round the shaft, and the elbow out, radians
 	FName Doing,Tool;
 	FGXPose Pose,Next;
 	TSharedPtr<FGXBody> Bones; // their own; none while they wear the player's body
@@ -878,6 +885,135 @@ struct FGXMate
 // The jackets (UWWUserSettings::Jacket). Orange and blue are not among them: those are Nigar's and Rauf's.
 // The first is the jacket as its own picture has it, a dark grey of (.033, .029, .024) on the mean; each other is the colour wanted over that.
 static const FLinearColor GXJackets[]={{1,1,1},{9.1f,1.22f,1.23f},{11.1f,7.5f,1.15f},{6,6.9f,8.6f},{3.9f,2.44f,1.44f},{3.9f,1.56f,8.2f}};
+// How a friend carries and swings a tool, seen from between the shoulders: X ahead, Y right, Z up, in cm. The player's own table
+// (GenesisPose.cpp) is made for the eyes that look along those arms; from outside, arms held so far out look lame, and the clip swings
+// an axe with one hand. These were searched for on GX_Mate's own bones, in every gait and through the whole blow, until no wrist,
+// forearm or elbow left what a person's can do, and were drawn and looked at from three sides.
+struct FGXCarry
+{
+	FVector Low;         // the lower hand, or the only one
+	FVector Shaft,Edge;  // where the shaft points, butt to head, and where the edge looks
+	float Upper;         // the right hand's place on the shaft, from the butt
+};
+struct FGXMateHold
+{
+	FName Tool;
+	bool Two;            // both hands hold it
+	float Lower;         // the left hand's place on the shaft, from the butt
+	float Slant,RollR,RollL;
+	FVector Centre;      // the middle of the closed fingers from that of the palm; Y is the right hand's
+	FVector Round;       // how far the blow swings out half way down, so as not to pass through his face
+	FGXCarry Keys[3];    // carried, drawn back, at the bite
+};
+static const FGXMateHold& MateHoldOf(FName Tool)
+{
+	static const FGXMateHold Table[]={
+		{"Axe",true,8,8,-8,20,{1.85,0,-.85},{8.4,4,-3.9},{
+			{{26,-17,-44},      {.04,.88,.47}, {.94,.13,-.32}, 38},
+			{{40.9,11,-20.3},   {-.39,.35,.85},{.91,.03,.41},  40},
+			{{34.3,-18.4,-31.3},{.46,.87,.15}, {.87,-.41,-.29},19}}},
+		{"Pick",true,-4,6,-20,0,{1.65,.30,-.85},{7.9,3.9,-2.8},{
+			{{27,-19,-45.5},    {.11,.80,.59}, {.94,.12,-.33}, 36},
+			{{44,10.8,-19.6},   {-.48,.48,.73},{.87,.28,.39},  30},
+			{{29.6,-11.3,-43.5},{.71,.66,.24}, {.53,-.28,-.80},16}}},
+		{"Hammer",false,0,6,27,0,{1.85,0,-.85},{11.3,8.3,-1.9},{
+			{{26,21,-36},       {.34,-.11,.93},{.93,-.09,-.35},0},
+			{{20.5,36.5,.4},    {-.58,-.07,.81},{.76,-.41,.50},0},
+			{{42.5,8.3,-24.5},  {.35,-.37,.86},{.90,-.13,-.42},0}}}};
+	for(const FGXMateHold& H:Table)if(H.Tool==Tool)return H;
+	return Table[0];
+}
+// Lays both arms of a friend on the tool they carry and says where the tool is, in the body's own space. The clip keeps the legs, the back
+// and the shoulders; Blow is the part of a blow that is over, 0 at rest.
+static FTransform MateHolds(const FGXBody& B,FGXMate& M,FName Tool,float Blow,float Dt)
+{
+	FGXPose& P=M.Pose;
+	const FGXMateHold& H=MateHoldOf(Tool);
+	TArray<FTransform> World;World.SetNum(P.Num());
+	for(int I=0;I<P.Num();I++)World[I]=B.Parent[I]<0?P[I]:P[I]*World[B.Parent[I]];
+	// Between the shoulders, looking where the chest looks, but always upright: a bent back does not push the hands into the belly.
+	const int Clavicle1=B.Parent[B.Arm[0][0]],Chest=B.Parent[Clavicle1];
+	FVector Ahead=(World[Chest].GetRotation()*B.RestCS[Chest].GetRotation().Inverse()).RotateVector(FVector(0,1,0));
+	const double Bent=FMath::Max(0.,-Ahead.Z-.3);
+	Ahead=FVector(Ahead.X,Ahead.Y,0).GetSafeNormal(1e-4,FVector(0,1,0));
+	FTransform View(FRotationMatrix::MakeFromXZ(Ahead,FVector::UpVector).ToQuat(),(World[B.Arm[0][0]].GetLocation()+World[B.Arm[1][0]].GetLocation())*.5);
+	// Where the tool is: drawn back by .36 of the blow, in the wood at .57, let rest there, and back to where it is carried.
+	const int From=Blow<.36f?0:Blow<.57f?1:2,To1=(From+1)%3;
+	const float Went=From==0?FMath::SmoothStep(0.f,.36f,Blow):From==1?FMath::Pow((Blow-.36f)/.21f,2.3f):FMath::SmoothStep(.70f,1.f,Blow);
+	auto Of=[](const FGXCarry& Key){return FRotationMatrix::MakeFromZX(Key.Shaft,Key.Edge).ToQuat();};
+	FVector Low=FMath::Lerp(H.Keys[From].Low,H.Keys[To1].Low,double(Went));
+	if(From==1)Low+=H.Round*(4.*Went*(1-Went));
+	Low.X+=25*Bent*(From==0?1-Went:From==2?Went:0.f); // carried bent over, or the head of a pick is in his face
+	const FQuat Frame=FQuat::Slerp(Of(H.Keys[From]),Of(H.Keys[To1]),Went);
+	const float Upper=FMath::Lerp(H.Keys[From].Upper,H.Keys[To1].Upper,Went);
+	const FVector High=H.Two?Low+Frame.GetUpVector()*(Upper-H.Lower):Low,Shaft=View.TransformVectorNoScale(Frame.GetUpVector());
+	const double Long[2]={FVector::Dist(B.RestCS[B.Arm[0][0]].GetLocation(),B.RestCS[B.Arm[0][1]].GetLocation()),FVector::Dist(B.RestCS[B.Arm[0][1]].GetLocation(),B.RestCS[B.Arm[0][2]].GetLocation())};
+	FTransform Grip[2],Palm[2];
+	for(int Side=0;Side<2;Side++)
+	{
+		Grip[Side]=FTransform(Frame*FQuat(FVector::UpVector,FMath::DegreesToRadians(Side?H.RollL:H.RollR))*FRotator(H.Slant,0,0).Quaternion(),Side?Low:High);
+		Palm[Side]=B.HandInGrip[Side];
+		Palm[Side].AddToTranslation(-H.Centre*FVector(1,Side?-1:1,1));
+	}
+	// An arm is as long as it is. What is too far away comes nearer, tool and all; no shoulder is pulled out for it.
+	for(int Try=0;Try<4;Try++)for(int Side=0;Side<(H.Two?2:1);Side++)
+	{
+		const FVector To=(Palm[Side]*(Grip[Side]*View)).GetLocation()-World[B.Arm[Side][0]].GetLocation();
+		if(const double Over=To.Size()-.95*(Long[0]+Long[1]);Over>0)View.AddToTranslation(-To.GetSafeNormal()*Over);
+	}
+	for(int Side=0;Side<2;Side++)
+	{
+		if(M.Grips[Side]<.001f||(Side&&!H.Two))continue;
+		const int *J=B.Arm[Side],Clavicle=B.Parent[J[0]];
+		auto RestIn=[&](int I,int Next){return FRotationMatrix::MakeFromXZ(B.RestCS[Next].GetLocation()-B.RestCS[I].GetLocation(),FVector(0,1,0)).ToQuat().Inverse()*B.RestCS[I].GetRotation();};
+		const FQuat UpperIn=RestIn(J[0],J[1]),ForeIn=RestIn(J[1],J[2]),HandIn=B.HandInGrip[Side].GetRotation();
+		const FTransform Holds=Grip[Side]*View,Asks=Palm[Side]*Holds;
+		const FVector Shoulder=World[J[0]].GetLocation(),Low1=View.TransformVectorNoScale(FVector(-15,Side?-22:22,-60)); // the elbow hangs down beside the ribs
+		FQuat Turned,UpperArm,Forearm;FVector Elbow,Wrist;FGXWrist Asked;
+		auto Solve=[&](double Turn1,double Out1,const FQuat& Give)
+		{
+			const FQuat Slid=Give*FQuat(Shaft,Turn1);
+			Turned=Slid*Asks.GetRotation();
+			const FVector To=Holds.GetLocation()+Slid.RotateVector(Asks.GetLocation()-Holds.GetLocation())-Shoulder,Reach1=To.GetSafeNormal();
+			const double Far=FMath::Clamp(To.Size(),FMath::Abs(Long[0]-Long[1])+1,.985*(Long[0]+Long[1])),Near=(Long[0]*Long[0]+Far*Far-Long[1]*Long[1])/(2*Far);
+			const FVector Bend=FQuat(Reach1,Out1).RotateVector(Low1),ToElbow=(Bend-Reach1*Bend.Dot(Reach1)).GetSafeNormal();
+			Elbow=Shoulder+Reach1*Near+ToElbow*FMath::Sqrt(FMath::Max(0.,Long[0]*Long[0]-Near*Near));
+			Wrist=Shoulder+Reach1*Far;
+			UpperArm=LimbFrame(Elbow-Shoulder,ToElbow,Reach1);
+			Forearm=LimbFrame(Wrist-Elbow,ToElbow,Reach1);
+			Asked=ReadWrist(Forearm,Turned*HandIn.Inverse(),Side);
+		};
+		// The hand slides a little round the shaft and the elbow swings, to where forearm and wrist are asked for what they can do.
+		double T=0,O=0,Best=1e9;
+		auto Try1=[&](double T2,double O2)
+		{
+			Solve(T2,O2,FQuat::Identity);
+			const double Now=Strain(Asked)+.4*T2*T2+.12*O2*O2+(FMath::Abs(T2)>.8?9:0)+(FMath::Abs(O2)>1.1?9:0)+.05*(FMath::Square(T2-M.Turn[Side])+FMath::Square(O2-M.Out[Side]));
+			if(Now<Best){Best=Now;T=T2;O=O2;}
+		};
+		for(int I=-3;I<=3;I++)for(int K=-4;K<=4;K++)Try1(I*.26,K*.26);
+		for(double Step:{.13,.065,.03,.015}){const double T1=T,O1=O;Try1(T1+Step,O1);Try1(T1-Step,O1);Try1(T1,O1+Step);Try1(T1,O1-Step);}
+		const float Soft=FMath::Min(Dt,.025f);
+		M.Turn[Side]=FMath::FInterpTo(M.Turn[Side],T,Soft,22.f);M.Out[Side]=FMath::FInterpTo(M.Out[Side],O,Soft,22.f);
+		Solve(M.Turn[Side],M.Out[Side],FQuat::Identity);
+		if(const FGXWrist Can=WristWithin(Asked);Can.Turned!=Asked.Turned||Can.Back!=Asked.Back||Can.Thumbward!=Asked.Thumbward)
+		{
+			FQuat Give=(MakeWrist(Forearm,Can,Side)*HandIn).GetNormalized()*Turned.Inverse();
+			Give.EnforceShortestArcWith(FQuat::Identity);
+			const double Much=Give.GetAngle();
+			Solve(M.Turn[Side],M.Out[Side],FQuat::Slerp(FQuat::Identity,Give,Much>1e-4?FMath::Min(1.,.35/Much):1.));
+		}
+		// This body has no bones that only turn the forearm's skin: elbow and wrist share that turn between them.
+		const FQuat Half(Forearm.GetAxisX(),.5*FMath::DegreesToRadians(Asked.Turned)*(Side?1.:-1.));
+		const FTransform Root((UpperArm*UpperIn).GetNormalized(),Shoulder),Joint((Half*Forearm*ForeIn).GetNormalized(),Elbow),End(Turned.GetNormalized(),Wrist);
+		const FTransform Laid[3]={Root.GetRelativeTransform(World[Clavicle]),Joint.GetRelativeTransform(Root),End.GetRelativeTransform(Joint)};
+		const float On=M.Grips[Side];
+		for(int I=0;I<3;I++)P[J[I]]=FTransform(FQuat::Slerp(P[J[I]].GetRotation(),Laid[I].GetRotation(),On).GetNormalized(),FMath::Lerp(P[J[I]].GetLocation(),Laid[I].GetLocation(),double(On)),P[J[I]].GetScale3D());
+		const FGXPose& Closed=Tool=="Pick"?B.WideGrip:B.Fist;
+		for(int I:B.Digits[Side])P[I].SetRotation(FQuat::Slerp(P[I].GetRotation(),Closed[I].GetRotation(),On));
+	}
+	return GXOnShaft(Tool,Upper)*FTransform(Frame,High)*View;
+}
 void UGenesisSession::MateTick(float Dt)
 {
 	const FWWStep Timed1(TEXT("the friend's body"));
@@ -1007,15 +1143,25 @@ void UGenesisSession::MateTick(float Dt)
 	}
 	const bool Works=They.Long>0&&!They.Doing.IsNone();
 	if (Works) M.Doing=They.Doing;
+	const float Part=Works?FMath::Clamp(float(They.Done+FPlatformTime::Seconds()-Co.TheyAt)/They.Long,0.f,1.f):1;
+	const bool Chops=M.Doing=="Chop";
+	const bool Tool1=They.Held=="Axe"||They.Held=="Pick"||They.Held=="Hammer",Holds=Tool1&&!Is(FGXStand::Swim)&&!Is(FGXStand::Lies)&&!Is(FGXStand::Climbs);
+	if (Holds&&M.Tool!=They.Held) {M.Tool=They.Held;MateTool->SetStaticMesh(Model(M.Tool));}
+	const bool bTwo=MateHoldOf(M.Tool).Two;
 	if (Ease(M.Act,Works,12)>0)
 	{
-		const float Part=Works?FMath::Clamp(float(They.Done+FPlatformTime::Seconds()-Co.TheyAt)/They.Long,0.f,1.f):1;
-		const bool Chops=M.Doing=="Chop";
+		const bool bSpare=Chops&&Tool1&&!bTwo; // the hand that holds nothing swings as he walks, not as if it had an axe
+		FGXPose Walked;if (bSpare) Walked=P;
 		const FName Name1=Chops?"TreeChopping_Loop":M.Doing=="Punch"?"Punch_Jab":M.Doing=="Grab"?"PickUp_Table":"Interact";
 		if (const auto* K=Clip(Name1)) // the clip strikes at a quarter of its loop, the tool at 57 % of the blow
 			Lay(Name1,(Chops?FMath::Frac(Part<.57f?FMath::Lerp(.7f,1.27f,Part/.57f):FMath::Lerp(.27f,.7f,(Part-.57f)/.43f)):Part)*K->Length,M.Act,true);
+		if (bSpare)
+		{
+			for (int32 I:B.Arm[1]) P[I]=Walked[I];
+			for (int32 I:B.Digits[1]) P[I]=Walked[I];
+		}
 	}
-	// The head follows the eyes, and the fingers close round what is held.
+	// The head follows the eyes.
 	if (B.Neck>=0&&M.Lie<.1f)
 	{
 		FQuat Above=FQuat::Identity;
@@ -1023,20 +1169,18 @@ void UGenesisSession::MateTick(float Dt)
 		const FQuat Nod(FVector::ForwardVector,FMath::DegreesToRadians(M.Pitch*.7f)); // the body faces +Y: its left and right lie along X
 		P[B.Neck].SetRotation((Above.Inverse()*Nod*Above*P[B.Neck].GetRotation()).GetNormalized());
 	}
-	const bool Tool1=They.Held=="Axe"||They.Held=="Pick"||They.Held=="Hammer",Holds=Tool1&&!Is(FGXStand::Swim)&&!Is(FGXStand::Lies);
-	if (Holds) for (int32 I:B.Digits[0]) P[I].SetRotation((They.Held=="Pick"?B.WideGrip:B.Fist)[I].GetRotation());
+	// Both hands on the tool, except that the left one lets go to reach for something. An empty hand has the clip's.
+	Ease(M.Grips[0],Holds,12);
+	Ease(M.Grips[1],Holds&&bTwo&&(!Works||Chops),10);
+	const bool bShown=Holds&&M.Grips[0]>.5f; // the hands come up first, then what they hold is there
+	if (M.Grips[0]>.001f&&!M.Tool.IsNone())
+	{
+		const FTransform Lies1=MateHolds(B,M,M.Tool,Chops?Part:0.f,Dt);
+		if (bShown) MateTool->SetRelativeTransform(Lies1);
+	}
+	if (MateTool->IsVisible()!=bShown) MateTool->SetVisibility(bShown);
 	for (int32 I=0;I<P.Num()&&I<MateBody->BoneSpaceTransforms.Num();I++) MateBody->BoneSpaceTransforms[I]=P[I];
 	MateBody->MarkRefreshTransformDirty();
-	if (MateTool->IsVisible()!=Holds) MateTool->SetVisibility(Holds);
-	if (Holds)
-	{
-		if (M.Tool!=They.Held) {M.Tool=They.Held;MateTool->SetStaticMesh(Model(M.Tool));}
-		FTransform Hand=P[B.Arm[0][2]];
-		for (int32 Up=B.Parent[B.Arm[0][2]];Up>=0;Up=B.Parent[Up]) Hand=Hand*P[Up];
-		FTransform Palm=B.HandInGrip[0];
-		Palm.AddToTranslation(-FVector(1.85,0,-.85));
-		MateTool->SetRelativeTransform(GXInHand(M.Tool)*(Palm.Inverse()*Hand));
-	}
 	if (V>60&&!Is(FGXStand::Air)&&!Is(FGXStand::Swim)&&((Before<.5f)!=(M.Phase<.5f)))
 		if (const auto& Set=V>C->WalkSpeed*1.1f?C->RunSounds:C->StepSounds;!Set.IsEmpty()) WWSay(C,Set[FMath::RandHelper(Set.Num())],M.At,EWWReach::Step,Is(FGXStand::Duck)?.25f:.6f,FMath::FRandRange(.94f,1.06f));
 }

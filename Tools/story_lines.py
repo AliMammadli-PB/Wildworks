@@ -33,6 +33,9 @@ AIR = {
  's14.load': [(A, 'Hamısını birdən qoşdum. Bir generator da lazımdı.', 'I switched it all on at once. It needed one more generator.', 'Hepsini birden bağladım. Bir jeneratör daha lazımdı.')],
  's15.vest': [(A, 'Raufun jileti. Hələ yaşdır. Kəmərini kim belə sıxıb? Bu, ona dar olar.', 'Rauf\'s life vest. Still wet. Who pulled the straps this tight? It would not fit him.', 'Rauf\'un can yeleği. Hâlâ ıslak. Kayışını kim böyle sıkmış? Ona dar gelir.')],
  's15.trail': [(N, *HERE), (A, 'İzi suda bitir. Səsi isə hələ oradadır. Qapını içəridən kim bağlayıb?', 'Her tracks end in the water. Her voice is still in there. Who bolted the door from inside?', 'İzi suda bitiyor. Sesi ise hâlâ orada. Kapıyı içeriden kim kapattı?')],
+ # On the long way back from the cloth, 350 m and 900 m from it. Not the script's: Kodlayan's own.
+ 's15.way1': [(A, 'Gələndə addımlarımı saymışdım. Qayıdanda biri artıq çıxır.', 'I counted my steps on the way here. Going back, there is one more.', 'Gelirken adımlarımı saymıştım. Dönerken bir fazla çıkıyor.')],
+ 's15.way2': [(A, 'Rauf olsaydı, indi "çay qoy" deyərdi.', 'If Rauf were here, he would say: put the tea on.', 'Rauf olsaydı şimdi "çay koy" derdi.')],
  's15.cold': [(R, 'Əlin yenə soyuqdu.', 'Your hand is cold again.', 'Elin yine soğuk.')],
  's16.ship': [('Cap', '(qutunun içində şüşə cingildəyir)', '(glass clinks in the box)', '(kutunun içinde cam şıngırdıyor)'), (A, 'Bu mənim yaşımdır.', 'That is my age.', 'Bu benim yaşım.')],
  's16.tea': [(R, 'Çayın soyuyub. Təzəsini qoyaram.', 'Your tea has gone cold. I will pour a fresh one.', 'Çayın soğumuş. Tazesini koyayım.')],

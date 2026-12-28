@@ -155,7 +155,11 @@ void FGXSignal::Lay()
 		Spots.Add("Canopy",Harness);
 		if (Cloth) Lies.Z+=FMath::Clamp((Harness-Lies)|Up1,-15.,15.)+2; // the straps on the ground, not in it
 		if (!Cloth) Cloth=Mesh(TEXT("/Game/Genesis/Found/CanopyHeath/StaticMeshes/CanopyHeath.CanopyHeath"));
-		Put(TEXT("Canopy"),Cloth,Lies,0,false)->SetActorRotation(FRotationMatrix::MakeFromZX(Up1,Gear).Rotator());
+		auto* Sheet=Put(TEXT("Canopy"),Cloth,Lies,0,false);
+		Sheet->SetActorRotation(FRotationMatrix::MakeFromZX(Up1,Gear).Rotator());
+		Home.CanopyBox=Sheet->GetComponentsBoundingBox(true);
+		Home.Tidy("Canopy",Sheet);
+		Isle->Mow(Home.CanopyBox.ExpandBy(FVector(60,60,60)),true); // and the young firs
 		UE_LOG(LogTemp,Display,TEXT("WW 2316: the canopy lies at %s, the ground under it is even to %.0f cm"),*Lies.ToCompactString(),Least);
 		// Among the firs and the oaks, on dry ground: what grows in the fen on the way leans, and stands in water.
 		auto Woody=[&](const FVector& P)
@@ -446,6 +450,13 @@ void FGXSignal::StepTick()
 	if (Has(TEXT("S.genesis"))&&!Has(TEXT("S.reserve"))&&Stored()>=NeedStored&&Quiet())
 	{
 		Mark(TEXT("S.reserve"));Says(GX("4 kWh ehtiyat var. Mayaka getməzdən əvvəl gecə ocağın yanında otur","4 kWh are stored. Before the lighthouse, sit by the fire tonight","4 kWh birikti. Fenere gitmeden önce gece ateşin yanında otur"),10);
+	}
+	// The way back from the cloth is long, and he is alone on it.
+	if (Has(TEXT("S.trail"))&&!Has(TEXT("S.cold"))&&Quiet()&&Spots.Contains("Canopy"))
+	{
+		const double Gone=FVector::Dist2D(Spot(TEXT("Canopy")),C->GetActorLocation());
+		if (Gone>90000) Once(TEXT("S.way2"),TEXT("s15.way2"));
+		else if (Gone>35000) Once(TEXT("S.way1"),TEXT("s15.way1"));
 	}
 	if (Has(TEXT("S.lastfire"))&&!Has(TEXT("S.tower"))&&C->bUnder&&Spots.Contains("Gate")&&FVector::DistSquared(Spot(TEXT("Gate")),C->GetActorLocation())<1600.*1600) Once(TEXT("S.under"),TEXT("s21.under"));
 }

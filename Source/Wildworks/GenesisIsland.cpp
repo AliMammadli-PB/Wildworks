@@ -154,6 +154,7 @@ void UGenesisSession::FindIsland()
 		}
 		if (Lodes.ContainsByPredicate([&](const FGXLode& L){return FVector::DistSquared2D(L.Seat,P)<FMath::Square(Room<100?300.:Room+300.);})) return true;
 		if (OffDrag(P)<(Room<100?95:Room+120)) return true;
+		if (CanopyBox.IsValid&&CanopyBox.ExpandBy(FVector(Room<100?25:Room*.4,Room<100?25:Room*.4,0)).IsInsideXY(P)) return true;
 		return Room>=200&&ByRope(P,520); // no tree grows into a cable way
 	};
 	Isle->OnTile=[this](UInstancedStaticMeshComponent* T){Sprout(T);};

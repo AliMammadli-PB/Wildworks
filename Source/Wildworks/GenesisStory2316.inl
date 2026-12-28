@@ -22,6 +22,8 @@
 	{TEXT("s15.vest"),TEXT("s15.vest.0"),TEXT("Ali"),false,0,{TEXT("Raufun jileti. Hələ yaşdır. Kəmərini kim belə sıxıb? Bu, ona dar olar."),TEXT("Rauf's life vest. Still wet. Who pulled the straps this tight? It would not fit him."),TEXT("Rauf'un can yeleği. Hâlâ ıslak. Kayışını kim böyle sıkmış? Ona dar gelir.")}},
 	{TEXT("s15.trail"),TEXT("s15.trail.0"),TEXT("Nigar"),false,0,{TEXT("Əli, mən buradayam. Səsimə gəl."),TEXT("Ali, I'm here. Come to my voice."),TEXT("Ali, ben buradayım. Sesime gel.")}},
 	{TEXT("s15.trail"),TEXT("s15.trail.1"),TEXT("Ali"),false,0,{TEXT("İzi suda bitir. Səsi isə hələ oradadır. Qapını içəridən kim bağlayıb?"),TEXT("Her tracks end in the water. But her voice is still there. Who locked the door from inside?"),TEXT("İzi suda bitiyor. Sesi ise hâlâ orada. Kapıyı içeriden kim kilitledi?")}},
+	{TEXT("s15.way1"),TEXT("s15.way1.0"),TEXT("Ali"),false,0,{TEXT("Gələndə addımlarımı saymışdım. Qayıdanda biri artıq çıxır."),TEXT("I counted my steps on the way here. Going back, there is one more."),TEXT("Gelirken adımlarımı saymıştım. Dönerken bir fazla çıkıyor.")}},
+	{TEXT("s15.way2"),TEXT("s15.way2.0"),TEXT("Ali"),false,0,{TEXT("Rauf olsaydı, indi \"çay qoy\" deyərdi."),TEXT("If Rauf were here, he would say: put the tea on."),TEXT("Rauf olsaydı şimdi \"çay koy\" derdi.")}},
 	{TEXT("s15.cold"),TEXT("s15.cold.0"),TEXT("Rauf"),false,0,{TEXT("Əlin yenə soyuqdu."),TEXT("Your hand is cold again."),TEXT("Elin yine soğuk.")}},
 	{TEXT("s16.ship"),TEXT("s16.ship.0"),TEXT("Cap"),false,0,{TEXT("(qutunun içində şüşə cingildəyir)"),TEXT("(glass clinks in the box)"),TEXT("(kutunun içinde cam şıngırdıyor)")}},
 	{TEXT("s16.ship"),TEXT("s16.ship.1"),TEXT("Ali"),false,0,{TEXT("Bu mənim yaşımdır."),TEXT("That's my age."),TEXT("Bu benim yaşım.")}},

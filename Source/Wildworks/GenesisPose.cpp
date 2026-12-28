@@ -149,12 +149,11 @@ FVector UGenesisSession::BladeFlat() const
 	const FQuat Frame=StanceAt(HoldOf(AxeWays[AxeWay]),.57f).Frame;
 	return C->Camera->GetComponentQuat().RotateVector(Frame.GetAxisY());
 }
-// How a tool lies in a hand that is closed round it: in the frame of the grip, X along the fingers and Z out of the fist.
-FTransform GXInHand(FName Tool)
+// A tool's model in the frame of its own shaft, where Upper is the place on it that the frame stands at: X where the edge looks, Z to the head.
+FTransform GXOnShaft(FName Tool,float Upper)
 {
 	const FGXHold& Hold=HoldOf(Tool);
-	const FTransform Hand(FQuat(FVector::UpVector,FMath::DegreesToRadians(Hold.Keys[0].RollR))*FRotator(Hold.Slant,0,0).Quaternion());
-	return FTransform(FRotator(0,Hold.Yaw,0).Quaternion(),-FVector(Hold.Centre.X*Hold.Width,Hold.Centre.Y*Hold.Width,Hold.Keys[0].Upper),FVector(Hold.Width,Hold.Width,1)).GetRelativeTransform(Hand);
+	return FTransform(FRotator(0,Hold.Yaw,0).Quaternion(),-FVector(Hold.Centre.X*Hold.Width,Hold.Centre.Y*Hold.Width,Upper),FVector(Hold.Width,Hold.Width,1));
 }
 void UGenesisSession::MakeRig()
 {

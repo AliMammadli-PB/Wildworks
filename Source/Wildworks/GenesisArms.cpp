@@ -902,22 +902,23 @@ struct FGXMateHold
 	float Lower;         // the left hand's place on the shaft, from the butt
 	float Slant,RollR,RollL;
 	FVector Centre;      // the middle of the closed fingers from that of the palm; Y is the right hand's
+	FVector Round;       // how far the blow swings out half way down, so as not to pass through his face
 	FGXCarry Keys[3];    // carried, drawn back, at the bite
 };
 static const FGXMateHold& MateHoldOf(FName Tool)
 {
 	static const FGXMateHold Table[]={
-		{"Axe",true,8,8,-8,20,{1.85,0,-.85},{
+		{"Axe",true,8,8,-8,20,{1.85,0,-.85},{8.4,4,-3.9},{
 			{{26,-17,-44},      {.04,.88,.47}, {.94,.13,-.32}, 38},
-			{{33.5,2.2,-15.3},  {-.30,.25,.92},{.95,0,.31},    40},
+			{{40.9,11,-20.3},   {-.39,.35,.85},{.91,.03,.41},  40},
 			{{34.3,-18.4,-31.3},{.46,.87,.15}, {.87,-.41,-.29},19}}},
-		{"Pick",true,-4,6,-20,0,{1.65,.30,-.85},{
+		{"Pick",true,-4,6,-20,0,{1.65,.30,-.85},{7.9,3.9,-2.8},{
 			{{27,-19,-45.5},    {.11,.80,.59}, {.94,.12,-.33}, 36},
-			{{38,2.7,-15.3},    {-.34,.33,.88},{.94,.16,.30},  30},
+			{{44,10.8,-19.6},   {-.48,.48,.73},{.87,.28,.39},  30},
 			{{29.6,-11.3,-43.5},{.71,.66,.24}, {.53,-.28,-.80},16}}},
-		{"Hammer",false,0,6,27,0,{1.85,0,-.85},{
+		{"Hammer",false,0,6,27,0,{1.85,0,-.85},{11.3,8.3,-1.9},{
 			{{26,21,-36},       {.34,-.11,.93},{.93,-.09,-.35},0},
-			{{16.4,34.4,3},     {-.60,-.12,.79},{.73,-.50,.47},0},
+			{{20.5,36.5,.4},    {-.58,-.07,.81},{.76,-.41,.50},0},
 			{{42.5,8.3,-24.5},  {.35,-.37,.86},{.90,-.13,-.42},0}}}};
 	for(const FGXMateHold& H:Table)if(H.Tool==Tool)return H;
 	return Table[0];
@@ -941,6 +942,7 @@ static FTransform MateHolds(const FGXBody& B,FGXMate& M,FName Tool,float Blow,fl
 	const float Went=From==0?FMath::SmoothStep(0.f,.36f,Blow):From==1?FMath::Pow((Blow-.36f)/.21f,2.3f):FMath::SmoothStep(.70f,1.f,Blow);
 	auto Of=[](const FGXCarry& Key){return FRotationMatrix::MakeFromZX(Key.Shaft,Key.Edge).ToQuat();};
 	FVector Low=FMath::Lerp(H.Keys[From].Low,H.Keys[To1].Low,double(Went));
+	if(From==1)Low+=H.Round*(4.*Went*(1-Went));
 	Low.X+=25*Bent*(From==0?1-Went:From==2?Went:0.f); // carried bent over, or the head of a pick is in his face
 	const FQuat Frame=FQuat::Slerp(Of(H.Keys[From]),Of(H.Keys[To1]),Went);
 	const float Upper=FMath::Lerp(H.Keys[From].Upper,H.Keys[To1].Upper,Went);

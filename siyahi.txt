@@ -1,0 +1,31 @@
+﻿23:16, 0.9.8 b26: nəyi yoxla
+
+b26 b25-in üstündə yığılıb: içində b25-dəki hər şey var. Yenisi səslər, düzəldilmiş səhnə şəkilləri və bir neçə baqdır. Oyun masaüstündəki alem qovluğundadır: 1 Oyun, OYNA ilə açılır, yaddaşların içindədir. Səhv görsən F7 ilə şəkil çək və ya F8 ilə yaz. Nömrəni yazmaq kifayətdir, məsələn "S3: çox yavaş danışır".
+
+Əvvəl bunlara bax: bunları hələ heç kim oyunda görməyib və ya eşitməyib
+
+- S1. Hər iki son. Hekayəni yuxudan sonra davam et: mayak yolu, seçim və iki son. Səhnələr özləri ardıcıl keçib və çökməyib, amma onları heç kim əl ilə axıra qədər oynamayıb. Hər sondan əvvəl ayrıca yaddaş saxla. Sondan sonra oyunu bağla və yenidən aç: yaddaş qaldığın yerdən açılmalıdır.
+- S2. Yıxılan ağac. Alma, fıstıq və ya palıd kəs. Yerdəki gövdənin və yoğun budaqların içindən keçmək olmamalıdır. Ağac üstünə yıxılanda budaqların arasında ilişib qalsan, mütləq yaz.
+- S3. Hekayənin səsləri. Yeni oyun başla: girişdə, radioda, yuxuda, qüllədə və hər iki sonda Əli, Nigar, Rauf və İlkin azərbaycanca danışır. Radiodan gələn səs radio kimi eşidilməlidir. Səsi olmayan, tez kəsilən və ya tonu yerinə düşməyən cümləni yaz.
+- S4. Əllər. Balta, külüng və çəkiclə gəz, vur, aşağı və yuxarı bax. Əyri görünən anı yaz: hansı alət, nə edirdin.
+- S5. FPS. Qalın meşədə, göldə və böyük fabrikdə. Oyun özü qrafikanı endirsə, menyu və ya yuxudan sonra geri qalxmalıdır. Oyun rahat gedirsə, "Kompüter çatdırmır" yazısı çıxmamalıdır.
+
+b26-da yeni olan
+
+- S6. Əlinin sözləri. 61 cümləsi vardı ki, yalnız yazılırdı (çanta dolanda, material çatmayanda, ac qalanda). İndi hamısını deyir.
+- S7. Dinləmə səhifəsi. alem\3 Səslər\DİNLƏ.html faylını aç: bütün yeni cümlələri və səsləri oyunsuz, bir-bir dinləyə bilərsən. Bəyənmədiyinin yanındakı adı yaz, eyni adla yenisi düzəlir.
+- S8. Kiçik səslər. Xalçada addım, saat, kart, süpürgə, kibrit, vərəq, qayıq, dəmir barmaqlıq. Su içəndə udum səsi, Əlinin əsnəməsi və zümzüməsi də yenidir. Bunları sənə dinlətmədən qoymuşam, xoşuna gəlməyəni yaz, çıxarım.
+- S9. Səhnə şəkilləri. Qayıqda Rauf jiletin kəmərini dartır, Nigar içəri dolan suya baxır: artıq sevgili kimi durmurlar. Əlinin əlcəyi və qolu hər kadrda eyni tünd bozdur, barmaqları açıqdır.
+- S10. Radio. Üstündəki yazılar Azərbaycan dilindədir, əqrəbi 2,316-dadır.
+- S11. Boş zərbələr. Nöqtə ağacın, gilin və ya mis daşının üstündədirsə və adı yazılıbsa, hər zərbə dəyməlidir.
+- S12. Son sahil. Finaldan sonra sahildən mayak görünməlidir.
+- S13. Finaldan sonra. Başlığa qayıdanda oyun bir saniyə dayanırdı. İndi daha qısa olmalıdır, tam itməyib.
+
+Bilinən, hələ həll olunmayan
+
+- Ağacdakı bəzi kəsiklərin içi qara görünə bilər (137). Belə ağac görsən, F7 ilə şəkil çək, düzəltmək üçün hansı ağac olduğu lazımdır.
+- Gecə yanan quyunun yanında ağ parlaq kürə görünsə, şəkil çək (391).
+- İngilis və türk dillərində yeni cümlələr hələ azərbaycanca səslənir, yazısı tərcümədir.
+
+b25-in K1 – K14 bəndləri də qalır: baxmadığın varsa, elə b26-da bax.
+

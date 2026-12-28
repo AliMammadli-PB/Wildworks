@@ -59,7 +59,7 @@ private:
 FAnimInstanceProxy* UGXActs::CreateAnimInstanceProxy() {return new FGXActsProxy(this);}
 
 // ---- what stands where, in metres and degrees as Blender has them: X to the door, Y to the window, Z up
-namespace WWRoom
+namespace WWRoomKit
 {
 	struct FMouth {const TCHAR* Id;const char* Digits;};
 	const FMouth Mouths[]={
@@ -85,13 +85,13 @@ bool FGXRoom::Built()
 UAnimSequence* FGXRoom::Clip(FBody& B,const FString& Name) const
 {
 	if (const auto* Has=B.Clips.Find(Name)) return Has->Get();
-	auto* Its=WWRoom::Get<UAnimSequence>(FString(WWRoom::Folder)+B.Name+TEXT("_")+Name);
+	auto* Its=WWRoomKit::Get<UAnimSequence>(FString(WWRoomKit::Folder)+B.Name+TEXT("_")+Name);
 	B.Clips.Add(Name,Its);
 	return Its;
 }
 bool FGXRoom::Open()
 {
-	using namespace WWRoom;
+	using namespace WWRoomKit;
 	if (IsOpen()) return true;
 	auto* PC=Cast<APlayerController>(Home.C->GetController());
 	if (!PC||!Built()) return false;
@@ -228,12 +228,12 @@ void FGXRoom::Say(const FString& Id,const FString& Who)
 {
 	Mouth.Reset();Speaks=Who;SaidFor=0;
 	const FString File=FPaths::GetCleanFilename(Id);
-	for (const auto& M:WWRoom::Mouths) if (File==M.Id) Mouth=ANSI_TO_TCHAR(M.Digits);
+	for (const auto& M:WWRoomKit::Mouths) if (File==M.Id) Mouth=ANSI_TO_TCHAR(M.Digits);
 }
 void FGXRoom::Dark(bool bOut) {LitTo=bOut?0:1;Rise=1.6f;if (bOut) Lit=0;} // out at once, back with the engine
 void FGXRoom::Hear(float From,float To)
 {
-	for (const auto& Q:WWRoom::Cues)
+	for (const auto& Q:WWRoomKit::Cues)
 	{
 		if (Q.Loud<=0||Name1!=Q.Act||Q.At<From||Q.At>=To) continue;
 		FString Of=Q.Bone,Bone=Of;
@@ -263,7 +263,7 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 {
 	auto* E=Eye.Get();
 	if (!IsOpen()||!E||!PC) return;
-	Clock+=Dt;Mix=FMath::Min(1.f,Mix+Dt/WWRoom::Through);
+	Clock+=Dt;Mix=FMath::Min(1.f,Mix+Dt/WWRoomKit::Through);
 	const float From=ActAt;
 	ActAt+=Dt;
 	Hear(From,ActAt);
@@ -302,14 +302,14 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	for (int32 I=0;I<Rains.Num();I++) if (Rains[I].IsValid()) // 9 m a second, blown the way its streaks lean: along the wall
 	{
 		const float Down=FMath::Fmod(Clock*9+I/2*3.5f,7.f),Blown=.3f*(Down-3.5f);
-		Rains[I]->SetRelativeLocation(WWRoom::Ue(I%2?0:Blown,I%2?Blown:0,3.2f-Down));
+		Rains[I]->SetRelativeLocation(WWRoomKit::Ue(I%2?0:Blown,I%2?Blown:0,3.2f-Down));
 	}
-	static const WWRoom::FPut* const Bowl=Algo::FindByPredicate(WWRoom::Puts,[](const WWRoom::FPut& P){return !FCString::Strcmp(P.Piece,TEXT("GX_RoomBasin"));});
+	static const WWRoomKit::FPut* const Bowl=Algo::FindByPredicate(WWRoomKit::Puts,[](const WWRoomKit::FPut& P){return !FCString::Strcmp(P.Piece,TEXT("GX_RoomBasin"));});
 	if (Drop.IsValid()&&Bowl) // the roof leaks
 	{
 		const float Falls=FMath::Fmod(Clock,5.3f),High=2.44f-4.905f*Falls*Falls;
 		const bool bAir=High>.012f;
-		Drop->SetRelativeLocation(WWRoom::Ue(Bowl->X,Bowl->Y,FMath::Max(High,.012f)));
+		Drop->SetRelativeLocation(WWRoomKit::Ue(Bowl->X,Bowl->Y,FMath::Max(High,.012f)));
 		if (Drop->GetVisibleFlag()&&!bAir)
 		{
 			const auto Any=WWLoadSounds(TEXT("bowl_drop"),4);
@@ -328,7 +328,7 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	}
 	if (By.SizeSquared()>.0004) {bMoved=true;Rests=0;} else Rests+=Dt;
 	Look.X=FMath::Clamp(Look.X+By.X,-80.,110.);Look.Y=FMath::Clamp(Look.Y+By.Y,-60.,45.);
-	const FVector Here=Set->GetActorLocation()+WWRoom::Ue(WWRoom::Seat[0],WWRoom::Seat[1],WWRoom::Seat[2]);
+	const FVector Here=Set->GetActorLocation()+WWRoomKit::Ue(WWRoomKit::Seat[0],WWRoomKit::Seat[1],WWRoomKit::Seat[2]);
 	if (!bMoved||Rests>6)
 	{
 		FVector2D To(0,-14);

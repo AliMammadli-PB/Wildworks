@@ -8,7 +8,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
-#include "MaterialTypes.h"
+#include "Materials/MaterialParameters.h"
 #include "GenesisRoom.generated.h"
 
 class UGenesisSession;

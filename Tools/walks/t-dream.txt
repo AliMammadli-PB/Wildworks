@@ -1,0 +1,47 @@
+# His friend sits down beside him by the fire, and it was a dream: once from where he sat, with a question answered, once from the bed. No pictures are taken: behind them is the vale.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1280 -resy=720 -gxstart -gxnofilm -gxstory -gxhandfile=<this file>
+world
+wait 4
+story beds
+wait 2
+stand 700 210 0
+face 0 0
+hour 23.6
+put Campfire 3
+near Campfire 1.6
+wait 1
+dream
+wait 4
+read
+wait 4
+read
+# seven sentences without voices take about half a minute, then he is asked
+wait 30
+read
+tap One
+wait 3
+read
+wait 16
+read
+wait 8
+read
+wait 4
+read
+# the next one belongs to the vest, two nights later, and comes to his bed
+story vest
+wait 2
+hour 23.6
+wait 1
+hour 12
+wait 1
+hour 23.6
+wait 1
+put Bed 6
+dream bed
+wait 6
+read
+wait 45
+read
+wait 6
+read
+quit

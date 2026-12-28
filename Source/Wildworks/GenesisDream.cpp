@@ -91,7 +91,7 @@ void FGXSignal::DreamTick(float Dt)
 	using namespace WWNight;
 	const float Was=DreamFor;
 	DreamFor+=Dt;
-	auto Next=[&](int32 Part){DreamPart=Part;DreamFor=0;};
+	auto Next=[&](int32 Part){UE_LOG(LogTemp,Display,TEXT("GENESIS dream: part %d after %.1f s"),Part,DreamFor);DreamPart=Part;DreamFor=0;};
 	if (Dreamt<0)
 	{
 		// Awake again: the last word is his alone.

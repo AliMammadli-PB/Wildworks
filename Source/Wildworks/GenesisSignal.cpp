@@ -560,6 +560,7 @@ void FGXSignal::Tick(float Dt)
 	if (Home.bFilm||Home.Intro>0) return;
 	if (!bLaid) Lay();
 	if (Home.Dead>0||Home.Sleep>0) {if (CutFor>=0) {CutFor=-1;S->bCut=false;}return;}
+	BlazeTick(Dt);
 	if (bDream) {if (Home.Waking<=0&&Home.Voice<=0) {bDream=false;Home.Story->Play(TEXT("yuxu"));}return;}
 	CrankTick(Dt);
 	CallTick(Dt);
@@ -577,9 +578,14 @@ FString FGXSignal::Goal() const
 	const auto* R=Radio();
 	if (!Has(TEXT("S.crank"))) return FString::Printf(TEXT("%s   %s"),*Key,*GX("Basılı saxla: radionun dəstəyini fırlat","Hold: turn the crank of the radio","Basılı tut: radyonun kolunu çevir"));
 	if (!Has(TEXT("S.way"))) return FString::Printf(TEXT("%s   %s"),*Key,*GX("Basılı saxla və ətrafına dön: səs haradan gəlir","Hold it and turn round: where does the voice come from","Basılı tut ve etrafına dön: ses nereden geliyor"));
-	if (Has(TEXT("S.whole"))) return NextStep();
 	const FString Hold=FString::Printf(TEXT("%s   %s"),*Key,*GX("Dəstəyi buraxma","Do not let go of the crank","Kolu bırakma"));
-	if (CutFor>=0) return Hold; // the cut itself takes the power away: nothing is missing
+	if (CutFor>=0) // the cut itself takes the power away: nothing is missing, and what he has done is not asked for again
+	{
+		if (!Has(TEXT("S.whole"))) return Hold;
+		if (!Tonight.IsNone()&&Left>0) return (R&&R->Live)||Tonight=="s18.fire"?GX("23:16. Radioya qulaq as","23:16. Listen to the radio","23:16. Radyoyu dinle"):Hold;
+		return GX("23:16. Şəbəkə 30 saniyəlik kəsilib","23:16. The lines are dead for 30 seconds","23:16. Şebeke 30 saniyeliğine kesildi");
+	}
+	if (Has(TEXT("S.whole"))) return NextStep();
 	const EWhy Now=Lacks();
 	if (Now==EWhy::Machine) return C->Inventory->CountOf("Cable")+C->Inventory->CountOf("Copper")<=0&&S->Drops.ContainsByPredicate([](const FGXUnit& D){return D.Recipe=="PlaneBag";})
 		?GX("Təyyarənin çantası sahildədir: mis və kabel oradadır","The plane's bag lies on the shore, with copper and cable in it","Uçağın çantası kıyıda: bakır ve kablo onda")
@@ -620,7 +626,7 @@ FString FGXSignal::UnitSays(const FGXUnit& U) const
 {
 	const FString Runs=U.Live?GX("   işləyir","   running","   çalışıyor"):GX("   cərəyan yoxdur","   no power","   akım yok");
 	if (U.Kind=="OldBox") return Home.Name(U.Kind)+TEXT("     ")+WWKeySays("Take")+GX("   Sxemə bax","   Look at the diagram","   Şemaya bak");
-	if (U.Kind=="OilRig") return Has(TEXT("S.fire1"))&&!Has(TEXT("S.filter"))?Home.Name(U.Kind)+TEXT("     ")+WWKeySays("Take")+GX("   Filtrləri tax: ","   Fit the filters: ","   Filtreleri tak: ")+FString::Printf(TEXT("%d/%d"),FMath::Min(NeedFilters,C->Inventory->CountOf("Filter")),NeedFilters):FString();
+	if (U.Kind=="OilRig") return Burning()?Home.Name(U.Kind)+TEXT("     ")+WWKeySays("Take")+GX("   Filtrləri tax: ","   Fit the filters: ","   Filtreleri tak: ")+FString::Printf(TEXT("%d/%d"),FMath::Min(NeedFilters,C->Inventory->CountOf("Filter")),NeedFilters):FString();
 	if (U.Kind=="Radio") return Home.Name(U.Kind)+Runs+TEXT("     ")+WWKeySays("Radio")+GX("   Dəstəyi fırlat","   Turn the crank","   Kolu çevir")+TEXT("     ")+WWKeySays("Undo")+GX("   Götür","   Take it","   Al");
 	if (U.Kind=="Antenna"||U.Kind=="Reader") return Home.Name(U.Kind)+Runs+TEXT("     ")+WWKeySays("Undo")+GX("   Götür","   Take it","   Al");
 	return FString();

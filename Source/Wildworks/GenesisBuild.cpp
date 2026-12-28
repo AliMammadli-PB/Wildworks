@@ -648,6 +648,14 @@ void UGenesisSession::LookAt()
 			if(S->Units[I].Kind=="Switch"&&FVector::DistSquared(S->Units[I].Pos,P)<520.*520&&Bodies.IsValidIndex(I)&&Bodies[I].Body.IsValid())
 				if(const FBox Room=Bodies[I].Body->GetStaticMeshComponent()->Bounds.GetBox().ExpandBy(16);FMath::LineBoxIntersection(Room,P,P+D*Far,D*Far))
 				{Unit=I;Focus=Bodies[I].Body.Get();}
+		// The well on fire: the filters are fitted from where its heat lets him stand.
+		if(Unit<0&&Signal->Burning())
+			for(int32 I=0;I<S->Units.Num()&&Unit<0;I++)
+				if(S->Units[I].Kind=="OilRig"&&Bodies.IsValidIndex(I)&&Bodies[I].Body.IsValid())
+				{
+					const double Till=Hit?H.Distance+20:650;
+					if(FMath::LineBoxIntersection(Bodies[I].Body->GetStaticMeshComponent()->Bounds.GetBox(),P,P+D*Till,D*Till)){Unit=I;Focus=Bodies[I].Body.Get();}
+				}
 		if(Unit<0)FindLink(P,D,Far);
 	}
 	// What the story has put there comes first: with a plant or the trunk behind it under the eye, E took the leaves and the words for the thing itself were not shown. Only the lighthouse door waits its turn.

@@ -42,6 +42,7 @@ public:
 	bool AtStation();        // E at the computer house
 	FString StationSays() const;
 	bool Hides(FName Kind) const; // not to be seen on the shelves yet
+	bool Burning() const {return Has(TEXT("S.fire1"))&&!Has(TEXT("S.filter"));} // the well is on fire
 	bool Stands(FName Kind) const {return S->Units.ContainsByPredicate([Kind](const FGXUnit& U){return U.Kind==Kind;});}
 	static bool Single(FName Kind) {return Kind=="Radio"||Kind=="Antenna"||Kind=="Reader";} // there is one of it
 	bool Target(FVector& At,FString& What) const; // where the next step is
@@ -124,5 +125,8 @@ private:
 	double VestLook=0;
 	bool bVestFell=false,bVestWide=false; // Wide: none close by will do, it is looked for further round
 	void HangVest();
-	TWeakObjectPtr<class UPointLightComponent> Blaze;
+	TWeakObjectPtr<class UPointLightComponent> Blaze; // the fire of the well: its light, its tongues, and when the next smoke goes up
+	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Tongues;
+	float BlazeAt=0;
+	void BlazeTick(float Dt);
 };

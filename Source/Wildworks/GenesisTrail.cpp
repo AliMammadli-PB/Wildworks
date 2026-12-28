@@ -23,7 +23,9 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #define GX(A,E,T) Home.Tr(TEXT(A),TEXT(E),TEXT(T))
+void WWPuff(AActor* Owner,FVector At,FLinearColor Color,float Size,int32 Count,float Rise); // WWResourceNode.cpp
 
 namespace WWTrail
 {
@@ -38,6 +40,25 @@ namespace WWTrail
 		{Reader,TEXT("Reader"),TEXT("S.tea"),TEXT("S.reader"),300,30},
 		{Gate,TEXT("Gate"),TEXT("S.lastfire"),TEXT("S.tower"),560,90},
 		{Shore,TEXT("Shore"),TEXT("S.stayed"),TEXT("S.end"),420,60}};
+	// The fire of the well: narrow where it comes out, a man's height wide over that, torn at the top. In the measure of the flame's model, 46 cm tall.
+	struct FTongue {FVector At;float Wide,Tall,Strong;};
+	const TArray<FTongue>& Tongues()
+	{
+		static const TArray<FTongue> Made=[]
+		{
+			struct FRow {int32 Many;float Up,Round,Wide,Tall,Strong;};
+			TArray<FTongue> All1;
+			for (const FRow& R:{FRow{3,0,8,1.3f,4.6f,.3f},FRow{5,52,28,1.8f,3.6f,.2f},FRow{6,132,54,2.f,3.8f,.16f},FRow{5,227,50,1.7f,3.6f,.14f},FRow{4,322,34,1.2f,3.f,.12f}})
+				for (int32 I=0;I<R.Many;I++)
+				{
+					const int32 N=All1.Num();
+					const float Turn=N*2.399963f,Out=R.Round*FMath::Sqrt((I+.5f)/R.Many);
+					All1.Add({FVector(Out*FMath::Cos(Turn),Out*FMath::Sin(Turn),R.Up+18*FMath::Sin(Turn*3)),R.Wide*(.85f+.075f*((I*7)%5)),R.Tall*(.8f+.067f*((I*3)%7)),R.Strong});
+				}
+			return All1;
+		}();
+		return Made;
+	}
 }
 
 // ---- what stands there
@@ -364,20 +385,79 @@ void FGXSignal::Shape1()
 	if (auto* A=Props.FindRef("Gate").Get()) if (auto* L=A->FindComponentByClass<UPointLightComponent>()) L->SetVisibility(Has(TEXT("S.lastfire"))&&!Has(TEXT("S.end")));
 	// The well burns from the night its valve stood still until the filters are on it.
 	const auto* Rig=S->Units.FindByPredicate([](const FGXUnit& U){return U.Kind=="OilRig";});
-	const bool bBurns=Rig&&Has(TEXT("S.fire1"))&&!Has(TEXT("S.filter"));
+	const bool bBurns=Rig&&Burning();
 	if (bBurns&&!Blaze.IsValid())
 	{
-		auto* A=Home.Spawn("Flame",Rig->Pos+FVector(0,0,230),0,false);
-		A->SetActorScale3D(FVector(2.6,2.6,3.4));
+		const float Size1=Rig->Big?1.f:.62f;
+		auto* A=Home.Spawn("Flame",Rig->Pos+FRotator(0,Rig->Yaw,0).RotateVector(Rig->Big?FVector(116,0,118):FVector(58,0,66)),0,false); // out of the head of the well, where the rod goes in
+		A->GetStaticMeshComponent()->SetVisibility(false);
 		Props.Add("Blaze",A);
+		Tongues.Reset();
+		for (int32 I=0;I<WWTrail::Tongues().Num();I++)
+		{
+			const auto& One=WWTrail::Tongues()[I];
+			auto* M=NewObject<UStaticMeshComponent>(A);
+			M->SetMobility(EComponentMobility::Movable);M->SetStaticMesh(A->GetStaticMeshComponent()->GetStaticMesh());
+			if (auto* Fiery=M->CreateDynamicMaterialInstance(0)) Fiery->SetScalarParameterValue("Seed",I*3.7f);
+			M->SetCollisionProfileName("NoCollision");M->SetCastShadow(false);
+			M->SetupAttachment(A->GetRootComponent());
+			M->SetRelativeLocation(One.At*Size1);M->SetRelativeScale3D(FVector(One.Wide,One.Wide,One.Tall)*Size1);
+			M->RegisterComponent();
+			Tongues.Add(M);
+		}
 		auto* L=NewObject<UPointLightComponent>(A);
-		L->SetMobility(EComponentMobility::Movable);L->SetupAttachment(A->GetRootComponent());L->SetRelativeLocation(FVector(0,0,60));
-		L->SetIntensityUnits(ELightUnits::Candelas);L->SetIntensity(900);L->SetAttenuationRadius(3500);L->SetLightColor(FLinearColor(1,.48f,.13f));L->SetCastShadows(false);
+		L->SetMobility(EComponentMobility::Movable);L->SetupAttachment(A->GetRootComponent());L->SetRelativeLocation(FVector(0,0,190*Size1));
+		L->SetIntensityUnits(ELightUnits::Candelas);L->SetIntensity(900);L->SetAttenuationRadius(3500);L->SetLightColor(FLinearColor(1,.48f,.13f));L->SetSourceRadius(60*Size1);L->SetCastShadows(false);
 		L->RegisterComponent();
-		Blaze=L;
+		Blaze=L;BlazeAt=0;
 	}
-	else if (!bBurns&&Blaze.IsValid()) {if (auto* A=Blaze->GetOwner()) A->Destroy();Blaze.Reset();}
-	if (Blaze.IsValid()) Blaze->SetIntensity(900*(.8f+.2f*FMath::Sin(C->GetWorld()->GetTimeSeconds()*11)*FMath::Sin(C->GetWorld()->GetTimeSeconds()*7.3f)));
+	else if (!bBurns&&Blaze.IsValid())
+	{
+		if (auto* A=Blaze->GetOwner())
+		{
+			const FVector From=A->GetActorLocation();
+			A->Destroy();
+			if (const int32 N=S->Units.IndexOfByPredicate([](const FGXUnit& U){return U.Kind=="OilRig";});Home.Bodies.IsValidIndex(N)&&Home.Bodies[N].Body.IsValid())
+				WWPuff(Home.Bodies[N].Body.Get(),From+FVector(0,0,70),FLinearColor(.42f,.43f,.45f,.4f),2.2f,7,110); // what is left of it goes up as steam
+		}
+		Blaze.Reset();Tongues.Reset();
+	}
+}
+// The fire of the well: tongues that leap and lean with the wind, embers, and a black column over them. A single great flame hung in the mast as a white sheet (T180).
+void FGXSignal::BlazeTick(float Dt)
+{
+	if (!Blaze.IsValid()) return;
+	auto* A=Blaze->GetOwner();
+	const auto* Rig=S->Units.FindByPredicate([](const FGXUnit& U){return U.Kind=="OilRig";});
+	if (!A||!Rig||FVector::DistSquared2D(Rig->Pos,A->GetActorLocation())>200.*200) {if (A) A->Destroy();Blaze.Reset();Tongues.Reset();Shape1();return;} // it was taken down
+	const float T=C->GetWorld()->GetTimeSeconds(),Size1=Rig->Big?1.f:.62f;
+	Blaze->SetIntensity(900*(.8f+.2f*FMath::Sin(T*11)*FMath::Sin(T*7.3f)));
+	const double Off=FVector::DistSquared(A->GetActorLocation(),C->GetActorLocation());
+	if (Off>40000.*40000) return;
+	const FVector Wind=Home.WindWay();
+	const float Lean=.03f+.07f*FMath::Clamp(Home.Gust,0.f,3.f);
+	const bool bPuffs=(BlazeAt-=Dt)<=0;
+	if (bPuffs) BlazeAt=.36f;
+	// It is made of light: the eye that is open for the night sees a fifteenth of this as well as that of the day sees all.
+	const float Shine=.4f*FMath::Pow(20.f,S->Sun());
+	for (int32 I=0;I<Tongues.Num()&&I<WWTrail::Tongues().Num();I++)
+	{
+		auto* M=Tongues[I].Get();
+		if (!M) continue;
+		const auto& One=WWTrail::Tongues()[I];
+		const float W=T*(5.2f+.8f*(I%5))+I*1.9f,Sway=Lean+.06f*FMath::Sin(W*.37f);
+		M->SetRelativeLocation((One.At+Wind*(Lean*One.At.Z)+FVector(0,0,10*FMath::Sin(W*.6f)))*Size1);
+		M->SetRelativeRotation(FQuat(FVector(-Wind.Y,Wind.X,0),Sway)*FQuat(FVector::UpVector,I*2.1f));
+		M->SetRelativeScale3D(FVector(One.Wide,One.Wide,One.Tall*(1+.15f*FMath::Sin(W)+.08f*FMath::Sin(W*2.3f)))*Size1);
+		if (bPuffs) M->SetScalarParameterValueOnMaterials("Power",One.Strong*Shine);
+	}
+	if (!bPuffs||UWWUserSettings::Get()->GetVisualEffectQuality()<1) return;
+	const FVector Top=A->GetActorLocation()+FVector(0,0,430*Size1)+Wind*(Lean*430*Size1);
+	const float Up1=170+12*Home.Gust,Drift1=34*FMath::Clamp(Home.Gust,0.f,3.f);
+	WWPuff(A,Top,FLinearColor(.035f,.035f,.04f,.62f),2.8f*Size1,1,Up1);
+	WWPuff(A,Top+Wind*(Drift1*2.4f)+FVector(0,0,Up1*2.4f),FLinearColor(.05f,.05f,.055f,.5f),4.2f*Size1,1,Up1);
+	WWPuff(A,Top+Wind*(Drift1*4.8f)+FVector(0,0,Up1*4.8f),FLinearColor(.07f,.07f,.075f,.32f),6.f*Size1,1,Up1);
+	Home.Shed(A->GetActorLocation()+FVector(0,0,260*Size1),55*Size1,4,FLinearColor(1,.45f,.08f),3);
 }
 
 // ---- the power it asks for
@@ -403,7 +483,7 @@ FName FGXSignal::Due() const
 	if (Has(TEXT("S.trail"))&&!Has(TEXT("S.cold"))) return "s15.cold";
 	if (Has(TEXT("S.ship"))&&!Has(TEXT("S.tea"))) return "s16.tea";
 	if (Has(TEXT("S.reader"))&&!Has(TEXT("S.tape"))) return Reads(false)?FName("s17.tape"):NAME_None;
-	if (Has(TEXT("S.tape"))&&!Has(TEXT("S.fire1"))) return Stands("OilRig")&&Total()>=NeedOil?FName("s18.fire"):NAME_None;
+	if (Has(TEXT("S.tape"))&&!Has(TEXT("S.fire1"))) return S->Units.ContainsByPredicate([](const FGXUnit& U){return U.Kind=="OilRig"&&U.Live;})&&Total()>=NeedOil?FName("s18.fire"):NAME_None;
 	if (Has(TEXT("S.filter"))&&!Has(TEXT("S.breath"))) return "s18.air";
 	if (Has(TEXT("S.breath"))&&!Has(TEXT("S.rec"))) return Reads(true)?FName("s19.rec"):NAME_None;
 	return NAME_None;
@@ -524,6 +604,7 @@ FString FGXSignal::NextStep() const
 	{
 		if (!Due().IsNone()) return GX("Neft quyusu işləyir. 23:16-nı gözlə","The oil well runs. Wait for 23:16","Petrol kuyusu çalışıyor. 23:16'yı bekle");
 		if (const FString Age=Waits(TEXT("OilRig"));!Age.IsEmpty()) return GX("Mayaka 200 kW lazımdır. ","The lighthouse needs 200 kW. ","Fenere 200 kW gerek. ")+Age;
+		if (Stands("OilRig")&&Total()>=NeedOil) return GX("Neft quyusuna elektrik ver: gücü çatan xəttə qoş","Give the oil well electricity: put it on a line that has enough","Petrol kuyusuna elektrik ver: gücü yeten bir hatta bağla");
 		return GX("Mayaka 200 kW lazımdır. Əvvəl neft quyusunu işə sal","The lighthouse needs 200 kW. First start an oil well","Fenere 200 kW gerek. Önce petrol kuyusunu çalıştır")+Of(Total(),NeedOil,TEXT("kW"));
 	}
 	if (Has(TEXT("S.reader")))
@@ -638,7 +719,7 @@ bool FGXSignal::Takes(FGXUnit& U)
 		Home.Feedback(GX("Bu radio yalnız qəbul edir","This radio only receives","Bu radyo yalnızca alıyor"));Home.ToastTime=5;
 		return true;
 	}
-	if (U.Kind=="OilRig"&&Has(TEXT("S.fire1"))&&!Has(TEXT("S.filter")))
+	if (U.Kind=="OilRig"&&Burning())
 	{
 		if (C->Inventory->CountOf("Filter")<NeedFilters) {Home.Feedback(FString::Printf(TEXT("%s   %d / %d"),*GX("Quyuya filtr lazımdır:","The well needs filters:","Kuyuya filtre gerek:"),C->Inventory->CountOf("Filter"),NeedFilters));Home.ToastTime=6;return true;}
 		C->Inventory->Add("Filter",-NeedFilters);

@@ -412,7 +412,7 @@ void FGXSignal::CallTick(float Dt)
 			else if (Why==EWhy::Load) Home.Air(TEXT("s14.load"));
 			else
 			{
-				Home.Feedback(Why==EWhy::Box?GX("Köhnə qutu ayrılıb. Raufun sözü yalnız qutudan gəlir","The old box is cut off. Rauf's words come only through the box","Eski kutu ayrılmış. Rauf'un sözü yalnızca kutudan geliyor")
+				Home.Feedback(Why==EWhy::Box?GX("Köhnə qutu ayrılıb. Cavidanın sözü yalnız qutudan gəlir","The old box is cut off. Javidan's words come only through the box","Eski kutu ayrılmış. Cavidan'ın sözü yalnızca kutudan geliyor")
 					:Why==EWhy::Air?GX("Hava çatmadı. Radio və filtr 23:16-da batareyadan işləməlidir","The air gave out. At 23:16 the radio and the filters must run on batteries","Hava yetmedi. Radyo ve filtre 23:16'da bataryadan çalışmalı")
 					:GX("Radionun yanında ol, dəstəyi 30 saniyə fırlat","Be at the radio and turn its crank for 30 seconds","Radyonun yanında ol, kolu 30 saniye çevir"));
 				Home.ToastTime=9;

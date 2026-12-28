@@ -19,7 +19,11 @@ AIR = {
    'Ses fenerden geliyor, o da sönmüş. Güç olmazsa sesi kaybolacak. Tek elimle yetişemem, makineler çalışsın.')],
  's10.door': [('Cap', '(içəridən: ikisi tez, biri gec)', '(from inside: two quick, one late)', '(içeriden: ikisi çabuk, biri geç)'), (A, 'Nigar, sənsən? Qapını aç!', 'Nigar, is that you? Open the door!', 'Nigar, sen misin? Aç kapıyı!')],
  's11.on': [(N, *HERE), ('Cap', '(xışıltı. İçində döyülmə: ikisi tez, biri gec)', '(static, and in it a knocking: two quick, one late)', '(hışırtı. İçinde vuruş: ikisi çabuk, biri geç)'),
-   (A, 'Yanır, amma səs yoxdu. Rauf 23:16-da danışır.', 'It is on, but there is no voice. Rauf speaks at 23:16.', 'Yanıyor ama ses yok. Rauf 23:16\'da konuşuyor.')],
+   (A, 'Yanır, amma səs yoxdu. Cavidan 23:16-da danışır.', 'It is on, but there is no voice. Javidan speaks at 23:16.', 'Yanıyor ama ses yok. Cavidan 23:16\'da konuşuyor.')],
+ 's11.deaf': [(A, 'Eşitmir məni. Bu radio ancaq qəbul edir.', 'She can\'t hear me. This radio only receives.', 'Beni duymuyor. Bu radyo yalnızca alıyor.')],
+ 's13.wood': [(A, 'Köhnə qutudan bir xətt də meşəyə gedir. Görüm hara çıxır.', 'There\'s another line from the old box into the forest. Let\'s see where it goes.', 'Eski kutudan bir hat da ormana gidiyor. Bakayım nereye çıkıyor.')],
+ 's15.cloth': [(A, 'Narıncı parça sahilə düşüb. Bu, Nigarın paraşütüdür!', 'The orange cloth is down on the shore. That\'s Nigar\'s parachute!', 'Turuncu parça sahile düşmüş. Bu Nigar\'ın paraşütü!')],
+ 's15.wall': [(A, 'Divar hamardır. Yuxarıdan yol yoxdur.', 'The wall\'s smooth. No way in from above.', 'Duvar pürüzsüz. Yukarıdan yol yok.')],
  's11.word': [(R, '...Əli...', '...Ali...', '...Ali...')],
  's12.fire': [(R, 'Otur. Səhərə hələ çox var.', 'Sit down. It is a long time till morning.', 'Otur. Sabaha daha çok var.')],
  's13.warn': [('Cap', '(köhnə xəbərdarlıq siqnalı)', '(an old warning tone)', '(eski bir uyarı sesi)')],
@@ -31,11 +35,11 @@ AIR = {
  's14.fuel': [(A, 'Odun at, ay kütbeyin. Nəylə yansın?', 'Put wood in, blockhead. What is it to burn?', 'Odun at, a kalın kafa. Neyle yansın?')],
  's14.wire': [(A, 'Cərəyan yoxdur. Kabelə bax, Əli.', 'No current. Look at the cable, Ali.', 'Akım yok. Kabloya bak, Ali.')],
  's14.load': [(A, 'Hamısını birdən qoşdum. Bir generator da lazımdı.', 'I switched it all on at once. It needed one more generator.', 'Hepsini birden bağladım. Bir jeneratör daha lazımdı.')],
- 's15.vest': [(A, 'Raufun jileti. Hələ yaşdır. Kəmərini kim belə sıxıb? Bu, ona dar olar.', 'Rauf\'s life vest. Still wet. Who pulled the straps this tight? It would not fit him.', 'Rauf\'un can yeleği. Hâlâ ıslak. Kayışını kim böyle sıkmış? Ona dar gelir.')],
+ 's15.vest': [(A, 'Cavidanın jileti. Hələ yaşdır. Kəmərini kim belə sıxıb? Bu, ona dar olar.', 'Javidan\'s life vest. Still wet. Who pulled the straps this tight? It would not fit him.', 'Cavidan\'ın can yeleği. Hâlâ ıslak. Kayışını kim böyle sıkmış? Ona dar gelir.')],
  's15.trail': [(N, *HERE), (A, 'İzi suda bitir. Səsi isə hələ oradadır. Qapını içəridən kim bağlayıb?', 'Her tracks end in the water. Her voice is still in there. Who bolted the door from inside?', 'İzi suda bitiyor. Sesi ise hâlâ orada. Kapıyı içeriden kim kapattı?')],
  # On the long way back from the cloth, 350 m and 900 m from it. Kodlayan's own, taken into the script.
  's15.way1': [(A, 'Gələndə addımlarımı saymışdım. Qayıdanda biri artıq çıxır.', 'I counted my steps on the way here. Going back, there is one more.', 'Gelirken adımlarımı saymıştım. Dönerken bir fazla çıkıyor.')],
- 's15.way2': [(A, 'Rauf olsaydı, indi "çay qoy" deyərdi.', 'If Rauf were here, he would say: put the tea on.', 'Rauf olsaydı şimdi "çay koy" derdi.')],
+ 's15.way2': [(A, 'Cavidan olsaydı, indi “çay qoy” deyərdi.', 'If Javidan were here, he would say: put the tea on.', 'Cavidan olsaydı şimdi "çay koy" derdi.')],
  's15.cold': [(R, 'Əlin yenə soyuqdu.', 'Your hand is cold again.', 'Elin yine soğuk.')],
  's16.ship': [('Cap', '(qutunun içində şüşə cingildəyir)', '(glass clinks in the box)', '(kutunun içinde cam şıngırdıyor)'), (A, 'Bu mənim yaşımdır.', 'That is my age.', 'Bu benim yaşım.')],
  's16.tea': [(R, 'Çayın soyuyub. Təzəsini qoyaram.', 'Your tea has gone cold. I will pour a fresh one.', 'Çayın soğumuş. Tazesini koyayım.')],
@@ -71,7 +75,7 @@ def sound(name, loud=1.): return ('Sound', name, '', loud, ('', '', ''))        
 def black(long=1.2): return ('Black', '', '', long, ('', '', ''))
 def around(of, loud=.35): return ('Around', of, '', loud, ('', '', ''))                # what is heard all the while: a sound under /Game that runs round; '' ends it
 def choose(a, b): return ('Choose', '', '', 0, tuple(f'{x}|{y}' for x, y in zip(a, b)))
-CALL = ('Rauf, eşidirsən məni?', 'Rauf, can you hear me?', 'Rauf, beni duyuyor musun?')
+CALL = ('Cavidan, eşidirsən məni?', 'Javidan, can you hear me?', 'Cavidan, beni duyuyor musun?')
 LISTEN = press('Knock', 10, 'İki dəfə döy', 'Knock twice', 'İki kez vur')
 def night(n, *more): return [shot(f'H05b_d{n}', f'H05b, divarda {n} cızıq', 1.5), title(1.4, f'{n}-ci gün   23:16' if n not in (3, 4, 6) else {3: '3-cü gün   23:16', 4: '4-cü gün   23:16', 6: '6-cı gün   23:16'}[n], f'Day {n}   23:16', f'{n}. gün   23:16'),
                              press('Take', 6, 'Radioya danış', 'Speak into the radio', 'Telsize konuş'), line(A, *CALL), around('Genesis/Signal_hiss', .22), cap('(yalnız xışıltı)', '(only static)', '(yalnızca hışırtı)'), *more]
@@ -87,35 +91,35 @@ SCENES = {
   act('Ask', 'Ask_Loop', .2), line(N, 'Çayın soyuyub. Təzəsini qoyaram.', 'Your tea has gone cold. I will pour a fresh one.', 'Çayın soğumuş. Tazesini koyayım.'),
   press('Take', 8, 'Stəkanı ver', 'Hand Nigar the glass', 'Bardağı ver'), act('Give', 'After_Loop', 12.71), sound('Signal_glass', .6), cap('(qaşıq stəkanın kənarına bir dəfə dəyir)', '(the spoon taps the rim of the glass once)', '(kaşık bardağın kenarına bir kez değiyor)'), act('', '', 2.9),   # she hands him the glass, her fingers on his
   radio(R, 'Sahil dörd, oyan görək, çox yatırsan! Çay qoy, gəlirəm!', 'Coast Four, wake up, you sleep too much! Put the tea on, I am coming!', 'Sahil dört, uyan bakalım, çok uyuyorsun! Çay koy, geliyorum!'),
-  press('Take', 8, 'Raufa cavab ver', 'Answer Rauf', 'Rauf\'a cevap ver'), line(A, 'Yatmıram, Rauf. Növbədəyəm.', 'I am not asleep, Rauf. I am on watch.', 'Uyumuyorum Rauf. Nöbetteyim.'),
-  line(A, 'Bu da Raufdu, dostum. Zarafatsız danışa bilmir.', 'And that is Rauf, my friend. He cannot speak without a joke.', 'Bu da Rauf, arkadaşım. Şakasız konuşamaz.'),
+  press('Take', 8, 'Cavidana cavab ver', 'Answer Javidan', 'Cavidan\'a cevap ver'), line(A, 'Yatmıram, Cavidan. Növbədəyəm.', 'I am not asleep, Javidan. I am on watch.', 'Uyumuyorum Cavidan. Nöbetteyim.'),
+  line(A, 'Bu da Cavidandı, dostum. Zarafatsız danışa bilmir.', 'And that is Javidan, my friend. He cannot speak without a joke.', 'Bu da Cavidan, arkadaşım. Şakasız konuşamaz.'),
   sound('Signal_door', .8), cap('(qapı döyülür: ikisi tez, biri gec)', '(a knock at the door: two quick, one late)', '(kapı çalınıyor: ikisi çabuk, biri geç)'), press('Take', 8, 'Qapını aç', 'Open the door', 'Kapıyı aç'),
-  shot('H02', 'Qapıda Rauf: yun papaq, yağışdan islanıb, gülür. Arxasında qaranlıq və yağış.', 4), wait(1.5),
+  shot('H02', 'Qapıda Cavidan: yun papaq, yağışdan islanıb, gülür. Arxasında qaranlıq və yağış.', 4), wait(1.5),
   black(.6), sound('Signal_relay', .9), around(''), cap('(işıq, radio və divar saatı birdən sönür)', '(the light, the radio and the wall clock go out at once)', '(ışık, telsiz ve duvar saati birden sönüyor)'),
-  shot('H03', 'Eyni otaq, qaranlıqda: yalnız radionun yaşıl lampası yanır, Raufla Nigarın siluetləri. Küncdə kiçik odun generatoru, qapağı açıqdır.', 4),
+  shot('H03', 'Eyni otaq, qaranlıqda: yalnız radionun yaşıl lampası yanır, Cavidanla Nigarın siluetləri. Küncdə kiçik odun generatoru, qapağı açıqdır.', 4),
   line(R, 'Radio susdu, Əli. Kimsə çağırsa, neyləyəcəksən? Tez ol, odun generatorunu qoş, brat!', 'The radio went silent, Ali. What if somebody calls? Quick, start the wood generator, brother!', 'Telsiz sustu, Ali. Biri çağırırsa ne yapacaksın? Çabuk ol, odun jeneratörünü çalıştır, kardeş!'),
   press('Take', 8, 'Generatora odun at', 'Put wood into the generator', 'Jeneratöre odun at'), sound('Signal_motor', .7), cap('(motor işə düşür, işıq qayıdır)', '(the engine starts, the light comes back)', '(motor çalışıyor, ışık geri geliyor)'),
-  shot('H04', 'Üçü bir masada: Əlinin gözü ilə, qarşıda Nigar və Rauf, ortada üç stəkan çay (buğsuz). Pəncərənin qara şüşəsində masa əks olunur, Raufun yerində yalnız lampanın parıltısı.', 6),
+  shot('H04', 'Üçü bir masada: Əlinin gözü ilə, qarşıda Nigar və Cavidan, ortada üç stəkan çay (buğsuz). Pəncərənin qara şüşəsində masa əks olunur, Cavidanın yerində yalnız lampanın parıltısı.', 6),
   line(A, 'Burada bir qayda var: radio susmamalıdı. Radio enerji ilə yaşayır.', 'There is one rule here: the radio must not fall silent. The radio lives on power.', 'Burada bir kural var: telsiz susmamalı. Telsiz enerjiyle yaşar.'),
   line(N, 'Az qalıb, iyirmi səkkiz olursan.', 'Not long now, you will be twenty-eight.', 'Az kaldı, yirmi sekiz oluyorsun.'),
   line(R, 'Tort mənim gəmimdə qalıb, yaddan çıxıb. Gətirirəm indi.', 'The cake is still on my boat, I forgot it. I will fetch it.', 'Pasta teknemde kalmış, unutmuşum. Getiriyorum şimdi.'),
   line(A, 'Mənim ailəm elə bu ikisidi.', 'These two are my family.', 'Benim ailem işte bu ikisi.'),
-  around('Genesis/Wind', .3), shot('H05a', 'Pəncərədən gecə dənizi: Raufun kiçik qayığı fənərlə qaranlığa uzaqlaşır, bortunda turbin nişanı. Ön planda masada dolu qalan stəkan.', 5), wait(2),
+  around('Genesis/Wind', .3), shot('H05a', 'Pəncərədən gecə dənizi: Cavidanın kiçik qayığı fənərlə qaranlığa uzaqlaşır, bortunda turbin nişanı. Ön planda masada dolu qalan stəkan.', 5), wait(2),
   around('Audio/rain_roof', .22), # the desk at 23:16, Rauf's glass where he left it; on the wall as many scratches as days (acilis.py of the opening film draws them)
-  *night(1), *night(2, line(N, 'Rauf tapılacaq. Səbr et.', 'Rauf will be found. Be patient.', 'Rauf bulunacak. Sabret.')), *night(3), *night(4, line(N, 'Mən burdayam. Tək deyilsən.', 'I am here. You are not alone.', 'Buradayım. Yalnız değilsin.')),
+  *night(1), *night(2, line(N, 'Cavidan tapılacaq. Səbr et.', 'Javidan will be found. Be patient.', 'Cavidan bulunacak. Sabret.')), *night(3), *night(4, line(N, 'Mən burdayam. Tək deyilsən.', 'I am here. You are not alone.', 'Buradayım. Yalnız değilsin.')),
   *night(6, line(N, 'Ümidini itirmə. Mən itirmirəm.', 'Do not lose hope. I am not losing mine.', 'Umudunu kaybetme. Ben kaybetmiyorum.')),
   shot('H05b_d8', 'H05b, divarda 8 cızıq', 1.5), title(1.6, '8-ci gün   23:16', 'Day 8   23:16', '8. gün   23:16'),
-  radio(I, 'Sahil dörd, səkkiz gün oldu. Raufun axtarışını dayandırırıq.', 'Coast Four, it has been eight days. We are stopping the search for Rauf.', 'Sahil dört, sekiz gün oldu. Rauf\'un aranmasını durduruyoruz.'),
+  radio(I, 'Sahil dörd, səkkiz gün oldu. Cavidanın axtarışını dayandırırıq.', 'Coast Four, it has been eight days. We are stopping the search for Javidan.', 'Sahil dört, sekiz gün oldu. Cavidan\'ın aranmasını durduruyoruz.'),
   line(N, 'Onlar dayandı. Biz dayanmırıq.', 'They have stopped. We have not.', 'Onlar durdu. Biz durmuyoruz.'),
   radio(R, *STILL), sound('Signal_door', .8), wait(2.2), shot('H02_bos', 'Qapı açıqdır, heç kim yoxdur: qaranlıq və yağış.', 4), cap('(qapı: ikisi tez, biri gec. Açanda heç kim yoxdur)', '(the door: two quick, one late. Nobody is there)', '(kapı: ikisi çabuk, biri geç. Açınca kimse yok)'),
-  line(A, 'İkisi tez, biri gec. Rauf qapımı belə döyür.', 'Two quick, one late. That is how Rauf knocks at my door.', 'İkisi çabuk, biri geç. Rauf kapımı böyle çalar.'),
+  line(A, 'İkisi tez, biri gec. Cavidan qapımı belə döyür.', 'Two quick, one late. That is how Javidan knocks at my door.', 'İkisi çabuk, biri geç. Cavidan kapımı böyle çalar.'),
   shot('H06', 'Masada dəniz xəritəsi, Əlinin əlləri radionu fırladır. Xəritədə qələmlə dənizə uzanan ox. Yanında Nigar, baxışı narahatdır.', 5),
   hold('Take', 3, 'radionu səs gələn tərəfə çevir', 'turn the radio to where the voice comes from', 'telsizi sesin geldiği yöne çevir'),
   line(N, 'Mən eşitmədim, Əli. Amma sənə inanıram.', 'I did not hear it, Ali. But I believe you.', 'Ben duymadım, Ali. Ama sana inanıyorum.'),
   line(A, 'Səs dənizdən gəlir. Səhər uçuruq.', 'The voice comes from the sea. We fly in the morning.', 'Ses denizden geliyor. Sabah uçuyoruz.'), line(N, 'Təyyarəni mən hazırlayaram.', 'I will get the plane ready.', 'Uçağı ben hazırlarım.'),
   around('Genesis/Birds', .3), shot('H07', 'Səhər 06:40, yağış kəsib. Məntəqənin qarşısında kiçik iki nəfərlik təyyarə, yeşiyin üstündə iki paraşüt çantası: yaşıl və narıncı. Nigar qanadın yanında.', 5),
   line(N, 'İki paraşüt var: biri sənin, biri mənim.', 'Two parachutes: one is yours, one is mine.', 'İki paraşüt var: biri senin, biri benim.'), press('Take', 8, 'Radionu təyyarəyə qoy', 'Put the radio into the plane', 'Telsizi uçağa koy'),
-  line(A, 'Radio da bizimlə gedir. Yolu o göstərəcək.', 'The radio comes with us. It will show the way.', 'Telsiz de bizimle geliyor. Yolu o gösterecek.'), line(N, 'Kəmərini bağla. Gedək Raufu tapaq.', 'Fasten your belt. Let us go and find Rauf.', 'Kemerini bağla. Gidip Rauf\'u bulalım.'),
+  line(A, 'Radio da bizimlə gedir. Yolu o göstərəcək.', 'The radio comes with us. It will show the way.', 'Telsiz de bizimle geliyor. Yolu o gösterecek.'), line(N, 'Kəmərini bağla. Gedək Cavidanı tapaq.', 'Fasten your belt. Let us go and find Javidan.', 'Kemerini bağla. Gidip Cavidan\'ı bulalım.'),
   hold('Take', 2, 'mühərriki işə sal', 'start the engine', 'motoru çalıştır'), sound('Signal_motor', .8),
   around('Genesis/LoopFuelGen', .35), shot('H08a', 'Kabinədən, dənizin üstü, buludlar. Əlinin əlləri sükanda, yanında Nigar. Buludların arxasından dağlı ada çıxır, ucunda sönük mayak.', 6),
   line(N, 'Hardan bilirsən, hara uçmalıyıq?', 'How do you know where to fly?', 'Nereye uçacağımızı nereden biliyorsun?'), line(A, 'Səs gurlaşırsa, düz gedirik. Zəifləyirsə, azmışıq.', 'If the voice grows louder, we are right. If it grows weaker, we are lost.', 'Ses güçlenirse doğru gidiyoruz. Zayıflarsa kaybolduk.'),
@@ -129,30 +133,30 @@ SCENES = {
   cap('(külək, uzaqda dəniz)', '(wind, and the sea far off)', '(rüzgâr, uzakta deniz)'),
   line(A, 'Nigar, eşidirsən məni?', 'Nigar, can you hear me?', 'Nigar, beni duyuyor musun?'), radio(N, *HERE), radio(R, '...eşidirsənsə, biz hələ...', '...if you can hear me, we are still...', '...duyuyorsan, biz hâlâ...'),
   cap('(radio sönür. Yaşıl lampa zəif-zəif döyünür)', '(the radio dies. Its green lamp beats faintly)', '(telsiz sönüyor. Yeşil lambası hafif hafif atıyor)'),
-  title(3.2, 'Nigar mayaka düşüb. Rauf səkkiz gündür itib.', 'Nigar came down at the lighthouse. Rauf has been missing for eight days.', 'Nigar fenere düştü. Rauf sekiz gündür kayıp.'),
+  title(3.2, 'Nigar mayaka düşüb. Cavidan səkkiz gündür itib.', 'Nigar came down at the lighthouse. Javidan has been missing for eight days.', 'Nigar fenere düştü. Cavidan sekiz gündür kayıp.'),
   title(2.2, 'Radioya enerji ver.', 'Give the radio power.', 'Telsize enerji ver.'),
  ],
  'yuxu': [
-  black(1.5), around('Audio/rain_roof', .16), shot('H13a', 'H04 ilə eyni otaq və eyni masa, amma hər şey bir az çox isti və işıqlıdır. Nigar çay süzür, qapıda Rauf durub gülür. Divar saatı 23:16.', 6),
+  black(1.5), around('Audio/rain_roof', .16), shot('H13a', 'H04 ilə eyni otaq və eyni masa, amma hər şey bir az çox isti və işıqlıdır. Nigar çay süzür, qapıda Cavidan durub gülür. Divar saatı 23:16.', 6),
   line(R, 'Sahil dörd, oyan görək, çox yatırsan!', 'Coast Four, wake up, you sleep too much!', 'Sahil dört, uyan bakalım, çok uyuyorsun!'), wait(1.5), LISTEN, wait(1.6),
   cap('(üçüncü zərbə masanın altından gəlir)', '(the third knock comes from under the table)', '(üçüncü vuruş masanın altından geliyor)'), sound('Signal_knock', .8),
-  shot('H13b', 'Eyni otaq: döşəmədən qara su qalxır, masanın ayaqları suda. Rauf hələ gülür, papağından su axır.', 5), wait(2.5), black(1.6),
+  shot('H13b', 'Eyni otaq: döşəmədən qara su qalxır, masanın ayaqları suda. Cavidan hələ gülür, papağından su axır.', 5), wait(2.5), black(1.6),
   cap('(nəfəs. Öz çarpayısı)', '(breathing. His own bed)', '(nefes. Kendi yatağı)'), press('Knock', 10, 'Çarpayının taxtasını iki dəfə döy', 'Knock twice on the wood of the bed', 'Yatağın tahtasına iki kez vur'), wait(5),
   line(A, 'Sükutdur. Oyağam.', 'Silence. I am awake.', 'Sessizlik. Uyanığım.'), wait(1.2), sound('Signal_drop', .4), cap('(arxada, damdan bir damcı düşür)', '(behind him a drop falls from the roof)', '(arkasında çatıdan bir damla düşüyor)'),
  ],
  'yazi': [
   shot('H19a', 'Kompüter evinin içi: köhnə ekranda iki dalğa xətti üst-üstə, qarşıda lent oxuducusu və kiçik radio.', 4),
   title(4, 'Yazı 1: yeddinci lent.   Yazı 2: bu gecənin 23:16-sı', 'Recording 1: the seventh tape.   Recording 2: tonight\'s 23:16', 'Kayıt 1: yedinci bant.   Kayıt 2: bu gecenin 23:16\'sı'),
-  hold('Take', 6, 'küyü sil', 'remove the noise', 'gürültüyü sil'), radio(R, *STILL), cap('(küy silinir, Raufun səsi itir)', '(the noise goes, and Rauf\'s voice with it)', '(gürültü siliniyor, Rauf\'un sesi kayboluyor)'),
+  hold('Take', 6, 'küyü sil', 'remove the noise', 'gürültüyü sil'), radio(R, *STILL), cap('(küy silinir, Cavidanın səsi itir)', '(the noise goes, and Javidan\'s voice with it)', '(gürültü siliniyor, Cavidan\'ın sesi kayboluyor)'),
   line(N, 'Əli, eşidirsənsə, biz hələ buradayıq.', 'Ali, if you can hear me, we are still here.', 'Ali, duyuyorsan, biz hâlâ buradayız.'),
   shot('H19b', 'Otağın o başında buzlu şüşə, üstündə “Müşahidə otağı”. Şüşəyə içəridən bir ovuc söykənib, üz görünmür. Kənarda sahil işığı və bir çay stəkanı.', 6),
-  press('Take', 10, 'Əlini şüşəyə qoy', 'Lay your hand on the glass', 'Elini cama koy'), wait(2), line(A, 'Nigar... Bəs Rauf hanı?', 'Nigar... Then where is Rauf?', 'Nigar... Peki Rauf nerede?'),
-  title(3.2, 'Raufun sözünü Nigar deyirmiş. Cavab mayakdadır.', 'Rauf\'s words were Nigar\'s. The answer is in the lighthouse.', 'Rauf\'un sözünü Nigar söylüyormuş. Cevap fenerde.'),
+  press('Take', 10, 'Əlini şüşəyə qoy', 'Lay your hand on the glass', 'Elini cama koy'), wait(2), line(A, 'Nigar... Bəs Cavidan hanı?', 'Nigar... Then where is Javidan?', 'Nigar... Peki Cavidan nerede?'),
+  line(A, '23:16-da danışan Nigar imiş. Cavab mayakdadır.', 'It was Nigar speaking at 23:16. The answer is in the lighthouse.', '23:16\'da konuşan Nigar\'mış. Cevap fenerde.'),
  ],
  'qulle': [
-  around('Genesis/Wind', .3), shot('H22a', 'Mayakın idarəetmə otağı, gecə: köhnə panel, dəyirmi pəncərələr. Panelin yanında Rauf durub, papaqsız, saçından su damır, ayağının altında su.', 6),
-  line(A, 'Rauf. Tapdım səni.', 'Rauf. I found you.', 'Rauf. Buldum seni.'), wait(1.2), radio(N, *HERE),
-  line(A, 'Bəs qapını kim döyürdü?', 'Then who was knocking at the door?', 'Peki kapıyı kim çalıyordu?'), sound('Signal_metal', .8), cap('(Rauf dəmiri döyür: iki tez, bir gec)', '(Rauf knocks on the metal: two quick, one late)', '(Rauf demire vuruyor: ikisi çabuk, biri geç)'),
+  around('Genesis/Wind', .3), shot('H22a', 'Mayakın idarəetmə otağı, gecə: köhnə panel, dəyirmi pəncərələr. Panelin yanında Cavidan durub, papaqsız, saçından su damır, ayağının altında su.', 6),
+  line(A, 'Cavidan. Tapdım səni.', 'Javidan. I found you.', 'Cavidan. Buldum seni.'), wait(1.2), radio(N, *HERE),
+  line(A, 'Bəs qapını kim döyürdü?', 'Then who was knocking at the door?', 'Peki kapıyı kim çalıyordu?'), sound('Signal_metal', .8), cap('(Cavidan dəmiri döyür: iki tez, bir gec)', '(Javidan knocks on the metal: two quick, one late)', '(Cavidan demire vuruyor: ikisi çabuk, biri geç)'),
   line(R, 'Nigar çoxdan sahildədir. Səni gözləyir.', 'Nigar has been ashore for a long time. She is waiting for you.', 'Nigar çoktan sahilde. Seni bekliyor.'),
   shot('H22b', 'Divarda əl ilə yazı: “Mayakı elə işə sal ki, sən gedəndən sonra da yansın. İşıq olsa, dənizdəki evi tapar.” Yanında pəncərədən dənizin o üzündə bir işıqlı nöqtə. (Yazı oyunda altyazı kimi də verilir.)', 5),
   read(5, 'Start the lighthouse so that it burns on when you are gone. With a light, whoever is at sea finds home.', 'Feneri öyle çalıştır ki sen gittikten sonra da yansın. Işık olursa denizdeki evi bulur.'),
@@ -161,25 +165,25 @@ SCENES = {
   press('Take', 0, '200 kW ilə şlüzü aç', 'Open the sluice with 200 kW', '200 kW ile savağı aç'), sound('Signal_relay'), press('Take', 0, 'Ehtiyatı başlanğıc mühərrikinə ver', 'Give the reserve to the starting motor', 'Yedek gücü marş motoruna ver'), sound('Signal_relay'),
   press('Take', 0, 'Zədələnmiş xətti ayır', 'Cut off the damaged line', 'Hasarlı hattı ayır'), sound('Signal_relay'), sound('Signal_motor', .8), cap('(turbin sürət yığır)', '(the turbine gathers speed)', '(türbin hızlanıyor)'),
   title(1.6, '23:16', '23:16', '23:16'), hold('Take', 6, 'düymə', 'the switch', 'düğme'), sound('Signal_relay'), wait(.35), sound('Signal_relay'), wait(1.3), sound('Signal_relay'),
-  shot('H24', 'Eyni panel: “Müstəqil qidalanma” lampası yaşıl yanır, saat 23:16. Yanında Rauf, sakit üz. Əlinin əli düymənin üstündə.', 5),
+  shot('H24', 'Eyni panel: “Müstəqil qidalanma” lampası yaşıl yanır, saat 23:16. Yanında Cavidan, sakit üz. Əlinin əli düymənin üstündə.', 5),
   line(R, 'Əli, əlini çək.', 'Ali, take your hand away.', 'Ali, elini çek.'), line(A, 'Çəksəm, yenə sönəcək.', 'If I do, it will go dark again.', 'Çekersem yine sönecek.'), wait(1.5), line(R, 'Çək.', 'Let go.', 'Çek.'),
   press('Letgo', 0, 'Əlini çək', 'Let go', 'Elini çek'), wait(5), title(3, '23:17', '23:17', '23:17'),
   shot('H24b', 'Mayakın işığı gecə dənizini süpürüb uzaq sahildəki kiçik pəncərəyə düşür. Pəncərədə bir kölgə ovcunu şüşəyə qoyub.', 6), wait(3), black(2),
   around('Audio/rain_heavy', .35), shot('H25a', 'Sahil 4, gerçək gecə, fırtına. Eyni masa, üç stəkandan BUĞ QALXIR (oyunda ilk dəfə). Əli tək, radio masada, yanında kağız: “Tez qayıdıram. Çayı soyutma. 28!”', 5), cap('(kağız: “Tez qayıdıram. Çayı soyutma. 28!”)', '(the note: “Back soon. Keep the tea warm. 28!”)', '(kâğıt: “Çabuk dönerim. Çayı soğutma. 28!”)'),
   radio(R, 'Çay qoy, gəlirəm!', 'Put the tea on, I am coming!', 'Çay koy, geliyorum!'),
-  shot('H25b', 'Açıq növbə dəftəri yaxından, əl yazısı, üç sətir: “Rauf: batırıq. Zarafat. Radionu 1 dəqiqə söndürdüm.”', 4),
-  read(4, 'Three times in the log: “Rauf: we are sinking. A joke. Switched the radio off for a minute.”', 'Defterde üç kez: “Rauf: batıyoruz. Şaka. Telsizi 1 dakika kapattım.”'),
-  shot('H25c', 'Fırtınada kiçik qayıqda Rauf və Nigar, ayaqlarının altında su. Rauf öz narıncı jiletini Nigara geyindirib kəmərini sıxır, gülümsəyir. Bortda turbin nişanı.', 6), wait(2.5),
+  shot('H25b', 'Açıq növbə dəftəri yaxından, əl yazısı, üç sətir: “Cavidan: batırıq. Zarafat. Radionu 1 dəqiqə söndürdüm.”', 4),
+  read(4, 'Three times in the log: “Cavidan: we are sinking. A joke. Switched the radio off for a minute.”', 'Defterde üç kez: “Cavidan: batıyoruz. Şaka. Telsizi 1 dakika kapattım.”'),
+  shot('H25c', 'Fırtınada kiçik qayıqda Cavidan və Nigar, ayaqlarının altında su. Cavidan öz narıncı jiletini Nigara geyindirib kəmərini sıxır, gülümsəyir. Bortda turbin nişanı.', 6), wait(2.5),
   shot('H25d', 'Sahil 4: rəqəmli saat 23:16, radio, Əlinin üzü yan tərəfdən, gülür.', 3),
-  radio(R, 'Sahil dörd, çay qoy, batırıq!', 'Coast Four, put the tea on, we are sinking!', 'Sahil dört, çay koy, batıyoruz!'), line(A, 'Rauf, efiri zibilləmə.', 'Rauf, do not litter the air.', 'Rauf, telsizi meşgul etme.'),
+  radio(R, 'Sahil dörd, çay qoy, batırıq!', 'Coast Four, put the tea on, we are sinking!', 'Sahil dört, çay koy, batıyoruz!'), line(A, 'Cavidan, efiri zibilləmə.', 'Javidan, do not litter the air.', 'Cavidan, telsizi meşgul etme.'),
   press('Take', 15, 'Radionu söndür', 'Switch the radio off', 'Telsizi kapat'), sound('Signal_relay'), black(1),
-  shot('H25e', 'Qayıqda: radionun şkalası sönüb, Nigar əlini ona uzadıb, ağzı açıq. Rauf ona gülümsəyib fənəri götürür. Dalğa.', 5), wait(2.5),
+  shot('H25e', 'Qayıqda: radionun şkalası sönüb, Nigar əlini ona uzadıb, ağzı açıq. Cavidan ona gülümsəyib fənəri götürür. Dalğa.', 5), wait(2.5),
   around('Audio/rain_roof', .3), shot('H25f', 'Sahil 4: üstü örtülü üç stəkan, buğ yoxdur. Tort üçün boş yer. Saat 23:56.', 4), press('Knock', 6, 'İki dəfə döy', 'Knock twice', 'İki kez vur'), wait(6),
   cap('(sükut. Heç nə)', '(silence. Nothing)', '(sessizlik. Hiçbir şey)'), title(2.4, 'Qırx dəqiqə sonra', 'Forty minutes later', 'Kırk dakika sonra'), cap('(uzaqda bir işıq: ikisi tez, biri gec)', '(far off a light: two quick, one late)', '(uzakta bir ışık: ikisi çabuk, biri geç)'),
-  shot('H25g', 'Kağızın arxası yaxından: “Raufun qayığındayam. Tort sürprizdir.” Döşəmədə sınmış stəkan.', 4), read(3, '“I am on Rauf\'s boat. The cake is a surprise.”', '“Rauf\'un teknesindeyim. Pasta sürpriz.”'),
+  shot('H25g', 'Kağızın arxası yaxından: “Cavidanın qayığındayam. Tort sürprizdir.” Döşəmədə sınmış stəkan.', 4), read(3, '“I am on Cavidan\'s boat. The cake is a surprise.”', '“Cavidan\'ın teknesindeyim. Pasta sürpriz.”'),
   around('Audio/rain_heavy', .4), shot('H25h', 'Gecə dənizi, fırtına: Əli kiçik qayıqdan əyilib suda jiletli Nigarın əlindən tutur. Uzaqda bir fənər sönür.', 6), cap('(ikisi tez... üçüncü gəlmir)', '(two quick... the third does not come)', '(ikisi çabuk... üçüncü gelmiyor)'), wait(2.5),
   around('Genesis/Wind', .14), shot('H25i', 'Səhər, sakit dəniz: suyun üstündə yalnız yun papaq və yaş hədiyyə qutusu üzür.', 5), wait(3), black(1.5),
-  shot('H26', 'Mayakın içi: Rauf qapının sürgüsündə, qapının arxasından ağ işıq gəlir.', 4), line(A, 'Mən səni eşitmişdim.', 'I had heard you.', 'Ben seni duymuştum.'), line(R, 'Bilirəm.', 'I know.', 'Biliyorum.'), wait(3),
+  shot('H26', 'Mayakın içi: Cavidan qapının sürgüsündə, qapının arxasından ağ işıq gəlir.', 4), line(A, 'Mən səni eşitmişdim.', 'I had heard you.', 'Ben seni duymuştum.'), line(R, 'Bilirəm.', 'I know.', 'Biliyorum.'), wait(3),
   # What he sees now: each time the island first, then the white room, in the same frame. No new word is spoken; what is written on a sheet is read out below for those who play in another language.
   shot('H26p_1', 'Ağ quş dəstəsi, çatlayan təyyarə şüşəsi', 2.5), shot('H26p_2', 'Ağ köpük quşlar kimi qalxır, dalğa Əlinin qayığını aşırır', 5), sound('Signal_hit', .5),
   shot('H26q_1', 'Sahilə gələn dalğa', 2), shot('H26q_2', 'Üz maskasında nəfəs: buğlanır, açılır', 5),
@@ -193,26 +197,26 @@ SCENES = {
   shot('H26h_1', 'Buzlu şüşədəki ovuc', 2), shot('H26h_2', 'Otaq qapısının şüşəsinə söykənən əl, narıncı şərf', 4.5),
   shot('H26i_1', 'Dənizi süpürən işıq', 2.5), shot('H26i_2', 'Divarda qəzet parçası, pəncərədən uzaqda mayakın işığı keçir', 6),  cap('(qəzet: “Köhnə mayak qəzadan sonra yenidən yandırıldı”)', '(the paper: “Old lighthouse lit again after the accident”)', '(gazete: “Eski fener kazadan sonra yeniden yakıldı”)'),
   shot('H26j_1', 'Suda bitən ayaq izləri', 3), shot('H26j_2', 'Qəza gecəsi, bulanıq: Nigar yaş paltarda, ayaqyalın qapıda, arxasında dəhliz boyu yaş izlər', 7),
-  shot('H26k_1', 'Jiletdəki turbin nişanı', 2), shot('H26k_2', 'Raufun papağının içində eyni nişan', 3), sound('Signal_relay', .4),
+  shot('H26k_1', 'Jiletdəki turbin nişanı', 2), shot('H26k_2', 'Cavidanın papağının içində eyni nişan', 3), sound('Signal_relay', .4),
   shot('H26l_1', 'Dəstək fırladan əl', 2), shot('H26l_2', 'İki ovuc arasında saxlanan əl', 4),
   shot('H26m_1', 'Radio, şkala yanır', 2), shot('H26m_2', 'Yaxından danışan qadın dodaqları', 4.5),
   shot('H26n_1', 'Taxtanı iki dəfə döyən barmaq', 3), shot('H26n_2', 'Saat 23:16: çarpayının dəmirini döyən barmaq, qaşıq stəkana dəyir', 7), sound('Signal_knock', .6), wait(.34), sound('Signal_knock', .6), wait(2.2), sound('Signal_glass', .8),
-  shot('H26o_1', 'Ocağın o üzündə oturan Rauf', 2.5), shot('H26o_2', 'Çarpayının o üzündə boş stul: papaq, açılmış qutu, üç stəkan', 8),
-  wait(1), shot('H26', 'Mayakın içi: Rauf qapının sürgüsündə, qapının arxasından ağ işıq gəlir.', 4),
+  shot('H26o_1', 'Ocağın o üzündə oturan Cavidan', 2.5), shot('H26o_2', 'Çarpayının o üzündə boş stul: papaq, açılmış qutu, üç stəkan', 8),
+  wait(1), shot('H26', 'Mayakın içi: Cavidan qapının sürgüsündə, qapının arxasından ağ işıq gəlir.', 4),
   wait(2), black(1.5),
  ],
  'secim': [
-  around('Genesis/Fire', .3), shot('H27', 'Gecə sahili: ocaq, yanında Rauf oturub stəkan tutur, yanı boşdur. Sağda kiçik qayıq. Arxada yanan mayak. Dənizin o üzündə bir işıqlı pəncərə.', 6),
+  around('Genesis/Fire', .3), shot('H27', 'Gecə sahili: ocaq, yanında Cavidan oturub stəkan tutur, yanı boşdur. Sağda kiçik qayıq. Arxada yanan mayak. Dənizin o üzündə bir işıqlı pəncərə.', 6),
   line(A, 'Sən gəlmirsən?', 'Are you not coming?', 'Sen gelmiyor musun?'), line(R, 'Mənim yerim burdadır. Get, çayını soyutma.', 'My place is here. Go, do not let your tea get cold.', 'Benim yerim burası. Git, çayını soğutma.'),
-  choose(('Ocağın yanında otur. Raufla qal', 'Sit down by the fire. Stay with Rauf', 'Ateşin yanına otur. Rauf\'la kal'), ('Qayığa min. Nigarın səsinə get', 'Get into the boat. Go to Nigar\'s voice', 'Kayığa bin. Nigar\'ın sesine git')),
+  choose(('Ocağın yanında otur. Cavidanla qal', 'Sit down by the fire. Stay with Javidan', 'Ateşin yanına otur. Cavidan\'la kal'), ('Qayığa min. Nigarın səsinə get', 'Get into the boat. Go to Nigar\'s voice', 'Kayığa bin. Nigar\'ın sesine git')),
  ],
  'ocaq': [
-  around('Genesis/Fire', .3), shot('H28a', 'Ocağın yanında, Əlinin gözü ilə: Rauf yanında oturub radioya baxır, stəkandan buğ qalxmır, uzaqda işıqlı pəncərə.', 6), radio(N, *HERE), wait(4), black(2.5),
+  around('Genesis/Fire', .3), shot('H28a', 'Ocağın yanında, Əlinin gözü ilə: Cavidan yanında oturub radioya baxır, stəkandan buğ qalxmır, uzaqda işıqlı pəncərə.', 6), radio(N, *HERE), wait(4), black(2.5),
   cap('(bir barmaq iki dəfə döyür)', '(a finger knocks twice)', '(bir parmak iki kez vuruyor)'), sound('Signal_knock', .8), wait(.3), sound('Signal_knock', .8), wait(2.4), cap('(stəkan cavab verir)', '(a glass answers)', '(bir bardak cevap veriyor)'), sound('Signal_glass', .7), wait(2),
   title(4, 'Çay soyudu', 'The tea went cold', 'Çay soğudu'), title(3, 'Sahilə qayıtmaq olar: hekayə orada gözləyir', 'You can go back to the shore: the story waits there', 'Sahile dönebilirsin: hikâye orada bekliyor'),
  ],
  'qayiq': [
-  around('Audio/sea_surf', .25), sound('Audio/boat_push_000', .7), shot('H28b', 'Qayıqdan geriyə: sahildə ocağın yanında Rauf əlini qaldırıb, kiçilir. Mayak yanır.', 6), sound('Audio/boat_oar_000', .6), wait(1.5), sound('Audio/boat_oar_001', .5), wait(1.5), black(3), around(''),
+  around('Audio/sea_surf', .25), sound('Audio/boat_push_000', .7), shot('H28b', 'Qayıqdan geriyə: sahildə ocağın yanında Cavidan əlini qaldırıb, kiçilir. Mayak yanır.', 6), sound('Audio/boat_oar_000', .6), wait(1.5), sound('Audio/boat_oar_001', .5), wait(1.5), black(3), around(''),
   line(I, 'Eşidirsənsə, barmağımı sıx.', 'If you can hear me, squeeze my finger.', 'Beni duyuyorsan parmağımı sık.'), hold('Take', 2.5, 'barmağı sıx', 'squeeze the finger', 'parmağı sık'),
   shot('H29a', 'Xəstəxana otağı, Əlinin gözü ilə yataqdan: ağ tavan, yuvarlaq lampa, yanında Nigar, narıncı şərf, ağlayıb gülür. Divar saatı 23:1_ , axırıncı rəqəmi Nigarın çiyni örtür. Çarpayının ayağında “Otaq 4”. O biri tərəfdə boş stulda duz izli papaq. Masada üç stəkan. BUĞ GÖRÜNMÜR.', 7),
   line(A, 'Sahil dörd eşidir. Adım Əlidi.', 'Coast Four hears you. My name is Ali.', 'Sahil dört duyuyor. Adım Ali.'), wait(1.5), line(N, 'Sən gəldin. Mən ona görə sağam.', 'You came. That is why I am alive.', 'Sen geldin. Ben o yüzden sağım.'), wait(1.5),
@@ -240,11 +244,33 @@ def voice(who, w, where):
     VOICES.setdefault(name, {'file': name.split('/')[1] + '_AZ', 'folder': name.split('/')[0].lower(), 'who': who, 'az': w[0], 'en': w[1], 'tr': w[2], 'where': []})['where'].append(where)
     return name
 def q(s): return 'TEXT("' + s.replace('\\', '\\\\').replace('"', '\\"') + '")'
-# What Rauf and he talk about over the radio by day (GenesisSignal.cpp, NextChat): Tools/radio_talks.json, [{"id", "after", "until", "needs", "sees", "era", "short", "lines": [[who, az, en, tr, tone]]}], in their order
-CHATS = Path(__file__).with_name('radio_talks.json'); chats = json.loads(CHATS.read_text(encoding='utf-8')) if CHATS.exists() else []; STEPS = {'', *('S.' + x for x in 'crank way power whole dream beds antenna vest reader tape filter reserve lastfire tower'.split())}
-for t in chats:
-    assert t['id'] not in AIR and {t.get('after', ''), t.get('until', '')} <= STEPS and t['lines'], t['id']; AIR[t['id']] = [({'Əli': A}.get(l[0], l[0]), *l[1:4]) for l in t['lines']]; assert all(l[0] in (A, N, R, 'Cap') for l in AIR[t['id']]), t['id']
-(SRC / 'GenesisChats.inl').write_text('\n'.join(['// Written by Tools/story_lines.py out of Tools/radio_talks.json. Do not edit.', *(f'\t{{TEXT("{t["id"]}"),TEXT("{t.get("after", "")}"),TEXT("{t.get("until", "")}"),TEXT("{t.get("needs", "")}"),TEXT("{t.get("sees", "")}"),{int(t.get("era", 0))},{str(bool(t.get("short"))).lower()}}},' for t in chats)]) + '\n', encoding='utf-8')
+# What Rauf (Cavidan is his name for whoever plays; the keys and the files keep the old one) and he talk about over the radio by day (GenesisSignal.cpp, NextChat), and the dreams in which he
+# sits down beside him (GenesisDream.cpp): Tools/radio_talks.json, the script's own file, [{"id", "after", "until", "needs", "sees", "era", "short", "lines": [[who, az, en, tr, tone]]}].
+# In a dream a line may also be ["?", "az|en|tr", "az|en|tr"], what he can say, with ["1", who, ...] and ["2", who, ...], the answers to it; and ["*", "wake"], ["*", "knock2"], ["*", "knock2+1"].
+STEPS = ['', *('S.' + x for x in 'crank way power whole dream beds antenna vest trail reader tape fire1 filter breath rec two genesis reserve lastfire tower'.split())]
+THEN = {'rg.30': 'rg.29', 'rg.31': 'rg.30'}                                         # these three only one after the other
+LATER = {'rg.38': 'S.genesis', 'yuxu.r6': 'S.two'}; BEFORE = {'yuxu.r3': 'S.two'}   # the last talk; the dream of the night in which the two recordings were laid over each other; and one that has to come before it
+chats, dreams, TONE = [], [], {}
+def told(key, lines):
+    assert key not in AIR and lines and all({'Əli': A}.get(l[0], l[0]) in (A, N, R, 'Cap') for l in lines), key
+    AIR[key] = [({'Əli': A}.get(l[0], l[0]), *l[1:4]) for l in lines]
+    for l in lines: TONE[l[1]] = l[4] if len(l) > 4 else ''
+for t in json.loads(Path(__file__).with_name('radio_talks.json').read_text(encoding='utf-8')):
+    k, lines = t['id'], t['lines']; after, until = LATER.get(k, t.get('after') or ''), BEFORE.get(k, t.get('until') or ''); assert {after, until} <= set(STEPS), k
+    if not k.startswith('yuxu.'):
+        told(k, lines); chats.append((k, after, until, '' if k in LATER else THEN.get(k, t.get('needs') or ''), t.get('sees') or '', int(t.get('era') or 0), STEPS.index(after), bool(t.get('short'))))
+        if t.get('short'): told(k + '.r', [l for l in lines if l[0] == R])          # said again it is only the recording: he has answered it once
+        continue
+    ask = [l for l in lines if l[0] == '?']; wake = lines.index(['*', 'wake']); at = lines.index(ask[0]) if ask else wake; assert len(ask) < 2, k
+    said = lambda part: [l for l in part if l[0] not in ('*', '?', '1', '2')]
+    told(k, said(lines[:at])); told(k + '.w', said(lines[wake:]))
+    if ask:
+        for n in (1, 2): told(f'{k}.{n}', [[A, *ask[0][n].split('|')], *(l[1:] for l in lines if l[0] == str(n))])
+        if said(lines[at:wake]): told(k + '.b', said(lines[at:wake]))
+    dreams.append((k, after, until, k in LATER, ['*', 'knock2+1'] in lines[:at], ['*', 'knock2'] in lines[wake:], k + '.b' in AIR, [ask[0][n].split('|') for n in (1, 2)] if ask else [[''] * 3] * 2))
+yes = lambda b: str(bool(b)).lower(); q3 = lambda w: '{' + ','.join(map(q, w)) + '}'; HEAD = '// Written by Tools/story_lines.py out of Tools/radio_talks.json. Do not edit.\n'
+(SRC / 'GenesisChats.inl').write_text(HEAD + ''.join(f'\t{{{",".join(map(q, c[:5]))},{c[5]},{c[6]},{yes(c[7])}}},\n' for c in chats), encoding='utf-8')
+(SRC / 'GenesisDreams.inl').write_text(HEAD + ''.join(f'\t{{{",".join(map(q, d[:3]))},{",".join(map(yes, d[3:7]))},{{{q3(d[7][0])},{q3(d[7][1])}}}}},\n' for d in dreams), encoding='utf-8')
 out = ['// Written by Tools/story_lines.py. Azerbaijani, English, Turkish. Do not edit.']
 for scene, parts in AIR.items():
     for n, (who, *w) in enumerate(parts):

@@ -283,7 +283,7 @@ bool FGXParlour::Use(const FGXUnit& U)
 			GX("Nigar. Gülümsəyəndə belə baxır","Nigar. That is how she looks when she smiles","Nigar. Gülümserken böyle bakar"),
 			GX("Canavar. Yaxşı ki, yalnız şəkildir","A wolf. Good that it is only a drawing","Kurt. İyi ki yalnızca resim"),
 			GX("Dağ keçisi. Qayaya ondan yaxşı dırmaşan yoxdur","A mountain goat. Nobody climbs a rock better","Dağ keçisi. Kayaya ondan iyi tırmanan yok"),
-			GX("Rauf. Üzündən zarafat hələ də oxunur","Rauf. One still sees the joke on his face","Rauf. Yüzünden şaka hâlâ okunuyor"),
+			GX("Cavidan. Üzündən zarafat hələ də oxunur","Javidan. One still sees the joke on his face","Cavidan. Yüzünden şaka hâlâ okunuyor"),
 			GX("Dost. Baxanda bilirəm ki, tək deyiləm","A friend. When I look at it I know I am not alone","Dost. Bakınca yalnız olmadığımı biliyorum"),
 			GX("Maral balası. Tərpənməsən, qaçmaz","A fawn. Keep still and it does not run","Geyik yavrusu. Kımıldamazsan kaçmaz")};
 		Tell(All[FMath::Clamp(F.Which,0,int32(UE_ARRAY_COUNT(All))-1)],5);break;

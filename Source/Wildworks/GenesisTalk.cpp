@@ -99,7 +99,7 @@ void UGenesisSession::Subtitle(AWWHUD& H,float W,const FString& Words)
 }
 FString UGenesisSession::Called(const FString& Who) const
 {
-	return Who==TEXT("Ilkin")?GX("İlkin","Ilkin","İlkin"):Who==TEXT("Ali")?GX("Əli","Ali","Ali"):Who==TEXT("Young")?GX("Gənc Əli","Young Ali","Genç Ali"):Who==TEXT("Archive")?GX("Arxiv","Archive","Arşiv")
+	return Who==TEXT("Rauf")?GX("Cavidan","Javidan","Cavidan"):Who==TEXT("Ilkin")?GX("İlkin","Ilkin","İlkin"):Who==TEXT("Ali")?GX("Əli","Ali","Ali"):Who==TEXT("Young")?GX("Gənc Əli","Young Ali","Genç Ali"):Who==TEXT("Archive")?GX("Arxiv","Archive","Arşiv")
 		:Who==TEXT("Officer")?GX("Növbətçi","Duty officer","Nöbetçi"):Who==TEXT("Patrol")?GX("Patrul","Patrol","Devriye"):Who==TEXT("Cup")?GX("Fincan","The cup","Fincan"):Who==TEXT("Tape")?GX("Əli, yorğun səslə","Ali, in a tired voice","Ali, yorgun bir sesle"):Who==TEXT("Knock")||Who==TEXT("Cap")?FString():Who;
 }
 void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)

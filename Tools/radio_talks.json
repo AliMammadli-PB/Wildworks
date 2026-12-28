@@ -1,46 +1,2033 @@
 [
-{"id": "rg.01", "after": "S.whole", "until": "S.tower", "era": 0, "lines": [["Rauf", "Sahil dörd, sağ-salamatsan? Çayı qoymusan, yoxsa yenə mənə qalıb?", "Coast Four, alive and well? Is the tea on, or is that my job again?", "Sahil Dört, sağ salim misin? Çayı koydun mu, yoksa yine bana mı kaldı?", "cheerful"], ["Ali", "Rauf! Eşidirəm! Hardasan, de, gəlim!", "Rauf! I hear you! Tell me where you are, I'm coming!", "Rauf! Duyuyorum! Neredesin, söyle, geleyim!", "shouting, overjoyed"], ["Rauf", "Dəniz bu gün süd kimidir. Belə havada işləmək günahdır.", "The sea's like milk today. Working in weather like this is a sin.", "Deniz bugün süt gibi. Böyle havada çalışmak günah.", "dreamy, content"], ["Ali", "Dəniz? Qayıqdasan? Ə, yerini de, yerini!", "The sea? Are you on the boat? Come on, where, tell me where!", "Deniz mi? Teknede misin? Ya yerini söyle, yerini!", "frantic"], ["Rauf", "Yaxşı, bağladım. Axşam danışarıq.", "All right, signing off. We'll talk tonight.", "Tamam, kapattım. Akşam konuşuruz.", "breezy"], ["Ali", "Dayan! ...Sağdır. Vallah, sağdır.", "Wait! ...He's alive. I swear, he's alive.", "Dur! ...Yaşıyor. Vallahi yaşıyor.", "breathless, near tears"]]},
-{"id": "rg.02", "after": "S.whole", "until": "S.tower", "era": 0, "lines": [["Rauf", "Əli, çəkicimi sən götürmüsən? İki gündür axtarıram.", "Ali, did you take my hammer? I've been looking for two days.", "Ali, çekicimi sen mi aldın? İki gündür arıyorum.", "grumbling"], ["Ali", "Çəkic nədir, Rauf? Mən səni axtarıram.", "A hammer, Rauf? I'm looking for you.", "Çekiç ne, Rauf? Ben seni arıyorum.", "bewildered"], ["Rauf", "Hə, tapdım. Cibimdə imiş.", "Oh, found it. It was in my pocket.", "Ha, buldum. Cebimdeymiş.", "sheepish, laughing"], ["Ali", "Kaş sən də cibimdən çıxaydın.", "I wish you'd turn up in my pocket too.", "Keşke sen de cebimden çıksaydın.", "warm, tired"]]},
-{"id": "rg.03", "after": "S.whole", "until": "S.tower", "era": 0, "lines": [["Rauf", "Əli, bir balıq tutmuşam, qolum boyda. İnanmırsan, Nigardan soruş.", "Ali, I caught a fish as long as my arm. Don't believe me? Ask Nigar.", "Ali, bir balık tuttum, kolum kadar. İnanmıyorsan Nigar'a sor.", "boasting"], ["Ali", "Nigar səninlədir? Rauf, Nigar yanındadır?", "Is Nigar with you? Rauf, is she there?", "Nigar seninle mi? Rauf, Nigar yanında mı?", "urgent"], ["Rauf", "Yaxşı, qolum boyda deyil. Amma dirsəyə çatır.", "Fine, not my whole arm. But it reaches the elbow.", "Tamam, kolum kadar değil. Ama dirseğe kadar var.", "backing down, laughing"], ["Ali", "Mən səndən adam soruşuram, sən mənə balıq danışırsan.", "I'm asking you about a person and you're telling me about a fish.", "Ben sana insan soruyorum, sen bana balık anlatıyorsun.", "exasperated"]]},
-{"id": "rg.04", "after": "S.whole", "until": "S.tower", "era": 0, "lines": [["Rauf", "Nə susmusan? Yenə barmağını taqqıldadırsan, hə?", "Why so quiet? Tapping that finger again, huh?", "Niye sustun? Yine parmağını tıklatıyorsun, ha?", "teasing"], ["Ali", "Taqqıldadıram. Tək olanda həmişə.", "I am. Always, when I'm alone.", "Tıklatıyorum. Yalnız kalınca hep.", "small smile"], ["Rauf", "İki dəfə vurursan, gözləyirsən. Bir gün üçüncünü mən vuracam, ödün partlayacaq.", "You knock twice and wait. One day I'll knock the third and scare you to death.", "İki kere vurup bekliyorsun. Bir gün üçüncüsünü ben vuracağım, ödün patlayacak.", "mischievous"], ["Ali", "Vur, Rauf. Təki sən vur.", "Do it, Rauf. As long as it's you.", "Vur Rauf. Yeter ki sen vur.", "wistful"]]},
-{"id": "rg.05", "after": "S.whole", "until": "S.tower", "era": 0, "lines": [["Rauf", "O köhnə mayakın qabağından keçdim. Yenə sönükdür. Heyif.", "I passed the old lighthouse. Still dark. What a shame.", "O eski fenerin önünden geçtim. Yine sönük. Yazık.", "thoughtful"], ["Ali", "Hansı mayak? Rauf, qülləli, daş mayak?", "Which lighthouse? Rauf, the stone one with the tower?", "Hangi fener? Rauf, kuleli, taş fener mi?", "urgent"], ["Rauf", "Uşaq vaxtı ordan işıq gəlirdi, evimizin divarına düşürdü.", "When I was a kid its light reached the wall of our house.", "Çocukken ışığı evimizin duvarına vururdu.", "nostalgic"], ["Ali", "Mən indi ona baxıram. O da mənə baxır, deyəsən.", "I'm looking at it right now. And it seems to be looking at me.", "Ben şimdi ona bakıyorum. Galiba o da bana bakıyor.", "uneasy"]]},
-{"id": "rg.06", "after": "S.whole", "until": "S.tower", "era": 0, "lines": [["Rauf", "Motor yenə öskürür. Elə bil babamdır.", "The engine's coughing again. Sounds like my grandfather.", "Motor yine öksürüyor. Sanki dedem.", "exasperated"], ["Ali", "Mənimki də. Odunu yaş verəndə boğulur.", "Mine too. It chokes when I give it wet wood.", "Benimki de. Yaş odun verince boğuluyor.", "sharing the trouble"], ["Rauf", "Bir şillə vurdum, düzəldi. Texnika hörmət istəyir.", "I slapped it and it's fine. Machines want respect.", "Bir tokat attım, düzeldi. Makine saygı ister.", "proud"], ["Ali", "Ay ustam mənim. Gəl, bunu da şillələ.", "My master mechanic. Come and slap this one too.", "Ustam benim. Gel, bunu da tokatla.", "smiling"]]},
-{"id": "rg.07", "after": "S.whole", "until": "S.tower", "era": 0, "lines": [["Rauf", "Dünən dominoda məni aldatmısan. Altı-altı iki dənə idi.", "You cheated at dominoes yesterday. There were two double-sixes.", "Dün dominoda beni kandırdın. İki tane düşeş vardı.", "mock accusing"], ["Ali", "Aldatmışam. Birini qolumda gizlətmişdim.", "I did. I had one up my sleeve.", "Kandırdım. Birini kolumda saklamıştım.", "laughing"], ["Rauf", "Etiraf elə! And iç!", "Confess! Swear it!", "İtiraf et! Yemin et!", "triumphant"], ["Ali", "And içirəm. Qayıt, bu dəfə düz oynayaq.", "I swear. Come back and we'll play fair this time.", "Yemin ederim. Dön, bu sefer dürüst oynayalım.", "softening"]]},
-{"id": "rg.08", "after": "S.whole", "until": "S.tower", "era": 0, "lines": [["Rauf", "Nigarın çayından sonra başqasının çayı su kimidir.", "After Nigar's tea, anyone else's tastes like water.", "Nigar'ın çayından sonra başkasının çayı su gibi.", "dreamy"], ["Ali", "Düzdür. Mən burda ot qaynadıram, adını çay qoymuşam.", "True. Here I boil grass and call it tea.", "Doğru. Ben burada ot kaynatıp adını çay koydum.", "wry"], ["Rauf", "Ona de ki, mənə bir stəkan saxlasın.", "Tell her to save me a glass.", "Ona söyle, bana bir bardak saklasın.", "asking"], ["Ali", "Saxlayıb, Rauf. Stəkanın masadadır. Heç kim yığışdırmayıb.", "She did, Rauf. Your glass is on the table. Nobody's cleared it away.", "Sakladı Rauf. Bardağın masada. Kimse kaldırmadı.", "holding back tears"]]},
-{"id": "rg.09", "after": "S.whole", "until": "S.tower", "era": 0, "sees": "night", "lines": [["Rauf", "Gecə dənizdə adam öz səsindən qorxur, bilirsən?", "At sea at night a man gets scared of his own voice, you know?", "Gece denizde insan kendi sesinden korkar, biliyor musun?", "quiet"], ["Ali", "Burda da elədir. Ona görə sənə danışıram.", "It's the same here. That's why I'm talking to you.", "Burada da öyle. O yüzden seninle konuşuyorum.", "quiet"], ["Rauf", "Ona görə səni çağırıram. Heç olmasa biri oyaqdır.", "That's why I call you. At least someone's awake.", "O yüzden seni çağırıyorum. En azından biri uyanık.", "warm"], ["Ali", "Oyağam, Rauf. Oyağam.", "I'm awake, Rauf. I'm awake.", "Uyanığım Rauf. Uyanığım.", "convincing himself"]]},
-{"id": "rg.10", "after": "S.whole", "until": "S.tower", "era": 0, "sees": "rain", "lines": [["Rauf", "Yağış başladı. Damın axır, qabı altına qoymusan?", "It's started raining. Your roof leaks, did you put the bowl under it?", "Yağmur başladı. Damın akıyor, kabı altına koydun mu?", "practical"], ["Ali", "Hansı dam? Hə... Məntəqənin damı. Orda qalıb o qab.", "What roof? Oh... the station roof. The bowl's still there.", "Hangi dam? Ha... İstasyonun damı. O kap orada kaldı.", "remembering"], ["Rauf", "Bir gün özüm düzəldəcəyəm o damı. Deyirəm də, bir gün.", "One day I'll fix that roof myself. That's what I say, one day.", "Bir gün o damı kendim tamir edeceğim. Diyorum işte, bir gün.", "lazy, amused"], ["Ali", "Tələsmə. Gəl, bir yerdə düzəldək.", "No rush. Come back, we'll fix it together.", "Acele etme. Gel, birlikte yaparız.", "gentle"]]},
-{"id": "rg.11", "after": "S.whole", "until": "S.tower", "era": 0, "sees": "storm", "lines": [["Rauf", "Sahil dörd, hava xarab olur. Bağla pəncərəni.", "Coast Four, the weather's turning. Shut the window.", "Sahil Dört, hava bozuyor. Kapat pencereyi.", "serious"], ["Ali", "Sən hardasan belə havada? Rauf, sahilə çıx!", "Where are you in weather like this? Rauf, get to shore!", "Bu havada neredesin? Rauf, kıyıya çık!", "alarmed"], ["Rauf", "Narahat olma, mən dənizin dilini bilirəm.", "Don't worry, I speak the sea's language.", "Merak etme, ben denizin dilini bilirim.", "confident"], ["Ali", "Onun dili yoxdur, Rauf. Dişi var.", "It has no tongue, Rauf. It has teeth.", "Onun dili yok Rauf. Dişi var.", "grim"]]},
-{"id": "rg.12", "after": "S.whole", "until": "S.tower", "era": 0, "needs": "PlayerHouse", "lines": [["Ali", "Rauf, ev tikmişəm. Öz əlimlə. Görsən, gülərsən.", "Rauf, I built a house. With my own hands. You'd laugh if you saw it.", "Rauf, ev yaptım. Kendi ellerimle. Görsen gülersin.", "proud, tired"], ["Rauf", "Əladır. Bir az əyridir, amma əladır.", "It's great. A bit crooked, but great.", "Harika. Biraz eğri ama harika.", "matter-of-fact, amused"], ["Ali", "Sən... sən bunu görürsən? Hardan baxırsan?", "You... you can see it? Where are you looking from?", "Sen... sen bunu görüyor musun? Nereden bakıyorsun?", "stunned"], ["Rauf", "Rəfi deyirəm, rəfi. Sən vuran mismar nə vaxt düz girib?", "The shelf, I mean the shelf. When did a nail of yours ever go in straight?", "Raf diyorum, raf. Senin çaktığın çivi ne zaman düz girdi?", "teasing"], ["Ali", "Rəf... O rəfi üç il qabaq vurmuşam.", "The shelf... I put that shelf up three years ago.", "Raf... O rafı üç yıl önce çakmıştım.", "slowly understanding"]]},
-{"id": "rg.13", "after": "S.whole", "until": "S.tower", "era": 0, "needs": "CookedMeat", "lines": [["Rauf", "Sahil dörd, nə bişirirsən? Bura qədər iyisi gəlir.", "Coast Four, what are you cooking? I can smell it from here.", "Sahil Dört, ne pişiriyorsun? Kokusu buraya kadar geliyor.", "sniffing, amused"], ["Ali", "Ət. Duzsuz, yarısı yanıq. Gəl, yeyək.", "Meat. No salt, half burnt. Come and eat.", "Et. Tuzsuz, yarısı yanık. Gel, yiyelim.", "dry"], ["Rauf", "Yandırmısan, bilirəm. Qazanı suya qoy, sabah yuyarıq.", "You burnt it, I know. Leave the pot in water, we'll wash it tomorrow.", "Yaktın, biliyorum. Tencereyi suya koy, yarın yıkarız.", "resigned"], ["Ali", "Sabah... Yaxşı. Sabah.", "Tomorrow... All right. Tomorrow.", "Yarın... Tamam. Yarın.", "quiet, hopeful"]]},
-{"id": "rg.14", "after": "S.beds", "until": "S.tower", "era": 0, "lines": [["Rauf", "Qoca kapitan deyərdi: radioda susan adamdan qorx.", "The old captain used to say: beware the man who goes silent on the radio.", "Yaşlı kaptan derdi ki: telsizde susan adamdan kork.", "storytelling"], ["Rauf", "Özü bir il danışmadı. Arvadından küsmüşdü.", "He didn't talk for a year himself. He'd fallen out with his wife.", "Kendisi bir yıl konuşmadı. Karısına küsmüştü.", "laughing"], ["Ali", "Sən susma, Rauf. Boş-boş danış, amma susma.", "Don't you go silent, Rauf. Talk nonsense, but don't go silent.", "Sen susma Rauf. Boş boş konuş ama susma.", "pleading softly"]]},
-{"id": "rg.15", "after": "S.beds", "until": "S.tower", "era": 0, "needs": "yuxu.r1", "lines": [["Ali", "Bu gecə səni yuxuda gördüm. Yanımda oturmuşdun.", "I dreamed about you last night. You were sitting next to me.", "Bu gece seni rüyamda gördüm. Yanımda oturuyordun.", "shy"], ["Rauf", "Yenə növbədə yatmısan?", "Fell asleep on duty again?", "Yine nöbette mi uyudun?", "teasing"], ["Ali", "Yatmamışam. ...Yatmışam. Bir az.", "I didn't. ...I did. A little.", "Uyumadım. ...Uyudum. Biraz.", "caught out"], ["Rauf", "Narahat olma, heç kimə demərəm. Bir qutu paxlava ağzımı bağlayar.", "Don't worry, I won't tell anyone. A box of baklava will keep my mouth shut.", "Merak etme, kimseye söylemem. Bir kutu baklava ağzımı kapatır.", "conspiratorial"], ["Ali", "Qayıt, beş qutu alım.", "Come back and I'll buy you five.", "Dön, beş kutu alayım.", "warm"]]},
-{"id": "rg.16", "after": "S.beds", "until": "S.tower", "era": 0, "lines": [["Rauf", "O şəkildə gözüm yumulu çıxıb, hə? Təzəsini çəkək.", "My eyes are shut in that photo, right? Let's take a new one.", "O fotoğrafta gözüm kapalı çıkmış, değil mi? Yenisini çekelim.", "vain, laughing"], ["Ali", "Üçümüz qayıqda. Sən gülürsən, gözün yumulub.", "The three of us on the boat. You're laughing, your eyes are shut.", "Üçümüz teknede. Gülüyorsun, gözün kapalı.", "smiling"], ["Rauf", "Çəkənə də de, bir az geri dursun. Burnum böyük çıxır.", "And tell whoever's taking it to step back. My nose looks huge.", "Çekene de söyle, biraz geri dursun. Burnum büyük çıkıyor.", "joking"], ["Ali", "Şəkli kim çəkmişdi, Rauf? Üçümüz də qayıqda idik.", "Who took the picture, Rauf? All three of us were on the boat.", "Fotoğrafı kim çekmişti Rauf? Üçümüz de teknedeydik.", "puzzled"]]},
-{"id": "rg.17", "after": "S.beds", "until": "S.tower", "era": 0, "lines": [["Rauf", "Limanda bir it var, hər gün məni qarşılayır. Adını Kapitan qoymuşam.", "There's a dog at the harbour that greets me every day. I named him Captain.", "Limanda bir köpek var, her gün beni karşılıyor. Adını Kaptan koydum.", "fond"], ["Ali", "Tanıyıram. Mənə hürür, sənə yox.", "I know him. He barks at me, not at you.", "Tanıyorum. Bana havlıyor, sana havlamıyor.", "amused"], ["Rauf", "Bir gün gecikəndə səhərəcən gözləyib, yazıq.", "Once I was late and he waited till morning, poor thing.", "Bir gün geç kalınca sabaha kadar beklemiş, zavallı.", "touched"], ["Ali", "O gözləyibsə, mən də gözləyərəm.", "If he could wait, so can I.", "O beklediyse ben de beklerim.", "resolute"]]},
-{"id": "rg.18", "after": "S.beds", "until": "S.tower", "era": 0, "lines": [["Rauf", "Corabımın birini dəniz apardı. Biri qalıb, tək darıxır.", "The sea took one of my socks. The other's lonely.", "Çorabımın tekini deniz götürdü. Öteki yalnız, sıkılıyor.", "mournful joke"], ["Ali", "Mənim ikisi də deşikdir. Dəyişək?", "Both of mine have holes. Want to swap?", "Benim ikisi de delik. Değişelim mi?", "joining in"], ["Rauf", "Tək corab da işə yarayır, stəkana geyindirirəm, çay soyumur.", "One sock's still useful: I put it on the glass and the tea stays hot.", "Tek çorap da işe yarıyor, bardağa giydiriyorum, çay soğumuyor.", "proud of himself"], ["Ali", "Bircə onu bacarmadın mənə öyrətməyə. Çayım həmişə soyuqdur.", "The one thing you never taught me. My tea's always cold.", "Bir tek onu öğretemedin bana. Çayım hep soğuk.", "wry, sad"]]},
-{"id": "rg.19", "after": "S.beds", "until": "S.tower", "era": 0, "lines": [["Rauf", "Əli, sən heç nədən qorxmursan, hə?", "Ali, you're not afraid of anything, are you?", "Ali, sen hiçbir şeyden korkmuyorsun, değil mi?", "curious"], ["Ali", "Qorxuram. Radio susanda.", "I am. When the radio goes silent.", "Korkuyorum. Telsiz susunca.", "honest"], ["Rauf", "Mən də iynədən qorxuram. Heç kimə demə.", "I'm afraid of needles. Don't tell anyone.", "Ben de iğneden korkarım. Kimseye söyleme.", "confiding"], ["Ali", "Deməyəcəyəm. Kimə deyim ki burda?", "I won't. Who would I tell here?", "Söylemem. Burada kime söyleyeyim?", "dry"]]},
-{"id": "rg.20", "after": "S.antenna", "until": "S.tower", "era": 0, "lines": [["Rauf", "Əli, iyirmi səkkiz çox yaşdır. Dizlərin ağrıyır?", "Ali, twenty-eight is old. Do your knees hurt?", "Ali, yirmi sekiz çok. Dizlerin ağrıyor mu?", "teasing"], ["Ali", "Hər yerim ağrıyır. Yaşdan deyil.", "Everything hurts. Not because of age.", "Her yerim ağrıyor. Yaştan değil.", "weary"], ["Rauf", "Tortu mən seçəcəyəm. Şokoladlı. Sən onsuz da yemirsən.", "I'm choosing the cake. Chocolate. You don't eat it anyway.", "Pastayı ben seçeceğim. Çikolatalı. Sen zaten yemiyorsun.", "bossy"], ["Ali", "Yeyəcəyəm. Bu dəfə hamısını yeyəcəyəm.", "I will. This time I'll eat all of it.", "Yiyeceğim. Bu sefer hepsini yiyeceğim.", "promising"]]},
-{"id": "rg.21", "after": "S.antenna", "until": "S.tower", "era": 0, "lines": [["Rauf", "Qayığıma nişan çəkdim. Üç pər, ortada bir gözü var.", "I painted a badge on my boat. Three blades with an eye in the middle.", "Tekneme amblem çizdim. Üç kanat, ortasında bir göz.", "proud"], ["Ali", "Turbin. Mən onu burda da görmüşəm.", "A turbine. I've seen it here too.", "Türbin. Onu burada da gördüm.", "slow realisation"], ["Rauf", "Hamı deyir, çiçəkdir. Çiçək deyil, ay camaat!", "Everyone says it's a flower. It's not a flower, people!", "Herkes çiçek diyor. Çiçek değil, millet!", "indignant"], ["Ali", "Çiçəyə oxşayır, Rauf. Amma tanıdım.", "It does look like a flower, Rauf. But I knew it.", "Çiçeğe benziyor Rauf. Ama tanıdım.", "affectionate"]]},
-{"id": "rg.22", "after": "S.antenna", "until": "S.tower", "era": 0, "lines": [["Rauf", "Təzə motor yığıram. Hər ay bir qəpik, yüz ildən sonra alacam.", "I'm saving for a new engine. A penny a month, I'll have it in a hundred years.", "Yeni motor için para biriktiriyorum. Ayda bir kuruş, yüz yılda alırım.", "cheerful"], ["Ali", "Sənə motor düzəldərəm. İndi generator da düzəldirəm, inanarsan?", "I'll build you an engine. I make generators now, would you believe it?", "Sana motor yaparım. Artık jeneratör de yapıyorum, inanır mısın?", "proud"], ["Rauf", "Əli mühəndis olsa, sahil işıqsız qalar.", "If Ali were an engineer, the coast would be dark.", "Ali mühendis olsa sahil ışıksız kalır.", "teasing"], ["Ali", "Gül, gül. Bütün adanı işıqlandırmışam.", "Laugh all you like. I've lit up the whole island.", "Gül, gül. Bütün adayı aydınlattım.", "mock offended"]]},
-{"id": "rg.23", "after": "S.vest", "until": "S.tower", "era": 0, "lines": [["Ali", "Jiletini tapdım, Rauf. Meşədə. Yaş idi.", "I found your vest, Rauf. In the forest. It was wet.", "Yeleğini buldum Rauf. Ormanda. Islaktı.", "tense"], ["Rauf", "Sahil dörd, bir dəqiqə, əlim doludur.", "Coast Four, one minute, my hands are full.", "Sahil Dört, bir dakika, elim dolu.", "busy"], ["Ali", "Kəmərini kim o qədər sıxıb? Sənin deyil ki, o ölçü.", "Who pulled the strap that tight? That's not your size.", "Kemerini kim o kadar sıkmış? Senin ölçün değil ki.", "pressing"], ["Rauf", "Hə, qayıtdım. Nə deyirdin? Yaxşı, sonra deyərsən.", "Right, I'm back. What were you saying? Never mind, tell me later.", "Tamam, döndüm. Ne diyordun? Neyse, sonra söylersin.", "breezy"], ["Ali", "Sonra. Həmişə sonra.", "Later. Always later.", "Sonra. Hep sonra.", "bitter"]]},
-{"id": "rg.24", "after": "S.vest", "until": "S.tower", "era": 0, "lines": [["Rauf", "Radioda səsim necə çıxır? Artist kimi, hə?", "How do I sound on the radio? Like a movie star, huh?", "Telsizde sesim nasıl çıkıyor? Artist gibi, ha?", "posing"], ["Ali", "Paslı qapı kimi.", "Like a rusty door.", "Paslı kapı gibi.", "deadpan"], ["Rauf", "Nigar da elə deyir. Siz ikiniz birləşmisiniz mənə qarşı.", "Nigar says that too. You two have ganged up on me.", "Nigar da öyle diyor. İkiniz bana karşı birleşmişsiniz.", "mock hurt"], ["Ali", "O paslı qapını hər gün gözləyirəm, dostum.", "I wait for that rusty door every day, my friend.", "O paslı kapıyı her gün bekliyorum dostum.", "tender"]]},
-{"id": "rg.25", "after": "S.vest", "until": "S.tower", "era": 0, "sees": "night", "lines": [["Rauf", "Göyə bax, ulduzlar bu gecə nə aşağıdır.", "Look at the sky, the stars are so low tonight.", "Göğe bak, yıldızlar bu gece ne kadar alçak.", "awed"], ["Ali", "Baxıram. Sən də baxırsan, hə? Eyni göyə.", "I'm looking. You are too, right? At the same sky.", "Bakıyorum. Sen de bakıyorsun, değil mi? Aynı göğe.", "hopeful"], ["Rauf", "Birini Nigara bağışladım. Pulsuzdur, dedim, götür.", "I gave one to Nigar. It's free, I said, take it.", "Birini Nigar'a hediye ettim. Bedava dedim, al.", "smiling"], ["Ali", "Səxavətinə qurban.", "Bless your generosity.", "Cömertliğine kurban.", "laughing softly"]]},
-{"id": "rg.26", "after": "S.vest", "until": "S.tower", "era": 0, "lines": [["Rauf", "Nigara dedim, Əli mənim səsimi söndürmək istəyir. Düz demirəm?", "I told Nigar you want to switch my voice off. Am I wrong?", "Nigar'a dedim, Ali benim sesimi kapatmak istiyor. Yalan mı?", "joking"], ["Ali", "Zarafat edirdin. Bir dəqiqəlik söndürmüşəm. Bir dəqiqə nədir ki?", "You were joking. I switched it off for one minute. What's one minute?", "Şaka yapıyordun. Bir dakikalığına kapattım. Bir dakika nedir ki?", "defensive"], ["Rauf", "Get, get, incimirəm. Sən onsuz da yandırırsan.", "Go on, I'm not offended. You always turn it back on anyway.", "Hadi hadi, alınmıyorum. Sen zaten geri açıyorsun.", "good-natured"], ["Ali", "Yandırıram. Həmişə yandırıram.", "I do. I always turn it back on.", "Açıyorum. Her zaman açıyorum.", "too quickly"]]},
-{"id": "rg.27", "after": "S.reader", "until": "S.tower", "era": 0, "lines": [["Ali", "Yoruldum, Rauf. Bir maşın düzəldirəm, ikisi xarab olur.", "I'm tired, Rauf. I fix one machine and two break down.", "Yoruldum Rauf. Bir makine yapıyorum, ikisi bozuluyor.", "exhausted"], ["Rauf", "Otur, dincəl. Dünya sənsiz də fırlanır.", "Sit down, rest. The world turns without you too.", "Otur, dinlen. Dünya sensiz de dönüyor.", "easygoing"], ["Ali", "Burda yox. Burda mən dayansam, hamısı dayanır.", "Not here. Here, if I stop, it all stops.", "Burada değil. Burada ben durursam hepsi durur.", "tense"], ["Rauf", "Beş dəqiqə, Əli. Beş dəqiqədən heç kim ölməyib.", "Five minutes, Ali. Nobody ever died of five minutes.", "Beş dakika Ali. Beş dakikadan kimse ölmemiş.", "coaxing"]]},
-{"id": "rg.28", "after": "S.reader", "until": "S.tower", "era": 0, "lines": [["Rauf", "Suya birinci mən tullanmışdım. Sən sahildə paltar qoruyurdun.", "I was the first to jump in. You stayed on the beach guarding the clothes.", "Suya ilk ben atlamıştım. Sen kıyıda elbiseleri bekliyordun.", "nostalgic"], ["Ali", "Kimsə qorumalı idi.", "Someone had to.", "Birinin beklemesi gerekiyordu.", "defensive, smiling"], ["Rauf", "Sonra paltarı külək apardı. Əla qoruyurdun.", "Then the wind took the clothes. Great guard you were.", "Sonra elbiseleri rüzgâr götürdü. Harika bekliyordun.", "laughing"], ["Ali", "Evə yarpaqla qayıtmışdıq. Anan üç gün gülmüşdü.", "We went home in leaves. Your mother laughed for three days.", "Eve yapraklarla dönmüştük. Annen üç gün gülmüştü.", "laughing"]]},
-{"id": "rg.29", "after": "S.tape", "until": "S.tower", "era": 0, "lines": [["Rauf", "Dəniz bu gün süd kimidir. Belə havada işləmək günahdır.", "The sea's like milk today. Working in weather like this is a sin.", "Deniz bugün süt gibi. Böyle havada çalışmak günah.", "dreamy, content"], ["Ali", "Dayan. Bunu demişdin. Sözü sözünə.", "Wait. You said that already. Word for word.", "Dur. Bunu söylemiştin. Kelimesi kelimesine.", "sharp, suspicious"], ["Rauf", "Yaxşı, bağladım. Axşam danışarıq.", "All right, signing off. We'll talk tonight.", "Tamam, kapattım. Akşam konuşuruz.", "breezy"], ["Ali", "Bunu da. ...Kim qoşur bunu mənə? Kim qulaq asır?", "That too. ...Who's playing this to me? Who's listening?", "Bunu da. ...Bunu bana kim çalıyor? Kim dinliyor?", "cold, uneasy"]]},
-{"id": "rg.30", "after": "S.tape", "until": "S.tower", "era": 0, "lines": [["Ali", "Kim qulaq asır mənə? Çıx, danışaq kişi kimi.", "Who's listening to me? Come out, let's talk like men.", "Beni kim dinliyor? Çık, adam gibi konuşalım.", "angry, to the dark"], ["Rauf", "Alo, alo. Burda heç kim yoxdur, yalnız mən.", "Hello, hello. Nobody here, just me.", "Alo, alo. Burada kimse yok, yalnız ben.", "playful"], ["Ali", "Rauf, səni də sınaqda saxlayırlar? Bir söz de.", "Rauf, are they keeping you in the trial too? Say one word.", "Rauf, seni de mi deneyde tutuyorlar? Bir söz söyle.", "whispering"], ["Rauf", "Yaxşı, getdim. Çayım qaynayır.", "All right, I'm off. My kettle's boiling.", "Tamam, gittim. Çayım kaynıyor.", "cheerful"], ["Ali", "Çayı qaynayırsa, deməli, odu var. Yaşayır.", "If his kettle's boiling, he has a fire. He's alive.", "Çayı kaynıyorsa ateşi var demek. Yaşıyor.", "clinging to it"]]},
-{"id": "rg.31", "after": "S.tape", "until": "S.tower", "era": 0, "lines": [["Ali", "Lent olsan da, danış. Mənə fərqi yoxdur.", "Even if you're a tape, talk. It makes no difference to me.", "Bant olsan da konuş. Benim için fark etmez.", "stubborn, tired"], ["Rauf", "Əli, sən yaxşı dostsan. Qorxma, pul istəmirəm.", "Ali, you're a good friend. Relax, I'm not asking for money.", "Ali, sen iyi dostsun. Korkma, para istemiyorum.", "jokingly sincere"], ["Ali", "Nə qədər istəyirsən, al. Təki özün gəl.", "Take as much as you want. Just come yourself.", "Ne kadar istersen al. Yeter ki kendin gel.", "tender"]]},
-{"id": "rg.32", "after": "S.tape", "until": "S.tower", "era": 0, "lines": [["Rauf", "Əli, sənə hədiyyə hazırlayırlar. Mən heç nə demədim. Cingildəyir, onu deyirəm.", "Ali, they're getting you a present. I said nothing. It clinks, that's all.", "Ali, sana hediye hazırlıyorlar. Ben bir şey demedim. Şıngırdıyor, o kadar.", "whispering, delighted"], ["Ali", "Gördüm, Rauf. Qutusu yaşdır.", "I saw it, Rauf. The box is wet.", "Gördüm Rauf. Kutusu ıslak.", "soft"], ["Rauf", "Vaxtından qabaq açma ha! Nigar ikimizi də qovar.", "Don't you open it early! Nigar will throw us both out.", "Vaktinden önce açma ha! Nigar ikimizi de kovar.", "mock stern"], ["Ali", "Açmıram. Üçümüz bir yerdə açarıq.", "I won't. We'll open it together, the three of us.", "Açmıyorum. Üçümüz birlikte açarız.", "gentle"]]},
-{"id": "rg.33", "after": "S.tape", "until": "S.tower", "era": 0, "lines": [["Rauf", "Bir söz deyim, sonra gülmə. Sən yaxşı qulaq asırsan.", "Let me say something, and don't laugh. You're a good listener.", "Bir şey diyeyim, sonra gülme. Sen iyi dinliyorsun.", "awkward, sincere"], ["Ali", "Həmişə yox.", "Not always.", "Her zaman değil.", "very quiet"], ["Rauf", "Dedim, qurtardı. İndi çay qoy.", "There, I said it. Now put the tea on.", "Dedim, bitti. Şimdi çay koy.", "covering it with a joke"]]},
-{"id": "rg.34", "after": "S.filter", "until": "S.tower", "era": 0, "lines": [["Rauf", "Üç stəkan qoy. Yolda olanın da payı olsun.", "Put out three glasses. One for whoever's still on the way.", "Üç bardak koy. Yolda olanın da payı olsun.", "warm"], ["Ali", "Qoyuram. Hər axşam üçünü də qoyuram.", "I do. Every evening I put out all three.", "Koyuyorum. Her akşam üçünü de koyuyorum.", "quiet"], ["Rauf", "Gəlməsə, onunkunu mən içərəm.", "If he doesn't come, I'll drink his.", "Gelmezse onunkini ben içerim.", "joking"], ["Ali", "Sən gəlməsən, səninkini heç kim içməyəcək.", "If you don't come, nobody will drink yours.", "Sen gelmezsen seninkini kimse içmeyecek.", "firm, sad"]]},
-{"id": "rg.35", "after": "S.filter", "until": "S.tower", "era": 0, "lines": [["Rauf", "Evə gedən yolu gözüyumulu tapıram. Fənər də lazım deyil.", "I can find the way home with my eyes shut. Don't even need a lamp.", "Eve giden yolu gözüm kapalı bulurum. Fener bile gerekmez.", "boasting"], ["Ali", "Lazımdır, Rauf. Bu dəfə lazımdır.", "You do, Rauf. This time you do.", "Gerekiyor Rauf. Bu sefer gerekiyor.", "low"], ["Rauf", "Bir dəfə pəncərənin işığını yanılı qoymuşdun. Düz ona gəldim.", "Once you left the window light on. I steered straight to it.", "Bir kere pencerenin ışığını açık bırakmıştın. Doğru ona geldim.", "warm"], ["Ali", "Elə yandıracam ki, kor da görsün.", "I'll light it so bright a blind man will see it.", "Öyle yakacağım ki kör bile görecek.", "determined"]]},
-{"id": "rg.36", "after": "S.filter", "until": "S.tower", "era": 0, "lines": [["Rauf", "Bir gün radio susarsa, bil ki, çay içirəm. Qorxma.", "If the radio ever goes silent, it means I'm having tea. Don't be scared.", "Bir gün telsiz susarsa bil ki çay içiyorum. Korkma.", "light"], ["Ali", "Qorxuram, Rauf. Hər gün qorxuram.", "I am scared, Rauf. Every day.", "Korkuyorum Rauf. Her gün korkuyorum.", "very honest"], ["Rauf", "Sən də iç. Soyutma.", "You have some too. Don't let it get cold.", "Sen de iç. Soğutma.", "kind"]]},
-{"id": "rg.37", "after": "S.filter", "until": "S.tower", "era": 0, "lines": [["Ali", "Rauf, düzünü de. Mənə acığın var?", "Rauf, tell me the truth. Are you mad at me?", "Rauf, doğrusunu söyle. Bana kızgın mısın?", "hesitant"], ["Rauf", "Sahil dörd, sənin növbəndə yatmaq olur. Sən oyaqsan.", "Coast Four, on your watch a man can sleep. You're awake.", "Sahil Dört, senin nöbetinde uyunur. Sen uyanıksın.", "sleepy, trusting"], ["Ali", "...Oyaq idim.", "...I was awake.", "...Uyanıktım.", "barely audible"], ["Rauf", "Gecən xeyrə, brat.", "Good night, brother.", "İyi geceler kardeşim.", "gentle"]]},
-{"id": "rg.38", "after": "S.filter", "until": "S.tower", "era": 0, "lines": [["Rauf", "Növbən bitir, brat. Get evə, yat.", "Your shift's over, brother. Go home, get some sleep.", "Nöbetin bitiyor kardeşim. Eve git, uyu.", "sleepy, kind"], ["Ali", "Səni tapmamış getmirəm.", "I'm not going until I find you.", "Seni bulmadan gitmem.", "stubborn"], ["Rauf", "Get, get. Dəniz yerindədir, qaçmır.", "Go on. The sea's not going anywhere.", "Git, git. Deniz yerinde, kaçmıyor.", "easygoing"], ["Ali", "Sabah mayakdayam. Orda ol, dostum.", "I'll be at the lighthouse tomorrow. Be there, my friend.", "Yarın fenerdeyim. Orada ol dostum.", "solemn"]]},
-{"id": "rg.k1", "after": "S.whole", "until": "S.tower", "era": 0, "short": true, "lines": [["Rauf", "Sahil dörd, yoxlama. Bir, iki, üç... Üçdən sonrasını unutdum.", "Coast Four, testing. One, two, three... I forgot what comes after three.", "Sahil Dört, deneme. Bir, iki, üç... Üçten sonrasını unuttum.", "playful"], ["Ali", "Dörd. Dörd, Rauf.", "Four. It's four, Rauf.", "Dört. Dört, Rauf.", "patient, smiling"]]},
-{"id": "rg.k2", "after": "S.whole", "until": "S.tower", "era": 0, "short": true, "lines": [["Rauf", "Əli, düz de: mən gözələm, yoxsa qayığım?", "Be honest, Ali: who's better looking, me or my boat?", "Ali, doğru söyle: ben mi güzelim, teknem mi?", "vain"], ["Ali", "Qayığın. Sən bir tapıl, sonra baxarıq.", "Your boat. Get yourself found first, then we'll see.", "Teknen. Sen bir bulun, sonra bakarız.", "teasing"]]},
-{"id": "rg.k3", "after": "S.whole", "until": "S.tower", "era": 0, "short": true, "lines": [["Rauf", "Gecə bir saat ulduza baxdım. Sən demə, gəmi imiş.", "I stared at a star for an hour last night. Turned out it was a ship.", "Gece bir saat yıldıza baktım. Meğer gemiymiş.", "laughing at himself"], ["Ali", "Mən də hər işığa baxıram. Bəlkə sənsən.", "I look at every light too. It might be you.", "Ben de her ışığa bakıyorum. Belki sensindir.", "hopeful"]]},
-{"id": "rg.k4", "after": "S.whole", "until": "S.tower", "era": 0, "short": true, "lines": [["Rauf", "Yağış yağır, papağım suyu keçirir, kefim yaxşıdır.", "It's raining, my hat leaks and I'm in a great mood.", "Yağmur yağıyor, şapkam su geçiriyor, keyfim yerinde.", "happy"], ["Ali", "Sənə təzə papaq alacam. Söz.", "I'll buy you a new hat. I promise.", "Sana yeni şapka alacağım. Söz.", "promising"]]},
-{"id": "rg.k5", "after": "S.whole", "until": "S.tower", "era": 0, "short": true, "lines": [["Rauf", "Bu gün heç nə olmayıb. Ən yaxşı gün belə olur.", "Nothing happened today. That's the best kind of day.", "Bugün hiçbir şey olmadı. En iyi gün böyle olur.", "content"], ["Ali", "Kaş mən də belə deyə bilsəm.", "I wish I could say the same.", "Keşke ben de böyle diyebilsem.", "wistful"]]},
-{"id": "rg.k6", "after": "S.whole", "until": "S.tower", "era": 0, "short": true, "lines": [["Rauf", "Efirdə kimsə mahnı oxuyur. Pis oxuyur. Deyəsən, mənəm.", "Someone's singing on the air. Badly. I think it's me.", "Hatta biri şarkı söylüyor. Kötü söylüyor. Galiba benim.", "amused"], ["Ali", "Sənsən. Oxu, qulaq asıram.", "It's you. Sing, I'm listening.", "Sensin. Söyle, dinliyorum.", "smiling"]]}
+ {
+  "id": "rg.01",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "sees": "day",
+  "lines": [
+   [
+    "Rauf",
+    "Sahil dörd, sağ-salamatsan? Çayı qoymusan, yoxsa yenə mənə qalıb?",
+    "Coast Four, alive and well? Is the tea on, or is that my job again?",
+    "Sahil Dört, sağ salim misin? Çayı koydun mu, yoksa yine bana mı kaldı?",
+    "cheerful"
+   ],
+   [
+    "Ali",
+    "Cavidan! Eşidirəm! Hardasan, de, gəlim!",
+    "Javidan! I hear you! Tell me where you are, I'm coming!",
+    "Cavidan! Duyuyorum! Neredesin, söyle, geleyim!",
+    "shouting, overjoyed"
+   ],
+   [
+    "Rauf",
+    "Dəniz bu gün süd kimidir. Belə havada işləmək günahdır.",
+    "The sea's like milk today. Working in weather like this is a sin.",
+    "Deniz bugün süt gibi. Böyle havada çalışmak günah.",
+    "dreamy, content"
+   ],
+   [
+    "Ali",
+    "Dəniz? Qayıqdasan? Ə, yerini de, yerini!",
+    "The sea? Are you on the boat? Come on, where, tell me where!",
+    "Deniz mi? Teknede misin? Ya yerini söyle, yerini!",
+    "frantic"
+   ],
+   [
+    "Rauf",
+    "Yaxşı, bağladım. Axşam danışarıq.",
+    "All right, signing off. We'll talk tonight.",
+    "Tamam, kapattım. Akşam konuşuruz.",
+    "breezy"
+   ],
+   [
+    "Ali",
+    "Dayan! ...Sağdır. Vallah, sağdır.",
+    "Wait! ...He's alive. I swear, he's alive.",
+    "Dur! ...Yaşıyor. Vallahi yaşıyor.",
+    "breathless, near tears"
+   ],
+   [
+    "Ali",
+    "Eşitmir məni, amma elə bil eşidir. “Biz buradayıq” sözünü isə ancaq 23:16-da deyir.",
+    "He can't hear me, but it's as if he can. And “we're here” he only says at 23:16.",
+    "Beni duymuyor ama sanki duyuyor. “Biz buradayız” sözünü ise yalnız 23:16'da söylüyor.",
+    "thinking aloud"
+   ]
+  ]
+ },
+ {
+  "id": "rg.02",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Əli, çəkicimi sən götürmüsən? İki gündür axtarıram.",
+    "Ali, did you take my hammer? I've been looking for two days.",
+    "Ali, çekicimi sen mi aldın? İki gündür arıyorum.",
+    "grumbling"
+   ],
+   [
+    "Ali",
+    "Çəkic nədir, Cavidan? Mən səni axtarıram.",
+    "A hammer, Javidan? I'm looking for you.",
+    "Çekiç ne, Cavidan? Ben seni arıyorum.",
+    "bewildered"
+   ],
+   [
+    "Rauf",
+    "Hə, tapdım. Cibimdə imiş.",
+    "Oh, found it. It was in my pocket.",
+    "Ha, buldum. Cebimdeymiş.",
+    "sheepish, laughing"
+   ],
+   [
+    "Ali",
+    "Kaş sən də cibimdən çıxaydın.",
+    "I wish you'd turn up in my pocket too.",
+    "Keşke sen de cebimden çıksaydın.",
+    "warm, tired"
+   ]
+  ]
+ },
+ {
+  "id": "rg.03",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Əli, bir balıq tutmuşam, qolum boyda. İnanmırsan, Nigardan soruş.",
+    "Ali, I caught a fish as long as my arm. Don't believe me? Ask Nigar.",
+    "Ali, bir balık tuttum, kolum kadar. İnanmıyorsan Nigar'a sor.",
+    "boasting"
+   ],
+   [
+    "Ali",
+    "Nigar mayakdadır, Cavidan. Səsi gəlir, özü yox.",
+    "Nigar's in the lighthouse, Javidan. I can hear her, but I can't reach her.",
+    "Nigar fenerde, Cavidan. Sesi geliyor, kendisi yok.",
+    "worried"
+   ],
+   [
+    "Rauf",
+    "Yaxşı, qolum boyda deyil. Amma dirsəyə çatır.",
+    "Fine, not my whole arm. But it reaches the elbow.",
+    "Tamam, kolum kadar değil. Ama dirseğe kadar var.",
+    "backing down, laughing"
+   ],
+   [
+    "Ali",
+    "Mən sənə Nigarı deyirəm, sən mənə balıq danışırsan.",
+    "I'm telling you about Nigar and you're telling me about a fish.",
+    "Ben sana Nigar'ı anlatıyorum, sen bana balık anlatıyorsun.",
+    "exasperated"
+   ]
+  ]
+ },
+ {
+  "id": "rg.04",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Nə susmusan? Yenə barmağını taqqıldadırsan, hə?",
+    "Why so quiet? Tapping that finger again, huh?",
+    "Niye sustun? Yine parmağını tıklatıyorsun, ha?",
+    "teasing"
+   ],
+   [
+    "Ali",
+    "Taqqıldadıram. Tək olanda həmişə.",
+    "I am. Always, when I'm alone.",
+    "Tıklatıyorum. Yalnız kalınca hep.",
+    "small smile"
+   ],
+   [
+    "Rauf",
+    "İki dəfə vurursan, gözləyirsən. Bir gün üçüncünü mən vuracam, ödün partlayacaq.",
+    "You knock twice and wait. One day I'll knock the third and scare you to death.",
+    "İki kere vurup bekliyorsun. Bir gün üçüncüsünü ben vuracağım, ödün patlayacak.",
+    "mischievous"
+   ],
+   [
+    "Ali",
+    "Vur, Cavidan. Təki sən vur.",
+    "Do it, Javidan. As long as it's you.",
+    "Vur Cavidan. Yeter ki sen vur.",
+    "wistful"
+   ]
+  ]
+ },
+ {
+  "id": "rg.05",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Uşaq vaxtı bir mayak vardı, işığı evimizin divarına düşürdü. İndi sönükdür.",
+    "When I was a kid there was a lighthouse, its light reached the wall of our house. It's dark now.",
+    "Çocukken bir fener vardı, ışığı evimizin duvarına vururdu. Şimdi sönük.",
+    "nostalgic"
+   ],
+   [
+    "Ali",
+    "Burda da biri var. O da sönükdür.",
+    "There's one here too. It's dark as well.",
+    "Burada da bir tane var. O da sönük.",
+    "quiet"
+   ],
+   [
+    "Rauf",
+    "İşığı sayırdım, yuxum gəlirdi. Üç, dörd... sonra anam pərdəni çəkirdi.",
+    "I used to count the flashes till I got sleepy. Three, four... then my mother drew the curtain.",
+    "Işığı sayardım, uykum gelirdi. Üç, dört... sonra annem perdeyi çekerdi.",
+    "warm"
+   ],
+   [
+    "Ali",
+    "Mən də bir işıq görsəm, sayaram, Cavidan.",
+    "If I ever see a light, I'll count too, Javidan.",
+    "Bir ışık görsem ben de sayarım Cavidan.",
+    "wistful"
+   ]
+  ]
+ },
+ {
+  "id": "rg.06",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Motor yenə öskürür. Elə bil babamdır.",
+    "The engine's coughing again. Sounds like my grandfather.",
+    "Motor yine öksürüyor. Sanki dedem.",
+    "exasperated"
+   ],
+   [
+    "Ali",
+    "Mənimki də. Odunu yaş verəndə boğulur.",
+    "Mine too. It chokes when I give it wet wood.",
+    "Benimki de. Yaş odun verince boğuluyor.",
+    "sharing the trouble"
+   ],
+   [
+    "Rauf",
+    "Bir şillə vurdum, düzəldi. Texnika hörmət istəyir.",
+    "I slapped it and it's fine. Machines want respect.",
+    "Bir tokat attım, düzeldi. Makine saygı ister.",
+    "proud"
+   ],
+   [
+    "Ali",
+    "Ay ustam mənim. Gəl, bunu da şillələ.",
+    "My master mechanic. Come and slap this one too.",
+    "Ustam benim. Gel, bunu da tokatla.",
+    "smiling"
+   ]
+  ]
+ },
+ {
+  "id": "rg.07",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "O gün dominoda cığallıq elədin. Qoşa altı iki dənə idi.",
+    "You cheated at dominoes that day. There were two double-sixes.",
+    "O gün dominoda hile yaptın. İki tane düşeş vardı.",
+    "mock accusing"
+   ],
+   [
+    "Ali",
+    "Elədim. Birini qolumda gizlətmişdim.",
+    "I did. I had one up my sleeve.",
+    "Yaptım. Birini kolumda saklamıştım.",
+    "laughing"
+   ],
+   [
+    "Rauf",
+    "Boynuna al! And iç!",
+    "Admit it! Swear!",
+    "İtiraf et! Yemin et!",
+    "triumphant"
+   ],
+   [
+    "Ali",
+    "And içirəm. Eşitsəydin, bir həftə başıma qaxardın.",
+    "I swear. If you could hear this, you'd rub it in for a week.",
+    "Yemin ederim. Duysaydın bir hafta başıma kakardın.",
+    "amused"
+   ]
+  ]
+ },
+ {
+  "id": "rg.08",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Nigarın çayından sonra başqasının çayı su kimidir.",
+    "After Nigar's tea, anyone else's tastes like water.",
+    "Nigar'ın çayından sonra başkasının çayı su gibi.",
+    "dreamy"
+   ],
+   [
+    "Ali",
+    "Düzdür. Mən burda ot qaynadıram, adını çay qoymuşam.",
+    "True. Here I boil grass and call it tea.",
+    "Doğru. Ben burada ot kaynatıp adını çay koydum.",
+    "wry"
+   ],
+   [
+    "Rauf",
+    "Ona de ki, mənə bir stəkan saxlasın.",
+    "Tell her to save me a glass.",
+    "Ona söyle, bana bir bardak saklasın.",
+    "asking"
+   ],
+   [
+    "Ali",
+    "Saxlayıb, Cavidan. Stəkanın masadadır. Heç kim yığışdırmayıb.",
+    "She did, Javidan. Your glass is on the table. Nobody's cleared it away.",
+    "Sakladı Cavidan. Bardağın masada. Kimse kaldırmadı.",
+    "holding back tears"
+   ]
+  ]
+ },
+ {
+  "id": "rg.09",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "sees": "night",
+  "lines": [
+   [
+    "Rauf",
+    "Gecə dənizdə adam öz səsindən qorxur, bilirsən?",
+    "At sea at night a man gets scared of his own voice, you know?",
+    "Gece denizde insan kendi sesinden korkar, biliyor musun?",
+    "quiet"
+   ],
+   [
+    "Ali",
+    "Burda da elədir. Ona görə sənə danışıram.",
+    "It's the same here. That's why I'm talking to you.",
+    "Burada da öyle. O yüzden seninle konuşuyorum.",
+    "quiet"
+   ],
+   [
+    "Rauf",
+    "Ona görə səni çağırıram. Heç olmasa biri oyaqdır.",
+    "That's why I call you. At least someone's awake.",
+    "O yüzden seni çağırıyorum. En azından biri uyanık.",
+    "warm"
+   ],
+   [
+    "Ali",
+    "Oyağam, Cavidan. Oyağam.",
+    "I'm awake, Javidan. I'm awake.",
+    "Uyanığım Cavidan. Uyanığım.",
+    "convincing himself"
+   ]
+  ]
+ },
+ {
+  "id": "rg.10",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "sees": "rain",
+  "lines": [
+   [
+    "Rauf",
+    "Yağış başladı. Damın axır, qabı altına qoymusan?",
+    "It's started raining. Your roof leaks, did you put the bowl under it?",
+    "Yağmur başladı. Damın akıyor, kabı altına koydun mu?",
+    "practical"
+   ],
+   [
+    "Ali",
+    "Hansı dam? Hə... Məntəqənin damı. Orda qalıb o qab.",
+    "What roof? Oh... the station roof. The bowl's still there.",
+    "Hangi dam? Ha... İstasyonun damı. O kap orada kaldı.",
+    "remembering"
+   ],
+   [
+    "Rauf",
+    "Bir gün özüm düzəldəcəm o damı. Deyirəm də, bir gün.",
+    "One day I'll fix that roof myself. That's what I say, one day.",
+    "Bir gün o damı kendim tamir edeceğim. Diyorum işte, bir gün.",
+    "lazy, amused"
+   ],
+   [
+    "Ali",
+    "O bir gün nə vaxtdır, Cavidan? Qab dolub daşır.",
+    "When is that one day, Javidan? The bowl's overflowing.",
+    "O bir gün ne zaman, Cavidan? Kap doldu taşıyor.",
+    "wry"
+   ]
+  ]
+ },
+ {
+  "id": "rg.11",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "sees": "storm",
+  "lines": [
+   [
+    "Rauf",
+    "Sahil dörd, hava xarab olur. Bağla pəncərəni.",
+    "Coast Four, the weather's turning. Shut the window.",
+    "Sahil Dört, hava bozuyor. Kapat pencereyi.",
+    "serious"
+   ],
+   [
+    "Ali",
+    "Sən hardasan belə havada? Cavidan, sahilə çıx!",
+    "Where are you in weather like this? Javidan, get to shore!",
+    "Bu havada neredesin? Cavidan, kıyıya çık!",
+    "alarmed"
+   ],
+   [
+    "Rauf",
+    "Narahat olma, mən dənizin dilini bilirəm.",
+    "Don't worry, I speak the sea's language.",
+    "Merak etme, ben denizin dilini bilirim.",
+    "confident"
+   ],
+   [
+    "Ali",
+    "Onun dili yoxdur, Cavidan. Dişi var.",
+    "It has no tongue, Javidan. It has teeth.",
+    "Onun dili yok Cavidan. Dişi var.",
+    "grim"
+   ]
+  ]
+ },
+ {
+  "id": "rg.12",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "needs": "PlayerHouse",
+  "lines": [
+   [
+    "Ali",
+    "Cavidan, ev tikmişəm. Öz əlimlə. Görsən, gülərsən.",
+    "Javidan, I built a house. With my own hands. You'd laugh if you saw it.",
+    "Cavidan, ev yaptım. Kendi ellerimle. Görsen gülersin.",
+    "proud, tired"
+   ],
+   [
+    "Rauf",
+    "Əladır. Bir az əyridir, amma əladır.",
+    "It's great. A bit crooked, but great.",
+    "Harika. Biraz eğri ama harika.",
+    "matter-of-fact, amused"
+   ],
+   [
+    "Ali",
+    "Sən... sən bunu görürsən? Hardan baxırsan?",
+    "You... you can see it? Where are you looking from?",
+    "Sen... sen bunu görüyor musun? Nereden bakıyorsun?",
+    "stunned"
+   ],
+   [
+    "Rauf",
+    "Rəfi deyirəm, rəfi. Sən vuran mismar nə vaxt düz girib?",
+    "The shelf, I mean the shelf. When did a nail of yours ever go in straight?",
+    "Raf diyorum, raf. Senin çaktığın çivi ne zaman düz girdi?",
+    "teasing"
+   ],
+   [
+    "Ali",
+    "Rəf... O rəfi üç il qabaq vurmuşam.",
+    "The shelf... I put that shelf up three years ago.",
+    "Raf... O rafı üç yıl önce çakmıştım.",
+    "slowly understanding"
+   ]
+  ]
+ },
+ {
+  "id": "rg.13",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "needs": "CookedMeat",
+  "lines": [
+   [
+    "Rauf",
+    "Sahil dörd, nə bişirirsən? İyi bura qədər gəlir.",
+    "Coast Four, what are you cooking? I can smell it from here.",
+    "Sahil Dört, ne pişiriyorsun? Kokusu buraya kadar geliyor.",
+    "sniffing, amused"
+   ],
+   [
+    "Ali",
+    "Ət. Duzsuz, yarısı yanıq. Gəl, yeyək.",
+    "Meat. No salt, half burnt. Come and eat.",
+    "Et. Tuzsuz, yarısı yanık. Gel, yiyelim.",
+    "dry"
+   ],
+   [
+    "Rauf",
+    "Yandırmısan, bilirəm. Qazanı suya qoy, sabah yuyarıq.",
+    "You burnt it, I know. Leave the pot in water, we'll wash it tomorrow.",
+    "Yaktın, biliyorum. Tencereyi suya koy, yarın yıkarız.",
+    "resigned"
+   ],
+   [
+    "Ali",
+    "Sabah... Yaxşı. Sabah.",
+    "Tomorrow... All right. Tomorrow.",
+    "Yarın... Tamam. Yarın.",
+    "quiet, hopeful"
+   ]
+  ]
+ },
+ {
+  "id": "rg.14",
+  "after": "S.beds",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Qoca kapitan deyərdi: radioda susan adamdan qorx.",
+    "The old captain used to say: beware the man who goes silent on the radio.",
+    "Yaşlı kaptan derdi ki: telsizde susan adamdan kork.",
+    "storytelling"
+   ],
+   [
+    "Rauf",
+    "Özü bir il danışmadı. Arvadından küsmüşdü.",
+    "He didn't talk for a year himself. He'd fallen out with his wife.",
+    "Kendisi bir yıl konuşmadı. Karısına küsmüştü.",
+    "laughing"
+   ],
+   [
+    "Ali",
+    "Sən susma, Cavidan. Boş-boş danış, amma susma.",
+    "Don't you go silent, Javidan. Talk nonsense, but don't go silent.",
+    "Sen susma Cavidan. Boş boş konuş ama susma.",
+    "pleading softly"
+   ]
+  ]
+ },
+ {
+  "id": "rg.15",
+  "after": "S.beds",
+  "until": "S.tower",
+  "era": 0,
+  "needs": "yuxu.r1",
+  "lines": [
+   [
+    "Ali",
+    "Səni yuxuda gördüm. Yanımda oturmuşdun.",
+    "I dreamed about you. You were sitting next to me.",
+    "Seni rüyamda gördüm. Yanımda oturuyordun.",
+    "shy"
+   ],
+   [
+    "Rauf",
+    "Yenə növbədə yatmısan?",
+    "Fell asleep on duty again?",
+    "Yine nöbette mi uyudun?",
+    "teasing"
+   ],
+   [
+    "Ali",
+    "Yatmamışam. ...Yatmışam. Bir az.",
+    "I didn't. ...I did. A little.",
+    "Uyumadım. ...Uyudum. Biraz.",
+    "caught out"
+   ],
+   [
+    "Rauf",
+    "Bu gün limanda ayağım sürüşdü, düz tora düşdüm. Məni balıq kimi dartdılar.",
+    "I slipped at the harbour today and fell right into a net. They hauled me in like a fish.",
+    "Bugün limanda ayağım kaydı, ağın içine düştüm. Beni balık gibi çektiler.",
+    "laughing at himself"
+   ],
+   [
+    "Ali",
+    "...Eşitmir. Nə olsun, mən gülürəm.",
+    "...He can't hear me. So what, I'm laughing.",
+    "...Duymuyor. Olsun, ben gülüyorum.",
+    "warm"
+   ]
+  ]
+ },
+ {
+  "id": "rg.16",
+  "after": "S.beds",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "O şəkildə gözüm yumulu çıxıb, hə? Təzəsini çəkək.",
+    "My eyes are shut in that photo, right? Let's take a new one.",
+    "O fotoğrafta gözüm kapalı çıkmış, değil mi? Yenisini çekelim.",
+    "vain, laughing"
+   ],
+   [
+    "Ali",
+    "Üçümüz qayıqda. Sən gülürsən, gözün yumulub.",
+    "The three of us on the boat. You're laughing, your eyes are shut.",
+    "Üçümüz teknede. Gülüyorsun, gözün kapalı.",
+    "smiling"
+   ],
+   [
+    "Rauf",
+    "Çəkənə də de, bir az geri dursun. Burnum böyük çıxır.",
+    "And tell whoever's taking it to step back. My nose looks huge.",
+    "Çekene de söyle, biraz geri dursun. Burnum büyük çıkıyor.",
+    "joking"
+   ],
+   [
+    "Ali",
+    "Qoca kapitan çəkmişdi, əli əsirdi. Yenə də yaxşı çıxıb.",
+    "The old captain took it, his hand was shaking. It still came out well.",
+    "Yaşlı kaptan çekmişti, eli titriyordu. Yine de güzel çıkmış.",
+    "fond"
+   ]
+  ]
+ },
+ {
+  "id": "rg.17",
+  "after": "S.beds",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Limanda bir it var, hər gün məni qarşılayır. Adını Kapitan qoymuşam.",
+    "There's a dog at the harbour that greets me every day. I named him Captain.",
+    "Limanda bir köpek var, her gün beni karşılıyor. Adını Kaptan koydum.",
+    "fond"
+   ],
+   [
+    "Ali",
+    "Limandasan? ...Yox. Limanda olsaydın, tapardılar.",
+    "You're at the harbour? ...No. If you were, they'd have found you.",
+    "Limanda mısın? ...Hayır. Limanda olsan bulurlardı.",
+    "hope rising, then falling"
+   ],
+   [
+    "Rauf",
+    "Bir gün gecikəndə səhərəcən gözləyib, yazıq.",
+    "Once I was late and he waited till morning, poor thing.",
+    "Bir gün geç kalınca sabaha kadar beklemiş, zavallı.",
+    "touched"
+   ],
+   [
+    "Ali",
+    "O gözləyibsə, mən də gözləyərəm.",
+    "If he could wait, so can I.",
+    "O beklediyse ben de beklerim.",
+    "resolute"
+   ]
+  ]
+ },
+ {
+  "id": "rg.18",
+  "after": "S.beds",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Corabımın birini dəniz apardı. Biri qalıb, tək darıxır.",
+    "The sea took one of my socks. The other's lonely.",
+    "Çorabımın tekini deniz götürdü. Öteki yalnız, sıkılıyor.",
+    "mournful joke"
+   ],
+   [
+    "Ali",
+    "Mənimkilərin ikisi də deşikdir. Dəyişək?",
+    "Both of mine have holes. Want to swap?",
+    "Benimkilerin ikisi de delik. Değişelim mi?",
+    "joining in"
+   ],
+   [
+    "Rauf",
+    "Tək corabdan əla kisə olur. Çayımın şəkərini orda saxlayıram.",
+    "One sock makes a great pouch. I keep my sugar in it.",
+    "Tek çoraptan harika kese olur. Çayımın şekerini orada saklıyorum.",
+    "proud of himself"
+   ],
+   [
+    "Ali",
+    "Bundan sonra səndə çay içmirəm, Cavidan.",
+    "I'm never drinking tea at your place again, Javidan.",
+    "Bundan sonra sende çay içmem Cavidan.",
+    "disgusted, laughing"
+   ]
+  ]
+ },
+ {
+  "id": "rg.19",
+  "after": "S.beds",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Əli, sən heç nədən qorxmursan, hə?",
+    "Ali, you're not afraid of anything, are you?",
+    "Ali, sen hiçbir şeyden korkmuyorsun, değil mi?",
+    "curious"
+   ],
+   [
+    "Ali",
+    "Qorxuram. Radio susanda.",
+    "I am. When the radio goes silent.",
+    "Korkuyorum. Telsiz susunca.",
+    "honest"
+   ],
+   [
+    "Rauf",
+    "Mən də iynədən qorxuram. Heç kimə demə.",
+    "I'm afraid of needles. Don't tell anyone.",
+    "Ben de iğneden korkarım. Kimseye söyleme.",
+    "confiding"
+   ],
+   [
+    "Ali",
+    "Deməyəcəm. Kimə deyim ki burda?",
+    "I won't. Who would I tell here?",
+    "Söylemem. Burada kime söyleyeyim?",
+    "dry"
+   ]
+  ]
+ },
+ {
+  "id": "rg.20",
+  "after": "S.antenna",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Əli, iyirmi səkkiz zarafat deyil ha. Dizlərin ağrımır?",
+    "Ali, twenty-eight is no joke. Don't your knees hurt?",
+    "Ali, yirmi sekiz şaka değil ha. Dizlerin ağrımıyor mu?",
+    "teasing"
+   ],
+   [
+    "Ali",
+    "Hər yerim ağrıyır. Yaşdan deyil.",
+    "Everything hurts. Not because of age.",
+    "Her yerim ağrıyor. Yaştan değil.",
+    "weary"
+   ],
+   [
+    "Rauf",
+    "Tortu mən seçəcəm. Şokoladlı. Sən onsuz da yemirsən.",
+    "I'm choosing the cake. Chocolate. You don't eat it anyway.",
+    "Pastayı ben seçeceğim. Çikolatalı. Sen zaten yemiyorsun.",
+    "bossy"
+   ],
+   [
+    "Ali",
+    "Yeyəcəm. Bu dəfə hamısını yeyəcəm.",
+    "I will. This time I'll eat all of it.",
+    "Yiyeceğim. Bu sefer hepsini yiyeceğim.",
+    "promising"
+   ]
+  ]
+ },
+ {
+  "id": "rg.21",
+  "after": "S.vest",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Qayığıma nişan çəkdim. Üç pər, ortasında da bir göz.",
+    "I painted a badge on my boat. Three blades with an eye in the middle.",
+    "Tekneme amblem çizdim. Üç kanat, ortasında bir göz.",
+    "proud"
+   ],
+   [
+    "Ali",
+    "Tanıyıram. Jiletində də var.",
+    "I know it. It's on your vest too.",
+    "Biliyorum. Yeleğinde de var.",
+    "low"
+   ],
+   [
+    "Rauf",
+    "Hamı deyir, çiçəkdir. Çiçək deyil, ay camaat!",
+    "Everyone says it's a flower. It's not a flower, people!",
+    "Herkes çiçek diyor. Çiçek değil, millet!",
+    "indignant"
+   ],
+   [
+    "Ali",
+    "Çiçəkdir, Cavidan. Vallah, çiçəkdir.",
+    "It's a flower, Javidan. I swear, it's a flower.",
+    "Çiçek, Cavidan. Vallahi çiçek.",
+    "teasing back"
+   ]
+  ]
+ },
+ {
+  "id": "rg.22",
+  "after": "S.antenna",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Təzə motora pul yığıram. Ayda bir qəpik, yüz ilə alaram.",
+    "I'm saving for a new engine. A penny a month, I'll have it in a hundred years.",
+    "Yeni motor için para biriktiriyorum. Ayda bir kuruş, yüz yılda alırım.",
+    "cheerful"
+   ],
+   [
+    "Ali",
+    "Sənə motor düzəldərəm. İndi generator da düzəldirəm, inanarsan?",
+    "I'll build you an engine. I make generators now, would you believe it?",
+    "Sana motor yaparım. Artık jeneratör de yapıyorum, inanır mısın?",
+    "proud"
+   ],
+   [
+    "Rauf",
+    "Əli mühəndis olsa, sahil işıqsız qalar.",
+    "If Ali were an engineer, the coast would be dark.",
+    "Ali mühendis olsa sahil ışıksız kalır.",
+    "teasing"
+   ],
+   [
+    "Ali",
+    "Gül, gül. Bütün adanı işıqlandırmışam.",
+    "Laugh all you like. I've lit up the whole island.",
+    "Gül, gül. Bütün adayı aydınlattım.",
+    "mock offended"
+   ]
+  ]
+ },
+ {
+  "id": "rg.23",
+  "after": "S.vest",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Ali",
+    "Jiletini tapdım, Cavidan. Meşədə. Yaş idi.",
+    "I found your vest, Javidan. In the forest. It was wet.",
+    "Yeleğini buldum Cavidan. Ormanda. Islaktı.",
+    "tense"
+   ],
+   [
+    "Rauf",
+    "Sahil dörd, bir dəqiqə, əlim doludur.",
+    "Coast Four, one minute, my hands are full.",
+    "Sahil Dört, bir dakika, elim dolu.",
+    "busy"
+   ],
+   [
+    "Ali",
+    "Kəmərini kim belə sıxıb? Bu ölçü sənin deyil ki.",
+    "Who pulled the strap that tight? That's not your size.",
+    "Kemerini kim böyle sıkmış? Bu senin ölçün değil ki.",
+    "pressing"
+   ],
+   [
+    "Rauf",
+    "Hə, qayıtdım. Nə deyirdin? Yaxşı, sonra deyərsən.",
+    "Right, I'm back. What were you saying? Never mind, tell me later.",
+    "Tamam, döndüm. Ne diyordun? Neyse, sonra söylersin.",
+    "breezy"
+   ],
+   [
+    "Ali",
+    "Sonra. Həmişə sonra.",
+    "Later. Always later.",
+    "Sonra. Hep sonra.",
+    "bitter"
+   ]
+  ]
+ },
+ {
+  "id": "rg.24",
+  "after": "S.vest",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Radioda səsim necə çıxır? Artist kimi, hə?",
+    "How do I sound on the radio? Like a movie star, huh?",
+    "Telsizde sesim nasıl çıkıyor? Artist gibi, ha?",
+    "posing"
+   ],
+   [
+    "Ali",
+    "Paslı qapı kimi.",
+    "Like a rusty door.",
+    "Paslı kapı gibi.",
+    "deadpan"
+   ],
+   [
+    "Rauf",
+    "Dünən bir qağayı girdi kayutuma, çörəyimi apardı. Üzümə də baxdı.",
+    "Yesterday a seagull got into my cabin and took my bread. Looked me in the eye, too.",
+    "Dün bir martı kamarama girdi, ekmeğimi götürdü. Yüzüme de baktı.",
+    "outraged, laughing"
+   ],
+   [
+    "Ali",
+    "O paslı qapını hər gün gözləyirəm, dostum. Tapacam səni.",
+    "I wait for that rusty door every day, my friend. I'll find you.",
+    "O paslı kapıyı her gün bekliyorum dostum. Bulacağım seni.",
+    "tender"
+   ]
+  ]
+ },
+ {
+  "id": "rg.25",
+  "after": "S.vest",
+  "until": "S.tower",
+  "era": 0,
+  "sees": "clearnight",
+  "lines": [
+   [
+    "Rauf",
+    "Göyə bax, ulduzlar bu gecə nə aşağıdır.",
+    "Look at the sky, the stars are so low tonight.",
+    "Göğe bak, yıldızlar bu gece ne kadar alçak.",
+    "awed"
+   ],
+   [
+    "Ali",
+    "Baxıram. Sən də baxırsan, hə? Eyni göyə.",
+    "I'm looking. You are too, right? At the same sky.",
+    "Bakıyorum. Sen de bakıyorsun, değil mi? Aynı göğe.",
+    "hopeful"
+   ],
+   [
+    "Rauf",
+    "Birini Nigara bağışladım. Pulsuzdur, dedim, götür.",
+    "I gave one to Nigar. It's free, I said, take it.",
+    "Birini Nigar'a hediye ettim. Bedava dedim, al.",
+    "smiling"
+   ],
+   [
+    "Ali",
+    "Səxavətinə qurban. O ulduzu tapdım, düz başımın üstündədir.",
+    "Bless your generosity. I've found that star, it's right above my head.",
+    "Cömertliğine kurban. O yıldızı buldum, tam başımın üstünde.",
+    "laughing softly"
+   ]
+  ]
+ },
+ {
+  "id": "rg.26",
+  "after": "S.vest",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Nigara dedim, Əli mənim səsimi söndürmək istəyir. Düz demirəm?",
+    "I told Nigar you want to switch my voice off. Am I wrong?",
+    "Nigar'a dedim, Ali benim sesimi kapatmak istiyor. Yalan mı?",
+    "joking"
+   ],
+   [
+    "Ali",
+    "Zarafat edirdin. Bir dəqiqəlik söndürmüşəm. Bir dəqiqə nədir ki?",
+    "You were joking. I switched it off for one minute. What's one minute?",
+    "Şaka yapıyordun. Bir dakikalığına kapattım. Bir dakika nedir ki?",
+    "defensive"
+   ],
+   [
+    "Rauf",
+    "Get, get, incimirəm. Sən onsuz da yandırırsan.",
+    "Go on, I'm not offended. You always turn it back on anyway.",
+    "Hadi hadi, alınmıyorum. Sen zaten geri açıyorsun.",
+    "good-natured"
+   ],
+   [
+    "Ali",
+    "Yandırıram. Həmişə yandırıram.",
+    "I do. I always turn it back on.",
+    "Açıyorum. Her zaman açıyorum.",
+    "too quickly"
+   ]
+  ]
+ },
+ {
+  "id": "rg.27",
+  "after": "S.reader",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Ali",
+    "Yoruldum, Cavidan. Bir maşın düzəldirəm, ikisi xarab olur.",
+    "I'm tired, Javidan. I fix one machine and two break down.",
+    "Yoruldum Cavidan. Bir makine yapıyorum, ikisi bozuluyor.",
+    "exhausted"
+   ],
+   [
+    "Rauf",
+    "Otur, dincəl. Dünya sənsiz də fırlanır.",
+    "Sit down, rest. The world turns without you too.",
+    "Otur, dinlen. Dünya sensiz de dönüyor.",
+    "easygoing"
+   ],
+   [
+    "Ali",
+    "Burda yox. Burda mən dayansam, hamısı dayanır.",
+    "Not here. Here, if I stop, it all stops.",
+    "Burada değil. Burada ben durursam hepsi durur.",
+    "tense"
+   ],
+   [
+    "Rauf",
+    "Beş dəqiqə otur, dünya dağılmaz.",
+    "Sit for five minutes, the world won't fall apart.",
+    "Beş dakika otur, dünya yıkılmaz.",
+    "coaxing"
+   ]
+  ]
+ },
+ {
+  "id": "rg.28",
+  "after": "S.reader",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Suya birinci mən tullanmışdım. Sən sahildə paltarların keşiyini çəkirdin.",
+    "I was the first to jump in. You stayed on the beach guarding the clothes.",
+    "Suya ilk ben atlamıştım. Sen kıyıda elbiseleri bekliyordun.",
+    "nostalgic"
+   ],
+   [
+    "Ali",
+    "Kimsə çəkməli idi.",
+    "Someone had to.",
+    "Birinin beklemesi gerekiyordu.",
+    "defensive, smiling"
+   ],
+   [
+    "Rauf",
+    "Sonra paltarı külək apardı. Əla keşik çəkirdin.",
+    "Then the wind took the clothes. Great guard you were.",
+    "Sonra elbiseleri rüzgâr götürdü. Ne bekçiydin ama.",
+    "laughing"
+   ],
+   [
+    "Ali",
+    "Evə yarpaqla qayıtmışdıq. Anan üç gün gülmüşdü.",
+    "We went home in leaves. Your mother laughed for three days.",
+    "Eve yapraklarla dönmüştük. Annen üç gün gülmüştü.",
+    "laughing"
+   ]
+  ]
+ },
+ {
+  "id": "rg.29",
+  "after": "S.tape",
+  "until": "S.tower",
+  "era": 0,
+  "sees": "day",
+  "lines": [
+   [
+    "Rauf",
+    "Dəniz bu gün süd kimidir. Belə havada işləmək günahdır.",
+    "The sea's like milk today. Working in weather like this is a sin.",
+    "Deniz bugün süt gibi. Böyle havada çalışmak günah.",
+    "dreamy, content"
+   ],
+   [
+    "Ali",
+    "Dayan. Bunu demişdin. Sözü sözünə.",
+    "Wait. You said that already. Word for word.",
+    "Dur. Bunu söylemiştin. Kelimesi kelimesine.",
+    "sharp, suspicious"
+   ],
+   [
+    "Rauf",
+    "Yaxşı, bağladım. Axşam danışarıq.",
+    "All right, signing off. We'll talk tonight.",
+    "Tamam, kapattım. Akşam konuşuruz.",
+    "breezy"
+   ],
+   [
+    "Ali",
+    "Bunu da. ...Kim qoşur bunu mənə? Kim qulaq asır?",
+    "That too. ...Who's playing this to me? Who's listening?",
+    "Bunu da. ...Bunu bana kim çalıyor? Kim dinliyor?",
+    "cold, uneasy"
+   ]
+  ]
+ },
+ {
+  "id": "rg.30",
+  "after": "S.tape",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Ali",
+    "Kim qulaq asır mənə? Çıx üzə, kişi kimi danışaq.",
+    "Who's listening to me? Come out, let's talk like men.",
+    "Beni kim dinliyor? Çık ortaya, adam gibi konuşalım.",
+    "angry, to the dark"
+   ],
+   [
+    "Rauf",
+    "Bu düyməni niyə qırmızı eləyiblər? Hər dəfə basmaq istəyirəm.",
+    "Why did they make this button red? Every time, I want to press it.",
+    "Bu düğmeyi niye kırmızı yapmışlar? Her seferinde basasım geliyor.",
+    "curious, childish"
+   ],
+   [
+    "Ali",
+    "Cavidan, səni də sınaqda saxlayırlar? Bir söz de.",
+    "Javidan, are they keeping you in the trial too? Say one word.",
+    "Cavidan, seni de mi deneyde tutuyorlar? Bir söz söyle.",
+    "whispering"
+   ],
+   [
+    "Rauf",
+    "Yaxşı, getdim. Çayım qaynayır.",
+    "All right, I'm off. My kettle's boiling.",
+    "Tamam, gittim. Çayım kaynıyor.",
+    "cheerful"
+   ],
+   [
+    "Ali",
+    "Çayı qaynayırsa, deməli, ocağı yanır. Sağdır.",
+    "If his kettle's boiling, he has a fire. He's alive.",
+    "Çayı kaynıyorsa ateşi var demek. Yaşıyor.",
+    "clinging to it"
+   ]
+  ]
+ },
+ {
+  "id": "rg.31",
+  "after": "S.tape",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Ali",
+    "Kim olursan ol, danış. Mənə fərqi yoxdur.",
+    "Whoever you are, talk. It makes no difference to me.",
+    "Kim olursan ol, konuş. Benim için fark etmez.",
+    "stubborn, tired"
+   ],
+   [
+    "Rauf",
+    "Əli, sən yaxşı dostsan. Qorxma, pul istəmirəm.",
+    "Ali, you're a good friend. Relax, I'm not asking for money.",
+    "Ali, sen iyi dostsun. Korkma, para istemiyorum.",
+    "jokingly sincere"
+   ],
+   [
+    "Ali",
+    "Nə qədər istəyirsən, al. Təki özün gəl.",
+    "Take as much as you want. Just come yourself.",
+    "Ne kadar istersen al. Yeter ki kendin gel.",
+    "tender"
+   ]
+  ]
+ },
+ {
+  "id": "rg.32",
+  "after": "S.tape",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Əli, sənə hədiyyə hazırlayırlar. Mən heç nə demədim. Cingildəyir, onu deyirəm.",
+    "Ali, they're getting you a present. I said nothing. It clinks, that's all.",
+    "Ali, sana hediye hazırlıyorlar. Ben bir şey demedim. Şıngırdıyor, o kadar.",
+    "whispering, delighted"
+   ],
+   [
+    "Ali",
+    "Gördüm, Cavidan. Qutusu yaşdır.",
+    "I saw it, Javidan. The box is wet.",
+    "Gördüm Cavidan. Kutusu ıslak.",
+    "soft"
+   ],
+   [
+    "Rauf",
+    "Vaxtından qabaq açma ha! Nigar ikimizi də qovar.",
+    "Don't you open it early! Nigar will throw us both out.",
+    "Vaktinden önce açma ha! Nigar ikimizi de kovar.",
+    "mock stern"
+   ],
+   [
+    "Ali",
+    "Açmıram. Üçümüz bir yerdə açarıq.",
+    "I won't. We'll open it together, the three of us.",
+    "Açmıyorum. Üçümüz birlikte açarız.",
+    "gentle"
+   ]
+  ]
+ },
+ {
+  "id": "rg.33",
+  "after": "S.tape",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Bir söz deyəcəm, amma gülmə. Sən qulaq asmağı bacarırsan.",
+    "Let me say something, and don't laugh. You're a good listener.",
+    "Bir şey diyeyim ama gülme. Sen dinlemeyi biliyorsun.",
+    "awkward, sincere"
+   ],
+   [
+    "Ali",
+    "Həmişə yox.",
+    "Not always.",
+    "Her zaman değil.",
+    "very quiet"
+   ],
+   [
+    "Rauf",
+    "Dedim, qurtardı. İndi çay qoy.",
+    "There, I said it. Now put the tea on.",
+    "Dedim, bitti. Şimdi çay koy.",
+    "covering it with a joke"
+   ]
+  ]
+ },
+ {
+  "id": "rg.34",
+  "after": "S.filter",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Üç stəkan qoy. Yolda olanın da payı olsun.",
+    "Put out three glasses. One for whoever's still on the way.",
+    "Üç bardak koy. Yolda olanın da payı olsun.",
+    "warm"
+   ],
+   [
+    "Ali",
+    "Birini qoyuram. O biri ikisinin yerini saxlayıram.",
+    "I put out one. I keep the places for the other two.",
+    "Birini koyuyorum. Öteki ikisinin yerini saklıyorum.",
+    "quiet"
+   ],
+   [
+    "Rauf",
+    "Gəlməsə, onunkunu mən içərəm.",
+    "If he doesn't come, I'll drink his.",
+    "Gelmezse onunkini ben içerim.",
+    "joking"
+   ],
+   [
+    "Ali",
+    "Sən gəlməsən, səninkini heç kim içməyəcək.",
+    "If you don't come, nobody will drink yours.",
+    "Sen gelmezsen seninkini kimse içmeyecek.",
+    "firm, sad"
+   ]
+  ]
+ },
+ {
+  "id": "rg.35",
+  "after": "S.filter",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Evə gedən yolu gözüyumulu tapıram. Fənər də lazım deyil.",
+    "I can find the way home with my eyes shut. Don't even need a lamp.",
+    "Eve giden yolu gözüm kapalı bulurum. Fener bile gerekmez.",
+    "boasting"
+   ],
+   [
+    "Ali",
+    "Lazımdır, Cavidan. Bu dəfə lazımdır.",
+    "You do, Javidan. This time you do.",
+    "Gerekiyor Cavidan. Bu sefer gerekiyor.",
+    "low"
+   ],
+   [
+    "Rauf",
+    "Bir dəfə pəncərənin işığını yanılı qoymuşdun. Düz ona gəldim.",
+    "Once you left the window light on. I steered straight to it.",
+    "Bir kere pencerenin ışığını açık bırakmıştın. Doğru ona geldim.",
+    "warm"
+   ],
+   [
+    "Ali",
+    "Bu dəfə də yanılı qoyacam.",
+    "This time too I'll leave it on.",
+    "Bu sefer de açık bırakacağım.",
+    "determined"
+   ]
+  ]
+ },
+ {
+  "id": "rg.36",
+  "after": "S.filter",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Sahil dörd, bir az susacam. Çayım soyuyur.",
+    "Coast Four, I'll be quiet for a bit. My tea's getting cold.",
+    "Sahil Dört, biraz susacağım. Çayım soğuyor.",
+    "light"
+   ],
+   [
+    "Ali",
+    "Çox susma, Cavidan. Sən susanda qorxuram.",
+    "Don't be quiet for long, Javidan. It scares me when you are.",
+    "Çok susma Cavidan. Sen susunca korkuyorum.",
+    "very honest"
+   ],
+   [
+    "Rauf",
+    "Sən də iç. Soyutma.",
+    "You have some too. Don't let it get cold.",
+    "Sen de iç. Soğutma.",
+    "kind"
+   ]
+  ]
+ },
+ {
+  "id": "rg.37",
+  "after": "S.filter",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Ali",
+    "Cavidan, düzünü de. Məndən yaxşı növbətçi çıxıb?",
+    "Javidan, tell me the truth. Did I turn out a good watchman?",
+    "Cavidan, doğrusunu söyle. Benden iyi nöbetçi oldu mu?",
+    "hesitant"
+   ],
+   [
+    "Rauf",
+    "Sahil dörd, sənin növbəndə yatmaq olur. Sən oyaqsan.",
+    "Coast Four, on your watch a man can sleep. You're awake.",
+    "Sahil Dört, senin nöbetinde uyunur. Sen uyanıksın.",
+    "sleepy, trusting"
+   ],
+   [
+    "Ali",
+    "...Oyağam.",
+    "...I'm awake.",
+    "...Uyanığım.",
+    "barely audible"
+   ],
+   [
+    "Rauf",
+    "Gecən xeyrə, brat.",
+    "Good night, brother.",
+    "İyi geceler kardeşim.",
+    "gentle"
+   ]
+  ]
+ },
+ {
+  "id": "rg.38",
+  "after": "S.filter",
+  "until": "S.tower",
+  "era": 0,
+  "needs": "GENESIS",
+  "lines": [
+   [
+    "Rauf",
+    "Növbən bitir, brat. Get evə, yat.",
+    "Your shift's over, brother. Go home, get some sleep.",
+    "Nöbetin bitiyor kardeşim. Eve git, uyu.",
+    "sleepy, kind"
+   ],
+   [
+    "Ali",
+    "Səni tapmamış getmirəm.",
+    "I'm not going until I find you.",
+    "Seni bulmadan gitmem.",
+    "stubborn"
+   ],
+   [
+    "Rauf",
+    "Get, get. Dəniz yerindədir, qaçmır.",
+    "Go on. The sea's not going anywhere.",
+    "Git, git. Deniz yerinde, kaçmıyor.",
+    "easygoing"
+   ],
+   [
+    "Ali",
+    "Sabah mayakdayam. Orda ol, dostum.",
+    "I'll be at the lighthouse tomorrow. Be there, my friend.",
+    "Yarın fenerdeyim. Orada ol dostum.",
+    "solemn"
+   ]
+  ]
+ },
+ {
+  "id": "rg.k1",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "short": true,
+  "lines": [
+   [
+    "Rauf",
+    "Sahil dörd, yoxlama. Bir, iki, üç... Üçdən sonrasını unutdum.",
+    "Coast Four, testing. One, two, three... I forgot what comes after three.",
+    "Sahil Dört, deneme. Bir, iki, üç... Üçten sonrasını unuttum.",
+    "playful"
+   ],
+   [
+    "Ali",
+    "Dörd. Dörd, Cavidan.",
+    "Four. It's four, Javidan.",
+    "Dört. Dört, Cavidan.",
+    "patient, smiling"
+   ]
+  ]
+ },
+ {
+  "id": "rg.k2",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "short": true,
+  "lines": [
+   [
+    "Rauf",
+    "Əli, düz de: mən gözələm, yoxsa qayığım?",
+    "Be honest, Ali: who's better looking, me or my boat?",
+    "Ali, doğru söyle: ben mi güzelim, teknem mi?",
+    "vain"
+   ],
+   [
+    "Ali",
+    "Qayığın. Sən bir tapıl, sonra baxarıq.",
+    "Your boat. Get yourself found first, then we'll see.",
+    "Teknen. Sen bir bulun, sonra bakarız.",
+    "teasing"
+   ]
+  ]
+ },
+ {
+  "id": "rg.k3",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "short": true,
+  "lines": [
+   [
+    "Rauf",
+    "Gecə bir saat ulduza baxdım. Sən demə, gəmi imiş.",
+    "I stared at a star for an hour last night. Turned out it was a ship.",
+    "Gece bir saat yıldıza baktım. Meğer gemiymiş.",
+    "laughing at himself"
+   ],
+   [
+    "Ali",
+    "Mən də hər işığa baxıram. Bəlkə sənsən.",
+    "I look at every light too. It might be you.",
+    "Ben de her ışığa bakıyorum. Belki sensindir.",
+    "hopeful"
+   ]
+  ]
+ },
+ {
+  "id": "rg.k4",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "short": true,
+  "lines": [
+   [
+    "Rauf",
+    "Yağış yağır, papağım su keçirir, kefim kökdür.",
+    "It's raining, my hat leaks and I'm in a great mood.",
+    "Yağmur yağıyor, şapkam su geçiriyor, keyfim yerinde.",
+    "happy"
+   ],
+   [
+    "Ali",
+    "Sənə təzə papaq alacam. Söz.",
+    "I'll buy you a new hat. I promise.",
+    "Sana yeni şapka alacağım. Söz.",
+    "promising"
+   ]
+  ]
+ },
+ {
+  "id": "rg.k5",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "short": true,
+  "lines": [
+   [
+    "Rauf",
+    "Bu gün heç nə olmayıb. Ən yaxşı gün belə olur.",
+    "Nothing happened today. That's the best kind of day.",
+    "Bugün hiçbir şey olmadı. En iyi gün böyle olur.",
+    "content"
+   ],
+   [
+    "Ali",
+    "Kaş mən də belə deyə biləydim.",
+    "I wish I could say the same.",
+    "Keşke ben de böyle diyebilsem.",
+    "wistful"
+   ]
+  ]
+ },
+ {
+  "id": "rg.k6",
+  "after": "S.whole",
+  "until": "S.tower",
+  "era": 0,
+  "short": true,
+  "lines": [
+   [
+    "Rauf",
+    "Efirdə kimsə mahnı oxuyur. Pis oxuyur. Deyəsən, mənəm.",
+    "Someone's singing on the air. Badly. I think it's me.",
+    "Telsizde biri şarkı söylüyor. Kötü söylüyor. Galiba benim.",
+    "amused"
+   ],
+   [
+    "Ali",
+    "Sənsən. Oxu, qulaq asıram.",
+    "It's you. Sing, I'm listening.",
+    "Sensin. Söyle, dinliyorum.",
+    "smiling"
+   ]
+  ]
+ },
+ {
+  "id": "yuxu.r1",
+  "after": "S.beds",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Mənə də yer elə. Bütün günü ayaq üstəyəm.",
+    "Make room for me. I've been on my feet all day.",
+    "Bana da yer aç. Bütün gün ayaktayım.",
+    "groaning, sitting down"
+   ],
+   [
+    "Ali",
+    "Cavidan? Sən... hardan çıxdın?",
+    "Javidan? You... where did you come from?",
+    "Cavidan? Sen... nereden çıktın?",
+    "stunned"
+   ],
+   [
+    "Rauf",
+    "Dənizdən. Bəs hardan?",
+    "From the sea. Where else?",
+    "Denizden. Başka nereden?",
+    "matter-of-fact"
+   ],
+   [
+    "Ali",
+    "Dostum, tapacam səni. Eşidirsən? Harda olsan, tapacam.",
+    "I'll find you, my friend. You hear me? Wherever you are, I'll find you.",
+    "Dostum, bulacağım seni. Duyuyor musun? Nerede olursan ol bulacağım.",
+    "intense, holding back tears"
+   ],
+   [
+    "Rauf",
+    "Tapacaqsan, bilirəm. Heç olmasa quru corab gətir.",
+    "I know you will. At least bring dry socks.",
+    "Bulacaksın, biliyorum. Bari kuru çorap getir.",
+    "amused"
+   ],
+   [
+    "Ali",
+    "Niyə üstündən su damır? Yağış yoxdur axı.",
+    "Why are you dripping? It isn't raining.",
+    "Üstünden niye su damlıyor? Yağmur yok ki.",
+    "confused"
+   ],
+   [
+    "Rauf",
+    "Səndə yoxdur.",
+    "Not where you are.",
+    "Sende yok.",
+    "quiet"
+   ],
+   [
+    "?",
+    "Hardasan, de.|Tell me where you are.|Neredesin, söyle.",
+    "Üşüyürsən? Oda yaxın otur.|Are you cold? Sit closer to the fire.|Üşüyor musun? Ateşe yakın otur."
+   ],
+   [
+    "1",
+    "Rauf",
+    "Desəm, yuxun qaçar.",
+    "If I told you, you'd wake up.",
+    "Söylersem uykun kaçar.",
+    "half joking"
+   ],
+   [
+    "2",
+    "Rauf",
+    "Mən üşümürəm. Sən isin.",
+    "I'm not cold. You warm up.",
+    "Ben üşümüyorum. Sen ısın.",
+    "gentle"
+   ],
+   [
+    "Ali",
+    "Qal bir az. Heç nə soruşmuram, təki otur.",
+    "Stay a while. I won't ask anything, just sit.",
+    "Kal biraz. Bir şey sormuyorum, yeter ki otur.",
+    "pleading"
+   ],
+   [
+    "Rauf",
+    "Oturmuşam da. Odun at, sönür.",
+    "I am sitting. Add some wood, it's dying.",
+    "Oturuyorum ya. Odun at, sönüyor.",
+    "easy"
+   ],
+   [
+    "*",
+    "wake"
+   ],
+   [
+    "Ali",
+    "Yuxu idi. ...Yanım qupqurudur.",
+    "It was a dream. ...Beside me it's bone dry.",
+    "Rüyaymış. ...Yanım kupkuru.",
+    "just woken, hollow"
+   ]
+  ]
+ },
+ {
+  "id": "yuxu.r2",
+  "after": "S.vest",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Yadındadır, sənin qapını birinci dəfə necə döymüşdüm?",
+    "Remember how I knocked the first time I came to your door?",
+    "Kapını ilk kez nasıl çaldığımı hatırlıyor musun?",
+    "nostalgic"
+   ],
+   [
+    "Ali",
+    "İkisi tez, biri gec. Əlin dolu idi, üçüncünü ayağınla vurmuşdun.",
+    "Two quick, one late. Your hands were full, you kicked the third one.",
+    "İkisi çabuk, biri geç. Ellerin doluydu, üçüncüsünü ayağınla vurmuştun.",
+    "smiling"
+   ],
+   [
+    "Rauf",
+    "Balıq vedrəsi idi. Sən də elə bildin, polisdir.",
+    "It was a bucket of fish. You thought it was the police.",
+    "Balık kovasıydı. Sen de polis sandın.",
+    "laughing"
+   ],
+   [
+    "Ali",
+    "Gecə saat üçdə kim qapı döyər, ay dəli?",
+    "Who knocks at three in the morning, you lunatic?",
+    "Gece saat üçte kim kapı çalar, deli?",
+    "laughing"
+   ],
+   [
+    "Rauf",
+    "Dost döyər.",
+    "A friend does.",
+    "Dost çalar.",
+    "simple, warm"
+   ],
+   [
+    "Ali",
+    "Bir də döy. Hansı qapını istəyirsən, döy. Açacam.",
+    "Knock again. Any door you like. I'll open it.",
+    "Bir daha çal. Hangi kapıyı istersen çal. Açacağım.",
+    "tender"
+   ],
+   [
+    "Rauf",
+    "O gecə çayı dizinə tökdüm. İzi qalıb?",
+    "I spilled tea on your knee that night. Is there still a mark?",
+    "O gece çayı dizine döktüm. İzi kaldı mı?",
+    "guilty, amused"
+   ],
+   [
+    "Ali",
+    "Qalıb. Hər baxanda səni söyürəm.",
+    "There is. I curse you every time I see it.",
+    "Kaldı. Her baktığımda sana sövüyorum.",
+    "fond"
+   ],
+   [
+    "Rauf",
+    "Bax, deməli, yadından çıxmıram.",
+    "See? So you can't forget me.",
+    "Bak, demek ki aklından çıkmıyorum.",
+    "pleased"
+   ],
+   [
+    "*",
+    "wake"
+   ],
+   [
+    "Ali",
+    "Yenə yuxu. Yenə sən danışdın, mən güldüm.",
+    "A dream again. Again you talked and I laughed.",
+    "Yine rüya. Yine sen anlattın, ben güldüm.",
+    "just woken, sad smile"
+   ]
+  ]
+ },
+ {
+  "id": "yuxu.r3",
+  "after": "S.reader",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "*",
+    "knock2+1"
+   ],
+   [
+    "Rauf",
+    "Üçüncü məndən.",
+    "The third one's on me.",
+    "Üçüncüsü benden.",
+    "grinning"
+   ],
+   [
+    "Ali",
+    "Deməli, yuxudayam.",
+    "So I'm dreaming.",
+    "Demek rüyadayım.",
+    "calm realisation"
+   ],
+   [
+    "Rauf",
+    "Ya da tək deyilsən. Özün belə demirdin?",
+    "Or you're not alone. Isn't that what you used to say?",
+    "Ya da yalnız değilsin. Sen böyle demiyor muydun?",
+    "gentle"
+   ],
+   [
+    "Ali",
+    "Onda bir az da otur. Oyanmağa tələsmirəm.",
+    "Then stay a while. I'm in no hurry to wake up.",
+    "O zaman biraz daha otur. Uyanmaya acelem yok.",
+    "soft"
+   ],
+   [
+    "Rauf",
+    "Otururam. Hara gedəcəm ki?",
+    "I'm staying. Where would I go?",
+    "Oturuyorum. Nereye gideceğim ki?",
+    "easy"
+   ],
+   [
+    "Ali",
+    "Mayaka güc çəkirəm. Nigarı ordan çıxaracam, sonra ikimiz səni tapacağıq.",
+    "I'm bringing power to the lighthouse. I'll get Nigar out, then the two of us will find you.",
+    "Fenere güç çekiyorum. Nigar'ı oradan çıkaracağım, sonra ikimiz seni bulacağız.",
+    "determined"
+   ],
+   [
+    "Rauf",
+    "Əvvəl bir şey ye. Bir dəri, bir sümük qalmısan.",
+    "Eat something first. You're skin and bone.",
+    "Önce bir şey ye. Bir deri bir kemik kalmışsın.",
+    "fussing"
+   ],
+   [
+    "*",
+    "wake"
+   ],
+   [
+    "*",
+    "knock2"
+   ],
+   [
+    "Ali",
+    "Sükutdur. ...Oyağam. Heyif.",
+    "Silence. ...I'm awake. Pity.",
+    "Sessizlik. ...Uyanığım. Yazık.",
+    "disappointed whisper"
+   ]
+  ]
+ },
+ {
+  "id": "yuxu.r4",
+  "after": "S.tape",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Ali",
+    "Nigar mayakdadır. Qapını açmır.",
+    "Nigar's in the lighthouse. She won't open the door.",
+    "Nigar fenerde. Kapıyı açmıyor.",
+    "worried"
+   ],
+   [
+    "Rauf",
+    "Açılar. O səni heç vaxt çöldə qoymayıb.",
+    "It'll open. She's never left you outside.",
+    "Açılır. O seni hiç dışarıda bırakmadı.",
+    "certain"
+   ],
+   [
+    "Ali",
+    "Ona nəsə deməliyəm. Nə olduğunu yadıma sala bilmirəm.",
+    "There's something I have to tell her. I can't remember what it is.",
+    "Ona bir şey söylemeliyim. Ne olduğunu hatırlayamıyorum.",
+    "troubled"
+   ],
+   [
+    "Rauf",
+    "Yadına düşəndə mənə de, çatdırım.",
+    "When you remember, tell me and I'll pass it on.",
+    "Hatırlayınca bana söyle, ileteyim.",
+    "eager"
+   ],
+   [
+    "Ali",
+    "Sənə desəm, bütün sahil bilər.",
+    "If I tell you, the whole coast will know.",
+    "Sana söylesem bütün sahil duyar.",
+    "laughing"
+   ],
+   [
+    "Rauf",
+    "Sahil bilir, Əli. Bircə sən bilmirsən.",
+    "The coast knows, Ali. You're the only one who doesn't.",
+    "Sahil biliyor Ali. Bir tek sen bilmiyorsun.",
+    "gently serious"
+   ],
+   [
+    "Ali",
+    "Bilirsənsə, de.",
+    "If you know, tell me.",
+    "Biliyorsan söyle.",
+    "pressing"
+   ],
+   [
+    "Rauf",
+    "Özün tapacaqsan. Məni tələsdirmə, çay içirəm.",
+    "You'll find it yourself. Don't rush me, I'm having tea.",
+    "Kendin bulacaksın. Beni acele ettirme, çay içiyorum.",
+    "avoiding, warm"
+   ],
+   [
+    "*",
+    "wake"
+   ],
+   [
+    "Ali",
+    "Nəyi bilmirəm, Cavidan?",
+    "What don't I know, Javidan?",
+    "Neyi bilmiyorum Cavidan?",
+    "just woken, troubled"
+   ]
+  ]
+ },
+ {
+  "id": "yuxu.r5",
+  "after": "S.filter",
+  "until": "S.tower",
+  "era": 0,
+  "lines": [
+   [
+    "Rauf",
+    "Dənizdən niyə qorxursan? Əvvəl qorxmurdun.",
+    "Why are you afraid of the sea? You never used to be.",
+    "Denizden niye korkuyorsun? Eskiden korkmazdın.",
+    "quiet"
+   ],
+   [
+    "Ali",
+    "Bilmirəm. Suya girəndə elə bil kimisə orda qoyub gəlmişəm.",
+    "I don't know. When I step in the water, it's like I left someone there.",
+    "Bilmiyorum. Suya girince sanki birini orada bırakıp gelmişim.",
+    "frightened, honest"
+   ],
+   [
+    "Rauf",
+    "Çayını iç.",
+    "Drink your tea.",
+    "Çayını iç.",
+    "avoiding"
+   ],
+   [
+    "Ali",
+    "Cavidan, sən məndən incimisən?",
+    "Javidan, are you angry with me?",
+    "Cavidan, bana kırgın mısın?",
+    "barely daring"
+   ],
+   [
+    "Rauf",
+    "İnciyən adam gəlib yanında oturar?",
+    "Would an angry man come and sit with you?",
+    "Kırgın adam gelip yanına oturur mu?",
+    "gentle"
+   ],
+   [
+    "?",
+    "Mənə bir söz demək istəyirdin, hə?|You wanted to tell me something, didn't you?|Bana bir şey söylemek istiyordun, değil mi?",
+    "Yaxşı. Susaq bir az.|All right. Let's just be quiet a while.|Tamam. Biraz susalım."
+   ],
+   [
+    "1",
+    "Rauf",
+    "İstəyirdim. Yadımdan çıxıb.",
+    "I did. I've forgotten what.",
+    "İstiyordum. Aklımdan çıktı.",
+    "looking away"
+   ],
+   [
+    "2",
+    "Rauf",
+    "Susaq. Səninlə susmaq da olur.",
+    "Let's. You're good to be quiet with.",
+    "Susalım. Seninle susmak da güzel.",
+    "peaceful"
+   ],
+   [
+    "Ali",
+    "Tapacam səni. Onda üzümə nə istəyirsən, de.",
+    "I'll find you. Then say whatever you want to my face.",
+    "Bulacağım seni. O zaman yüzüme ne istersen söyle.",
+    "firm"
+   ],
+   [
+    "*",
+    "wake"
+   ],
+   [
+    "Ali",
+    "Ağzımda duz dadı var.",
+    "I can taste salt.",
+    "Ağzımda tuz tadı var.",
+    "disturbed"
+   ]
+  ]
+ },
+ {
+  "id": "yuxu.r6",
+  "after": "S.filter",
+  "until": "S.tower",
+  "era": 0,
+  "needs": "GENESIS",
+  "lines": [
+   [
+    "Ali",
+    "23:16-da danışan Nigar imiş. Bəs sən hardasan?",
+    "It was Nigar speaking at 23:16. Then where are you?",
+    "23:16'da konuşan Nigar'mış. Peki sen neredesin?",
+    "searching"
+   ],
+   [
+    "Rauf",
+    "Burda. Sən yatanda gəlirəm.",
+    "Here. I come when you sleep.",
+    "Burada. Sen uyuyunca geliyorum.",
+    "simple"
+   ],
+   [
+    "Ali",
+    "Mən səni oyaq olanda tapmaq istəyirəm.",
+    "I want to find you when I'm awake.",
+    "Ben seni uyanıkken bulmak istiyorum.",
+    "firm"
+   ],
+   [
+    "Rauf",
+    "Hara tələsirsən? Ocaq var, çay var.",
+    "What's the rush? There's a fire, there's tea.",
+    "Acelen ne? Ateş var, çay var.",
+    "coaxing"
+   ],
+   [
+    "Ali",
+    "Səhər mayaka girəcəm. Səni orda axtaracam.",
+    "In the morning I'm going into the lighthouse. I'll look for you there.",
+    "Sabah fenere gireceğim. Seni orada arayacağım.",
+    "determined"
+   ],
+   [
+    "Rauf",
+    "Gir. Qalanını sonra danışarıq.",
+    "Go in. The rest we'll talk about later.",
+    "Gir. Gerisini sonra konuşuruz.",
+    "calm"
+   ],
+   [
+    "Ali",
+    "Quru corab da gətirəcəm.",
+    "I'll bring dry socks too.",
+    "Kuru çorap da getireceğim.",
+    "small smile"
+   ],
+   [
+    "Rauf",
+    "Bax, bu, dost sözüdür.",
+    "Now that's a friend talking.",
+    "İşte bu dost sözü.",
+    "moved, joking"
+   ],
+   [
+    "*",
+    "wake"
+   ],
+   [
+    "Ali",
+    "Yaxşı. Gedirəm.",
+    "All right. I'm going.",
+    "Tamam. Gidiyorum.",
+    "just woken, resolute"
+   ]
+  ]
+ }
 ]

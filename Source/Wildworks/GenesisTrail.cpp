@@ -564,7 +564,7 @@ void FGXSignal::StepTick()
 		if (A&&A->Live&&Power(TEXT("Antenna"))>=NeedAntenna&&Quiet())
 		{
 			Mark(TEXT("S.antenna"));Beep(TEXT("Signal_relay"),.6f);
-			Says(GX("Antena Raufun səsini tutdu: meşədən gəlir","The antenna has caught Rauf's voice: it comes from the forest","Anten Rauf'un sesini yakaladı: ormandan geliyor"),9);
+			Says(GX("Antena Cavidanın səsini tutdu: meşədən gəlir","The antenna has caught Javidan's voice: it comes from the forest","Anten Cavidan'ın sesini yakaladı: ormandan geliyor"),9);
 		}
 		return;
 	}
@@ -607,7 +607,7 @@ bool FGXSignal::Target(FVector& At,FString& What) const
 	if (Has(TEXT("S.auto"))&&Has(TEXT("S.cold"))) return !Has(TEXT("S.ship"))&&To(TEXT("Ship"),GX("Paslı gəmi","The rusty ship","Paslı gemi"));
 	if (Has(TEXT("S.trail"))) return false;
 	if (Has(TEXT("S.vest"))) return To(TEXT("Canopy"),GX("Narıncı parça","The orange cloth","Turuncu kumaş"));
-	if (Has(TEXT("S.antenna"))) return To(TEXT("Vest"),GX("Raufun səsi","Rauf's voice","Rauf'un sesi"));
+	if (Has(TEXT("S.antenna"))) return To(TEXT("Vest"),GX("Cavidanın səsi","Javidan's voice","Cavidan'ın sesi"));
 	if (Has(TEXT("S.beds"))||bEvening) return false;
 	return To(TEXT("Tape"),GX("Meşədəki xətt","The line into the forest","Ormandaki hat"));
 }
@@ -667,10 +667,10 @@ FString FGXSignal::NextStep() const
 		return GX("Antenanın göstərdiyi paslı gəmiyə get","Go to the rusty ship the antenna points to","Antenin gösterdiği paslı gemiye git")+Far;
 	}
 	if (Has(TEXT("S.vest"))) return GX("Narıncı parça sahilə düşüb. Yoxla","Orange cloth has come down on the shore. Look at it","Turuncu kumaş sahile düşmüş. Bak")+Far;
-	if (Has(TEXT("S.antenna"))) return GX("Raufun səsi gələn yerə get","Go to where Rauf's voice comes from","Rauf'un sesinin geldiği yere git")+Far;
+	if (Has(TEXT("S.antenna"))) return GX("Cavidanın səsi gələn yerə get","Go to where Javidan's voice comes from","Cavidan'ın sesinin geldiği yere git")+Far;
 	if (Has(TEXT("S.beds")))
 	{
-		if (const FString Age=Waits(TEXT("Antenna"));!Age.IsEmpty()&&!Stands("Antenna")) return GX("Raufu tapmağa antena lazımdır. ","Finding Rauf takes an antenna. ","Rauf'u bulmak için anten gerek. ")+Age;
+		if (const FString Age=Waits(TEXT("Antenna"));!Age.IsEmpty()&&!Stands("Antenna")) return GX("Cavidanı tapmağa antena lazımdır. ","Finding Javidan takes an antenna. ","Cavidan'ı bulmak için anten gerek. ")+Age;
 		if (!Stands("Antenna")) return GX("B: antena qur və onu 12 kW-lıq xəttə qoş","B: build an antenna and put it on a line of 12 kW","B: anten kur ve onu 12 kW'lık hatta bağla");
 		return GX("Antenaya 12 kW ver: külək generatoru qur","Give the antenna 12 kW: build a wind turbine","Antene 12 kW ver: rüzgâr türbini kur")+Of(Power(TEXT("Antenna")),NeedAntenna,TEXT("kW"));
 	}

@@ -4,9 +4,9 @@
   "id": "s1-01",
   "kind": "written",
   "who": "",
-  "az": "Rauf: batırıq. Zarafat. Radionu 1 dəqiqə söndürdüm.",
-  "en": "Rauf: we're sinking. A joke. I switched the radio off for 1 minute.",
-  "tr": "Rauf: batıyoruz. Şaka. Radyoyu 1 dakika kapattım.",
+  "az": "Cavidan: batırıq. Zarafat. Radionu 1 dəqiqə söndürdüm.",
+  "en": "Javidan: we're sinking. A joke. I switched the radio off for 1 minute.",
+  "tr": "Cavidan: batıyoruz. Şaka. Radyoyu 1 dakika kapattım.",
   "voice": "none"
  },
  {
@@ -69,10 +69,10 @@
   "id": "s2-02",
   "kind": "spoken",
   "who": "Əli",
-  "az": "Yatmıram, Rauf. Növbədəyəm.",
-  "en": "I'm not asleep, Rauf. I'm on duty.",
-  "tr": "Uyumuyorum Rauf. Nöbetteyim.",
-  "voice": "existing, file not located",
+  "az": "Yatmıram, Cavidan. Növbədəyəm.",
+  "en": "I'm not asleep, Javidan. I'm on duty.",
+  "tr": "Uyumuyorum Cavidan. Nöbetteyim.",
+  "voice": "re-record, name changed to Cavidan",
   "note": ""
  },
  {
@@ -80,10 +80,10 @@
   "id": "s2-03",
   "kind": "spoken",
   "who": "Əli",
-  "az": "Bu da Raufdu, dostum. Zarafatsız danışa bilmir.",
-  "en": "And this is Rauf, my friend. He can't talk without joking.",
-  "tr": "Bu da Rauf, dostum. Şakasız konuşamaz.",
-  "voice": "existing, file not located",
+  "az": "Bu da Cavidandı, dostum. Zarafatsız danışa bilmir.",
+  "en": "And this is Javidan, my friend. He can't talk without joking.",
+  "tr": "Bu da Cavidan, dostum. Şakasız konuşamaz.",
+  "voice": "re-record, name changed to Cavidan",
   "note": ""
  },
  {
@@ -166,10 +166,10 @@
   "id": "s5-03",
   "kind": "spoken",
   "who": "Əli",
-  "az": "Rauf, eşidirsən məni?",
-  "en": "Rauf, can you hear me?",
-  "tr": "Rauf, beni duyuyor musun?",
-  "voice": "existing, file not located",
+  "az": "Cavidan, eşidirsən məni?",
+  "en": "Javidan, can you hear me?",
+  "tr": "Cavidan, beni duyuyor musun?",
+  "voice": "re-record, name changed to Cavidan",
   "note": "səkkiz gecə, hər dəfə eyni söz"
  },
  {
@@ -177,10 +177,10 @@
   "id": "s5-04",
   "kind": "spoken",
   "who": "Nigar",
-  "az": "Rauf tapılacaq. Səbr et.",
-  "en": "They'll find Rauf. Be patient.",
-  "tr": "Rauf bulunacak. Sabret.",
-  "voice": "existing, file not located",
+  "az": "Cavidan tapılacaq. Səbr et.",
+  "en": "They'll find Javidan. Be patient.",
+  "tr": "Cavidan bulunacak. Sabret.",
+  "voice": "re-record, name changed to Cavidan",
   "note": "2-ci gecə"
  },
  {
@@ -210,10 +210,10 @@
   "id": "s5-07",
   "kind": "spoken",
   "who": "İlkin",
-  "az": "Sahil dörd, səkkiz gün oldu. Raufun axtarışını dayandırırıq.",
-  "en": "Coast Four, it's been eight days. We're calling off the search for Rauf.",
-  "tr": "Sahil Dört, sekiz gün oldu. Rauf'un aramasını durduruyoruz.",
-  "voice": "existing, file not located",
+  "az": "Sahil dörd, səkkiz gün oldu. Cavidanın axtarışını dayandırırıq.",
+  "en": "Coast Four, it's been eight days. We're calling off the search for Javidan.",
+  "tr": "Sahil Dört, sekiz gün oldu. Cavidan'ın aramasını durduruyoruz.",
+  "voice": "re-record, name changed to Cavidan",
   "note": "radioda"
  },
  {
@@ -243,10 +243,10 @@
   "id": "s6-02",
   "kind": "spoken",
   "who": "Əli",
-  "az": "İkisi tez, biri gec. Rauf qapımı belə döyür.",
-  "en": "Two quick, one late. That's how Rauf knocks on my door.",
-  "tr": "İkisi çabuk, biri geç. Rauf kapımı böyle çalar.",
-  "voice": "existing, file not located",
+  "az": "İkisi tez, biri gec. Cavidan qapımı belə döyür.",
+  "en": "Two quick, one late. That's how Javidan knocks on my door.",
+  "tr": "İkisi çabuk, biri geç. Cavidan kapımı böyle çalar.",
+  "voice": "re-record, name changed to Cavidan",
   "note": ""
  },
  {
@@ -319,10 +319,10 @@
   "id": "s7-03",
   "kind": "spoken",
   "who": "Nigar",
-  "az": "Kəmərini bağla. Gedək Raufu tapaq.",
-  "en": "Buckle up. Let's go find Rauf.",
-  "tr": "Kemerini bağla. Gidip Rauf'u bulalım.",
-  "voice": "existing, file not located",
+  "az": "Kəmərini bağla. Gedək Cavidanı tapaq.",
+  "en": "Buckle up. Let's go find Javidan.",
+  "tr": "Kemerini bağla. Gidip Cavidan'ı bulalım.",
+  "voice": "re-record, name changed to Cavidan",
   "note": ""
  },
  {
@@ -462,9 +462,9 @@
   "id": "s9-06",
   "kind": "screen",
   "who": "",
-  "az": "Nigar mayaka düşüb. Rauf səkkiz gündür itib.",
-  "en": "Nigar came down at the lighthouse. Rauf has been missing for eight days.",
-  "tr": "Nigar fenere düştü. Rauf sekiz gündür kayıp.",
+  "az": "Nigar mayaka düşüb. Cavidan səkkiz gündür itib.",
+  "en": "Nigar came down at the lighthouse. Javidan has been missing for eight days.",
+  "tr": "Nigar fenere düştü. Cavidan sekiz gündür kayıp.",
   "voice": "none"
  },
  {
@@ -555,22 +555,23 @@
  {
   "scene": "11",
   "id": "s11-02",
-  "kind": "screen",
-  "who": "",
-  "az": "Bu radio yalnız qəbul edir.",
-  "en": "This radio only receives.",
-  "tr": "Bu radyo yalnızca alıcıdır.",
-  "voice": "none"
+  "kind": "spoken",
+  "who": "Əli",
+  "az": "Eşitmir məni. Bu radio ancaq qəbul edir.",
+  "en": "She can't hear me. This radio only receives.",
+  "tr": "Beni duymuyor. Bu radyo yalnızca alıyor.",
+  "voice": "new",
+  "note": "əvvəl ekran yazısı idi"
  },
  {
   "scene": "11",
   "id": "s11-03",
   "kind": "spoken",
   "who": "Əli",
-  "az": "Yanır, amma səs yoxdu. Rauf 23:16-da danışır.",
-  "en": "It's on, but there's no voice. Rauf speaks at 23:16.",
-  "tr": "Yanıyor ama ses yok. Rauf 23:16'da konuşuyor.",
-  "voice": "existing, file not located",
+  "az": "Yanır, amma səs yoxdu. Cavidan 23:16-da danışır.",
+  "en": "It's on, but there's no voice. Javidan speaks at 23:16.",
+  "tr": "Yanıyor ama ses yok. Cavidan 23:16'da konuşuyor.",
+  "voice": "re-record, name changed to Cavidan",
   "note": ""
  },
  {
@@ -609,9 +610,9 @@
   "id": "s11-07",
   "kind": "screen",
   "who": "",
-  "az": "Raufun səsi gündüz qırıq keçir. Bütöv sözü 23:16-da gəlir.",
-  "en": "By day Rauf's voice comes through broken. His full words come at 23:16.",
-  "tr": "Rauf'un sesi gündüz kesik gelir. Tam sözü 23:16'da gelir.",
+  "az": "Cavidanın səsi qırıq gəlir. Bütöv sözü 23:16-da olacaq.",
+  "en": "Javidan's voice is breaking up. The full words will come at 23:16.",
+  "tr": "Cavidan'ın sesi kesik geliyor. Tam sözü 23:16'da gelecek.",
   "voice": "none"
  },
  {
@@ -640,9 +641,9 @@
   "id": "s13-02",
   "kind": "screen",
   "who": "",
-  "az": "Radionu özünlə götürə bilərsən, kabelsiz az işləyir. 23:16-da isə yanında olmalısan.",
-  "en": "You can carry the radio; without a cable it runs only briefly. At 23:16 you must be next to it.",
-  "tr": "Radyoyu yanına alabilirsin, kablosuz az çalışır. 23:16'da ise yanında olmalısın.",
+  "az": "Radionu özünlə götürə bilərsən, kabelsiz az işləyir. 23:16-da isə yuvasında olmalıdır, sən də yanında.",
+  "en": "You can carry the radio, but without a cable it runs only briefly. At 23:16 it must be in its cradle, with you beside it.",
+  "tr": "Radyoyu yanına alabilirsin, kablosuz az çalışır. 23:16'da yuvasında olmalı, sen de yanında.",
   "voice": "none"
  },
  {
@@ -700,12 +701,13 @@
  {
   "scene": "13a",
   "id": "s13a-04",
-  "kind": "screen",
-  "who": "",
-  "az": "Köhnə qutudan bir xətt də meşəyə gedir. Yoxla.",
-  "en": "Another line runs from the old box into the forest. Check it.",
-  "tr": "Eski kutudan bir hat da ormana gidiyor. Kontrol et.",
-  "voice": "none"
+  "kind": "spoken",
+  "who": "Əli",
+  "az": "Köhnə qutudan bir xətt də meşəyə gedir. Görüm hara çıxır.",
+  "en": "There's another line from the old box into the forest. Let's see where it goes.",
+  "tr": "Eski kutudan bir hat da ormana gidiyor. Bakayım nereye çıkıyor.",
+  "voice": "new",
+  "note": "əvvəl ekran yazısı idi"
  },
  {
   "scene": "13a",
@@ -777,9 +779,9 @@
   "id": "s14-06",
   "kind": "screen",
   "who": "",
-  "az": "Köhnə qutu ayrılıb. Raufun sözü yalnız qutudan gəlir.",
-  "en": "The old box is disconnected. Rauf's words come only through the box.",
-  "tr": "Eski kutu ayrılmış. Rauf'un sözü yalnızca kutudan gelir.",
+  "az": "Köhnə qutu ayrılıb. 23:16-dakı söz yalnız qutudan gəlir.",
+  "en": "The old box is disconnected. The 23:16 words come only through the box.",
+  "tr": "Eski kutu ayrılmış. 23:16'daki söz yalnızca kutudan gelir.",
   "voice": "none"
  },
  {
@@ -795,22 +797,24 @@
  {
   "scene": "15",
   "id": "s15-02",
-  "kind": "screen",
-  "who": "",
-  "az": "Narıncı parça sahilə düşüb. Yoxla.",
-  "en": "The orange cloth has fallen on the shore. Check it.",
-  "tr": "Turuncu parça sahile düşmüş. Kontrol et.",
-  "voice": "none"
+  "kind": "spoken",
+  "who": "Əli",
+  "az": "Narıncı parça sahilə düşüb. Bu, Nigarın paraşütüdür!",
+  "en": "The orange cloth is down on the shore. That's Nigar's parachute!",
+  "tr": "Turuncu parça sahile düşmüş. Bu Nigar'ın paraşütü!",
+  "voice": "new",
+  "note": "əvvəl ekran yazısı idi"
  },
  {
   "scene": "15",
   "id": "s15-03",
-  "kind": "screen",
-  "who": "",
+  "kind": "spoken",
+  "who": "Əli",
   "az": "Divar hamardır. Yuxarıdan yol yoxdur.",
-  "en": "The wall is smooth. There's no way in from above.",
+  "en": "The wall's smooth. No way in from above.",
   "tr": "Duvar pürüzsüz. Yukarıdan yol yok.",
-  "voice": "none"
+  "voice": "new",
+  "note": "əvvəl ekran yazısı idi"
  },
  {
   "scene": "15",
@@ -854,6 +858,28 @@
   "tr": "Elin yine soğuk.",
   "voice": "existing, file not located",
   "note": "radioda"
+ },
+ {
+  "scene": "15",
+  "id": "s15-08",
+  "kind": "spoken",
+  "who": "Əli",
+  "az": "Gələndə addımlarımı saymışdım. Qayıdanda biri artıq çıxır.",
+  "en": "I counted my steps on the way out. Going back, there's one too many.",
+  "tr": "Gelirken adımlarımı saymıştım. Dönerken bir tane fazla çıkıyor.",
+  "voice": "new",
+  "note": "350 m, narıncı parçadan evə yolda"
+ },
+ {
+  "scene": "15",
+  "id": "s15-09",
+  "kind": "spoken",
+  "who": "Əli",
+  "az": "Cavidan olsaydı, indi “çay qoy” deyərdi.",
+  "en": "If Javidan were here, he'd be saying “put the tea on” by now.",
+  "tr": "Cavidan olsaydı şimdi “çay koy” derdi.",
+  "voice": "new",
+  "note": "900 m, narıncı parçadan evə yolda"
  },
  {
   "scene": "16",
@@ -1102,21 +1128,22 @@
   "id": "s19-06",
   "kind": "spoken",
   "who": "Əli",
-  "az": "Nigar... Bəs Rauf hanı?",
-  "en": "Nigar... Then where's Rauf?",
-  "tr": "Nigar... Peki Rauf nerede?",
+  "az": "Nigar... Bəs Cavidan hanı?",
+  "en": "Nigar... Then where's Javidan?",
+  "tr": "Nigar... Peki Cavidan nerede?",
   "voice": "new",
   "note": ""
  },
  {
   "scene": "19",
   "id": "s19-07",
-  "kind": "screen",
-  "who": "",
-  "az": "Raufun sözünü Nigar deyirmiş. Cavab mayakdadır.",
-  "en": "It was Nigar saying Rauf's words. The answer is in the lighthouse.",
-  "tr": "Rauf'un sözünü Nigar söylüyormuş. Cevap fenerde.",
-  "voice": "none"
+  "kind": "spoken",
+  "who": "Əli",
+  "az": "23:16-da danışan Nigar imiş. Cavab mayakdadır.",
+  "en": "It was Nigar speaking at 23:16. The answer's in the lighthouse.",
+  "tr": "23:16'da konuşan Nigar'mış. Cevap fenerde.",
+  "voice": "new",
+  "note": "əvvəl ekran yazısı idi"
  },
  {
   "scene": "19",
@@ -1186,9 +1213,9 @@
   "id": "s22-01",
   "kind": "spoken",
   "who": "Əli",
-  "az": "Rauf. Tapdım səni.",
-  "en": "Rauf. I found you.",
-  "tr": "Rauf. Buldum seni.",
+  "az": "Cavidan. Tapdım səni.",
+  "en": "Javidan. I found you.",
+  "tr": "Cavidan. Buldum seni.",
   "voice": "new",
   "note": ""
  },
@@ -1346,10 +1373,10 @@
   "id": "s25-05",
   "kind": "spoken",
   "who": "Əli",
-  "az": "Rauf, efiri zibilləmə.",
-  "en": "Rauf, don't clutter the channel.",
-  "tr": "Rauf, hattı meşgul etme.",
-  "voice": "existing, file not located",
+  "az": "Cavidan, efiri zibilləmə.",
+  "en": "Javidan, don't clutter the channel.",
+  "tr": "Cavidan, hattı meşgul etme.",
+  "voice": "re-record, name changed to Cavidan",
   "note": ""
  },
  {
@@ -1367,9 +1394,9 @@
   "id": "s25-07",
   "kind": "written",
   "who": "",
-  "az": "Raufun qayığındayam. Tort sürprizdir.",
-  "en": "I'm on Rauf's boat. The cake is a surprise.",
-  "tr": "Rauf'un teknesindeyim. Pasta sürpriz.",
+  "az": "Cavidanın qayığındayam. Tort sürprizdir.",
+  "en": "I'm on Javidan's boat. The cake is a surprise.",
+  "tr": "Cavidan'ın teknesindeyim. Pasta sürpriz.",
   "voice": "none"
  },
  {
@@ -1455,6 +1482,16 @@
   "voice": "none"
  },
  {
+  "scene": "26",
+  "id": "s26-08",
+  "kind": "written",
+  "who": "",
+  "az": "Cavidan, köhnə çağırışlar",
+  "en": "Javidan, old calls",
+  "tr": "Cavidan, eski çağrılar",
+  "voice": "none"
+ },
+ {
   "scene": "27",
   "id": "s27-01",
   "kind": "spoken",
@@ -1481,9 +1518,9 @@
   "id": "s27-03",
   "kind": "written",
   "who": "",
-  "az": "Ocağın yanında otur. Raufla qal",
-  "en": "Sit by the fire. Stay with Rauf",
-  "tr": "Ateşin yanında otur. Rauf'la kal",
+  "az": "Ocağın yanında otur. Cavidanla qal",
+  "en": "Sit by the fire. Stay with Javidan",
+  "tr": "Ateşin yanında otur. Cavidan'la kal",
   "voice": "none"
  },
  {
@@ -1607,9 +1644,9 @@
   "id": "sguc-02",
   "kind": "screen",
   "who": "12 kW",
-  "az": "Antenanı meşədəki təpədə qur, Raufun səsinin yerini tap",
-  "en": "Build the antenna on the forest hill and find where Rauf's voice comes from",
-  "tr": "Anteni ormandaki tepeye kur, Rauf'un sesinin yerini bul",
+  "az": "Antenanı meşədəki təpədə qur, Cavidanın səsinin yerini tap",
+  "en": "Build the antenna on the forest hill and find where Javidan's voice comes from",
+  "tr": "Anteni ormandaki tepeye kur, Cavidan'ın sesinin yerini bul",
   "voice": "none"
  },
  {
@@ -1617,9 +1654,9 @@
   "id": "sguc-03",
   "kind": "screen",
   "who": "Batareya",
-  "az": "23:16-da radionun yanında durma, uzağa get",
-  "en": "At 23:16 don't stay by the radio, go far",
-  "tr": "23:16'da radyonun yanında durma, uzağa git",
+  "az": "23:16-da radionu götür, evdən uzağa get",
+  "en": "At 23:16 take the radio and go far from home",
+  "tr": "23:16'da radyoyu al, evden uzağa git",
   "voice": "none"
  },
  {

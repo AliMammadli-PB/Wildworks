@@ -881,9 +881,9 @@
   "rude": false,
   "sec": 4.4,
   "mood": "Balığın dərisini ayırır, kövrək yumor",
-  "az": "Bir dilim limon... Bir də Rauf deyə ki, yanını mənə ver.",
-  "en": "A slice of lemon... And Rauf saying, give me the side piece.",
-  "tr": "Bir dilim limon... Bir de Rauf deseydi ki yan tarafını bana ver."
+  "az": "Bir dilim limon... Bir də Cavidan deyə ki, yanını mənə ver.",
+  "en": "A slice of lemon... And Javidan saying, give me the side piece.",
+  "tr": "Bir dilim limon... Bir de Cavidan deseydi ki yan tarafını bana ver."
  },
  {
   "id": "take_driedmeat_1",
@@ -1899,9 +1899,9 @@
   "rude": false,
   "sec": 3.7,
   "mood": "Dostları hələ itkindir, qorxu",
-  "az": "Nigar bilmir hardayam... Rauf da bilmir. İndi olmaz, Əli!",
-  "en": "Nigar doesn't know where I am... Neither does Rauf. Not now, Ali!",
-  "tr": "Nigar nerede olduğumu bilmiyor... Rauf da bilmiyor. Şimdi olmaz Ali!"
+  "az": "Nigar bilmir hardayam... Cavidan da bilmir. İndi olmaz, Əli!",
+  "en": "Nigar doesn't know where I am... Neither does Javidan. Not now, Ali!",
+  "tr": "Nigar nerede olduğumu bilmiyor... Cavidan da bilmiyor. Şimdi olmaz Ali!"
  },
  {
   "id": "hurt_hard_10",
@@ -2159,9 +2159,9 @@
   "rude": false,
   "sec": 3.3,
   "mood": "Keçi vurub, pərt gülür",
-  "az": "Keçi məni vurdu... Rauf bunu bilməsin, Allah xatirinə.",
-  "en": "A goat got me... Don't let Rauf hear about this, for God's sake.",
-  "tr": "Beni keçi vurdu... Rauf bunu duymasın, Allah aşkına."
+  "az": "Keçi məni vurdu... Cavidan bunu bilməsin, Allah xatirinə.",
+  "en": "A goat got me... Don't let Javidan hear about this, for God's sake.",
+  "tr": "Beni keçi vurdu... Cavidan bunu duymasın, Allah aşkına."
  },
  {
   "id": "hurt_goat_2",
@@ -2276,9 +2276,9 @@
   "rude": false,
   "sec": 2.6,
   "mood": "Dostlara hələ çatmayıb, son nəfəs",
-  "az": "Nigar... Rauf... Mən çatmadım...",
-  "en": "Nigar... Rauf... I didn't make it...",
-  "tr": "Nigar... Rauf... Yetişemedim..."
+  "az": "Nigar... Cavidan... Mən çatmadım...",
+  "en": "Nigar... Javidan... I didn't make it...",
+  "tr": "Nigar... Cavidan... Yetişemedim..."
  },
  {
   "id": "die_3",
@@ -2718,9 +2718,9 @@
   "rude": true,
   "sec": 2.6,
   "mood": "Rauf yanında yoxdur, gülümsəyir",
-  "az": "Rauf bunu görsəydi, toyumda da danışardı, blət.",
-  "en": "If Rauf had seen that, he'd be telling it at my wedding, damn it.",
-  "tr": "Rauf bunu görseydi düğünümde bile anlatırdı lan."
+  "az": "Cavidan bunu görsəydi, toyumda da danışardı, blət.",
+  "en": "If Javidan had seen that, he'd be telling it at my wedding, damn it.",
+  "tr": "Cavidan bunu görseydi düğünümde bile anlatırdı lan."
  },
  {
   "id": "wrong_7",
@@ -4023,9 +4023,9 @@
   "pair": "make_computer_2",
   "sec": 2.6,
   "mood": "Kompüter ilk dəfə açılır, sərt sevinc",
-  "az": "İşləyir, blət! Rauf, işlə... Hə. İşləyir.",
-  "en": "It works, damn it! Rauf, it wor... Yeah. It works.",
-  "tr": "Çalışıyor lan! Rauf, çalış... Evet. Çalışıyor."
+  "az": "İşləyir, blət! Cavidan, işlə... Hə. İşləyir.",
+  "en": "It works, damn it! Javidan, it wor... Yeah. It works.",
+  "tr": "Çalışıyor lan! Cavidan, çalış... Evet. Çalışıyor."
  },
  {
   "id": "make_computer_2",
@@ -4808,9 +4808,9 @@
   "rude": false,
   "sec": 3.3,
   "mood": "Server pərləri sürətlənir, həzin",
-  "az": "Eyni notu saxlayır... Rauf olsaydı, üstünə mahnı qoşardı.",
-  "en": "It holds one note... Rauf would have put a song to it.",
-  "tr": "Tek notayı tutuyor... Rauf olsa üstüne şarkı yazardı."
+  "az": "Eyni notu saxlayır... Cavidan olsaydı, üstünə mahnı qoşardı.",
+  "en": "It holds one note... Javidan would have put a song to it.",
+  "tr": "Tek notayı tutuyor... Cavidan olsa üstüne şarkı yazardı."
  },
  {
   "id": "build_fusion_1",
@@ -4847,9 +4847,9 @@
   "rude": false,
   "sec": 3.3,
   "mood": "Molekulyar yığıcı, özünə gülür",
-  "az": "Rauf soruşsa, deyəcəm ki, işləyir. Necə işləyir, onu soruşmasın.",
-  "en": "If Rauf asks, I'll say it works. How it works, he'd better not ask.",
-  "tr": "Rauf sorarsa çalışıyor derim. Nasıl çalıştığını sormasın."
+  "az": "Cavidan soruşsa, deyəcəm ki, işləyir. Necə işləyir, onu soruşmasın.",
+  "en": "If Javidan asks, I'll say it works. How it works, he'd better not ask.",
+  "tr": "Cavidan sorarsa çalışıyor derim. Nasıl çalıştığını sormasın."
  },
  {
   "id": "works_1",
@@ -5083,9 +5083,9 @@
   "rude": false,
   "sec": 3.0,
   "mood": "Kompüter dövrü, dostunu düşünür",
-  "az": "Rauf, sən buna inanmayacaqsan. Vallah, mən də inanmıram.",
-  "en": "Rauf, you won't believe this. Honestly, neither do I.",
-  "tr": "Rauf, buna inanmayacaksın. Vallahi ben de inanmıyorum."
+  "az": "Cavidan, sən buna inanmayacaqsan. Vallah, mən də inanmıram.",
+  "en": "Javidan, you won't believe this. Honestly, neither do I.",
+  "tr": "Cavidan, buna inanmayacaksın. Vallahi ben de inanmıyorum."
  },
  {
   "id": "era_8_1",
@@ -5317,9 +5317,9 @@
   "rude": false,
   "sec": 2.6,
   "mood": "Uzaqdan parça görür, qaçır",
-  "az": "Paraşüt! Nigar! Rauf!.. Bir dəqiqə... Boşdu.",
-  "en": "A parachute! Nigar! Rauf!.. Hold on... It's empty.",
-  "tr": "Paraşüt! Nigar! Rauf!.. Bir dakika... Boş."
+  "az": "Paraşüt! Nigar! Cavidan!.. Bir dəqiqə... Boşdu.",
+  "en": "A parachute! Nigar! Javidan!.. Hold on... It's empty.",
+  "tr": "Paraşüt! Nigar! Cavidan!.. Bir dakika... Boş."
  },
  {
   "id": "see_note_1",
@@ -5642,9 +5642,9 @@
   "rude": false,
   "sec": 3.3,
   "mood": "Odun yanında səsini isidir, darıxır",
-  "az": "Rauf indi o mahnıya başlayardı. Sözlərini bilmir, yenə oxuyardı.",
-  "en": "This is when Rauf would start that song. He never knew the words, he sang it anyway.",
-  "tr": "Rauf şimdi o şarkıya başlardı. Sözlerini bilmezdi, yine de söylerdi."
+  "az": "Cavidan indi o mahnıya başlayardı. Sözlərini bilmir, yenə oxuyardı.",
+  "en": "This is when Javidan would start that song. He never knew the words, he sang it anyway.",
+  "tr": "Cavidan şimdi o şarkıya başlardı. Sözlerini bilmezdi, yine de söylerdi."
  },
  {
   "id": "fire_3",
@@ -5720,9 +5720,9 @@
   "rude": false,
   "sec": 3.7,
   "mood": "Dostlardan hələ xəbər yoxdur, çağırmağa gücü az",
-  "az": "Nigar... Rauf... Hardasız, ə? Biriniz cavab verin də.",
-  "en": "Nigar... Rauf... Where are you? One of you, answer me.",
-  "tr": "Nigar... Rauf... Neredesiniz? Biriniz cevap verin hadi."
+  "az": "Nigar... Cavidan... Hardasız, ə? Biriniz cavab verin də.",
+  "en": "Nigar... Javidan... Where are you? One of you, answer me.",
+  "tr": "Nigar... Cavidan... Neredesiniz? Biriniz cevap verin hadi."
  },
  {
   "id": "lonely_2",
@@ -6788,9 +6788,9 @@
   "rude": false,
   "sec": 3.3,
   "mood": "İçindən daş düşəndə gülür. Son üç sözü danışırmış kimi yox, xatırlayırmış kimi desin.",
-  "az": "Sən hələ də belə qurudursan bunları? Dəyişmədin də, Rauf.",
-  "en": "You still dry them like this? You haven't changed, Rauf.",
-  "tr": "Hâlâ böyle mi kurutuyorsun bunları? Hiç değişmedin, Rauf.",
+  "az": "Sən hələ də belə qurudursan bunları? Dəyişmədin də, Cavidan.",
+  "en": "You still dry them like this? You haven't changed, Javidan.",
+  "tr": "Hâlâ böyle mi kurutuyorsun bunları? Hiç değişmedin, Cavidan.",
   "title": "Çəkmə",
   "when": "M09, turns Rauf's boot at the lake house and the stones fall out",
   "replaces": ""
@@ -7009,9 +7009,9 @@
   "rude": false,
   "sec": 3.4,
   "mood": "Sakit. Təyyarədəki yazıdan sonra Raufa",
-  "az": "İçmədim, Rauf. İndi olsaydı, içərdim.",
-  "en": "I never drank it, Rauf. I would now.",
-  "tr": "İçmedim, Rauf. Şimdi olsaydı içerdim."
+  "az": "İçmədim, Cavidan. İndi olsaydı, içərdim.",
+  "en": "I never drank it, Javidan. I would now.",
+  "tr": "İçmedim, Cavidan. Şimdi olsaydı içerdim."
  },
  {
   "id": "story_tape_table",

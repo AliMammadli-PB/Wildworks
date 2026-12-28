@@ -31,8 +31,8 @@ FString UGenesisSession::FriendsGoal() const
 {
 	if (!FGXSignal::Old()) return FString();
 	if (!ShortCall()||SearchOn()||KnowsOf(false)||S->Seen.Contains("Word.rest")) return FString();
-	return S->HouseAt<0?GX("Nigar sağdır, Raufdan xəbər yoxdur. Əvvəl ev, sonra axtarış","Nigar is alive, no word from Rauf. The house first, then the search","Nigar yaşıyor, Rauf'tan haber yok. Önce ev, sonra arama")
-		:GX("Nigar sağdır, Raufdan xəbər yoxdur. Axtarış səhər başlayır","Nigar is alive, no word from Rauf. The search begins in the morning","Nigar yaşıyor, Rauf'tan haber yok. Arama sabah başlıyor");
+	return S->HouseAt<0?GX("Nigar sağdır, Cavidandan xəbər yoxdur. Əvvəl ev, sonra axtarış","Nigar is alive, no word from Javidan. The house first, then the search","Nigar yaşıyor, Cavidan'dan haber yok. Önce ev, sonra arama")
+		:GX("Nigar sağdır, Cavidandan xəbər yoxdur. Axtarış səhər başlayır","Nigar is alive, no word from Javidan. The search begins in the morning","Nigar yaşıyor, Cavidan'dan haber yok. Arama sabah başlıyor");
 }
 // Once a second, before the calls. A word counts as said when it has been heard to its end: cut off by a page, by death or by leaving the game it comes again.
 void UGenesisSession::FriendsTick()
@@ -90,7 +90,7 @@ void UGenesisSession::FriendsTick()
 	if (Says==ESay::Meet)
 	{
 		S->Seen.AddUnique("Word.meet");Jot(TEXT("friends,meet"));FriendAt=Now;
-		Feedback(GX("Rauf görüş yeri kimi bura demişdi. Hələ heç kim yoxdur","Rauf said to meet here. Nobody has come yet","Rauf burada buluşalım demişti. Henüz kimse yok"));ToastTime=8;
+		Feedback(GX("Cavidan görüş yeri kimi bura demişdi. Hələ heç kim yoxdur","Javidan said to meet here. Nobody has come yet","Cavidan burada buluşalım demişti. Henüz kimse yok"));ToastTime=8;
 		return;
 	}
 	for (int32 I=0;I<UE_ARRAY_COUNT(GXWords);I++) if (GXWords[I].Says==Says&&Air(GXWords[I].Scene)) {FriendSays=I;AiredLast.Reset();}
@@ -101,7 +101,7 @@ void UGenesisSession::FriendsTick()
 	if (Says==ESay::Hangar) {Feedback(GX("Qəbuledicidə köhnə yazı var. Uçuş səhəri, anqarda:","The receiver holds an old recording. The hangar, the morning of the flight:","Alıcıda eski bir kayıt var. Uçuş sabahı, hangarda:"));ToastTime=8;}
 	if (Says==ESay::Glass) {Feedback(GX("Köhnə yazının davamı. Təyyarədə:","More of the old recording. In the plane:","Eski kaydın devamı. Uçakta:"));ToastTime=8;}
 	if (Says==ESay::Table) {Feedback(GX("Köhnə yazı. Uçuşdan əvvəl, xəritənin başında:","The old recording. Before the flight, over the map:","Eski kayıt. Uçuştan önce, haritanın başında:"));ToastTime=8;}
-	if (Says==ESay::Last) {Feedback(GX("Yazının son saniyələri. Rauf təyyarədən atılanda:","The last seconds of the recording. Rauf, as he jumps:","Kaydın son saniyeleri. Rauf uçaktan atlarken:"));ToastTime=8;}
+	if (Says==ESay::Last) {Feedback(GX("Yazının son saniyələri. Cavidan təyyarədən atılanda:","The last seconds of the recording. Javidan, as he jumps:","Kaydın son saniyeleri. Cavidan uçaktan atlarken:"));ToastTime=8;}
 }
 // The first ore that came in by itself: now there is time to look for them, and the search is on from here if no morning has opened it yet. False: this world knows better.
 bool UGenesisSession::FriendsHaul()
@@ -110,7 +110,7 @@ bool UGenesisSession::FriendsHaul()
 	S->Seen.AddUnique("Word.free");S->Seen.AddUnique("SearchSaid");
 	if (!SearchOn()) S->SearchAt=S->Time;
 	FriendAt=C->GetWorld()->GetTimeSeconds()-12; // Rauf eight seconds after the line on the screen
-	Feedback(GX("Filiz özü yığılır. İndi Nigarla Raufu axtarmağa vaxtın var","The ore gathers by itself. Now you have time to look for Nigar and Rauf","Cevher kendi birikiyor. Artık Nigar ile Rauf'u aramaya vaktin var"));ToastTime=8;
+	Feedback(GX("Filiz özü yığılır. İndi Nigarla Cavidanı axtarmağa vaxtın var","The ore gathers by itself. Now you have time to look for Nigar and Javidan","Cevher kendi birikiyor. Artık Nigar ile Cavidan'ı aramaya vaktin var"));ToastTime=8;
 	return true;
 }
 // Part of -gxeratest: the recordings are there, the words are kept by a save, a world from before hears none of this.

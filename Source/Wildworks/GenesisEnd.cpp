@@ -331,7 +331,7 @@ void UGenesisSession::DrawEnd(AWWHUD& H,float W,float K)
 		{
 			P.Write(GX("Qayıq gözləyir","The boat is waiting","Tekne bekliyor"),X+28,Y+30,28,Text,TEXT("SemiBold"));
 			const FString What[]={GX("Onlarla qayıt","Go back with them","Onlarla dön"),GX("Hələlik adada qal","Stay on the island for now","Şimdilik adada kal"),GX("Bir az gözlə","Wait a little","Biraz bekle")};
-			const FString More[]={GX("Rauf və Nigarla birlikdə evə","Home, together with Rauf and Nigar","Rauf ve Nigar'la birlikte eve"),GX("Onlar gedir, işıq səninlə qalır","They leave, the light stays with you","Onlar gider, ışık seninle kalır"),GX("Qayıq hələ tələsmir","The boat is in no hurry yet","Teknenin henüz acelesi yok")};
+			const FString More[]={GX("Cavidan və Nigarla birlikdə evə","Home, together with Javidan and Nigar","Cavidan ve Nigar'la birlikte eve"),GX("Onlar gedir, işıq səninlə qalır","They leave, the light stays with you","Onlar gider, ışık seninle kalır"),GX("Qayıq hələ tələsmir","The boat is in no hurry yet","Teknenin henüz acelesi yok")};
 			for (int32 I=0;I<Choices;I++)
 			{
 				const float Top=Y+54+76*I;

@@ -58,6 +58,7 @@ private:
 	TArray<FShine> Shines;
 	TArray<TWeakObjectPtr<class UStaticMeshComponent>> Rains;
 	TWeakObjectPtr<UStaticMeshComponent> Drop;
+	TWeakObjectPtr<class UMaterialInstanceDynamic> Water; // in the basin: the cold tea goes into it
 	TWeakObjectPtr<ULocalLightComponent> Green; // the lamp on the radio: it beats evenly
 	FString Name1,Then1;              // the act, and what goes round after it
 	float ActAt=0,ActLong=0,Mix=1,Clock=0,Lit=1,LitTo=1,Rise=1;

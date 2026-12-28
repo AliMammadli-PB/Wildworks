@@ -18,7 +18,7 @@
 	{TEXT("giris"),TEXT("Act"),TEXT("Give"),TEXT("After_Loop"),12.71f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("giris"),TEXT("Sound"),TEXT("Signal_glass"),TEXT(""),0.6f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("giris"),TEXT("Cap"),TEXT(""),TEXT(""),0.0f,{TEXT("(qaşıq stəkanın kənarına bir dəfə dəyir)"),TEXT("(the spoon taps the rim of the glass once)"),TEXT("(kaşık bardağın kenarına bir kez değiyor)")}},
-	{TEXT("giris"),TEXT("Act"),TEXT(""),TEXT(""),2.4f,{TEXT(""),TEXT(""),TEXT("")}},
+	{TEXT("giris"),TEXT("Act"),TEXT(""),TEXT(""),2.9f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("giris"),TEXT("Radio"),TEXT("Tale/N_Rauf_075bf18c"),TEXT("Rauf"),0.0f,{TEXT("Sahil dörd, oyan görək, çox yatırsan! Çay qoy, gəlirəm!"),TEXT("Coast Four, wake up, you sleep too much! Put the tea on, I'm coming!"),TEXT("Sahil Dört, uyan bakalım, çok uyuyorsun! Çay koy, geliyorum!")}},
 	{TEXT("giris"),TEXT("Press"),TEXT("Take"),TEXT(""),8.0f,{TEXT("Raufa cavab ver"),TEXT("Answer Rauf"),TEXT("Rauf'a cevap ver")}},
 	{TEXT("giris"),TEXT("Line"),TEXT("Tale/N_Ali_f9aecdaf"),TEXT("Ali"),0.0f,{TEXT("Yatmıram, Rauf. Növbədəyəm."),TEXT("I'm not asleep, Rauf. I'm on duty."),TEXT("Uyumuyorum Rauf. Nöbetteyim.")}},

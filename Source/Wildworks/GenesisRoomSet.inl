@@ -54,7 +54,7 @@ const FPut Puts[]={
 const FGlow Glows[]={
 	{1.5500f,1.3500f,2.0000f,4.1970f,4600.0000f,0.5000f,-0.5760f,-0.7460f,-0.3340f,false,false},
 	{0.1500f,-1.3500f,1.9500f,4.9970f,3500.0000f,0.8000f,0.3320f,0.8870f,-0.3200f,false,false},
-	{3.0000f,0.3500f,2.1000f,5.9960f,5200.0000f,0.5000f,-0.8290f,-0.1880f,-0.5270f,true,true},
+	{3.0000f,0.3500f,2.1000f,5.9960f,5200.0000f,0.5000f,-0.8290f,-0.1880f,-0.5270f,true,false},
 	{1.0200f,1.8340f,1.6600f,0.0500f,-2.0000f,0.2500f,-0.0000f,-1.0000f,0.0000f,false,true},
 	{-0.1420f,0.7589f,0.9260f,0.0280f,2500.0000f,0.0700f,0.0150f,-0.2070f,-0.9780f,false,false},
 	{1.8750f,1.3781f,0.3600f,1.4730f,1750.0000f,0.0500f,0.0000f,0.0000f,0.0000f,true,false},
@@ -62,7 +62,7 @@ const FGlow Glows[]={
 	{-0.1398f,0.7421f,0.8360f,0.0350f,-1.0000f,0.0060f,0.0000f,0.0000f,0.0000f,true,true},
 	{-0.2000f,0.8600f,1.8000f,8.9940f,3000.0000f,0.8500f,-0.0000f,0.3090f,-0.9510f,false,false},
 	{-0.4000f,0.7500f,0.8000f,0.8090f,2700.0000f,0.9000f,-0.0000f,0.4230f,0.9060f,false,false},
-	{1.3000f,1.8150f,1.9900f,8.4500f,2500.0000f,0.0300f,0.0000f,0.0000f,0.0000f,false,true},
+	{1.3000f,1.8150f,1.9900f,8.4500f,2500.0000f,0.0300f,0.0000f,0.0000f,0.0000f,false,false},
 };
 const FCue Cues[]={
 	{TEXT("Knock"),0.3000f,TEXT("cloth_move"),0.2000f,TEXT("eye")},
@@ -89,10 +89,10 @@ const FCue Cues[]={
 	{TEXT("Give"),5.3900f,TEXT("kettle_lift"),0.3000f,TEXT("kettle")},
 	{TEXT("Give"),6.7600f,TEXT("tea_pour"),0.7500f,TEXT("glass")},
 	{TEXT("Give"),9.4900f,TEXT("kettle_put"),0.4500f,TEXT("kettle")},
-	{TEXT("Give"),11.1100f,TEXT("tea_stir"),0.4500f,TEXT("spoon")},
+	{TEXT("Give"),11.1100f,TEXT("tea_stir"),0.6000f,TEXT("spoon")},
 	{TEXT("Give"),13.6500f,TEXT("glass_put"),0.1600f,TEXT("spoon")},
 	{TEXT("Give"),14.2100f,TEXT("glass_put"),0.1300f,TEXT("glass")},
 	{TEXT("Give"),15.0900f,TEXT("glass_put"),0.3800f,TEXT("glass")},
-	{TEXT("Give"),15.4300f,TEXT("cloth_move"),0.2000f,TEXT("eye")},
-	{TEXT("Give"),17.5100f,TEXT("cloth_move"),0.1800f,TEXT("eye")},
+	{TEXT("Give"),15.8100f,TEXT("cloth_move"),0.2000f,TEXT("eye")},
+	{TEXT("Give"),18.3600f,TEXT("cloth_move"),0.1800f,TEXT("eye")},
 };

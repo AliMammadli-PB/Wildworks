@@ -61,12 +61,14 @@ return lerp(one, two, abs(2 * a - 1));''')
     c.set_editor_property('inputs', ins)
     for e, n in ((uv, 'UV'), (t, 'T'), (pic, 'Tex')): assert lib.connect_material_expressions(e, '', c, n), n
     shines(new, pin, c); return done(m)
-def clear(name, colour, opacity, rough):   # seen through: panes and glasses, and what is in them
+def clear(name, colour, opacity, rough):   # seen through: panes and glasses, and what is in them; Stain: tea in the water, of the colour Stained
     m, new, pin = fresh(name); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('two_sided', False)
     m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     edge, more, sum_ = new('Fresnel', -900, 300, exponent=4., base_reflect_fraction=.04), new('Multiply', -650, 300, const_b=.45), new('Add', -400, 300, const_b=opacity)
-    lib.connect_material_expressions(edge, '', more, 'A'); lib.connect_material_expressions(more, '', sum_, 'A'); pin(sum_, '', P.MP_OPACITY)   # a glass shows by its edge
-    pin(new('Constant3Vector', -400, 0, constant=u.LinearColor(*colour, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 150, r=rough), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 200, r=.55), '', P.MP_SPECULAR); return done(m)
+    lib.connect_material_expressions(edge, '', more, 'A'); lib.connect_material_expressions(more, '', sum_, 'A')   # a glass shows by its edge
+    stain, full, thick, mix = new('ScalarParameter', -900, -200, parameter_name='Stain', default_value=0.), new('Multiply', -650, 450, const_b=.55), new('Add', -200, 300), new('LinearInterpolate', -400, 0)
+    for e, x, to in ((stain, full, 'A'), (sum_, thick, 'A'), (full, thick, 'B'), (new('Constant3Vector', -900, 0, constant=u.LinearColor(*colour, 1)), mix, 'A'), (new('Constant3Vector', -900, 120, constant=u.LinearColor(.30, .085, .012, 1)), mix, 'B'), (stain, mix, 'Alpha')): assert lib.connect_material_expressions(e, '', x, to), to
+    pin(thick, '', P.MP_OPACITY); pin(mix, '', P.MP_BASE_COLOR); pin(new('Constant', -400, 150, r=rough), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 200, r=.55), '', P.MP_SPECULAR); return done(m)
 def drink(name):   # tea: thick in the middle and dark, amber where it is thin. Not seen through: it is behind glass, and one clear thing behind another is drawn in any order
     m, new, pin = fresh(name); edge, mix = new('Fresnel', -900, 0, exponent=2.2, base_reflect_fraction=.0), new('LinearInterpolate', -500, 0)
     for e, to in ((new('Constant3Vector', -900, 200, constant=u.LinearColor(.115, .021, .003, 1)), 'A'), (new('Constant3Vector', -900, 350, constant=u.LinearColor(.46, .13, .018, 1)), 'B'), (edge, 'Alpha')): assert lib.connect_material_expressions(e, '', mix, to), to
@@ -149,6 +151,6 @@ for f in sorted(SRC.glob('*.glb')):
         long, of = MOVED.get(act, {}).get('long', a.get_play_length()), MOVED.get(act, {}).get('curves', {}).get(name, {}); assert abs(a.get_play_length() - long) < .05, f'{name}_{act}: {a.get_play_length():.2f} s, moved for {long}'
         curves(a, of); eal.save_loaded_asset(a, False); assert eal.rename_asset(a.get_path_name(), f'{DEST}/{name}_{act}'); said.append(f'{act} {long:.2f} s, {len(of)} curves'); acts.discard(act)
     assert not acts, f'{name}: no clip came for {sorted(acts)}'
-    if body: want = {k for a in MOVED.values() for k in a['curves'].get(name, {})}; has = {str(m) for m in mesh.get_all_morph_target_names()}; assert want <= has, f'{name}: no shapes {sorted(want - has)[:9]} among {len(has)}'
+    if body: want = {k for a in MOVED.values() for k in a['curves'].get(name, {}) if k[0] != '_'}; has = {str(m) for m in mesh.get_all_morph_target_names()}; assert want <= has, f'{name}: no shapes {sorted(want - has)[:9]} among {len(has)}'
     n += 1; u.log_warning(f'WW room {name}: slots {sorted(info)}, clips {said}')
 u.log_warning(f'WW room import done: {n}')

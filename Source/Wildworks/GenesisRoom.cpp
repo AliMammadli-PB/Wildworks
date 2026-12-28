@@ -124,6 +124,7 @@ bool FGXRoom::Open()
 			const auto* Skin=M->GetMaterial(I);
 			FString Of=Skin?Skin->GetName():FString();
 			if (Of.StartsWith(TEXT("MI_GX_Room"))) Of.Split(TEXT("_"),nullptr,&Of,ESearchCase::CaseSensitive,ESearchDir::FromEnd);
+			if (Of==TEXT("Water")) {Water=M->CreateDynamicMaterialInstance(I);continue;}
 			const bool bBar=Of.Len()==3&&Of[0]=='D'&&FChar::IsDigit(Of[1]),bRadio=M->GetMaterialIndex("GX_FieldRadio_Lamp")==I;
 			if (!bBar&&!bRadio&&Of!=TEXT("Dots")&&Of!=TEXT("Bulb")) continue;
 			FShine& G=Shines.AddDefaulted_GetRef();
@@ -217,7 +218,7 @@ void FGXRoom::Shut()
 	if (Home.C) Home.C->SetActorHiddenInGame(false);
 	if (Eye.IsValid()) Eye->Destroy();
 	if (Set.IsValid()) Set->Destroy();
-	Eye.Reset();Set.Reset();Bodies.Reset();Lamps.Reset();Shines.Reset();Rains.Reset();Drop.Reset();Green.Reset();
+	Eye.Reset();Set.Reset();Bodies.Reset();Lamps.Reset();Shines.Reset();Rains.Reset();Drop.Reset();Water.Reset();Green.Reset();
 }
 float FGXRoom::Act(const FString& Name,const FString& Then)
 {
@@ -301,6 +302,8 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	Jaw=FMath::FInterpTo(Jaw,bSays?(Mouth[At]-'0')/9.f:0.f,Dt,26);
 	Lips=FMath::FInterpTo(Lips,bSays?(Mouth[At+1]-'4')/(Mouth[At+1]>'4'?5.f:4.f):0.f,Dt,16);
 	for (FBody& B:Bodies) Pose(B,Dt);
+	if (const FBody* Things=Water.IsValid()?Bodies.FindByPredicate([](const FBody& One){return One.Name==TEXT("RoomProps")&&One.Mesh.IsValid();}):nullptr)
+		if (const auto* Its=Things->Mesh->GetAnimInstance()) Water->SetScalarParameterValue("Stain",Its->GetCurveValue("_water"));
 
 	// The lamps. The bulb on a line that a small generator feeds is never quite still; the green one beats evenly, and it stays when all else is out.
 	Lit=FMath::FInterpConstantTo(Lit,LitTo,Dt,Rise);

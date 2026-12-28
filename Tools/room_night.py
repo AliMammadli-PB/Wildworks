@@ -20,7 +20,7 @@ def panorama():
     new(); s = bpy.context.scene; w = D.worlds.new('w'); s.world = w; w.use_nodes = True; t = w.node_tree; t.nodes.clear(); N, L = t.nodes.new, t.links.new
     ou, bg, en, hs, gm, mx = N('ShaderNodeOutputWorld'), N('ShaderNodeBackground'), N('ShaderNodeTexEnvironment'), N('ShaderNodeHueSaturation'), N('ShaderNodeGamma'), N('ShaderNodeMix')
     en.image = D.images.load(str(SKY)); hs.inputs['Saturation'].default_value = .2; gm.inputs[1].default_value = 1.7; mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; mx.inputs[7].default_value = (1, .90, .74, 1)
-    L(en.outputs[0], gm.inputs[0]); L(gm.outputs[0], hs.inputs['Color']); L(hs.outputs[0], mx.inputs[6]); L(mx.outputs[2], bg.inputs[0]); bg.inputs[1].default_value = .022; L(bg.outputs[0], ou.inputs[0])
+    L(en.outputs[0], gm.inputs[0]); L(gm.outputs[0], hs.inputs['Color']); L(hs.outputs[0], mx.inputs[6]); L(mx.outputs[2], bg.inputs[0]); bg.inputs[1].default_value = .026; L(bg.outputs[0], ou.inputs[0])
     q = D.materials.new('sea'); q.use_nodes = True; t = q.node_tree; b = t.nodes['Principled BSDF']; N, L = t.nodes.new, t.links.new; b.inputs['IOR'].default_value = 1.33
     at, fr, mc, ro = N('ShaderNodeAttribute'), N('ShaderNodeValToRGB'), N('ShaderNodeMix'), N('ShaderNodeMath'); at.attribute_name = 'foam'; L(at.outputs['Fac'], fr.inputs[0]); fr.color_ramp.elements[0].position, fr.color_ramp.elements[1].position = .02, .35
     mc.data_type = 'RGBA'; mc.inputs[6].default_value, mc.inputs[7].default_value = (.004, .010, .013, 1), (.55, .60, .62, 1); L(fr.outputs[0], mc.inputs[0]); L(mc.outputs[2], b.inputs['Base Color'])
@@ -31,11 +31,11 @@ def panorama():
     bpy.ops.import_scene.gltf(filepath=str(MAYAK)); e = D.objects.new('mayak', None); s.collection.objects.link(e)
     for o in bpy.context.selected_objects:
         if not o.parent: o.parent = e
-    e.location, e.scale = (108, 218, -5.5), (1.15,) * 3
+    e.location, e.scale = (18, 215, -5.5), (1.15,) * 3
     rock = D.materials.new('rock'); rock.use_nodes = True; rock.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.045, .043, .04, 1); v, f, r, n = [], [], random.Random(8), 26
     for j in range(8):
         for i in range(n): a = 2 * math.pi * i / n; k = j / 7; rr = (30 - 24 * k) * (1 + .22 * math.sin(a * 3 + 1) + .12 * math.sin(a * 7)) * r.uniform(.88, 1.1); v.append((rr * math.cos(a) * 1.5, rr * math.sin(a), -3 + 7 * k ** .7 * r.uniform(.8, 1.1)))
-    f = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(7) for i in range(n)] + [tuple(7 * n + i for i in range(n))]; mesh('isle', v, f, rock).location = (108, 218, -7.5)
+    f = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(7) for i in range(n)] + [tuple(7 * n + i for i in range(n))]; mesh('isle', v, f, rock).location = (18, 215, -7.5)
     c = D.cameras.new('c'); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; c.clip_end = 2000; o = D.objects.new('c', c); s.collection.objects.link(o); s.camera = o; o.location = SEAT; o.rotation_euler = (R(90), 0, 0)   # its middle is the window's way
     s.render.engine = 'CYCLES'; y = s.cycles; y.device = 'CPU'; y.use_denoising = True; y.max_bounces = 4; y.diffuse_bounces = 1; y.glossy_bounces = 3; y.caustics_reflective = False; y.use_adaptive_sampling = True; y.adaptive_threshold = .03; s.render.threads_mode = 'AUTO'
     s.view_settings.view_transform = 'Raw'; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '16'

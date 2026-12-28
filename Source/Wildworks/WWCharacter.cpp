@@ -48,6 +48,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundMix.h"
+#include "UObject/GCObject.h"
 #include "Net/UnrealNetwork.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMeshActor.h"
@@ -80,9 +81,18 @@ static FQuat ToolRotation(EWWTool Tool)
 	return (Tool == EWWTool::Axe ? FRotationMatrix::MakeFromZY(Handle, FVector(1, -0.25, 0)) : FRotationMatrix::MakeFromZX(Handle, FVector(1, 1.1, 0))).ToQuat();
 }
 
+// What has been asked for once is kept: the call of a duck or a frog was held by nobody, the next clean-up threw it out, and the one after read it from the disk in the middle of play.
+struct FWWKeptSounds : FGCObject
+{
+	TMap<FString, TArray<TObjectPtr<USoundBase>>> Sets;
+	virtual void AddReferencedObjects(FReferenceCollector& Collector) override { for (auto& Set : Sets) Collector.AddReferencedObjects(Set.Value); }
+	virtual FString GetReferencerName() const override { return TEXT("WWLoadSounds"); }
+};
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix, int32 Count)
 {
-	TArray<TObjectPtr<USoundBase>> Out;
+	static FWWKeptSounds& Kept = *new FWWKeptSounds; // goes with the process: a static one would outlive the objects it holds
+	auto& Out = Kept.Sets.FindOrAdd(FString::Printf(TEXT("%s/%d"), Prefix, Count));
+	if (!Out.IsEmpty()) return Out;
 	for (int32 i = 0; i < Count; ++i) // some kinds have fewer than that
 		if (USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Audio/%s_%03d.%s_%03d"), Prefix, i, Prefix, i), nullptr, LOAD_NoWarn | LOAD_Quiet))
 			Out.Add(S);

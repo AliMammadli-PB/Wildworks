@@ -615,7 +615,7 @@ void UGenesisSession::MenuHolds()
 		if(bUp)PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
 		else PC->SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false)); // the click that brings the window back is a blow too
 	}
-	UGameplayStatics::SetGamePaused(C,bFilm||(FGXCoop::Get().Two()?FGXCoop::Get().bBreak:bUp)); // with a friend in it the world goes on; behind a scene it stands still all the while
+	UGameplayStatics::SetGamePaused(C,(bFilm&&!Story->Live())||(FGXCoop::Get().Two()?FGXCoop::Get().bBreak:bUp)); // with a friend in it the world goes on; behind the pictures of a scene it stands still all the while
 	if(bUp)UWWUserSettings::Get()->Rise();
 }
 void UGenesisSession::Command(int32 Key)
@@ -1440,6 +1440,7 @@ void UGenesisSession::Tick(float Dt)
 	if(bGetsReady&&!Ready(Dt))return;
 	KeepIn();
 	PointerTick(PC);
+	if(bFilm&&Story->Live())return; // a scene is played in its room: the world is only there, no hour goes by in it
 	TossTick(Dt);
 	DevWhat(PC);
 	if (C->bPack && PackDrag.IsNone() && PC->IsInputKeyDown(EKeys::LeftMouseButton))

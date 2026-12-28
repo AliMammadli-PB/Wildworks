@@ -46,7 +46,8 @@ bool FGXScene::Play(const TCHAR* Name)
 	Home.Hush();
 	Home.bFilm=Home.bFilmOn=true;
 	Home.FilmHush(true);
-	UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s begins"),Name);
+	if (Is(Name,TEXT("giris"))&&Room.Open()) UGameplayStatics::SetGamePaused(C,false); // bodies, light and the picture's memory of the last frame need a world that runs
+	UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s begins%s"),Name,Room.IsOpen()?TEXT(", in its room"):TEXT(""));
 	Next();
 	return true;
 }
@@ -78,7 +79,14 @@ void FGXScene::Picture(const FString& Id)
 	}
 	if (!Now&&!Player) UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s: no picture %s"),*Name1,*Id);
 }
-void FGXScene::Silent() {if (Voice.IsValid()) Voice->FadeOut(.08f,0);Voice.Reset();}
+void FGXScene::Leave()
+{
+	if (!Room.IsOpen()) return;
+	Room.Shut();
+	UGameplayStatics::SetGamePaused(C,true);
+	bRaised=false;
+}
+void FGXScene::Silent() {if (Voice.IsValid()) Voice->FadeOut(.08f,0);Voice.Reset();Room.Say(FString(),FString());}
 float FGXScene::Speak(const TCHAR* Id,const TCHAR* Who,bool bRadio)
 {
 	auto* Wave=FCString::Strlen(Id)?Home.Spoken(TEXT("Tale"),Id):nullptr;
@@ -90,6 +98,7 @@ float FGXScene::Speak(const TCHAR* Id,const TCHAR* Who,bool bRadio)
 		Its->bIsUISound=true; // the game stands still behind the scene
 		if (bRadio) {Its->SetLowPassFilterEnabled(true);Its->SetLowPassFilterFrequency(3200);}
 		Its->Play();Voice=Its;
+		if (!bRadio) Room.Say(Id,Who);
 	}
 	return Wave->GetDuration();
 }
@@ -103,6 +112,19 @@ void FGXScene::Next()
 		if (At>=Many||!Is(Beats[At].Scene,*Name1)) {Over();return;}
 		const auto& B=Beats[At];
 		const float Read=FMath::Max(1.9f,1.f+.062f*GXBeatWords(B).Len());
+		if (Is(B.Kind,TEXT("Act"))) // Of: what they do now, Who: what goes round after it
+		{
+			if (!Room.IsOpen()) continue;
+			const float Whole=Room.Act(B.Of,B.Who);
+			if (B.Secs==0) continue;
+			Long=B.Secs<0?Whole:B.Secs;
+			return;
+		}
+		if (Is(B.Kind,TEXT("Shot"))&&Room.IsOpen())
+		{
+			if (At+1<Many&&Is(Beats[At+1].Kind,TEXT("Act"))) continue; // it is played instead
+			Leave();
+		}
 		if (Is(B.Kind,TEXT("Shot"))) {Picture(B.Of);ShotFor=0;ShotLong=B.Secs;Long=1.1f;return;}
 		if (Is(B.Kind,TEXT("Black"))) {Was=Now;WasFor=NowFor;Now.Reset();NowFor=0;Fade=0;if (Player) Player->Close();Player.Reset();Film.Reset();Long=FMath::Max(.6f,B.Secs);return;}
 		if (Is(B.Kind,TEXT("Sound"))) {Home.Signal->Beep(B.Of,B.Secs);continue;}
@@ -129,6 +151,7 @@ void FGXScene::Next()
 }
 void FGXScene::Over()
 {
+	Leave();
 	const FString Done=Name1;
 	const int32 Chosen=Ended>0?int32(Ended)-1:0;
 	Name1.Reset();
@@ -192,7 +215,7 @@ void FGXScene::PressTick(float Dt,APlayerController* PC)
 	}
 	else if (((bDown&&!bWasDown)||bLate||bHelp)&&RapFor<0)
 	{
-		if (Key=="Knock") {RapFor=0;Raps=0;}
+		if (Key=="Knock") {RapFor=0;Raps=0;if (Room.IsOpen()) Room.Act(TEXT("Knock"),TEXT("Alone_Loop"));}
 		else {C->Sound(C->PickSounds,.5f);bWasDown=bDown;Next();return;}
 	}
 	bWasDown=bDown;
@@ -211,7 +234,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	using namespace WWScene;
 	using namespace GXC;
 	auto* PC=Cast<APlayerController>(C->GetController());
-	H.DrawRect(FLinearColor::Black,0,0,W*K,1080*K);
+	if (!Live()) H.DrawRect(FLinearColor::Black,0,0,W*K,1080*K);
 	if (!PC||!Plays()) return;
 	const double Clock=FPlatformTime::Seconds();
 	const bool bHeld=C->bMenu; // the menu stands over it
@@ -225,7 +248,8 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	}
 	if (Drawn>0&&!bRaised) {bRaised=true;UWWUserSettings::Get()->Rise();} // the black is on the screen: a finer picture may be made ready behind it
 	Drawn=Clock;
-	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(true);
+	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(!Live())&&!Live();
+	Room.Tick(Dt,PC,!bHeld);
 	Since+=Dt;ShotFor+=Dt;NowFor+=Dt;WasFor+=Dt;Fade=FMath::Min(1.f,Fade+Dt/.9f);
 	if (RapFor>=0)
 	{
@@ -268,7 +292,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 
 	// A soft dark foot under the words, so that they are read over any picture.
 	const bool bFoot=Is(B.Kind,TEXT("Line"))||Is(B.Kind,TEXT("Radio"))||Is(B.Kind,TEXT("Cap"))||Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold"))||(Is(B.Kind,TEXT("Read"))&&!Words.IsEmpty());
-	if (bFoot&&(Now||Player)) for (int32 I=0;I<18;I++) P.Box(0,800+I*16,W,16,FLinearColor(0,0,0,.034f*(I+1)));
+	if (bFoot&&(Now||Player||Live())) for (int32 I=0;I<18;I++) P.Box(0,800+I*16,W,16,FLinearColor(0,0,0,.034f*(I+1)));
 	if (Since<Long||Long<0)
 	{
 		if (Is(B.Kind,TEXT("Line"))) Say(H,W,Home.Called(B.Who),Words);
@@ -317,6 +341,6 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 }
 FString FGXScene::Where() const
 {
-	return Plays()?FString::Printf(TEXT("scene %s, beat %d (%s %s), %.1f s: %s"),*Name1,At,WWScene::Beats[At].Kind,WWScene::Beats[At].Of,Since,*GXBeatWords(WWScene::Beats[At])):FString();
+	return Plays()?FString::Printf(TEXT("scene %s, beat %d (%s %s), %.1f s: %s %s"),*Name1,At,WWScene::Beats[At].Kind,WWScene::Beats[At].Of,Since,*GXBeatWords(WWScene::Beats[At]),*Room.Where()):FString();
 }
 #undef GX

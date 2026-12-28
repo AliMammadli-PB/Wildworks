@@ -1,0 +1,64 @@
+// A place in which a scene of the story is played instead of shown (GenesisScene.cpp): Coast 4, the room it all begins in. It stands far above the island in a
+// black shell of its own, so that neither its hour nor its weather comes in. What moves in it was moved in Blender, in the room's own measures: every person and
+// the things on the table are bodies of bones that stand on the room's zero and play the clips of one name together, so a hand meets the glass here as it did there.
+//   /Game/Genesis/Room/<Body>            NigarHere, EliHere, RaufHere, RoomProps: skeletal meshes (Tools/room_import.py)
+//   /Game/Genesis/Room/<Body>_<Act>      their clips; <Act>_Loop goes round
+//   /Game/Genesis/Room/Set/<Piece>       what stands still
+// The mouths go by the recordings (GenesisMouths.inl, Tools/story_mouths.py).
+#pragma once
+#include "CoreMinimal.h"
+#include "Animation/AnimInstance.h"
+#include "GenesisRoom.generated.h"
+
+class UGenesisSession;
+class UAnimSequence;
+class USkeletalMeshComponent;
+
+// Two clips at one time each, and how far the second has come through the first. Nothing else is asked of it.
+UCLASS(Transient,NotBlueprintable)
+class UGXActs : public UAnimInstance
+{
+	GENERATED_BODY()
+public:
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Now;
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> Was;
+	float NowAt=0,WasAt=0,In=1;
+protected:
+	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;
+};
+
+class FGXRoom
+{
+	UGenesisSession& Home;
+public:
+	explicit FGXRoom(UGenesisSession& Whose):Home(Whose) {}
+	static bool Built();              // it is in the game: without it the pictures tell the scene
+	bool Open();
+	void Shut();
+	bool IsOpen() const {return Set.IsValid();}
+	float Act(const FString& Name,const FString& Then); // the clip all of them play now, and the one that goes round after it; how long it is
+	bool Acts() const {return !Loops&&ActAt<ActLong;}   // it is not over yet
+	void Say(const FString& Id,const FString& Who);     // whose mouth moves, by which recording; empty: nobody's
+	void Tick(float Dt,class APlayerController* PC,bool bLook); // bLook: the eyes go with the mouse
+	void Dark(bool bOut);             // the lamp, the clock and the radio's dial go out; only its green lamp stays
+	FString Where() const;            // dev
+private:
+	struct FBody {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TWeakObjectPtr<UAnimSequence>> Clips;FString Name;bool bFace=false;};
+	struct FLamp {TWeakObjectPtr<class UPointLightComponent> Light;float Full=0;bool bStays=false;};
+	void Pose(FBody& B,float Dt);
+	void Hear(float From,float To);   // the sounds of the act between two of its moments
+	UAnimSequence* Clip(FBody& B,const FString& Name) const;
+	TWeakObjectPtr<AActor> Set;       // everything in it hangs on this one
+	TWeakObjectPtr<class ACameraActor> Eye;
+	TArray<FBody> Bodies;
+	TArray<FLamp> Lamps;
+	TWeakObjectPtr<class UPointLightComponent> Green; // the lamp on the radio: it beats evenly
+	FString Name1,Then1;              // the act, and what goes round after it
+	float ActAt=0,ActLong=0,Mix=1,Clock=0,Lit=1,LitTo=1,Rise=1;
+	bool Loops=false;
+	FString Mouth,Speaks;             // the digits of the recording, and who says it
+	float SaidFor=0,Jaw=0,Lips=0;
+	FVector2D Look=FVector2D::ZeroVector; // degrees right and up of straight ahead
+	float Rests=0;                    // how long his hand has been off the mouse
+	bool bMoved=false;                // he has turned his head by himself: nothing turns it for him any more
+};

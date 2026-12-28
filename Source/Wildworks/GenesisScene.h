@@ -3,6 +3,7 @@
 // Its pictures are films (Content/Movies/<id>.mp4, the last frame stays) or stills (/Game/Genesis/Film/Still_<id>); without either the words stand on black.
 #pragma once
 #include "GenesisSession.h"
+#include "GenesisRoom.h"
 #include "Engine/Texture2D.h"
 #include "MediaPlayer.h"
 #include "MediaTexture.h"
@@ -14,9 +15,10 @@ class FGXScene
 	TObjectPtr<AWWCharacter>& C;
 	TObjectPtr<UGenesisSave>& S;
 public:
-	explicit FGXScene(UGenesisSession& Whose):Home(Whose),C(Whose.C),S(Whose.S) {}
+	explicit FGXScene(UGenesisSession& Whose):Home(Whose),C(Whose.C),S(Whose.S),Room(Whose) {}
 	bool Play(const TCHAR* Name); // false: there is none of that name
 	bool Plays() const {return !Name1.IsEmpty();}
+	bool Live() const {return Plays()&&Room.IsOpen();} // it is played in its room: the world runs, and the game in it waits
 	void Draw(AWWHUD& H,float W,float K); // drawn, not ticked: the game stands still behind it
 	void Skip();
 	bool bAuto=false; // dev: every key is pressed for the player after a moment
@@ -31,6 +33,8 @@ private:
 	void PressTick(float Dt,class APlayerController* PC);
 	bool Down(class APlayerController* PC,FName Key) const;
 	void Say(AWWHUD& H,float W,const FString& Who,const FString& Words) const;
+	FGXRoom Room;
+	void Leave(); // out of the room, and the pictures go on
 	FString Name1;
 	int32 At=-1;             // the beat
 	float Since=0,Long=0;    // seconds into it, and how long it lasts; Long<0: until a key says so

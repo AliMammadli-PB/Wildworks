@@ -26,6 +26,8 @@ FString UGenesisSession::Written(const TCHAR* Az,const TCHAR* En,const TCHAR* Tu
 // In the language of the voices, or else as it was first spoken, in Azerbaijani. The words below have a language of their own.
 USoundBase* UGenesisSession::Spoken(const TCHAR* Of,const FString& Id)
 {
+	FString In,Name;
+	if (Id.Split(TEXT("/"),&In,&Name)) return Spoken(*In,Name); // the lines of 23:16 bring their own folder (voice() in Tools/story_lines.py)
 	static const TCHAR* const Names[]={TEXT("_AZ"),TEXT("_EN"),TEXT("_TR")};
 	for (const TCHAR* Tongue:{Names[GXTongue(UWWUserSettings::Get()->SpokenIn())],Names[0]})
 	{
@@ -34,6 +36,7 @@ USoundBase* UGenesisSession::Spoken(const TCHAR* Of,const FString& Id)
 	}
 	return nullptr;
 }
+static bool GXHere(const TCHAR* Scene) {return FCString::Strncmp(Scene,TEXT("s12."),4)==0||FCString::Strncmp(Scene,TEXT("s20.f"),5)==0;} // where the others stand beside him
 static FString GXPartText(const FGXPart& P) {return P.Words[GXTongue(UWWUserSettings::Get()->WrittenIn())];}
 
 // What he says only when he knows, or does not know, something.
@@ -77,7 +80,8 @@ void UGenesisSession::TalkTick(float Dt)
 		auto* Wave=Spoken(Id.StartsWith(TEXT("story_"))||Id.StartsWith(TEXT("lonely_"))?TEXT("Self"):TEXT("Tale"),Id);
 		const float Loud=bOwn?UWWUserSettings::Get()->SelfVolume:WWTalk;
 		Radio=Wave&&Loud>0?UGameplayStatics::SpawnSound2D(C,Wave,Loud,1,0,nullptr,false,false):nullptr;
-		if (Radio&&!bOwn&&FCString::Strncmp(P.Scene,TEXT("tape."),5)==0) {Radio->SetLowPassFilterEnabled(true);Radio->SetLowPassFilterFrequency(2800);} // spoken for the film, heard here out of the receiver
+		const float Dull=bOwn?0:FCString::Strncmp(P.Scene,TEXT("tape."),5)==0?2800:!FGXSignal::Old()&&!GXHere(P.Scene)?3200:0; // recorded in a room, heard here out of the receiver
+		if (Radio&&Dull>0) {Radio->SetLowPassFilterEnabled(true);Radio->SetLowPassFilterFrequency(Dull);}
 		PartLeft=(Wave?Wave->GetDuration():FMath::Max(1.8f,.9f+.062f*GXPartText(P).Len()))+.7f;
 	}
 	Voice=PartLeft+1;
@@ -104,7 +108,7 @@ void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 	const auto& P=GXParts[OnAir];
 	if (FCString::Strcmp(P.Who,TEXT("Ali"))==0) {Subtitle(H,W,GXPartText(P));return;}
 	if (FCString::Strcmp(P.Who,TEXT("Cap"))==0) {H.Middle(GXPartText(P),W/2,892-Lift(),Smoky,1.15f*UWWUserSettings::Get()->Letters());return;} // a sound
-	if (!FGXSignal::Old()) {DrawWords(H,Called(P.Who)+(FCString::Strncmp(P.Scene,TEXT("s12."),4)==0||FCString::Strncmp(P.Scene,TEXT("s20.f"),5)==0?FString():TEXT("   /   ")+(FCString::Strcmp(P.Who,TEXT("Tape"))==0?GX("Lent","Tape","Bant"):GX("Radio","Radio","Radyo"))),GXPartText(P),935,W,K);return;}
+	if (!FGXSignal::Old()) {DrawWords(H,Called(P.Who)+(GXHere(P.Scene)?FString():TEXT("   /   ")+(FCString::Strcmp(P.Who,TEXT("Tape"))==0?GX("Lent","Tape","Bant"):GX("Radio","Radio","Radyo"))),GXPartText(P),935,W,K);return;}
 	static const TCHAR* const Tapes[]={TEXT("scene.confession"),TEXT("scene.computer"),TEXT("scene.knock"),TEXT("scene.order")};
 	const bool bTape=Algo::AnyOf(Tapes,[&](const TCHAR* K){return FCString::Strcmp(P.Scene,K)==0;});
 	const FString Who=Called(P.Who);

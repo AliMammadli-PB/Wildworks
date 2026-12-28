@@ -26,6 +26,8 @@ private:
 	void Next();
 	void Over();
 	void Picture(const FString& Id);
+	float Speak(const TCHAR* Id,const TCHAR* Who,bool bRadio); // seconds; 0: nobody has said it yet, and it is only read
+	void Silent();
 	void PressTick(float Dt,class APlayerController* PC);
 	bool Down(class APlayerController* PC,FName Key) const;
 	void Say(AWWHUD& H,float W,const FString& Who,const FString& Words) const;
@@ -42,5 +44,5 @@ private:
 	TStrongObjectPtr<class UMediaTexture> Film;
 	FString Last; // the picture shown last, by name
 	float NowFor=0,WasFor=0,Fade=1; // how long each picture has stood, and how far the new one has come through
-	TWeakObjectPtr<class UAudioComponent> Around;
+	TWeakObjectPtr<class UAudioComponent> Around,Voice; // what is heard under it, and who speaks
 };

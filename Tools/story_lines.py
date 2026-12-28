@@ -3,7 +3,7 @@ GenesisScenes.inl. Two kinds: AIR is said while he plays (GenesisTalk.cpp), SCEN
 A scene is a row of beats. A picture is a film Content/Movies/<id>.mp4 or a still /Game/Genesis/Film/<id>; while there is neither, the screen stays black
 and the words carry it. What each picture shows is written beside it: python3 Tools/story_lines.py --shots <file.md> writes that list for whoever makes them.
 Every row of words: Azerbaijani, English, Turkish. The Azerbaijani sentences are the script's own; those already recorded are not changed."""
-import json, sys
+import json, sys, zlib
 from pathlib import Path
 SRC = Path(__file__).resolve().parents[1] / 'Source/Wildworks'
 A, N, R, I = 'Ali', 'Nigar', 'Rauf', 'Ilkin'
@@ -66,14 +66,14 @@ def read(long, *w): return ('Read', '', '', long, ('', *w))                     
 def press(key, late, *w): return ('Press', key, '', late, w)                       # late: he does it himself after so many seconds; 0: it waits
 def hold(key, long, *w): return ('Hold', key, '', long, w)
 def wait(long): return ('Wait', '', '', long, ('', '', ''))
-def sound(name, loud=1.): return ('Sound', name, '', loud, ('', '', ''))
+def sound(name, loud=1.): return ('Sound', name, '', loud, ('', '', ''))                # under /Game/Genesis, or under /Game with its folder before it
 def black(long=1.2): return ('Black', '', '', long, ('', '', ''))
 def around(of, loud=.35): return ('Around', of, '', loud, ('', '', ''))                # what is heard all the while: a sound under /Game that runs round; '' ends it
 def choose(a, b): return ('Choose', '', '', 0, tuple(f'{x}|{y}' for x, y in zip(a, b)))
 CALL = ('Rauf, eşidirsən məni?', 'Rauf, can you hear me?', 'Rauf, beni duyuyor musun?')
 LISTEN = press('Knock', 10, 'İki dəfə döy', 'Knock twice', 'İki kez vur')
 def night(n, *more): return [shot(f'H05b_d{n}', f'H05b, divarda {n} cızıq', 1.5), title(1.4, f'{n}-ci gün   23:16' if n not in (3, 4, 6) else {3: '3-cü gün   23:16', 4: '4-cü gün   23:16', 6: '6-cı gün   23:16'}[n], f'Day {n}   23:16', f'{n}. gün   23:16'),
-                             press('Take', 6, 'Radioya danış', 'Speak into the radio', 'Telsize konuş'), line(A, *CALL), cap('(yalnız xışıltı)', '(only static)', '(yalnızca hışırtı)'), *more]
+                             press('Take', 6, 'Radioya danış', 'Speak into the radio', 'Telsize konuş'), line(A, *CALL), around('Genesis/Signal_hiss', .22), cap('(yalnız xışıltı)', '(only static)', '(yalnızca hışırtı)'), *more]
 SCENES = {
  'giris': [
   around('Audio/rain_roof', .3), shot('H01a', 'Sahil 4 radio məntəqəsinin içi, gecə, yağış. Masada köhnə radio, üstündə yaşıl lampa, açıq növbə dəftəri. Tavandan boş metal qaba damcı düşür. Pəncərədən uzaqda sönük mayak. Qapının üstündə 4. Divarda üç nəfərin qayıqda şəkli.', 8),
@@ -211,13 +211,13 @@ SCENES = {
   title(4, 'Çay soyudu', 'The tea went cold', 'Çay soğudu'), title(3, 'Sahilə qayıtmaq olar: hekayə orada gözləyir', 'You can go back to the shore: the story waits there', 'Sahile dönebilirsin: hikâye orada bekliyor'),
  ],
  'qayiq': [
-  around('Genesis/Wind', .25), shot('H28b', 'Qayıqdan geriyə: sahildə ocağın yanında Rauf əlini qaldırıb, kiçilir. Mayak yanır.', 6), wait(3), black(3), around(''),
+  around('Audio/sea_surf', .25), sound('Audio/boat_push_000', .7), shot('H28b', 'Qayıqdan geriyə: sahildə ocağın yanında Rauf əlini qaldırıb, kiçilir. Mayak yanır.', 6), sound('Audio/boat_oar_000', .6), wait(1.5), sound('Audio/boat_oar_001', .5), wait(1.5), black(3), around(''),
   line(I, 'Eşidirsənsə, barmağımı sıx.', 'If you can hear me, squeeze my finger.', 'Beni duyuyorsan parmağımı sık.'), hold('Take', 2.5, 'barmağı sıx', 'squeeze the finger', 'parmağı sık'),
   shot('H29a', 'Xəstəxana otağı, Əlinin gözü ilə yataqdan: ağ tavan, yuvarlaq lampa, yanında Nigar, narıncı şərf, ağlayıb gülür. Divar saatı 23:1_ , axırıncı rəqəmi Nigarın çiyni örtür. Çarpayının ayağında “Otaq 4”. O biri tərəfdə boş stulda duz izli papaq. Masada üç stəkan. BUĞ GÖRÜNMÜR.', 7),
   line(A, 'Sahil dörd eşidir. Adım Əlidi.', 'Coast Four hears you. My name is Ali.', 'Sahil dört duyuyor. Adım Ali.'), wait(1.5), line(N, 'Sən gəldin. Mən ona görə sağam.', 'You came. That is why I am alive.', 'Sen geldin. Ben o yüzden sağım.'), wait(1.5),
   line(N, 'Əli, əlini çək. Çayını gətirim.', 'Ali, let go. I will bring your tea.', 'Ali, elini çek. Çayını getireyim.'), press('Letgo', 15, '', '', ''),
-  shot('H29b', 'Əlinin əli çarpayının dəmir kənarında, yaxından. Divardan nazik işıq zolağı keçir. Heç kim görünmür.', 7), cap('(çay süzülür)', '(tea is being poured)', '(çay dökülüyor)'),
-  line(N, 'Hələ də yanır?', 'Is it still burning?', 'Hâlâ yanıyor mu?'), wait(2), press('Knock', 10, '', '', ''), wait(3.4), black(1.2), wait(1.6), sound('Signal_glass', .9), wait(3.5), cap('(dəniz)', '(the sea)', '(deniz)'), wait(2),
+  shot('H29b', 'Əlinin əli çarpayının dəmir kənarında, yaxından. Divardan nazik işıq zolağı keçir. Heç kim görünmür.', 7), sound('Audio/tea_pour_000', .8), cap('(çay süzülür)', '(tea is being poured)', '(çay dökülüyor)'),
+  line(N, 'Hələ də yanır?', 'Is it still burning?', 'Hâlâ yanıyor mu?'), wait(2), press('Knock', 10, '', '', ''), wait(3.4), black(1.2), wait(1.6), sound('Signal_glass', .9), wait(3.5), around('Audio/sea_surf', .3), cap('(dəniz)', '(the sea)', '(deniz)'), wait(2),
   title(4, 'İşıq sönmədi', 'The light did not go out', 'Işık sönmedi'), title(5, '23:16', '23:16', '23:16'),
  ],
 }
@@ -228,13 +228,23 @@ used = set()
 def own(w):
     if w[0] in GIVEN: used.add(w[0])
     return GIVEN.get(w[0], w)
+# The voice of a sentence is a file named after who says it and what: /Game/Genesis/Tale/N_<who>_<crc of the Azerbaijani>_AZ (Art/genesis/tale/*.flac). A sentence that is changed
+# has no voice until it is said anew, and is only written; one said in two places is recorded once. Three of Əli's are older than this story. --voices <file.json> writes the list for whoever records them.
+SAID = {'Odun at, ay kütbeyin. Nəylə yansın?': 'Self/no_fuel_2', 'Cərəyan yoxdur. Kabelə bax, Əli.': 'Self/lack_power_2', 'Hamısını birdən qoşdum. Bir generator da lazımdı.': 'Self/overload_1', 'Sahil dörd eşidir. Adım Əlidi.': 'Self/story_answer_1'}
+VOICES = {}
+def voice(who, w, where):
+    if who in ('', 'Cap', 'Knock'): return ''
+    name = SAID.get(w[0]) if who == 'Ali' else None
+    name = name or f'Tale/N_{who}_{zlib.crc32(w[0].encode("utf-8")):08x}'
+    VOICES.setdefault(name, {'file': name.split('/')[1] + '_AZ', 'folder': name.split('/')[0].lower(), 'who': who, 'az': w[0], 'en': w[1], 'tr': w[2], 'where': []})['where'].append(where)
+    return name
 def q(s): return 'TEXT("' + s.replace('\\', '\\\\').replace('"', '\\"') + '")'
 out = ['// Written by Tools/story_lines.py. Azerbaijani, English, Turkish. Do not edit.']
 for scene, parts in AIR.items():
     for n, (who, *w) in enumerate(parts):
         w = own(w)
         assert len(w) == 3, (scene, w)
-        out.append(f'\t{{{q(scene)},{q(f"{scene}.{n}")},{q(who)},false,0,{{{",".join(map(q, w))}}}}},')
+        out.append(f'\t{{{q(scene)},{q(voice(who, w, scene) or f"{scene}.{n}")},{q(who)},false,0,{{{",".join(map(q, w))}}}}},')
 (SRC / 'GenesisStory2316.inl').write_text('\n'.join(out) + '\n', encoding='utf-8')
 out, shots = ['// Written by Tools/story_lines.py. A scene is a row of beats: scene, kind, of (picture, sound or key), who, seconds, words. Do not edit.'], []
 for scene, beats in SCENES.items():
@@ -242,6 +252,7 @@ for scene, beats in SCENES.items():
         assert len(w) == 3, (scene, kind, w)
         w = own(w)
         if kind == 'Shot': shots.append((scene, of, long, w[0])); w = ('', '', '')
+        if kind in ('Line', 'Radio'): of = voice(who, w, scene + (', radio' if kind == 'Radio' else ''))
         out.append(f'\t{{{q(scene)},{q(kind)},{q(of)},{q(who)},{float(long)}f,{{{",".join(map(q, w))}}}}},')
 (SRC / 'GenesisScenes.inl').write_text('\n'.join(out) + '\n', encoding='utf-8')
 print(f'{sum(map(len, AIR.values()))} lines in {len(AIR)} talks, {sum(map(len, SCENES.values()))} beats in {len(SCENES)} scenes, {len(shots)} pictures')
@@ -249,3 +260,5 @@ if '--shots' in sys.argv:
     t = ['# Şəkillər və filmlər: oyunun gözlədiyi adlar', '', '| Ad | Səhnə | Ən azı, san | Nə görünür |', '| --- | --- | --- | --- |'] + [f'| {n} | {s} | {l:g} | {d} |' for s, n, l, d in shots]
     Path(sys.argv[sys.argv.index('--shots') + 1]).write_text('\n'.join(t) + '\n', encoding='utf-8')
 if '--left' in sys.argv: print('\n'.join(a for a in GIVEN if a not in used))
+if '--voices' in sys.argv:
+    Path(sys.argv[sys.argv.index('--voices') + 1]).write_text(json.dumps(list(VOICES.values()), ensure_ascii=False, indent=1) + '\n', encoding='utf-8')

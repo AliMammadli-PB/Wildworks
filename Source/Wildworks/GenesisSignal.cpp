@@ -31,6 +31,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/Paths.h"
 #include "Sound/SoundWave.h"
 #define GX(A,E,T) Home.Tr(TEXT(A),TEXT(E),TEXT(T))
 
@@ -66,7 +67,8 @@ bool FGXSignal::Once(const TCHAR* Step,const TCHAR* Scene)
 bool FGXSignal::Quiet() const {return Home.Voice<=0&&Home.ToastTime<=0&&Home.EraShow<=0&&!Home.IsModal()&&!Home.Frozen()&&CutFor<0&&Fell<=0;}
 void FGXSignal::Beep(const TCHAR* Name,float Loud,float High)
 {
-	if (auto* Wave=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/%s.%s"),Name,Name),nullptr,LOAD_NoWarn|LOAD_Quiet)) UGameplayStatics::PlaySound2D(C,Wave,Loud*WWFx,High);
+	const FString Of=Name,File=FPaths::GetCleanFilename(Of);
+	if (auto* Wave=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/%s%s.%s"),Of.Contains(TEXT("/"))?TEXT(""):TEXT("Genesis/"),Name,*File),nullptr,LOAD_NoWarn|LOAD_Quiet)) UGameplayStatics::PlaySound2D(C,Wave,Loud*WWFx,High);
 	else UE_LOG(LogTemp,Warning,TEXT("GENESIS story: no sound %s, run Tools/audio_import.py"),Name);
 }
 UAudioComponent* FGXSignal::Loop(const TCHAR* Name)

@@ -78,9 +78,24 @@ void FGXScene::Picture(const FString& Id)
 	}
 	if (!Now&&!Player) UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s: no picture %s"),*Name1,*Id);
 }
+void FGXScene::Silent() {if (Voice.IsValid()) Voice->FadeOut(.08f,0);Voice.Reset();}
+float FGXScene::Speak(const TCHAR* Id,const TCHAR* Who,bool bRadio)
+{
+	auto* Wave=FCString::Strlen(Id)?Home.Spoken(TEXT("Tale"),Id):nullptr;
+	if (!Wave) return 0;
+	const float Loud=WWScene::Is(Who,TEXT("Ali"))?UWWUserSettings::Get()->SelfVolume:WWTalk;
+	if (auto* Its=Loud>0?UGameplayStatics::CreateSound2D(C,Wave,Loud,1,0,nullptr,false,false):nullptr)
+	{
+		Its->bIsUISound=true; // the game stands still behind the scene
+		if (bRadio) {Its->SetLowPassFilterEnabled(true);Its->SetLowPassFilterFrequency(3200);}
+		Its->Play();Voice=Its;
+	}
+	return Wave->GetDuration();
+}
 void FGXScene::Next()
 {
 	using namespace WWScene;
+	Silent();
 	for (;;)
 	{
 		At++;Since=0;Held=0;bGrip=false;Pick=0;
@@ -101,6 +116,12 @@ void FGXScene::Next()
 			}
 			continue;
 		}
+		if (const bool bRadio=Is(B.Kind,TEXT("Radio"));bRadio||Is(B.Kind,TEXT("Line")))
+		{
+			const float Said=Speak(B.Of,B.Who,bRadio);
+			Long=Said>0?FMath::Max(Said+.55f,Read*.6f):Read+.35f;
+			return;
+		}
 		Long=Waits(B)?-1:Is(B.Kind,TEXT("Read"))?FMath::Max(B.Secs,GXBeatWords(B).IsEmpty()?0.f:Read):Is(B.Kind,TEXT("Wait"))||Is(B.Kind,TEXT("Title"))?B.Secs:Read+.35f;
 		return;
 	}
@@ -110,6 +131,7 @@ void FGXScene::Over()
 	const FString Done=Name1;
 	const int32 Chosen=Ended>0?int32(Ended)-1:0;
 	Name1.Reset();
+	Silent();
 	if (Around.IsValid()) Around->FadeOut(1.5f,0);
 	Around.Reset();
 	if (Player) Player->Close();

@@ -26,6 +26,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #define GX(A,E,T) Home.Tr(TEXT(A),TEXT(E),TEXT(T))
 void WWPuff(AActor* Owner,FVector At,FLinearColor Color,float Size,int32 Count,float Rise); // WWResourceNode.cpp
+TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix,int32 Count); // WWCharacter.cpp
 
 namespace WWTrail
 {
@@ -730,7 +731,7 @@ void FGXSignal::ReachUse(int32 What)
 			break;
 		case WWTrail::Vest: C->Sound(C->PickSounds,.6f);Done(TEXT("S.vest"));Home.Air(TEXT("s15.vest"));break;
 		case WWTrail::Canopy:
-			C->Sound(C->PickSounds,.5f);Done(TEXT("S.trail"));Home.Air(TEXT("s15.trail"));
+			if (const auto Cuts=WWLoadSounds(TEXT("cut_cloth"),3);Cuts.Num()) C->Sound(Cuts,.8f); else C->Sound(C->PickSounds,.5f);Done(TEXT("S.trail"));Home.Air(TEXT("s15.trail"));
 			Says(GX("Mayakdakı kimdir? Mayakın altını aç: 200 kW","Who is in the lighthouse? Open the way under it: 200 kW","Fenerdeki kim? Fenerin altını aç: 200 kW"),10);
 			break;
 		case WWTrail::Ship: C->Sound(C->PickSounds,.5f);Beep(TEXT("Signal_glass"),.35f);Done(TEXT("S.ship"));Home.Air(TEXT("s16.ship"));break;
@@ -742,7 +743,8 @@ void FGXSignal::ReachUse(int32 What)
 		{
 			const double H=Hours()-24.*Night();
 			if (H<WarnAt||H>24.6) {Beep(TEXT("Signal_relay"),.4f);Says(GX("Barmaqlıqda yazılıb: 22:55-də açılır","It is written on the grating: opens at 22:55","Parmaklıkta yazıyor: 22:55'te açılır"),7);break;}
-			C->Sound(C->ForgeSounds,.6f);C->Jolt(1.5f);
+			if (const auto Slides=WWLoadSounds(TEXT("gate_open"),1);Slides.Num()) C->Sound(Slides,.9f); else C->Sound(C->ForgeSounds,.6f);
+			C->Jolt(1.5f);
 			Home.SavePoint();Home.Checkpoint();Home.Save();
 			Home.Story->Play(TEXT("qulle"));
 			break;

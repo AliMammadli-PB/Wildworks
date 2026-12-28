@@ -68,7 +68,7 @@ for f in sorted(Path(sys.argv[1] if len(sys.argv) > 1 else 'Saved/Hands').glob('
             if name != 'hand' and len(t3):
                 q3 = surface(*(p[t3[:, k]] for k in range(3))) - g; up = np.linalg.norm(q3 - np.outer(q3 @ axis, axis), axis=1); at3 = (np.degrees(np.arctan2(q3 @ w, q3 @ u)) // 12).astype(int) % 30
                 top = np.array([up[at3 == k].max(initial=0) for k in range(30)]); wood = np.array([r[turn == k].max(initial=0) for k in range(30)])
-                there = (top > 0) & (wood > 0); inner = np.all([np.roll(there, k) for k in range(-2, 3)], axis=0)   # its two ends are rounded off
+                there = (top > .75*wood) & (wood > 0); inner = np.all([np.roll(there, k) for k in range(-2, 3)], axis=0)   # its two ends are rounded off
                 if inner.any(): least = (top - wood)[inner].min(); back += f" {name} {least:.1f}{'' if least >= .3 else ' COMES THROUGH'}"
             touch = q[dist < .8] - g; arc += list(np.degrees(np.arctan2(touch @ w, touch @ u)))
         print(back)

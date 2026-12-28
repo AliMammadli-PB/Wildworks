@@ -245,7 +245,8 @@ struct FGXShaftIn // that shaft in the frame of a grip
 static constexpr double AxeHeights[]={19,30,41},AxeStep=.2; // where the right hand is on it during a blow; radians between two turns
 static constexpr int AxeTurns=9;
 // Every finger bends as Wrap bends it, in the hand's own plane, until it lies on that shaft; the thumb goes round the other way, over the first finger. Slants: the hold's, right and left.
-static void WrapAxe(FGXBody& B,FVector2D Slants)
+// Flesh: from a finger's bone to its skin, cm.
+static void WrapAxe(FGXBody& B,FVector2D Slants,double Flesh)
 {
 	for(int Side=0;Side<2;Side++)
 	{
@@ -286,7 +287,7 @@ static void WrapAxe(FGXBody& B,FVector2D Slants)
 						const FVector Way=Q.RotateVector(Bone);
 						double Least=1e9;
 						for(int I=1;I<5;I++)Least=FMath::Min(Least,Wood.Off(From+Way*(I*.25)));
-						if(Bend&&Least<.85&&Least<Was)break;
+						if(Bend&&Least<Flesh&&Least<Was)break;
 						Best=Q;Was=Least;
 					}
 					const FTransform Set(Best,From,Now.GetScale3D());
@@ -300,7 +301,7 @@ static void WrapAxe(FGXBody& B,FVector2D Slants)
 			{
 				const FTransform Now=B.Fist[J[K]]*Up;
 				const FVector From=Now.GetTranslation(),Bone=Now.GetRotation().RotateVector(K<2?B.Fist[J[K+1]].GetTranslation():B.Fist[J[2]].GetTranslation()*.85);
-				const double Long=Bone.Size();
+				const double Long=Bone.Size(),Over1=1.4+1.6*(Flesh-.6)+(K?.2:0); // over the wood and the fingers that lie on it
 				const FVector Beside=Wood.Middle+Line*((From-Wood.Middle)|Line),East=(From-Beside).GetSafeNormal(),North=Line^East,Over=Beside+Line*(.12*Long);
 				FVector Aim=Bone;
 				for(int Step=1;Step<=100;Step++)
@@ -308,7 +309,7 @@ static void WrapAxe(FGXBody& B,FVector2D Slants)
 					const double Ang=(Side?-1.:1.)*FMath::DegreesToRadians(2.*Step);
 					const FVector Way=East*FMath::Cos(Ang)+North*FMath::Sin(Ang);
 					double Far=1;
-					for(int I=0;I<12;I++)Far+=1.4-Wood.Off(Over+Way*Far);
+					for(int I=0;I<12;I++)Far+=Over1-Wood.Off(Over+Way*Far);
 					Aim=Over+Way*Far-From;
 					if(Aim.Size()>=Long)break;
 				}
@@ -333,7 +334,7 @@ static FQuat OnAxe(const FGXBody& B,int Side,int Joint,double Height,double Turn
 
 /** The bones of a body as the clips move them: how it stands in the T pose, where its hands and fingers are, and how they close. Own: the clips' own mannequin.
 Lift: how much lower its neck is than the mannequin's, which the view was set up on. */
-TSharedPtr<FGXBody> UGenesisSession::BonesOf(USkeletalMesh* Skin,bool Own,float& Lift,FVector2D Slants)
+TSharedPtr<FGXBody> UGenesisSession::BonesOf(USkeletalMesh* Skin,bool Own,float& Lift,FVector2D Slants,float Flesh)
 {
 	auto Made=MakeShared<FGXBody>();
 	auto& B=*Made;
@@ -508,7 +509,7 @@ TSharedPtr<FGXBody> UGenesisSession::BonesOf(USkeletalMesh* Skin,bool Own,float&
 			B.WideGrip[I].SetRotation((Turn*B.Fist[I].GetRotation()).GetNormalized());
 		}
 	}
-	WrapAxe(B,Slants); // before Wrap: the thumb is taken from the clip's fist
+	WrapAxe(B,Slants,Flesh); // before Wrap: the thumb is taken from the clip's fist
 	Wrap(B,1.5f,B.Fist,FVector2D(1.85,0));
 	Wrap(B,1.5f,B.WideGrip,FVector2D(1.65,.30));
 	return Made;
@@ -529,7 +530,7 @@ void UGenesisSession::MakeBody()
 	if(!Skin)Skin=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/Arms/UAL2/UAL2/SkeletalMeshes/UAL2.UAL2"));
 	if(!Skin)return;
 	float Lift=0;
-	Rig=BonesOf(Skin,Own,Lift,GXAxeSlants());
+	Rig=BonesOf(Skin,Own,Lift,GXAxeSlants(),.85f); // in gloves
 	if(!Rig)return;
 	auto& B=*Rig;
 	const int N=B.Parent.Num();
@@ -1155,7 +1156,7 @@ void UGenesisSession::MateTick(float Dt)
 		auto* Look=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/People/GX_Mate.GX_Mate"),nullptr,LOAD_NoWarn|LOAD_Quiet);
 		float Lower=0;
 		TSharedPtr<FGXBody> Bones;
-		if (Look) Bones=BonesOf(Look,false,Lower,FVector2D(MateHoldOf("Axe").Slant));
+		if (Look) Bones=BonesOf(Look,false,Lower,FVector2D(MateHoldOf("Axe").Slant),.6f); // bare hands
 		USkinnedAsset* Wears=Shade->GetSkinnedAsset();
 		if (Bones) Wears=Look;
 		auto* A=C->GetWorld()->SpawnActor<AActor>();

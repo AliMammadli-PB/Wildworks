@@ -270,17 +270,18 @@ void UGenesisSession::Strike()
 	const int32 Steps=FMath::Clamp(FMath::CeilToInt32(Turn/FMath::DegreesToRadians(2.)),1,32);
 	const FVector Eye=Eye0;
 	FCollisionQueryParams Ask(NAME_None,true,C);
-	// Resolve an aimed trunk at the blade centre crossing. Grazes and
-    // off-centre hits still use the swept blade. Never aim through an obstruction.
+	// What the dot is on, near enough and with nothing before it, is what he strikes: at the blade centre crossing. The name under the dot promised it, and beside a
+	// small stone or a low heap of clay the pick's own path went by and gave nothing (372). Only without such a thing does the swept blade decide.
+	const bool bPick=S->Held=="Pick";
     FHitResult Aimed;
     AWWResourceNode* TrunkTarget=nullptr;
-    if(S->Held=="Axe" && EdgeAt<=.57f && !Now[1].IsZero())
+    if((bPick || S->Held=="Axe") && EdgeAt<=.57f && !Now[1].IsZero())
     {
         const FVector Forward=View.GetUnitAxis(EAxis::X);
         auto Finds=[&](const FVector& To,double Far){return C->GetWorld()->LineTraceSingleByChannel(Aimed,Eye,Eye+To*Far,ECC_Visibility,Ask);};
         bool bFound=Finds(Forward,T.Reach);
         // The dot is on a trunk, but higher than he reaches: the cut opens straight below it, as high as the axe comes, not where the blade passes a metre lower.
-        if(!bFound && Forward.Z>0 && Finds(Forward,T.Reach*2) && Cast<AWWResourceNode>(Aimed.GetActor()))
+        if(!bFound && !bPick && Forward.Z>0 && Finds(Forward,T.Reach*2) && Cast<AWWResourceNode>(Aimed.GetActor()))
             for(FRotator Lower=Forward.Rotation();!bFound && Lower.Pitch>0;)
             {
                 Lower.Pitch-=3;
@@ -289,7 +290,7 @@ void UGenesisSession::Strike()
         if(bFound)
         {
             auto* Node=Cast<AWWResourceNode>(Aimed.GetActor());
-            if(Node && !Node->bSpent && Node->RequiredTool==EWWTool::Axe && Aimed.Distance>=25)
+            if(Node && !Node->bSpent && Node->RequiredTool==(bPick?EWWTool::Pickaxe:EWWTool::Axe) && Aimed.Distance>=25)
                 TrunkTarget=Node;
         }
     }
@@ -315,7 +316,7 @@ void UGenesisSession::Strike()
 #endif
 			if(!bMet)continue;
 			if(!Cast<AWWResourceNode>(H.GetActor())&&!(S->Held=="Pick"&&TooBig(H.GetActor()))){Barred=H.GetActor();continue;} // a wall, a stone
-			if(TrunkTarget && H.GetActor()==TrunkTarget)continue;
+			if(TrunkTarget && (!bPick || H.GetActor()!=TrunkTarget))continue; // the point of the pick may meet it sooner
 			// The swing goes far round. A tree beside him is not what he aims at: the nearest bark within twenty degrees of the dot is.
 			if(const auto* Aside=Cast<AWWResourceNode>(H.GetActor());Aside&&Aside->RequiredTool==EWWTool::Axe&&(Dir|View.GetUnitAxis(EAxis::X))<.94){Barred=H.GetActor();continue;}
             if(H.Distance<Best.Distance){Best=H;Way=View.TransformVectorNoScale(Now[I]-Edge[I]).GetSafeNormal();}

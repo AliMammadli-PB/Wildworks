@@ -444,6 +444,13 @@ FString FGXSignal::NextStep() const
 	auto Of=[](float Now,float Need,const TCHAR* Unit){return FString::Printf(TEXT(".   %.0f / %.0f %s"),Now,Need,Unit);};
 	const FString Night1=Has(TEXT("S.auto"))?GX("23:16-nı gözlə. Radio özü işləyəcək","Wait for 23:16. The radio will run by itself","23:16'yı bekle. Radyo kendi çalışacak")
 		:GX("23:16-da radionun yanında ol, dəstəyi fırlat","At 23:16 be at the radio and turn its crank","23:16'da radyonun yanında ol, kolu çevir");
+	auto Waits=[this](const TCHAR* Kind) // the age this can first be built in, while it lies ahead
+	{
+		const auto* D=S->Def(Kind);
+		if (!D||D->Era<=S->Age()||D->Era>UGenesisSave::LastEra) return FString();
+		const auto& One=UGenesisSession::Eras()[D->Era];
+		return GX("Əvvəl bu dövrə çat: ","First reach this age: ","Önce şu çağa ulaş: ")+Home.Tr(One.Az,One.En,One.Turk);
+	};
 	if (Has(TEXT("S.stayed"))) return GX("Sahilə qayıt: hekayə orada gözləyir","Go back to the shore: the story waits there","Sahile dön: hikâye orada bekliyor")+Far;
 	if (Has(TEXT("S.lastfire")))
 	{
@@ -466,6 +473,7 @@ FString FGXSignal::NextStep() const
 	if (Has(TEXT("S.tape")))
 	{
 		if (!Due().IsNone()) return GX("Neft quyusu işləyir. 23:16-nı gözlə","The oil well runs. Wait for 23:16","Petrol kuyusu çalışıyor. 23:16'yı bekle");
+		if (const FString Age=Waits(TEXT("OilRig"));!Age.IsEmpty()) return GX("Mayaka 200 kW lazımdır. ","The lighthouse needs 200 kW. ","Fenere 200 kW gerek. ")+Age;
 		return GX("Mayaka 200 kW lazımdır. Əvvəl neft quyusunu işə sal","The lighthouse needs 200 kW. First start an oil well","Fenere 200 kW gerek. Önce petrol kuyusunu çalıştır")+Of(Total(),NeedOil,TEXT("kW"));
 	}
 	if (Has(TEXT("S.reader")))
@@ -478,6 +486,7 @@ FString FGXSignal::NextStep() const
 	if (Has(TEXT("S.ship"))||(Has(TEXT("S.trail"))&&!Has(TEXT("S.cold")))) return Night1;
 	if (Has(TEXT("S.trail")))
 	{
+		if (const FString Age=Waits(TEXT("Battery"));!Age.IsEmpty()&&!Has(TEXT("S.auto"))) return GX("Radioya batareya lazımdır. ","The radio needs a battery. ","Radyoya batarya gerek. ")+Age;
 		if (!Has(TEXT("S.auto"))) return GX("Radionun xəttinə batareya qoş ki, 23:16-da özü işləsin","Put a battery on the radio's line, so that it runs by itself at 23:16","Radyonun hattına batarya bağla, 23:16'da kendi çalışsın");
 		return GX("Antenanın göstərdiyi paslı gəmiyə get","Go to the rusty ship the antenna points to","Antenin gösterdiği paslı gemiye git")+Far;
 	}
@@ -485,6 +494,7 @@ FString FGXSignal::NextStep() const
 	if (Has(TEXT("S.antenna"))) return GX("Raufun səsi gələn yerə get","Go to where Rauf's voice comes from","Rauf'un sesinin geldiği yere git")+Far;
 	if (Has(TEXT("S.beds")))
 	{
+		if (const FString Age=Waits(TEXT("Antenna"));!Age.IsEmpty()&&!Stands("Antenna")) return GX("Raufu tapmağa antena lazımdır. ","Finding Rauf takes an antenna. ","Rauf'u bulmak için anten gerek. ")+Age;
 		if (!Stands("Antenna")) return GX("B: antena qur və onu 12 kW-lıq xəttə qoş","B: build an antenna and put it on a line of 12 kW","B: anten kur ve onu 12 kW'lık hatta bağla");
 		return GX("Antenaya 12 kW ver: külək generatoru qur","Give the antenna 12 kW: build a wind turbine","Antene 12 kW ver: rüzgâr türbini kur")+Of(Power(TEXT("Antenna")),NeedAntenna,TEXT("kW"));
 	}

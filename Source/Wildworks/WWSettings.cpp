@@ -630,8 +630,9 @@ void UWWUserSettings::Tally(int32 Gait)
 		for (int32 I = 0; I < Of.Num(); ++I) { All += Of[I]; Felt += Of[I] > 25; if (I >= Of.Num() - Slow) Worst += Of[I]; }
 		return FString::Printf(TEXT("%.0f fps, 1%% low %.0f, longest %.0f ms, %d of %d frames over 25 ms"), 1000 * Of.Num() / All, 1000 * Slow / Worst, Of.Last(), Felt, Of.Num());
 	};
-	WWNote(TEXT("WW minute: %s, card %.1f ms now, %.0f %% of %d lines, preset %d, DLSS %d, made-up frames %d, holds %d, screen %d Hz%s"),
-		*Say(Took), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), AdaptiveScale, DrawnLines(this), Eased < 0 ? PresetLevel(this) : Eased, DLSS, MadeHere(FrameGen), AdaptiveFPS, ScreenHz(), WWDiary::Where ? *(TEXT(" | ") + WWDiary::Where()) : TEXT(""));
+	static const auto* Most = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS")); // what holds now: these are the game's own frames, the made-up ones are not among them
+	WWNote(TEXT("WW minute: %s, card %.1f ms now, %.0f %% of %d lines, preset %d, DLSS %d, made-up frames %d, holds %d, limit %.0f, screen %d Hz%s"),
+		*Say(Took), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), AdaptiveScale, DrawnLines(this), Eased < 0 ? PresetLevel(this) : Eased, DLSS, MadeHere(FrameGen), AdaptiveFPS, Most ? Most->GetFloat() : -1.f, ScreenHz(), WWDiary::Where ? *(TEXT(" | ") + WWDiary::Where()) : TEXT(""));
 	for (int32 I = 0; I < int32(UE_ARRAY_COUNT(Called)); ++I)
 	{
 		FGait& One = Gaits[I];

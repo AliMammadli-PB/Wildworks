@@ -1147,6 +1147,7 @@ void AWWResourceNode::Release()
 	}
 	Log->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Log->SetMobility(EComponentMobility::Movable);
+	if (bCut) Log->bAffectDistanceFieldLighting = Log->bAffectDynamicIndirectLighting = Log->bVisibleInRayTracing = false; // its butt lies inside the whole trunk's body as well (137)
 	Body = NewObject<UCapsuleComponent>(this);
 	Body->SetCapsuleSize(Thick, Half);
 	Body->SetMobility(EComponentMobility::Movable);
@@ -1509,6 +1510,7 @@ UDynamicMeshComponent* AWWResourceNode::Wood(USceneComponent* On, UE::Geometry::
 	auto* F = NewObject<UDynamicMeshComponent>(this);
 	F->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	F->SetCastShadow(false);
+	F->bAffectDistanceFieldLighting = F->bAffectDynamicIndirectLighting = F->bVisibleInRayTracing = false;
 	F->SetupAttachment(On);
 	F->RegisterComponent();
 	F->SetMesh(MoveTemp(M));
@@ -1997,6 +1999,14 @@ void AWWResourceNode::Gash(const FWWCut& In, const FVector& P, float Rises)
 	if (!Keep(MoveTemp(G))) Paint(INDEX_NONE, FVector(P.X, P.Y, In.At.B + Over), Rises);
 }
 
+// Takes a mesh out of what Lumen's rays can meet. It is drawn and casts its shadow as before.
+static void WWOffRays(UStaticMeshComponent* M)
+{
+	if (!M) return;
+	M->bAffectDistanceFieldLighting = M->bAffectDynamicIndirectLighting = M->bVisibleInRayTracing = false;
+	M->MarkRenderStateDirty();
+}
+
 // The first blow: the bark goes over to its twin that can be cut.
 bool AWWResourceNode::Open()
 {
@@ -2015,6 +2025,9 @@ bool AWWResourceNode::Open()
 		Any = true;
 	}
 	if (!Any) { Heal(); Whole.Add(nullptr); return false; } // this kind of tree has no twin: the old painted mark stays in charge
+	// Lumen knows a trunk as one closed body: neither its distance field nor its ray tracing shape has the notch in it. The bared wood lies inside
+	// that body, so no light of the sky reached it, and on the side away from the sun the wound was black (137). A tree that is cut is left out of both.
+	WWOffRays(Mesh);
 	// Keep the original bark on screen while the renderer creates the masked
     // proxy. This temporary visual has no collision, navigation or gameplay role.
     if(!bSpent && HitsLeft>0 && GetNetMode()!=NM_DedicatedServer && Mesh->GetStaticMesh())
@@ -2027,6 +2040,7 @@ bool AWWResourceNode::Open()
         Bark->SetStaticMesh(Mesh->GetStaticMesh());
         Bark->SetupAttachment(Mesh);
         for(int32 I=0;I<Whole.Num();++I)if(Whole[I])Bark->SetMaterial(I,Whole[I]);
+        WWOffRays(Bark);
         Bark->RegisterComponent();
         FTimerHandle Timer;
         auto Ready=FTimerDelegate::CreateWeakLambda(Bark,[this,Bark,Start=GFrameCounter]()
@@ -2366,6 +2380,11 @@ void AWWResourceNode::Wound(const TArray<FVector>& Places, const TArray<int32>& 
 void AWWResourceNode::Heal()
 {
 	for (int32 I = 0; I < Whole.Num() && I < Mesh->GetNumMaterials(); I++) if (Whole[I]) Mesh->SetMaterial(I, Whole[I]);
+	if (const auto* Born = CutSkins.Num() ? Cast<UStaticMeshComponent>(Mesh->GetArchetype()) : nullptr) // whole again: Lumen may meet it as before (WWOffRays)
+	{
+		Mesh->bAffectDistanceFieldLighting = Born->bAffectDistanceFieldLighting; Mesh->bAffectDynamicIndirectLighting = Born->bAffectDynamicIndirectLighting; Mesh->bVisibleInRayTracing = Born->bVisibleInRayTracing;
+		Mesh->MarkRenderStateDirty();
+	}
 	Whole.Reset(); CutSkins.Reset(); CutSlots.Reset();
 	if (StumpTop) { StumpTop->DestroyComponent(); StumpTop = nullptr; }
 	if (bStump) // the trunk stands at its full height again

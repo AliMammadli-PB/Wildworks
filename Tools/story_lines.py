@@ -79,7 +79,7 @@ SCENES = {
   title(3.5, 'Sahil 4', 'Coast 4', 'Sahil 4'),
   LISTEN, line(A, 'Uşaqlıqdan belədir. Tək olanda iki dəfə döyürəm. Sükutdursa, oyağam. Üçüncü gəlirsə, ya yuxudayam, ya da tək deyiləm.', 'It has been so since I was a child. When I am alone I knock twice. If it stays silent, I am awake. If a third one comes, I am dreaming, or I am not alone.', 'Çocukluğumdan beri böyle. Yalnızken iki kez vururum. Sessizlikse uyanığım. Üçüncü gelirse ya rüyadayım ya da yalnız değilim.'),
   sound('Signal_drop', .7), cap('(damcı qaba düşür)', '(a drop falls into the bowl)', '(kaba bir damla düşüyor)'),
-  shot('H01b', 'Qapı açılıb, Nigar içəridədir: narıncı şərf, yağışdan islanmış saç. Əlində çaynik, Əliyə baxıb gülümsəyir. Çaydan buğ QALXMIR.', 5),
+  shot('H01b', 'Qapı açılıb, Nigar içəridədir: narıncı şərf, yağışdan islanmış saç. Əlində çaynik, Əliyə baxıb gülümsəyir. Çaydan buğ QALXMIR.', 5), wait(1.2),   # her hand and the kettle, before any words lie on them
   line(A, 'Salam. Mənim adım Əlidi. İllərdir burada, sahil dörd məntəqəsində işləyirəm. Dənizdən kim çağırsa, mən eşidirəm.', 'Hello. My name is Ali. I have worked here for years, at station Coast Four. Whoever calls from the sea, I hear them.', 'Merhaba. Benim adım Ali. Yıllardır burada, Sahil Dört istasyonunda çalışıyorum. Denizden kim çağırsa ben duyarım.'),
   line(A, 'Bu, Nigardı, mənim sevgilim.', 'This is Nigar, my love.', 'Bu, Nigar, benim sevgilim.'),
   line(N, 'Çayın soyuyub. Təzəsini qoyaram.', 'Your tea has gone cold. I will pour a fresh one.', 'Çayın soğumuş. Tazesini koyayım.'),

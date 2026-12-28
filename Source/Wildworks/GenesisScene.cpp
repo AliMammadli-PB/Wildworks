@@ -208,8 +208,11 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	auto Lay=[&](UTexture* T,float For,float Seen,bool bMoves)
 	{
 		if (!T||Seen<=0) return;
-		const float Wide=FMath::Max(W,1920.f)*(bMoves?1.f:1+.07f*(1-FMath::Exp(-For/18))),High=Wide*9/16;
-		H.DrawTexture(T,(W-Wide)*K/2,(1080-High)*K/2,Wide*K,High*K,0,0,1,1,FLinearColor(1,1,1,Seen),BLEND_Translucent);
+		const float Whole=FMath::Max(W,1920.f),More=bMoves?0.f:Whole*.05f*(1-FMath::Exp(-For/18)),Wide=Whole+More;
+		// It grows about its middle, but where something stands by an edge (the clock by the right one, the kettle in her hand and the glasses by the lower) that edge stays.
+		const FString Its=T->GetName();
+		const float AtX=Its==TEXT("Still_H04")||Its==TEXT("Still_H05a")?1.f:.5f,AtY=Its==TEXT("Still_H01b")||Its==TEXT("Still_H04")||Its.StartsWith(TEXT("Still_H05"))?1.f:.5f;
+		H.DrawTexture(T,((W-Whole)/2-More*AtX)*K,((1080-Whole*9/16)/2-More*9/16*AtY)*K,Wide*K,Wide*9/16*K,0,0,1,1,FLinearColor(1,1,1,Seen),BLEND_Translucent);
 	};
 	const float In=FMath::SmoothStep(0.f,1.f,Fade);
 	const bool bRuns=Player&&Film&&Player->IsReady()&&Player->GetTime().GetTotalSeconds()>.01;

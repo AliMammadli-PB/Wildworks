@@ -7,6 +7,7 @@
 	{TEXT("giris"),TEXT("Sound"),TEXT("Signal_drop"),TEXT(""),0.7f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("giris"),TEXT("Cap"),TEXT(""),TEXT(""),0.0f,{TEXT("(damcı qaba düşür)"),TEXT("(a drop falls into the bowl)"),TEXT("(kaba bir damla düşüyor)")}},
 	{TEXT("giris"),TEXT("Shot"),TEXT("H01b"),TEXT(""),5.0f,{TEXT(""),TEXT(""),TEXT("")}},
+	{TEXT("giris"),TEXT("Wait"),TEXT(""),TEXT(""),1.2f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("giris"),TEXT("Line"),TEXT(""),TEXT("Ali"),0.0f,{TEXT("Salam. Mənim adım Əlidi. İllərdir burada, sahil dörd məntəqəsində işləyirəm. Dənizdən kim çağırsa, mən eşidirəm."),TEXT("Hello. My name is Ali. I've worked here at Coast Four station for years. Whoever calls from the sea, I hear them."),TEXT("Merhaba. Benim adım Ali. Yıllardır burada, Sahil Dört istasyonunda çalışıyorum. Denizden kim çağırırsa ben duyarım.")}},
 	{TEXT("giris"),TEXT("Line"),TEXT(""),TEXT("Ali"),0.0f,{TEXT("Bu, Nigardı, mənim sevgilim."),TEXT("This is Nigar, my love."),TEXT("Bu Nigar, sevgilim.")}},
 	{TEXT("giris"),TEXT("Line"),TEXT(""),TEXT("Nigar"),0.0f,{TEXT("Çayın soyuyub. Təzəsini qoyaram."),TEXT("Your tea's gone cold. I'll make you a fresh one."),TEXT("Çayın soğumuş. Tazesini koyarım.")}},

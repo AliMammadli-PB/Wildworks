@@ -33,7 +33,7 @@ AIR = {
  's14.load': [(A, 'Hamısını birdən qoşdum. Bir generator da lazımdı.', 'I switched it all on at once. It needed one more generator.', 'Hepsini birden bağladım. Bir jeneratör daha lazımdı.')],
  's15.vest': [(A, 'Raufun jileti. Hələ yaşdır. Kəmərini kim belə sıxıb? Bu, ona dar olar.', 'Rauf\'s life vest. Still wet. Who pulled the straps this tight? It would not fit him.', 'Rauf\'un can yeleği. Hâlâ ıslak. Kayışını kim böyle sıkmış? Ona dar gelir.')],
  's15.trail': [(N, *HERE), (A, 'İzi suda bitir. Səsi isə hələ oradadır. Qapını içəridən kim bağlayıb?', 'Her tracks end in the water. Her voice is still in there. Who bolted the door from inside?', 'İzi suda bitiyor. Sesi ise hâlâ orada. Kapıyı içeriden kim kapattı?')],
- # On the long way back from the cloth, 350 m and 900 m from it. Not the script's: Kodlayan's own.
+ # On the long way back from the cloth, 350 m and 900 m from it. Kodlayan's own, taken into the script.
  's15.way1': [(A, 'Gələndə addımlarımı saymışdım. Qayıdanda biri artıq çıxır.', 'I counted my steps on the way here. Going back, there is one more.', 'Gelirken adımlarımı saymıştım. Dönerken bir fazla çıkıyor.')],
  's15.way2': [(A, 'Rauf olsaydı, indi "çay qoy" deyərdi.', 'If Rauf were here, he would say: put the tea on.', 'Rauf olsaydı şimdi "çay koy" derdi.')],
  's15.cold': [(R, 'Əlin yenə soyuqdu.', 'Your hand is cold again.', 'Elin yine soğuk.')],
@@ -186,7 +186,7 @@ SCENES = {
   shot('H26b_1', 'Çarpayının ayağında paslı lövhəcik “4”', 2), shot('H26b_2', 'Təmiz lövhəcik “Otaq 4”', 3),
   shot('H26d_1', 'Yeddi paslı çarpayı, divarda yeddi cizgi', 3.5), shot('H26d_2', 'Çarpayıdan asılan həkim vərəqi: “Hər axşam 23:16”, yeddi dolu sətir, qadın əli səkkizincini yazır', 10),  cap('(vərəq: “Oyatmaq üçün: tanış səslər və əşyalar. Hər axşam 23:16”)', '(the chart: “To wake him: familiar voices and things. Every evening, 23:16”)', '(çizelge: “Uyandırmak için: tanıdık sesler ve eşyalar. Her akşam 23:16”)'),
   shot('H26e_1', 'Radio və xışıltı', 2), shot('H26e_2', 'Ağ xalat, döş nişanı “Dr. İlkin”, telefonla danışır', 5.5), sound('Signal_alarm', .22),
-  shot('H26f_1', 'Fırlanan yeddinci lent', 2), shot('H26f_2', 'Maskanın altında tərpənən dodaqlar', 4.5),
+  shot('H26f_1', 'Fırlanan yeddinci lent', 2), shot('H26f_2', 'Maskanın altında tərpənən dodaqlar', 4.5), sound('Signal_steps', .5),   # her steps in the corridor: seven, and one more (s15.way1); her hands come with the last
   shot('H26g_1', 'Budaqdan asılan yaş jilet, sıxılmış kəmər', 2), shot('H26g_2', 'Dizinin üstündə jilet saxlayan qadın əlləri, narıncı şərf', 6),
   shot('H26h_1', 'Buzlu şüşədəki ovuc', 2), shot('H26h_2', 'Otaq qapısının şüşəsinə söykənən əl, narıncı şərf', 4.5),
   shot('H26i_1', 'Dənizi süpürən işıq', 2.5), shot('H26i_2', 'Divarda qəzet parçası, pəncərədən uzaqda mayakın işığı keçir', 6),  cap('(qəzet: “Köhnə mayak qəzadan sonra yenidən yandırıldı”)', '(the paper: “Old lighthouse lit again after the accident”)', '(gazete: “Eski fener kazadan sonra yeniden yakıldı”)'),

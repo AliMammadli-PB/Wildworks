@@ -476,6 +476,7 @@ M_DustPuff, M_Flame, M_Drop, M_Undone and M_Made are made by the script from its
 `Art/genesis/machine/Signal_*.flac`. The hiss, the alarm, the beep, the glass and the drop are made by the script and are our own. The knocks, the relay, the
 crank, the engine and the blow are cut from recordings already listed here, all CC0: `chess_put`, `build_set`, `tool_touch`, `chop_crack` and `gen_start`/`gen_stop`
 in `Art/audio/real`, `switch_01.ogg` and `slam_03.ogg` in `Art/audio/src/generator`.
+- `Signal_steps` (2026-12-28): made in the script from sines and filtered noise, no recording.
 
 ## The seven beds and the scratched wall of 23:16 (2026-12-27)
 `Art/genesis/found/GX_OldBedA|B|C.glb`, `GX_OldCup.glb`, `GX_ScratchWall.glb`, `GX_WallRubble.glb`: modelled and painted by scripts of our own. Their pictures start from photographs of

@@ -239,6 +239,7 @@
 	{TEXT("qulle"),TEXT("Sound"),TEXT("Signal_alarm"),TEXT(""),0.22f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("qulle"),TEXT("Shot"),TEXT("H26f_1"),TEXT(""),2.0f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("qulle"),TEXT("Shot"),TEXT("H26f_2"),TEXT(""),4.5f,{TEXT(""),TEXT(""),TEXT("")}},
+	{TEXT("qulle"),TEXT("Sound"),TEXT("Signal_steps"),TEXT(""),0.5f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("qulle"),TEXT("Shot"),TEXT("H26g_1"),TEXT(""),2.0f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("qulle"),TEXT("Shot"),TEXT("H26g_2"),TEXT(""),6.0f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("qulle"),TEXT("Shot"),TEXT("H26h_1"),TEXT(""),2.0f,{TEXT(""),TEXT(""),TEXT("")}},

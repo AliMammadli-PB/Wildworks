@@ -58,3 +58,16 @@ for i in range(36): # two turns of eighteen teeth, the hand heavier on the way d
     at = int((i + rng.uniform(-.06, .06)) * n / 36) % n; crank[at:at + len(teeth[0])] += teeth[i % 4] * (.6 + .3 * np.sin(2 * np.pi * i / 18)) * rng.uniform(.85, 1.1)
 crank[:R] += crank[n:]; whirr = cut(rng.standard_normal(n + R // 4), 160, 900); crank = crank[:n] + .05 * ring(whirr, n, R // 4) * (1 + .4 * np.sin(2 * np.pi * np.arange(n) / R))
 save('crank', crank, .55)
+# Soft shoes on the hard floor of a long corridor, coming nearer: seven steps, and when one thinks that was all, one more
+own = np.random.default_rng(8)
+def step(k):
+    heel = modes(.12, (104 + 5 * k, 1, .018, 0), (187 + 7 * k, .5, .012, .6)) + .5 * lay(.12, (0, cut(own.standard_normal(int(.03 * R)), 350, 2600) * np.exp(-np.arange(int(.03 * R)) / (.006 * R)), .5))
+    n = int(.11 * R); sole = cut(own.standard_normal(n), 900, 5200) * np.sin(np.pi * np.arange(n) / n) ** 2
+    return lay(.4, (0, heel, 1), (.085 + own.uniform(-.01, .01), sole, .07), (.13, modes(.08, (150, 1, .012, 0)), .3))
+n = int(1.1 * R); echo = cut(own.standard_normal(n), 180, 2400) * np.exp(-np.arange(n) / (.24 * R)); echo[:int(.02 * R)] = 0; echo /= np.sqrt((echo ** 2).sum())
+steps = np.zeros(int(6.6 * R)); at = .05
+for k in range(8):
+    near = k / 7; x = cut(step(own.uniform(-1, 1)), None, 900 + 5200 * near ** 1.5); far = np.convolve(x, echo)
+    x = lay(1.6, (0, x, .12 + .88 * near ** 1.6), (0, far, .30 + .12 * near)); i = int(at * R); steps[i:i + len(x)] += x[:len(steps) - i]
+    at += own.uniform(.57, .61) if k < 6 else 1.05
+save('steps', tail(steps, .5), .5)

@@ -45,6 +45,9 @@ def make(name, folder):
         m = m @ placed(j['nodes'][i]); where[i] = m
         for c in j['nodes'][i].get('children', ()): walk(c, m)
     for r in j['scenes'][j.get('scene', 0)]['nodes']: walk(r, np.eye(4))
+    for i in where:   # the radio's needle points at 2.316 MHz, as in every picture of the story
+        if j['nodes'][i].get('name') == 'GX_FieldRadio_Needle':
+            n = np.radians(18.7); where[i] = where[i] @ np.array([[np.cos(n), -np.sin(n), 0, 0], [np.sin(n), np.cos(n), 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])
     a = np.radians(turn); round1 = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])   # +Z of the file, its front, becomes +X
     zero = next((m[:3, 3] for i, m in where.items() if j['nodes'][i].get('name') == pivot), np.zeros(3))
     def keep(data, target=None):

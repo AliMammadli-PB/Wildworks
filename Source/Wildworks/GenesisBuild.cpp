@@ -331,7 +331,11 @@ void UGenesisSession::HangUp(FGXPickup& I,int32 Key)
 // Whose tree is felled comes down with it; the first blow of an axe shakes it loose too, or it would hang before the edge.
 void UGenesisSession::HangTick(const AActor* Shaken)
 {
+	// How each lies on the ground, and how high the end that was on the trunk: measured on the models. Bast hangs down and lies down; a twig stands out from
+	// the trunk, and tipped over like bast it went 80 cm into the ground, berries and all.
+	auto HowLies=[](FName K,double& Up1){Up1=K=="Fiber"?9:K=="Branch"?4:-5;return K=="Fiber"?-88.:K=="Leaf"?35.:40.;};
 	const double Now1=C->GetWorld()->GetTimeSeconds();
+	TArray<AActor*> Laid1;
 	bHangs=false;
 	for(auto& I:Items)if(!I.Fall.IsZero())
 	{
@@ -340,19 +344,27 @@ void UGenesisSession::HangTick(const AActor* Shaken)
 		{
 			if(I.Tree.IsValid()&&I.Tree.Get()!=Shaken&&!Cast<AWWResourceNode>(I.Tree.Get())->bSpent)continue;
 			I.Down=0;I.DownAt=Now1;
-			if(A)I.Hung=A->GetActorTransform();
+			if(A)
+			{
+				I.Hung=A->GetActorTransform();
+				if(const FVector Under=Land(I.Hung.GetLocation()+A->GetActorForwardVector().GetSafeNormal2D()*30);Under.Z>-1000000&&FMath::Abs(Under.Z-I.Hung.GetLocation().Z)<400)I.Fall=Under; // at the foot of its tree
+			}
 			UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing: what hung on %s lets go at %s (%s)"),*GetNameSafe(I.Tree.Get()),*I.Hung.GetLocation().ToCompactString(),*I.Kind.ToString());
 		}
-		const FVector Lies=I.Fall+FVector(0,0,6);
+		double Up1=0;
+		const double Tips=HowLies(I.Kind,Up1);
+		const FVector Lies=I.Fall+FVector(0,0,Up1);
 		const double Drop=FMath::Max(I.Hung.GetLocation().Z-Lies.Z,1.);
 		I.Down=A?FMath::Min(1.,490*FMath::Square(Now1-I.DownAt)/Drop):1; // free fall
 		if(A)A->SetActorLocationAndRotation(FMath::Lerp(I.Hung.GetLocation(),Lies,double(I.Down)),
-			FQuat::Slerp(I.Hung.GetRotation(),FRotator(-78,I.Hung.Rotator().Yaw,0).Quaternion(),I.Down));
+			FQuat::Slerp(I.Hung.GetRotation(),FRotator(Tips,I.Hung.Rotator().Yaw,0).Quaternion(),I.Down));
 		if(I.Down<1){bHangs=true;continue;}
 		if(A)Clatter(TEXT("chop_branch"),3,nullptr,0,Lies,.35f,1.25f,false);
-		UE_LOG(LogTemp,Verbose,TEXT("GENESIS swing: it lies at %s after %.1f s, the ground there at %.0f"),A?*A->GetActorLocation().ToCompactString():TEXT("-"),Now1-I.DownAt,Land(Lies).Z);
+		if(A&&I.Kind=="Berry")Laid1.Add(A);
+		UE_LOG(LogTemp,Display,TEXT("GENESIS swing: %s lies at %s after %.1f s, the ground there at %.0f"),*I.Kind.ToString(),A?*A->GetActorLocation().ToCompactString():TEXT("-"),Now1-I.DownAt,Land(Lies).Z);
 		I.Fall=FVector::ZeroVector;I.Down=-1;
 	}
+	for(AActor* A:Laid1)Tidy("Berry",A); // it is looked for by whoever is hungry
 }
 // Is the thing the player looks at plain ground (and not a building, a pickup, the station or a tree)?
 bool UGenesisSession::IsGround(const FHitResult& H) const

@@ -264,6 +264,7 @@ void AWWCharacter::BeginPlay()
 		for (const TCHAR* Gait : { TEXT("walk"), TEXT("run"), TEXT("jump") })
 			Steps.Add(*FString::Printf(TEXT("%s_%s"), Ground, Gait)).List = WWLoadSounds(*FString::Printf(TEXT("nox_%s_%s"), Ground, Gait), 8);
 	Steps.Add("brush").List = WWLoadSounds(TEXT("nox_brush"), 9);
+	Steps.Add("carpet").List = WWLoadSounds(TEXT("carpet"), 8); // the rug in his house (GenesisHome.cpp asks for it)
 	for (const FName Snow : { FName("snow_walk"), FName("snow_run") }) Steps.Add(Snow).List = WWLoadSounds(TEXT("snow_step"), 8);
 	Steps.Add("snow_jump").List = WWLoadSounds(TEXT("snow_fall"), 3);
 	SlideSounds = WWLoadSounds(TEXT("slide"), 4);

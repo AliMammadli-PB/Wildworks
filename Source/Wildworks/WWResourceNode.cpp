@@ -932,6 +932,11 @@ void AWWResourceNode::Grow()
 	Spine.Add(Next);
 }
 
+// The wood of the broad trees: trunk and limbs as straight round pieces in the tree's own centimetres.
+struct FWWWood { const TCHAR* Tree; double Low[3], High[3], Thick; };
+static const FWWWood WWWoods[] = {
+#include "WWLimbs.inl"
+};
 // It is as solid as it looks, all along the wood; each piece as soon as nobody stands in it.
 void AWWResourceNode::Harden()
 {
@@ -940,34 +945,64 @@ void AWWResourceNode::Harden()
 	if (Posts.IsEmpty())
 	{
 		if (Spine.IsEmpty()) return;
-		while (Spine.Num() < 10) Grow();
-		for (int32 I = 0; I + 1 < Spine.Num(); I++)
+		auto Solid = [&](const FVector& A, const FVector& B, double R, bool bButt)
 		{
-			const FVector A = T.TransformPosition(FVector(Spine[I])), B = T.TransformPosition(FVector(Spine[I + 1]));
-			const double R = (Spine[I].W + Spine[I + 1].W) / 2 * Wide;
-			if (R < 6) break; // the thin end is brushed aside
 			auto* P = NewObject<UCapsuleComponent>(this);
-			P->SetCapsuleSize(R, FMath::Max(FVector::Dist(A, B) / 2 + (I ? R : 0), R));
+			P->SetCapsuleSize(R, FMath::Max(FVector::Dist(A, B) / 2 + (bButt ? 0 : R), R));
 			P->SetMobility(EComponentMobility::Movable);
 			P->SetupAttachment(Body);
 			P->SetCollisionProfileName(TEXT("NoCollision"));
 			P->RegisterComponent();
 			P->SetWorldLocationAndRotation((A + B) / 2, FRotationMatrix::MakeFromZ(B - A).ToQuat());
 			Posts.Add(P);
+		};
+		// Where the limbs of its kind are known, each has a body of its own: the spine is one pole, and above the fork of an apple or a beech it lay in the air
+		// while one walked through the wood beside it (296).
+		const FString Its = FullMesh->GetName();
+		const double Sawn = Spine[0].Z;
+		bool bKnown = false;
+		for (const auto& W : WWWoods)
+		{
+			if (Its != W.Tree) continue;
+			bKnown = true;
+			FVector A(W.Low[0], W.Low[1], W.Low[2]), B(W.High[0], W.High[1], W.High[2]);
+			if (A.Z > B.Z) Swap(A, B);
+			if (B.Z < Sawn + 2 || W.Thick * Wide < 6) continue; // it stayed with the stump, or is brushed aside
+			const bool bButt = A.Z <= Sawn;
+			if (bButt) A = FMath::Lerp(A, B, (Sawn - A.Z) / (B.Z - A.Z));
+			Solid(T.TransformPosition(A), T.TransformPosition(B), W.Thick * Wide, bButt);
 		}
-		UE_LOG(LogTemp, Display, TEXT("GENESIS trunk lies: %d pieces, %.0f cm thick at the cut and %.0f at the end, bent %.0f cm from straight"), Posts.Num(), Spine[0].W * Wide * 2, Spine.Last().W * Wide * 2,
-			FMath::Sqrt(FMath::Square(Spine.Last().X - Spine[0].X) + FMath::Square(Spine.Last().Y - Spine[0].Y)) * Wide);
+		if (Posts.IsEmpty())
+		{
+			while (Spine.Num() < 10) Grow();
+			for (int32 I = 0; I + 1 < Spine.Num(); I++)
+			{
+				const double R = (Spine[I].W + Spine[I + 1].W) / 2 * Wide;
+				if (R < 6) break; // the thin end is brushed aside
+				Solid(T.TransformPosition(FVector(Spine[I])), T.TransformPosition(FVector(Spine[I + 1])), R, I == 0);
+			}
+		}
+		UE_LOG(LogTemp, Display, TEXT("GENESIS trunk lies: %s, %d pieces %s, %.0f cm thick at the cut"), *Its, Posts.Num(), bKnown ? TEXT("with its limbs") : TEXT("along its spine"), Spine[0].W * Wide * 2);
 	}
 	const auto* Near = Cast<ACharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
 	const FVector Man = Near ? Near->GetActorLocation() : FVector::ZeroVector;
 	const double Stout = Near ? Near->GetCapsuleComponent()->GetScaledCapsuleRadius() : 0, Tall = Near ? Near->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - Stout : 0;
-	for (auto& P : Posts)
+	auto Room = [&](const UCapsuleComponent* P) // between him and the wood
 	{
-		if (!P || P->GetCollisionEnabled() != ECollisionEnabled::NoCollision) continue;
+		if (!Near) return 1000.;
 		const FVector Run = P->GetUpVector() * (P->GetScaledCapsuleHalfHeight() - P->GetScaledCapsuleRadius() + .1f);
 		FVector X, Y;
 		FMath::SegmentDistToSegmentSafe(P->GetComponentLocation() - Run, P->GetComponentLocation() + Run, Man - FVector(0, 0, Tall + .1), Man + FVector(0, 0, Tall + .1), X, Y);
-		if (Near && FVector::Dist(X, Y) < P->GetScaledCapsuleRadius() + Stout + 3) continue;
+		return FVector::Dist(X, Y) - P->GetScaledCapsuleRadius() - Stout;
+	};
+	// The limbs wait till he is out of the crown: grown solid round him one after the other they would be a cage.
+	double Free = 1000;
+	auto Limb = [&](const UCapsuleComponent* P) { return P->GetScaledCapsuleRadius() < Spine[0].W * Wide * .6; };
+	for (const auto& P : Posts) if (P && P->GetCollisionEnabled() == ECollisionEnabled::NoCollision && Limb(P)) Free = FMath::Min(Free, Room(P));
+	for (auto& P : Posts)
+	{
+		if (!P || P->GetCollisionEnabled() != ECollisionEnabled::NoCollision) continue;
+		if (Room(P) < 3 || (Limb(P) && Free < 90)) continue;
 		P->SetCollisionObjectType(ECC_WorldDynamic);
 		P->SetCollisionResponseToAllChannels(ECR_Ignore);
 		P->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
@@ -975,8 +1010,8 @@ void AWWResourceNode::Harden()
 	}
 }
 
-// Only the trunk is as solid as it looks: a limb has no body of its own, and through the crown of a felled tree one walked as through air (296).
-// Now it holds whoever goes into it, the more the nearer he is to the wood, and it rustles as he works his way through.
+// What is thinner than an arm has no body of its own, and through the crown of a felled tree one walked as through air (296).
+// It holds whoever goes into it, the more the nearer he is to the wood, and it rustles as he works his way through.
 void AWWResourceNode::Tangle(const FVector& Up, float Dt)
 {
 	auto* Man = Cast<AWWCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));

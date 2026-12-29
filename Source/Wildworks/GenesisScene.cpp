@@ -369,7 +369,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	if (&B!=&Beats[At]) return; // the new beat is drawn from the next frame on
 
 	// A soft dark foot under the words, so that they are read over any picture.
-	const bool bFoot=Is(B.Kind,TEXT("Line"))||Is(B.Kind,TEXT("Radio"))||Is(B.Kind,TEXT("Cap"))||Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold"))||(Is(B.Kind,TEXT("Read"))&&!Words.IsEmpty());
+	const bool bFoot=Is(B.Kind,TEXT("Line"))||(Live()&&Is(B.Kind,TEXT("Title")))||Is(B.Kind,TEXT("Radio"))||Is(B.Kind,TEXT("Cap"))||Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold"))||(Is(B.Kind,TEXT("Read"))&&!Words.IsEmpty());
 	if (bFoot&&(Now||Player||Live())) for (int32 I=0;I<18;I++) P.Box(0,800+I*16,W,16,FLinearColor(0,0,0,.034f*(I+1)));
 	if (Since<Long||Long<0)
 	{
@@ -381,9 +381,9 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 		{
 			const float Seen=FMath::Min(FMath::Clamp(Since/.5f,0.f,1.f),FMath::Clamp((Long-Since)/.5f,0.f,1.f));
 			const TArray<FString> Rows=P.Lines(Words,Words.Len()<14?64.f:34.f,1300);
-			const float Px=Words.Len()<14?64:34;
-			if (Now||Player) P.Box(0,540-Rows.Num()*Px*.7f-46,W,Rows.Num()*Px*1.4f+92,FLinearColor(0,0,0,.5f*Seen));
-			for (int32 I=0;I<Rows.Num();I++) P.Write(Rows[I],W/2,540+(I-.5f*(Rows.Num()-1))*Px*1.4f,Px,FLinearColor(Text.R,Text.G,Text.B,Seen),TEXT("SemiBold"),1);
+			const float Px=Words.Len()<14?64:34,Mid=Live()?884:540; // played in its room it stands at the foot: in the middle it lay over his face
+			if (!Live()&&(Now||Player)) P.Box(0,Mid-Rows.Num()*Px*.7f-46,W,Rows.Num()*Px*1.4f+92,FLinearColor(0,0,0,.5f*Seen));
+			for (int32 I=0;I<Rows.Num();I++) P.Write(Rows[I],W/2,Mid+(I-.5f*(Rows.Num()-1))*Px*1.4f,Px,FLinearColor(Text.R,Text.G,Text.B,Seen),TEXT("SemiBold"),1);
 		}
 	}
 	if ((Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold")))&&!Words.IsEmpty()&&RapFor<0)

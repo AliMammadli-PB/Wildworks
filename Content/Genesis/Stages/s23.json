@@ -3,7 +3,7 @@
 "lens": 81.2,
 "clock": 0,
 "night": false,
-"worn": [["EliShade", "EliHere", ["Clock_Loop", "First", "First_Loop", "Held_Loop", "Open", "Over_Loop", "Push", "Second", "Second_Loop", "Third"]], ["RaufHair", "RaufHere", ["Clock_Loop", "First", "First_Loop", "Held_Loop", "Open", "Over_Loop", "Push", "Second", "Second_Loop", "Third"]]],
+"worn": [["EliShade", "EliHere", ["Clock_Loop", "First", "First_Loop", "Held_Loop", "Open", "Over_Loop", "Push", "Second", "Second_Loop", "Third"]], ["RaufHair", "RaufHere", ["Clock_Loop", "First", "First_Loop", "Held_Loop", "Open", "Over_Loop", "Push", "Second", "Second_Loop", "Third"]], ["RaufNape", "RaufHere", ["Clock_Loop", "First", "First_Loop", "Held_Loop", "Open", "Over_Loop", "Push", "Second", "Second_Loop", "Third"]]],
 "puts": [
   ["GX_s22_Sheet0", 0.0, 0.0, 0.0, 0],
   ["GX_s22_Sheet1", 0.0, 0.0, 0.0, 0],

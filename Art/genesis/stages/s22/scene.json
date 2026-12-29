@@ -134,5 +134,8 @@
   "cyl.068",
   "cyl.073",
   "lathe.006"
- ]
+ ],
+ "hug": {
+  "WRITING": "WALL"
+ }
 }

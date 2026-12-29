@@ -3,7 +3,8 @@
 "lens": 81.2,
 "clock": 0,
 "night": true,
-"worn": [],
+"worn": [["EliShade", "EliHere", ["Bed", "Bed_Loop", "Knock", "Silent"]]],
+"cuts": ["Empty"],
 "puts": [
   ["GX_s13b_Sheet0", 0.0, 0.0, 0.0, 0],
   ["GX_s13b_Sheet1", 0.0, 0.0, 0.0, 0],
@@ -40,8 +41,6 @@
   ["Silent", 8.63, "door_plank", 0.14, "eye"],
   ["Silent", 11.98, "door_latch", 0.4, "LEAF_EV"],
   ["Silent", 12.18, "door_creak", 0.44, "LEAF_EV"],
-  ["Silent", 15.33, "bowl_drop", 1.1, "evdrop"],
-  ["Silent", 17.05, "bowl_drop", 0.5, "evdrop"],
   ["Silent", 7.613, "step_wetwood", 0.54, "EliHere.ball_r"],
   ["Silent", 7.913, "step_wetwood", 0.54, "EliHere.ball_l"],
   ["Silent", 9.78, "step_wetwood", 0.42, "EliHere.ball_l"],
@@ -52,4 +51,6 @@
   ["Silent", 12.18, "step_wetwood", 0.5, "EliHere.ball_r"],
   ["Silent", 12.647, "step_wetwood", 0.53, "EliHere.ball_l"],
   ["Silent", 13.113, "step_wetwood", 0.54, "EliHere.ball_r"],
-  ["Silent", 13.58, "step_wetwood", 0.54, "EliHere.ball_l"]]}
+  ["Silent", 13.58, "step_wetwood", 0.54, "EliHere.ball_l"],
+  ["Empty", 1.48, "bowl_drop", 1.1, "evdrop"],
+  ["Empty", 3.2, "bowl_drop", 0.5, "evdrop"]]}

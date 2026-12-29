@@ -23,7 +23,12 @@
   },
   "Silent": {
    "from": 35.42,
-   "to": 54.9
+   "to": 49.2
+  },
+  "Empty": {
+   "from": 49.27,
+   "to": 54.9,
+   "cut": true
   },
   "Drop_Loop": {
    "sway": [

@@ -42,6 +42,13 @@ bool FGXScene::Play(const TCHAR* Name)
 	int32 First=INDEX_NONE;
 	for (int32 I=0;I<Many&&First<0;I++) if (Is(Beats[I].Scene,Name)) First=I;
 	if (First<0) return false;
+	// -gxfromshot=H07: one part of it to be looked at (Ali, 29 December: the plane), without what comes before. The sound that is around it goes with it.
+	static const FString From=[]{FString Shot;FParse::Value(FCommandLine::Get(),TEXT("gxfromshot="),Shot);return Shot;}();
+	for (int32 I=From.IsEmpty()?Many:First;I<Many&&Is(Beats[I].Scene,Name);I++) if (Is(Beats[I].Kind,TEXT("Shot"))&&From==Beats[I].Of)
+	{
+		First=I>0&&Is(Beats[I-1].Kind,TEXT("Around"))?I-1:I;
+		break;
+	}
 	static const bool bPressed=FParse::Param(FCommandLine::Get(),TEXT("gxsceneauto"));
 	bAuto|=bPressed;
 	Name1=Name;At=First-1;Drawn=0;bRaised=false;SkipFor=0;ShotFor=99;ShotLong=0;Raps=0;RapFor=-1;Pick=0;bWasDown=true;Ended=0;bWasHeld=false;

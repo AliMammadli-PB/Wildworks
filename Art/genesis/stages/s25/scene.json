@@ -11,7 +11,8 @@
   "GX_RoomPen",
   "GX_Radio",
   "GX_RadioCrank",
-  "GX_RoomChair"
+  "GX_RoomChair",
+  "GX_RoomBasin"
  ],
  "puts": [
   [
@@ -33,6 +34,13 @@
    2.33,
    -0.425,
    0.005,
+   0
+  ],
+  [
+   "GX_RoomBasin",
+   1.02,
+   -0.3,
+   0,
    0
   ]
  ],

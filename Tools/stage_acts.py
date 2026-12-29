@@ -275,14 +275,16 @@ def away(o, eye):   # far: from 40 m on, or wider than 60; parked: what others w
 def horizon(far, eye):   # the sky and what is far away, once all round from his eyes: a ball of 150 m that shines by itself
     import cv2; w = C.scene.world; keep = {x for o in far for x in kin(o)}
     if not far and not (w and w.node_tree and any(n.type == 'TEX_ENVIRONMENT' for n in w.node_tree.nodes)): return None
-    was = {o: o.hide_render for o in D.objects}; [setattr(o, 'hide_render', True) for o in was if o not in keep and o.type != 'LIGHT']
+    # what is near is only out of the lens, not gone: hide_render may be keyed and comes back with the next frame, and the walls must keep their lamps off the sea
+    smoke = lambda o: o.type in ('MESH', 'CURVE') and any(m and m.node_tree and any(n.type == 'OUTPUT_MATERIAL' and n.inputs['Volume'].is_linked for n in m.node_tree.nodes) for m in o.data.materials)
+    was = {o: (o.hide_render, o.visible_camera) for o in D.objects}; [setattr(o, 'visible_camera', False) for o in was if o not in keep and o.type != 'LIGHT']; [setattr(o, 'hide_render', True) for o in was if smoke(o)]
     s = C.scene; c = D.cameras.new('round'); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; c.clip_end = 9000; o = D.objects.new('round', c); s.collection.objects.link(o); s.camera = o; o.location = eye.tolist(); o.rotation_euler = (math.pi / 2, 0, 0); y = s.cycles; s.render.engine = 'CYCLES'; y.device = 'CPU'; y.use_denoising = True; y.max_bounces = 4; y.use_adaptive_sampling = True; y.adaptive_threshold = .03
     s.view_settings.view_transform = 'Raw'; s.view_settings.look = 'None'; s.view_settings.exposure = 0; s.view_settings.use_white_balance = False; s.render.use_compositing = False; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '16'; s.render.resolution_percentage = 100; s.render.use_motion_blur = False
     def shoot(name, wide, spp, part=None):
         s.render.resolution_x, s.render.resolution_y = wide, wide // 2; y.samples = spp; s.render.use_border = s.render.use_crop_to_border = bool(part)
         if part: s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = 0, 1, *part
-        s.render.filepath = str(TMP / f'{name}.exr'); bpy.ops.render.render(write_still=True); i = D.images.load(s.render.filepath); p = np.empty(i.size[0] * i.size[1] * 4, np.float32); i.pixels.foreach_get(p); return p.reshape(i.size[1], i.size[0], 4)[::-1, :, 2::-1]
-    W = 4096; all_ = cv2.resize(shoot('round', 1024, 16), (W, W // 2), interpolation=cv2.INTER_CUBIC); lo, hi = .5 - 15 / 180, .5 + 18 / 180; near = shoot('sharp', W, 12, (lo, hi)); y0 = round((1 - hi) * W / 2); h = near.shape[0]; k = np.minimum(1, np.minimum(np.arange(h), np.arange(h)[::-1]) / 60)[:, None, None].astype(np.float32); all_[y0:y0 + h] = near * k + all_[y0:y0 + h] * (1 - k)
+        s.render.filepath = str(TMP / f'{name}.exr'); bpy.ops.render.render(write_still=True); i = D.images.load(s.render.filepath); p = np.empty(i.size[0] * i.size[1] * 4, np.float32); i.pixels.foreach_get(p); p = np.clip(np.nan_to_num(p, nan=0, posinf=1e3), 0, 1e3); return p.reshape(i.size[1], i.size[0], 4)[::-1, :, 2::-1]
+    W = 4096; all_ = cv2.resize(shoot('round', 1024, 16), (W, W // 2), interpolation=cv2.INTER_LINEAR); lo, hi = .5 - 15 / 180, .5 + 18 / 180; near = shoot('sharp', W, 12, (lo, hi)); y0 = round((1 - hi) * W / 2); h = near.shape[0]; k = np.minimum(1, np.minimum(np.arange(h), np.arange(h)[::-1]) / 60)[:, None, None].astype(np.float32); all_[y0:y0 + h] = near * k + all_[y0:y0 + h] * (1 - k)
     top = max(1e-5, float(np.percentile(all_, 99.97))); all_ = np.clip(all_ / top, 0, 1); srgb = np.where(all_ < .0031308, all_ * 12.92, 1.055 * all_ ** (1 / 2.4) - .055); srgb += (np.random.default_rng(4).random(srgb.shape, np.float32) - .5) / 255; cv2.imwrite(str(TMP / 'far.png'), np.round(np.clip(srgb, 0, 1) * 255).astype(np.uint8)); print('   far away:', [x.name for x in far], 'brightest', round(top, 4), clock(), flush=True)
     q = D.materials.new('Night'); q.use_nodes = True; t = q.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0, 0, 0, 1); i = t.nodes.new('ShaderNodeTexImage'); i.image = D.images.load(str(TMP / 'far.png')); i.image.name = f'GX_{STAGE}_Far'; t.links.new(i.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = top
     nu, nv = 96, 48; v, f, uv = [], [], []
@@ -292,7 +294,7 @@ def horizon(far, eye):   # the sky and what is far away, once all round from his
         for k in range(nu): f.append((j * (nu + 1) + k, (j + 1) * (nu + 1) + k, (j + 1) * (nu + 1) + k + 1, j * (nu + 1) + k + 1)); uv += [(k / nu, j / nv), (k / nu, (j + 1) / nv), ((k + 1) / nu, (j + 1) / nv), ((k + 1) / nu, j / nv)]
     me = D.meshes.new(f'GX_{STAGE}_Far'); me.from_pydata(v, [], f); me.materials.append(q); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', np.array(uv, np.float32).ravel()); p = me.polygons[nu * nv // 2]
     if p.normal.dot(Vector(eye.tolist()) - p.center) < 0: me.flip_normals()
-    me.shade_smooth(); n = D.objects.new(me.name, me); C.scene.collection.objects.link(n); D.objects.remove(o); [setattr(o, 'hide_render', h) for o, h in was.items()]; s.camera = None; return n
+    me.shade_smooth(); n = D.objects.new(me.name, me); C.scene.collection.objects.link(n); D.objects.remove(o); [(setattr(o, 'hide_render', h), setattr(o, 'visible_camera', c)) for o, (h, c) in was.items()]; s.camera = None; return n
 def path():   # where his eyes go; by themselves, for with all the people in it every picture takes its time
     film(); eye = D.objects['CAM']; only([], eye, *(k.target for k in eye.constraints if getattr(k, 'target', None))); out = []
     for f in range(C.scene.frame_start, C.scene.frame_end + 1, 15): C.scene.frame_set(f); out.append(np.array(eye.matrix_world.translation))
@@ -306,7 +308,10 @@ def stand():
     at = C.scene.frame_current; eye = np.array(S.get('eye') or np.median(way, 0)); fixed = tops('SET'); of = S.get('set'); f = OUT / f'GX_{STAGE}.glb'; lens = D.objects['CAM'].data; looks['lens'] = round(math.degrees(2 * math.atan(lens.sensor_width / 2 / lens.lens)), 2)
     if of: there = json.loads(((OUT.parent / of / 'stage.json') if of[0] != '/' else R.ROOT / f'Content/Genesis/Stages{of}.json').read_text(encoding='utf-8'))['puts']; puts += [r for r in there if r[0].split('/')[-1] not in S.get('without', ())] + S.get('puts', []); fixed = [x for o in fixed for x in kin(o) if x.name in S.get('new', ())]
     goes = {x for t in tops('THINGS') for x in kin(t)}   # some films keep what moves in both lists
-    far = [] if of else [o for o in fixed if away(o, eye) == 'far']; near = [o for o in fixed if o not in far and not away(o, eye)]; ball = None if of else horizon(far, eye)
+    far = [] if of else [o for o in fixed if away(o, eye) == 'far']; near = [o for o in fixed if o not in far and not away(o, eye)]; ball = None
+    if not of:   # 'far': the second of the film whose sea and sky he sees through the open door
+        if 'far' in S: C.scene.frame_set(round(S['far'] * FPS))
+        ball = horizon(far, way[min(len(way) - 1, round(S['far'] * FPS / 15))] if 'far' in S else eye)
     brightest(); only([*near, *far], D.objects['CAM'], *([ball] if ball else [])); C.scene.frame_set(at)
     for o in near:
         g = o.get('gx'); M = o.matrix_world

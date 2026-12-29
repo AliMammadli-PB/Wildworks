@@ -17,8 +17,8 @@ rows, turn = [], lambda x, y, a: (x * math.cos(math.radians(a)) - y * math.sin(m
 def parts(f):   # a file of several meshes comes in as so many pieces
     if not (AT / f'{f}.glb').exists(): return [f]
     b = (AT / f'{f}.glb').read_bytes(); m = [n['name'] for n in json.loads(b[20:20 + struct.unpack('<I', b[12:16])[0]])['nodes'] if 'mesh' in n]; return m if len(m) > 1 else [f]
-def put(p):
-    if p['file'] in MOVES: return
+def put(p, rows=rows, moves=MOVES):
+    if p['file'] in moves: return
     x, y, z = p['pos']; yaw = p['yaw']
     if p['file'] == 'GX_FieldRadio':   # the game's own copy of it looks a quarter to the left, and its crank is a model by itself (Tools/story_models.py)
         yaw -= 90; dx, dy = turn(-.014, .126, yaw); rows.append((RADIO[0], x, y, z, yaw)); rows.append((RADIO[1], x + dx, y + dy, z + .085, yaw)); return
@@ -36,5 +36,6 @@ def tell(name, puts, lamps, cues, **more):
 tell('otaq', rows, [(*g[:9], 9, *g[9:]) for g in lamps], cues, ev=-5.9, white=3500, lens=81.2, clock=22 * 60 + 9, night=True)
 for f in sorted((ROOT / 'Art/genesis/stages').glob('*/stage.json')):
     s, a = json.loads(f.read_text(encoding='utf-8')), json.loads((f.parent / 'acts.json').read_text(encoding='utf-8'))
-    tell(f.parent.name, s['puts'], [(*l['pos'], l['watt'], l.get('kelvin') or 0, l['size'], *(l.get('to') or (0, 0, 0)), l.get('reach', 9), l.get('stays', False), l.get('shines', True)) for l in s['lights']],
+    mine = []; [put(dict(file=n, pos=(x, y, z), yaw=yaw), mine, ()) for n, x, y, z, yaw in s['puts']]
+    tell(f.parent.name, mine, [(*l['pos'], l['watt'], l.get('kelvin') or 0, l['size'], *(l.get('to') or (0, 0, 0)), l.get('reach', 9), l.get('stays', False), l.get('shines', True)) for l in s['lights']],
          [(act, t, s1, l1, b) for act, x in a['acts'].items() for s1, t, l1, b in x['sounds']], ev=s['ev'], white=s['white'], lens=s['lens'], clock=s.get('clock', 0), night=s.get('night', False), worn=s.get('worn', []))

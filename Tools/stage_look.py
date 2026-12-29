@@ -1,0 +1,54 @@
+"""What the game will show of a stage, before the game has it: puts the exported models, the lamps and the reel together again (Content/Genesis/Stages/<stage>.json and .reel, Art/genesis/room, Art/genesis/stages) and
+takes pictures through his eyes with Blender. What is wrong here is wrong in the export; the light is only near to the game's.
+  python3 Tools/stage_look.py <stage> <folder for the pictures> <act>:<second> [...] [w=640] [s=16]    (needs bpy)"""
+import json, math, sys
+from pathlib import Path
+import bpy, numpy as np
+from mathutils import Matrix, Vector
+sys.path.insert(0, str(Path(__file__).resolve().parent)); import reel
+stage, out, *more = sys.argv[1:]; ROOT = Path(__file__).resolve().parents[1]; ROOM = ROOT / 'Art/genesis/room'; OWN = ROOT / 'Art/genesis/stages' / stage; J = json.loads((ROOT / f'Content/Genesis/Stages/{stage}.json').read_text(encoding='utf-8')); A = reel.read(ROOT / f'Content/Genesis/Stages/{stage}.reel')
+opt = lambda k, d: int(next((m[2:] for m in more if m.startswith(k + '=')), d)); shots = [m.split(':') for m in more if ':' in m]; D, C = bpy.data, bpy.context; bpy.ops.wm.read_factory_settings(use_empty=True); S = C.scene; Path(out).mkdir(parents=True, exist_ok=True)
+def bring(f): old = set(D.objects); bpy.ops.import_scene.gltf(filepath=str(f)); C.view_layer.update(); return [o for o in D.objects if o not in old and 'Icosphere' not in o.name]
+models, lost = {}, []
+def piece(n):   # a mesh of the room's set by its name
+    if n.startswith('/'): return None
+    if n not in models:
+        f = next((f for f in (ROOM / f'{n}.glb', OWN / f'{n}.glb') if f.exists()), None) or next((f for f in [*sorted(ROOM.glob('GX_*.glb')), *sorted(OWN.glob('GX_*.glb'))] if n.startswith(f.stem)), None)
+        new = bring(f) if f else []; ms = [o for o in new if o.type == 'MESH']
+        for o in ms: models[n if len(ms) == 1 else o.name] = o; o['at'] = [v for r in o.matrix_world for v in r]
+        for o in new: o.hide_render = True
+    return models.get(n)
+for n, x, y, z, yaw in J['puts']:
+    m = piece(n)
+    if not m: lost.append(n); continue
+    o = D.objects.new(n, m.data); S.collection.objects.link(o); a = m['at']; o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix([a[i:i + 4] for i in range(0, 16, 4)])
+print('no model here for', sorted(set(lost)))
+for i, (x, y, z, watt, k, size, a, b, c, reach, stays, shines) in enumerate(J['lamps']):
+    l = D.lights.new(f'L{i}', 'AREA' if a or b or c else 'POINT'); l.energy = watt; o = D.objects.new(f'L{i}', l); S.collection.objects.link(o); o.location = x, y, z; o.visible_glossy = bool(shines)
+    if l.type == 'AREA': l.size = size; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((a, b, c)).to_track_quat('-Z', 'Y')
+    else: l.shadow_soft_size = size
+    if k > 0: l.use_temperature = True; l.temperature = k
+    elif k < 0: l.color = (1, .05, .02) if k < -1 else (.12, 1, .25)
+def rows(T, Q, Z):   # (bones) in centimetres of Unreal to matrices in Blender's space
+    x, y, z, w = Q.T; R_ = np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], 1).reshape(-1, 3, 3)
+    M = np.tile(np.eye(4), (len(T), 1, 1)); M[:, :3, :3] = R_ * Z[:, None, None]; M[:, :3, 3] = T / 100; return reel.SWAP @ M @ reel.SWAP
+class Body:
+    def __init__(s, name, of, acts):
+        f = OWN / 'Props.glb' if name == 'Things' and (OWN / 'Props.glb').exists() else ROOM / ('RoomProps.glb' if name == 'Things' else f'{name}.glb'); s.name, s.acts, s.of = name, acts, A[of]; _, s.up, rest = reel.bones(f); s.rest = np.array([reel.CONV.T @ m @ reel.CONV for m in rest]); new = bring(f); s.rig = next(o for o in new if o.type == 'ARMATURE'); s.mesh = [o for o in new if o.type == 'MESH']; s.all = s.mesh; s.now = None
+        if name.endswith('Shade'):
+            for o in s.mesh: o.visible_camera = False
+    def pose(s, act, sec):
+        names, _, acts = s.of; here = act in acts and (not s.acts or act in s.acts); [setattr(o, 'hide_render', not here) for o in s.mesh]; s.now = None
+        if not here: return
+        T, Q, Z, shapes = acts[act]; x = min(max(sec * 30, 0), len(T) - 1); i, j = int(x), min(int(x) + 1, len(T) - 1); t = x - i; q = Q[i] * (1 - t) + Q[j] * t * np.where((Q[i] * Q[j]).sum(-1, keepdims=True) < 0, -1, 1); q /= np.linalg.norm(q, axis=1, keepdims=True); L = rows(T[i] * (1 - t) + T[j] * t, q, Z[i] * (1 - t) + Z[j] * t); G = np.zeros((len(names), 4, 4))
+        for b, u in enumerate(s.up): G[b] = reel.CONV.T @ L[b] @ reel.CONV if u < 0 else G[u] @ (reel.CONV.T @ L[b] @ reel.CONV)
+        s.now = dict(zip(names, G)); bones = s.rig.data.bones; R0 = {n: np.array(bones[n].matrix_local) for n in names}; P = {n: G[b] @ np.linalg.inv(s.rest[b]) @ R0[n] for b, n in enumerate(names)}
+        for n in names: u = bones[n].parent; pb = s.rig.pose.bones[n]; l0, l1 = (np.linalg.inv(R0[u.name]) @ R0[n], np.linalg.inv(P[u.name]) @ P[n]) if u else (R0[n], P[n]); pb.matrix_basis = Matrix((np.linalg.inv(l0) @ l1).tolist())
+        for o in s.mesh:
+            for k in o.data.shape_keys.key_blocks[1:] if o.data.shape_keys else (): v = shapes.get(k.name); k.slider_min, k.slider_max = -5, 5; k.value = float(v[i] * (1 - t) + v[j] * t) if v is not None else 0
+bodies = [Body(n, n, None) for n in A] + [Body(n, of, acts) for n, of, *rest in J.get('worn', []) for acts in [rest[0] if rest else None]]
+cam = D.cameras.new('eye'); eye = D.objects.new('eye', cam); S.collection.objects.link(eye); S.camera = eye; cam.sensor_width = 36; cam.lens = 18 / math.tan(math.radians(J['lens'] / 2)); cam.clip_start = .02; eye.rotation_mode = 'QUATERNION'
+r = S.render; r.engine = 'CYCLES'; S.cycles.samples, S.cycles.use_denoising = opt('s', 16), True; r.resolution_x, r.resolution_y = opt('w', 640), opt('w', 640) * 9 // 16; r.image_settings.file_format = 'JPEG'; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = J['ev'] + 5.9 + .75; S.view_settings.use_white_balance = True; S.view_settings.white_balance_temperature = J['white']; r.use_persistent_data = True
+for act, sec in shots:
+    [b.pose(act, float(sec)) for b in bodies]; T = next(b.now for b in bodies if b.name == 'Things'); e, to, up = (T[k][:3, 3] for k in ('eye', 'eyeto', 'eyeup')); z = Vector(e - to).normalized(); x = Vector(up - e).cross(z).normalized(); eye.rotation_quaternion = Matrix((x, z.cross(x), z)).transposed().to_quaternion(); eye.location = e
+    r.filepath = str(Path(out).resolve() / f'{stage}_{act}_{sec}.jpg'); bpy.ops.render.render(write_still=True); print(r.filepath, [b.name for b in bodies if b.now], flush=True)

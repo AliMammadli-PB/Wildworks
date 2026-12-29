@@ -112,7 +112,7 @@ SCENES = {
   line(A, 'Burada bir qayda var: radio susmamalıdı. Radio enerji ilə yaşayır.', 'There is one rule here: the radio must not fall silent. The radio lives on power.', 'Burada bir kural var: telsiz susmamalı. Telsiz enerjiyle yaşar.'),
   shot('H04', 'Üçü bir masada: Əlinin gözü ilə, qarşıda Nigar və Cavidan, ortada üç stəkan çay (buğsuz). Pəncərənin qara şüşəsində masa əks olunur, Cavidanın yerində yalnız lampanın parıltısı.', 6), act('s4/Table', 'Empty_Loop', 1.4),   # he drinks nothing, puts his cap on and goes; his glass stays full
   line(N, 'Az qalıb, iyirmi səkkiz olursan.', 'Not long now, you will be twenty-eight.', 'Az kaldı, yirmi sekiz oluyorsun.'), on(5.9),
-  line(R, 'Tort mənim gəmimdə qalıb, yaddan çıxıb. Gətirirəm indi.', 'The cake is still on my boat, I forgot it. I will fetch it.', 'Pasta teknemde kalmış, unutmuşum. Getiriyorum şimdi.'), on(24.3),
+  line(R, 'Tort mənim gəmimdə qalıb, yaddan çıxıb. Gətirirəm indi.', 'The cake is still on my boat, I forgot it. I will fetch it.', 'Pasta teknemde kalmış, unutmuşum. Getiriyorum şimdi.'), on(23.55),
   line(A, 'Mənim ailəm elə bu ikisidi.', 'These two are my family.', 'Benim ailem işte bu ikisi.'),
   shot('H05a', 'Pəncərədən gecə dənizi: Cavidanın kiçik qayığı fənərlə qaranlığa uzaqlaşır, bortunda turbin nişanı. Ön planda masada dolu qalan stəkan.', 5), act('s4/Boat', 'Sea_Loop', -1), wait(2),
   black(.4), around('Audio/rain_roof', .24), # the desk at 23:16, Rauf's glass where he left it; on the wall as many scratches as days (acilis.py of the opening film draws them)

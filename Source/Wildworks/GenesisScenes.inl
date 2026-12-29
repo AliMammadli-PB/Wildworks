@@ -58,7 +58,7 @@
 	{TEXT("giris"),TEXT("Line"),TEXT("Tale/N_Nigar_ed26a810"),TEXT("Nigar"),0.0f,{TEXT("Az qalıb, iyirmi səkkiz olursan."),TEXT("Not long now, you're turning twenty-eight."),TEXT("Az kaldı, yirmi sekiz oluyorsun.")}},
 	{TEXT("giris"),TEXT("Act"),TEXT(""),TEXT("@"),5.9f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("giris"),TEXT("Line"),TEXT("Tale/N_Rauf_ad8448f1"),TEXT("Rauf"),0.0f,{TEXT("Tort mənim gəmimdə qalıb, yaddan çıxıb. Gətirirəm indi."),TEXT("I left the cake on my boat, forgot all about it. I'll go get it."),TEXT("Pasta benim teknede kalmış, unutmuşum. Şimdi getiriyorum.")}},
-	{TEXT("giris"),TEXT("Act"),TEXT(""),TEXT("@"),24.3f,{TEXT(""),TEXT(""),TEXT("")}},
+	{TEXT("giris"),TEXT("Act"),TEXT(""),TEXT("@"),23.55f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("giris"),TEXT("Line"),TEXT("Tale/N_Ali_08294045"),TEXT("Ali"),0.0f,{TEXT("Mənim ailəm elə bu ikisidi."),TEXT("These two are my family."),TEXT("Benim ailem işte bu ikisi.")}},
 	{TEXT("giris"),TEXT("Shot"),TEXT("H05a"),TEXT(""),5.0f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("giris"),TEXT("Act"),TEXT("s4/Boat"),TEXT("Sea_Loop"),-1.0f,{TEXT(""),TEXT(""),TEXT("")}},

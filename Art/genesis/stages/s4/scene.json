@@ -18,23 +18,23 @@
  "acts": {
   "Table": {
    "from": 0,
-   "to": 27.3
+   "to": 26.55
   },
   "Empty_Loop": {
    "sway": [
+    25.75,
     26.5,
-    27.25,
     5
    ]
   },
   "Boat": {
-   "from": 27.35,
-   "to": 38.2
+   "from": 26.6,
+   "to": 37.45
   },
   "Sea_Loop": {
    "sway": [
-    37.4,
-    38.3,
+    36.65,
+    37.55,
     5
    ]
   }
@@ -84,61 +84,61 @@
   ],
   [
    "tool_touch",
-   17.32,
+   16.57,
    0.28,
    "leaf"
   ],
   [
    "door_rain",
-   17.75,
+   17.0,
    0.8,
    "leaf"
   ],
   [
    "door_latch",
-   17.78,
+   17.03,
    0.7,
    "leaf"
   ],
   [
    "door_creak",
-   18.05,
+   17.3,
    0.44,
    "leaf"
   ],
   [
    "door_creak",
-   20.95,
+   20.2,
    0.28,
    "leaf"
   ],
   [
    "door_shut2",
-   23.0,
+   22.25,
    0.99,
    "leaf"
   ],
   [
    "door_plank",
-   23.01,
+   22.26,
    0.31,
    "leaf"
   ],
   [
    "boat_leaves",
-   27.55,
+   26.8,
    0.7,
    "qayiq_cavidan"
   ],
   [
    "cloth_move",
-   27.65,
+   26.9,
    0.28,
    "eye"
   ],
   [
    "door_plank",
-   27.8,
+   27.05,
    0.14,
    "RaufHere.pelvis"
   ]

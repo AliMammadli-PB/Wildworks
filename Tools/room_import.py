@@ -2,7 +2,7 @@
   <Body>.glb (NigarHere, EliHere, EliShade, RaufHere, RaufCap, RaufHair, RoomProps)  bodies of bones: /Game/Genesis/Room/<Body>. How they move does not come in: the game reads it from Content/Genesis/Stages (Tools/reel.py)
   GX_Room*.glb                                          what stands still: /Game/Genesis/Room/Set/GX_Room*; a file of several meshes (GX_RoomShell, Tools/room_split.py) gives one of each, by its own name
   Art/genesis/stages/<stage>/Props.glb and GX_*.glb     the things that move on another scene's stage, /Game/Genesis/Room/<stage>/Props, and what stands still there, /Game/Genesis/Room/Set/GX_*
-Every slot gets an instance of a material by its name: glass, tea (what is poured), strands of hair (Tel), the night and the rain outside (Tools/room_night.py), and all the rest by its four pictures. -wwonly=<name> brings in one alone.
+Every slot gets an instance of a material by its name: glass, tea (what is poured), strands of hair (Tel), the night and the rain outside (Tools/room_night.py), and all the rest by its four pictures. -wwonly=<name>,<stage>,... brings in these alone.
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/room_import.py -unattended -RenderOffscreen -nosound"""
 import json, struct, sys
 import unreal as u
@@ -15,7 +15,7 @@ lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHe
 reg, sms = u.AssetRegistryHelpers.get_asset_registry(), u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
 S, P, G = u.MaterialSamplerType, u.MaterialProperty, '/InterchangeAssets/gltf/Textures'
 PLAIN = dict(Colour=f'{G}/T_White_srgb', Shines=f'{G}/T_White_srgb', Normals=f'{G}/T_Generic_N', Shine=f'{G}/T_White_Linear')
-only = next((w.split('=', 1)[1] for w in u.SystemLibrary.get_command_line().split() if w.startswith('-wwonly=')), '')
+only = {x for w in u.SystemLibrary.get_command_line().split() if w.startswith('-wwonly=') for x in w.split('=', 1)[1].split(',')}
 
 def fresh(name):
     at = f'{DEST}/{name}'
@@ -122,7 +122,7 @@ def dress(short, slots, info, pics):   # an instance for every slot
 n = 0
 for f in sorted(SRC.glob('*.glb')) + sorted((SRC.parent / 'stages').glob('*/*.glb')):
     name = f.stem.removeprefix('GX_') if f.stem.removeprefix('GX_') in BODIES else f.stem; stage = f'{f.parent.name}/' if f.parent != SRC else ''; body = name in BODIES
-    if only and only not in (name, stage + name, stage.strip('/')): continue
+    if only and not only & {name, stage + name, stage.strip('/')}: continue
     if body: name = stage + name
     assert f.stat().st_size > 1000, f'{f.name} is only a pointer: git lfs pull'
     info, shapes, parts = read(f); raw = f'{DEST}/Raw/{name}'; parts = [name] if body or len(parts) < 2 else parts

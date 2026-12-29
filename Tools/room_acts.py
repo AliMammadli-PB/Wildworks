@@ -1,4 +1,4 @@
-"""A scene that was moved in Blender (design: otaq-oyun/insanlar/sehne-1, scene.py, its second version: s1_v2) to what the game plays (FGXRoom): Art/genesis/room/NigarHere.glb and EliHere.glb, bodies of 65 bones
+"""A scene that was moved in Blender (design: otaq-oyun/insanlar/sehne-1, scene.py, its fourth version: s1_v4) to what the game plays (FGXRoom): Art/genesis/room/NigarHere.glb and EliHere.glb, bodies of 65 bones
 with their paint baked, and all the faces they can make (bodies.json); RoomProps.glb, the things they touch, each a bone at the room's zero, the tea and its falls as shapes; how all of them move in the ACTS, cut from the one long film
 so that they can wait for the player: Content/Genesis/Stages/otaq.reel (Tools/reel.py); and acts.json: how long each is, what sounds when, and how the film was lit (then: Tools/room_set.py).
   python3 Tools/room_acts.py <s1.blend> <GX_RoomProps.glb> <scratch folder> [bodies [<body>]] [props] [acts]    (needs bpy; no word: all three in turn)
@@ -10,7 +10,7 @@ from mathutils import Matrix, Quaternion, Vector
 from bpy_extras import anim_utils
 FILM, THINGS, TMP = map(Path, sys.argv[1:4]); DO = sys.argv[4:] or ['bodies', 'props', 'acts']; ROOT = Path(__file__).resolve().parents[1]; OUT = ROOT / 'Art/genesis/room'; D = bpy.data; C = bpy.context; FPS = 30
 # ---- the film's clock, in seconds (OYUNA.md beside it)
-KNOCK, DOOR, HERE, SAYS, HANDS, TAP, END = 5.0, 16.35, 26.9, 27.34, 28.58, 41.29, 49.1
+KNOCK, DOOR, HERE, SAYS, HANDS, TAP, END = 5.0, 16.35, 26.9, 27.34, 27.85, 41.64, 50.0
 sway = lambda a, b, long: (lambda t: a + (b - a) * (.5 - .5 * math.cos(2 * math.pi * t / long)))   # there and back, softly: a wait without a seam
 def ease(a, b, t0, long):   # goes with the film from a, and has come to rest at b when long is over
     return lambda t: a + (b - a) * (lambda u: u * u * (3 - 2 * u))(min(1., max(0., (t - t0) / long))) if t > t0 else a
@@ -21,10 +21,10 @@ ACTS = {
     'Quiet_Loop': (5., sway(15.9, 15.2, 5.), None, None),
     'Enter': (HERE - DOOR + .75, *[lambda t: DOOR - .75 + t] * 3),
     'Here_Loop': (5., *[sway(HERE, 26.2, 5.)] * 3),
-    'Ask': (2.9, lambda t: min(HERE + t, 28.5), lambda t: 26.9 + 2.3 * math.sin(min(1., t / 2.9) * math.pi / 2) if t < 2.9 else 29.2, lambda t: HERE + .24 + t),
-    'Ask_Loop': (5., sway(28.5, 28.58, 5.), sway(28.95, 29.2, 5.), sway(29.95, 30.05, 5.)),
-    'Give': (END - HANDS, lambda t: HANDS + t, lambda t: max(29.2, HANDS + t), lambda t: max(30.05, HANDS + t)),
-    'After_Loop': (6., *[sway(END, 48.3, 6.)] * 3),
+    'Ask': (2.9, lambda t: min(HERE + t, 27.8), lambda t: min(HERE + t, 29.1), lambda t: HERE + .24 + t),
+    'Ask_Loop': (5., sway(27.8, 27.1, 5.), sway(29.1, 28.2, 5.), sway(29.95, 30.05, 5.)),
+    'Give': (END - HANDS, lambda t: HANDS + t, lambda t: HANDS + t, lambda t: max(30.05, HANDS + t)),
+    'After_Loop': (6., *[sway(END, 48.9, 6.)] * 3),
 }
 # body: whose bones, what is on them, then the strands of hair. EliShade: his head, which only throws a shadow, for he is the eye
 WHO = {'NigarHere': ('Nigar', ('Nigar', 'NigarDirnaq', 'NigarSerf'), 'NigarTel', 'NigarYasDest'), 'EliHere': ('Eli', ('Eli', 'EliDirnaq', 'EliGloves', 'EliJacket', 'EliYaxa', 'EliSap')), 'EliShade': ('Eli', ('Eli_bas', 'EliJacket_bas'), 'EliTel'),
@@ -283,11 +283,11 @@ def between(M, x):   # the frames M (n, j, 4, 4) at a broken moment x of the fil
     x = np.clip(np.asarray(x, float), 0, len(M) - 1); i = np.floor(x).astype(int); k = np.minimum(i + 1, len(M) - 1); t = (x - i)[:, None, None, None]; R = M[i] * (1 - t) + M[k] * t; u, _, v = np.linalg.svd(R[..., :3, :3]); R[..., :3, :3] = u @ v; return R   # two neighbours are close enough for that
 # sound, when in the film, how loud, from where (a bone of the things, or NigarHere.<bone>)
 def heard():
-    D_, A, B = DOOR, 28.64, 29.99; S = 'NigarHere.ball_%s'; pl = dict(r=(D_ + .44, D_ + 1.66, D_ + 2.76), l=(D_ + 1.08, D_ + 2.20))
-    return [('step_wetwood', D_ - .72, .30, S % 'r'), ('step_wetwood', D_ - .18, .42, S % 'l'), ('door_latch', D_ - .06, .55, 'door'), ('door_creak', D_ + .20, .40, 'door'), ('door_creak', D_ + 2.8, .16, 'door'), ('door_shut2', D_ + 3.92, .80, 'door'), ('door_plank', D_ + 4.03, .25, 'door'),
-            *[('step_wetwood', t, v, S % f) for f, t, v in (('r', D_ + .45, .60), ('l', D_ + 1.09, .60), ('r', D_ + 1.67, .55), ('l', D_ + 2.21, .50), ('r', D_ + 2.77, .40))], ('cloth_move', D_ + 1.5, .15, 'NigarHere.spine_03'), ('kettle_put', D_ + 4.29, .50, 'kettle'),
-            ('cloth_move', 4.45, .20, 'eye'), ('cloth_move', 10.6, .18, 'eye'), ('glass_put', A + .52, .15, 'glass'), ('glass_put', B - .06, .35, 'glass'), ('cloth_move', B + .33, .22, 'NigarHere.spine_03'), ('tea_pour', B + 1.60, .32, 'glass'), ('glass_put', B + 3.53, .45, 'glass'),
-            ('kettle_lift', B + 3.98, .30, 'kettle'), ('tea_pour', B + 5.35, .75, 'glass'), ('kettle_put', B + 8.08, .45, 'kettle'), ('tea_stir', B + 9.70, .60, 'spoon'), ('glass_put', B + 12.24, .16, 'spoon'), ('glass_put', B + 12.80, .13, 'glass'), ('glass_put', B + 13.68, .38, 'glass'), ('cloth_move', 44.39, .20, 'eye'), ('cloth_move', 46.94, .18, 'eye')]
+    D_ = DOOR; S = 'NigarHere.ball_%s'
+    return [('step_wetwood', D_ - .72, .30, S % 'r'), ('step_wetwood', D_ - .18, .42, S % 'l'), ('door_latch', D_ - .06, .55, 'door'), ('door_creak', D_ + .20, .40, 'door'), ('door_creak', 19.31, .16, 'door'), ('door_shut2', 20.87, .80, 'door'), ('door_plank', 20.98, .25, 'door'),
+            *[('step_wetwood', t, v, S % f) for f, t, v in (('r', 17.23, .60), ('l', 17.70, .55), ('r', 19.00, .55), ('l', 19.53, .55), ('r', 20.10, .50), ('l', 20.63, .45), ('r', 21.13, .35))], ('cloth_move', 17.75, .22, 'NigarHere.spine_03'), ('kettle_put', 21.90, .50, 'kettle'),
+            ('cloth_move', 4.15, .20, 'eye'), ('cloth_move', 10.1, .18, 'eye'), ('cloth_move', 27.95, .16, 'eye'), ('glass_put', 29.19, .15, 'glass'), ('cloth_move', 29.60, .16, 'NigarHere.spine_03'), ('cloth_move', 30.45, .20, 'NigarHere.spine_03'), ('tea_pour', 31.30, .32, 'glass'), ('glass_put', 33.54, .45, 'glass'),
+            ('kettle_lift', 34.34, .30, 'kettle'), ('tea_pour', 35.69, .75, 'glass'), ('kettle_put', 38.44, .45, 'kettle'), ('tea_stir', 40.04, .60, 'spoon'), ('glass_put', 42.59, .16, 'spoon'), ('glass_put', 43.34, .13, 'glass'), ('cloth_move', 43.70, .18, 'NigarHere.spine_03'), ('cloth_move', 44.10, .20, 'eye'), ('cloth_move', 47.65, .18, 'eye')]
 
 def acts():
     P, F = poses(HERE_ALL); W = np.load(TMP / 'ways.npz'); F['RoomProps'] = dict(np.load(TMP / 'RoomProps.npz')); at = {k[3:]: W[k] for k in W if k.startswith('at_')}; home = {k: W[f'rest_{k}'] for k in at}; seen = {k[5:]: W[k] for k in W if k.startswith('seen_')}; first = int(seen['kettle'].argmax()); said = {}; moved = {n: {} for n in (*HERE_ALL, 'RoomProps')}; blink = lambda t, at_: np.clip(1 - np.abs(t - at_) / .085, 0, 1)
@@ -303,7 +303,7 @@ def acts():
                 for k in ('blinkL', 'blinkR'): out[k] = np.maximum(out[k], np.maximum(blink(t, 1.7), blink(t, long - 1.1)))
             said[act]['curves'][name] = out
         said[act]['curves']['RoomProps'] = {k: np.interp(x, np.arange(len(v)), v) for k, v in F['RoomProps'].items()}; T = {}
-        tint = np.clip((x / FPS - 31.84) / 1.3, 0, 1); tint = tint * tint * (3 - 2 * tint)   # the cold tea in the water of the basin: no shape, the game reads it for the water's colour
+        tint = np.clip((x / FPS - 31.45) / 1.1, 0, 1); tint = tint * tint * (3 - 2 * tint)   # the cold tea in the water of the basin: no shape, the game reads it for the water's colour
         if tint.max() > 0: said[act]['curves']['RoomProps']['_water'] = tint
         for b, M in at.items():
             back = np.linalg.inv(home[b]); y = x if b != 'kettle' else np.maximum(x, first); size = np.where(seen[b][np.clip(np.round(x).astype(int), 0, len(seen[b]) - 1)], 1., .001) if b in seen else None

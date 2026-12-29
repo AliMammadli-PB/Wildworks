@@ -109,7 +109,7 @@ void FGXSignal::DreamTick(float Dt)
 	if ((DreamDrop-=Dt)<0&&DreamPart!=Fades) {DreamDrop=FMath::FRandRange(2.8f,5.5f);Beep(TEXT("Signal_drop"),.09f,FMath::FRandRange(.9f,1.1f));} // it drips from him
 	switch (DreamPart)
 	{
-	case Opens:
+	case WWNight::Opens:
 		if (D.bKnock) for (const float T:{Dark+.9f,Dark+1.22f,Dark+1.9f}) if (Was<T&&DreamFor>=T) Beep(TEXT("Signal_knock"),.85f,T>Dark+1.5f?.94f:1.f); // the third comes at once: he is not alone
 		if (DreamFor<Dark+(D.bKnock?3.2f:Clears)) return;
 		Next(Talks);Home.Air(Id);
@@ -162,7 +162,7 @@ void FGXSignal::DreamDraw(AWWHUD& H,float W,float K) const
 	using namespace GXC;
 	using namespace WWNight;
 	FGXPaint P(H,W,K);
-	const float Black=DreamPart==Opens?1-FMath::Clamp((DreamFor-Dark)/Clears,0.f,1.f):DreamPart==Fades?FMath::Clamp((DreamFor-Stays)/Closes,0.f,1.f):0.f;
+	const float Black=DreamPart==WWNight::Opens?1-FMath::Clamp((DreamFor-Dark)/Clears,0.f,1.f):DreamPart==Fades?FMath::Clamp((DreamFor-Stays)/Closes,0.f,1.f):0.f;
 	if (Black>0) P.Box(0,0,W,1080,FLinearColor(0,0,0,Black));
 	if (DreamPart!=Asks) return;
 	for (int32 I=0;I<2;I++)

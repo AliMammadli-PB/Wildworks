@@ -77,7 +77,7 @@ def around(of, loud=.35): return ('Around', of, '', loud, ('', '', ''))         
 def choose(a, b): return ('Choose', '', '', 0, tuple(f'{x}|{y}' for x, y in zip(a, b)))
 CALL = ('Cavidan, eşidirsən məni?', 'Javidan, can you hear me?', 'Cavidan, beni duyuyor musun?')
 LISTEN = press('Knock', 10, 'İki dəfə döy', 'Knock twice', 'İki kez vur')
-def night(n, *more): return [shot(f'H05b_d{n}', f'H05b, divarda {n} cızıq', 1.5), title(1.4, f'{n}-ci gün   23:16' if n not in (3, 4, 6) else {3: '3-cü gün   23:16', 4: '4-cü gün   23:16', 6: '6-cı gün   23:16'}[n], f'Day {n}   23:16', f'{n}. gün   23:16'),
+def night(n, *more): return [shot(f'H05b_d{n}', f'H05b, divarda {n} cızıq', 1.5), title(1.4, f'{n}-{dict(zip(range(1, 9), ("ci", "ci", "cü", "cü", "ci", "cı", "ci", "ci")))[n]} gün   23:16', f'Day {n}   23:16', f'{n}. gün   23:16'),
                              press('Take', 6, 'Radioya danış', 'Speak into the radio', 'Telsize konuş'), line(A, *CALL), around('Genesis/Signal_hiss', .22), cap('(yalnız xışıltı)', '(only static)', '(yalnızca hışırtı)'), *more]
 SCENES = {
  'giris': [
@@ -89,7 +89,7 @@ SCENES = {
   line(A, 'Salam. Mənim adım Əlidi. İllərdir burada, sahil dörd məntəqəsində işləyirəm. Dənizdən kim çağırsa, mən eşidirəm.', 'Hello. My name is Ali. I have worked here for years, at station Coast Four. Whoever calls from the sea, I hear them.', 'Merhaba. Benim adım Ali. Yıllardır burada, Sahil Dört istasyonunda çalışıyorum. Denizden kim çağırsa ben duyarım.'),
   line(A, 'Bu, Nigardı, mənim sevgilim.', 'This is Nigar, my love.', 'Bu, Nigar, benim sevgilim.'),
   act('Ask', 'Ask_Loop', .2), line(N, 'Çayın soyuyub. Təzəsini qoyaram.', 'Your tea has gone cold. I will pour a fresh one.', 'Çayın soğumuş. Tazesini koyayım.'),
-  press('Take', 8, 'Stəkanı ver', 'Hand Nigar the glass', 'Bardağı ver'), act('Give', 'After_Loop', 12.71), sound('Signal_glass', .6), cap('(qaşıq stəkanın kənarına bir dəfə dəyir)', '(the spoon taps the rim of the glass once)', '(kaşık bardağın kenarına bir kez değiyor)'), act('', '', 2.9),   # she hands him the glass, her fingers on his
+  press('Take', 8, 'Stəkanı ver', 'Hand Nigar the glass', 'Bardağı ver'), act('Give', 'After_Loop', 13.79), sound('Signal_glass', .6), cap('(qaşıq stəkanın kənarına bir dəfə dəyir)', '(the spoon taps the rim of the glass once)', '(kaşık bardağın kenarına bir kez değiyor)'), act('', '', 5.9),   # she hands him the glass, her fingers on his; the radio calls when she lets go
   radio(R, 'Sahil dörd, oyan görək, çox yatırsan! Çay qoy, gəlirəm!', 'Coast Four, wake up, you sleep too much! Put the tea on, I am coming!', 'Sahil dört, uyan bakalım, çok uyuyorsun! Çay koy, geliyorum!'),
   press('Take', 8, 'Cavidana cavab ver', 'Answer Javidan', 'Cavidan\'a cevap ver'), line(A, 'Yatmıram, Cavidan. Növbədəyəm.', 'I am not asleep, Javidan. I am on watch.', 'Uyumuyorum Cavidan. Nöbetteyim.'),
   line(A, 'Bu da Cavidandı, dostum. Zarafatsız danışa bilmir.', 'And that is Javidan, my friend. He cannot speak without a joke.', 'Bu da Cavidan, arkadaşım. Şakasız konuşamaz.'),
@@ -107,11 +107,11 @@ SCENES = {
   around('Genesis/Wind', .3), shot('H05a', 'Pəncərədən gecə dənizi: Cavidanın kiçik qayığı fənərlə qaranlığa uzaqlaşır, bortunda turbin nişanı. Ön planda masada dolu qalan stəkan.', 5), wait(2),
   around('Audio/rain_roof', .22), # the desk at 23:16, Rauf's glass where he left it; on the wall as many scratches as days (acilis.py of the opening film draws them)
   *night(1), *night(2, line(N, 'Cavidan tapılacaq. Səbr et.', 'Javidan will be found. Be patient.', 'Cavidan bulunacak. Sabret.')), *night(3), *night(4, line(N, 'Mən burdayam. Tək deyilsən.', 'I am here. You are not alone.', 'Buradayım. Yalnız değilsin.')),
-  *night(6, line(N, 'Ümidini itirmə. Mən itirmirəm.', 'Do not lose hope. I am not losing mine.', 'Umudunu kaybetme. Ben kaybetmiyorum.')),
-  shot('H05b_d8', 'H05b, divarda 8 cızıq', 1.5), title(1.6, '8-ci gün   23:16', 'Day 8   23:16', '8. gün   23:16'),
+  *night(5), *night(6, line(N, 'Ümidini itirmə. Mən itirmirəm.', 'Do not lose hope. I am not losing mine.', 'Umudunu kaybetme. Ben kaybetmiyorum.')), *night(7),
+  shot('H05b_d8', 'H05b, divarda 8 cızıq', 1.5), title(1.6, '8-ci gün   22:40', 'Day 8   22:40', '8. gün   22:40'),
   radio(I, 'Sahil dörd, səkkiz gün oldu. Cavidanın axtarışını dayandırırıq.', 'Coast Four, it has been eight days. We are stopping the search for Javidan.', 'Sahil dört, sekiz gün oldu. Cavidan\'ın aranmasını durduruyoruz.'),
   line(N, 'Onlar dayandı. Biz dayanmırıq.', 'They have stopped. We have not.', 'Onlar durdu. Biz durmuyoruz.'),
-  radio(R, *STILL), sound('Signal_door', .8), wait(2.2), shot('H02_bos', 'Qapı açıqdır, heç kim yoxdur: qaranlıq və yağış.', 4), cap('(qapı: ikisi tez, biri gec. Açanda heç kim yoxdur)', '(the door: two quick, one late. Nobody is there)', '(kapı: ikisi çabuk, biri geç. Açınca kimse yok)'),
+  wait(1.2), title(1.4, '23:16', '23:16', '23:16'), radio(R, *STILL), sound('Signal_door', .8), wait(2.2), shot('H02_bos', 'Qapı açıqdır, heç kim yoxdur: qaranlıq və yağış.', 4), cap('(qapı: ikisi tez, biri gec. Açanda heç kim yoxdur)', '(the door: two quick, one late. Nobody is there)', '(kapı: ikisi çabuk, biri geç. Açınca kimse yok)'),
   line(A, 'İkisi tez, biri gec. Cavidan qapımı belə döyür.', 'Two quick, one late. That is how Javidan knocks at my door.', 'İkisi çabuk, biri geç. Cavidan kapımı böyle çalar.'),
   shot('H06', 'Masada dəniz xəritəsi, Əlinin əlləri radionu fırladır. Xəritədə qələmlə dənizə uzanan ox. Yanında Nigar, baxışı narahatdır.', 5),
   hold('Take', 3, 'radionu səs gələn tərəfə çevir', 'turn the radio to where the voice comes from', 'telsizi sesin geldiği yöne çevir'),
@@ -201,6 +201,7 @@ SCENES = {
   shot('H26l_1', 'Dəstək fırladan əl', 2), shot('H26l_2', 'İki ovuc arasında saxlanan əl', 4),
   shot('H26m_1', 'Radio, şkala yanır', 2), shot('H26m_2', 'Yaxından danışan qadın dodaqları', 4.5),
   shot('H26n_1', 'Taxtanı iki dəfə döyən barmaq', 3), shot('H26n_2', 'Saat 23:16: çarpayının dəmirini döyən barmaq, qaşıq stəkana dəyir', 7), sound('Signal_knock', .6), wait(.34), sound('Signal_knock', .6), wait(2.2), sound('Signal_glass', .8),
+  shot('H26r_1', 'Əlində radio, Cavidanın gündüz söhbətləri', 2), shot('H26r_2', 'Çarpayının yanında kiçik lent oxuducusu, üstündə “Cavidan, köhnə çağırışlar”; Nigarın barmağı düyməni basır', 3), sound('Signal_relay', .5), read(3, '(the label: “Javidan, old calls”)', '(etiket: “Cavidan, eski çağrılar”)'),
   shot('H26o_1', 'Ocağın o üzündə oturan Cavidan', 2.5), shot('H26o_2', 'Çarpayının o üzündə boş stul: papaq, açılmış qutu, üç stəkan', 8),
   wait(1), shot('H26', 'Mayakın içi: Cavidan qapının sürgüsündə, qapının arxasından ağ işıq gəlir.', 4),
   wait(2), black(1.5),

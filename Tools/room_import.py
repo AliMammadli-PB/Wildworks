@@ -65,15 +65,22 @@ return lerp(one, two, abs(2 * a - 1));''')
 def clear(name, colour, opacity, rough):   # seen through: panes and glasses, and what is in them; Stain: tea in the water, of the colour Stained
     m, new, pin = fresh(name); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('two_sided', False)
     m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
-    edge, more, sum_ = new('Fresnel', -900, 300, exponent=4., base_reflect_fraction=.04), new('Multiply', -650, 300, const_b=.45), new('Add', -400, 300, const_b=opacity)
-    lib.connect_material_expressions(edge, '', more, 'A'); lib.connect_material_expressions(more, '', sum_, 'A')   # a glass shows by its edge
+    edge, more, sum_ = new('Fresnel', -900, 300, exponent=4., base_reflect_fraction=.04), new('Multiply', -650, 300), new('Add', -400, 300)
+    for e, x, to in ((edge, more, 'A'), (new('ScalarParameter', -900, 560, parameter_name='Rim', default_value=.45), more, 'B'), (more, sum_, 'A'), (new('ScalarParameter', -650, 560, parameter_name='Body', default_value=opacity), sum_, 'B')): assert lib.connect_material_expressions(e, '', x, to), to   # a glass shows by its edge
     stain, full, thick, mix = new('ScalarParameter', -900, -200, parameter_name='Stain', default_value=0.), new('Multiply', -650, 450, const_b=.55), new('Add', -200, 300), new('LinearInterpolate', -400, 0)
     for e, x, to in ((stain, full, 'A'), (sum_, thick, 'A'), (full, thick, 'B'), (new('Constant3Vector', -900, 0, constant=u.LinearColor(*colour, 1)), mix, 'A'), (new('Constant3Vector', -900, 120, constant=u.LinearColor(.30, .085, .012, 1)), mix, 'B'), (stain, mix, 'Alpha')): assert lib.connect_material_expressions(e, '', x, to), to
     pin(thick, '', P.MP_OPACITY); pin(mix, '', P.MP_BASE_COLOR); pin(new('Constant', -400, 150, r=rough), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 200, r=.55), '', P.MP_SPECULAR); return done(m)
-def drink(name):   # tea: thick in the middle and dark, amber where it is thin. Not seen through: it is behind glass, and one clear thing behind another is drawn in any order
-    m, new, pin = fresh(name); edge, mix = new('Fresnel', -900, 0, exponent=2.2, base_reflect_fraction=.0), new('LinearInterpolate', -500, 0)
-    for e, to in ((new('Constant3Vector', -900, 200, constant=u.LinearColor(.115, .021, .003, 1)), 'A'), (new('Constant3Vector', -900, 350, constant=u.LinearColor(.46, .13, .018, 1)), 'B'), (edge, 'Alpha')): assert lib.connect_material_expressions(e, '', mix, to), to
-    pin(mix, '', P.MP_BASE_COLOR); pin(new('Constant', -500, 250, r=.04), '', P.MP_ROUGHNESS); pin(new('Constant', -500, 320, r=.4), '', P.MP_SPECULAR); return done(m)
+def drink(name):   # tea: what stands behind it, seen through as much of it as lies in the way: deep red-amber in the middle, clear at the edge and in a thin stream (Thick: centimetres through its middle). Drawn before the glass round it, whose slot comes after
+    m, new, pin = fresh(name); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    edge, thick = new('Fresnel', -1100, 0, exponent=1., base_reflect_fraction=.0), new('ScalarParameter', -1100, 200, parameter_name='Thick', default_value=4.6)
+    way, seen, bent, behind = new('VertexNormalWS', -2100, 400), new('Transform', -1900, 400, transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=u.MaterialVectorCoordTransform.TRANSFORM_VIEW), new('ComponentMask', -1700, 400, r=True, g=True, b=False, a=False), new('Multiply', -1500, 400, const_b=-.012)
+    scene = new('SceneColor', -1100, 400, input_mode=u.MaterialSceneAttributeInputMode.OFFSET_FRACTION)
+    for e, x, to in ((way, seen, ''), (seen, bent, ''), (bent, behind, 'A'), (behind, scene, '')): assert lib.connect_material_expressions(e, '', x, to), to
+    c = new('Custom', -600, 200, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, description='through it', code='return Scene.rgb * exp(-float3(.09, .40, 1.10) * Thick * (1 - Edge)) * 1.25;'); ins = []
+    for n in ('Scene', 'Edge', 'Thick'): i = u.CustomInput(); i.set_editor_property('input_name', n); ins.append(i)
+    c.set_editor_property('inputs', ins)
+    for e, n in ((scene, 'Scene'), (edge, 'Edge'), (thick, 'Thick')): assert lib.connect_material_expressions(e, '', c, n), n
+    pin(c, '', P.MP_EMISSIVE_COLOR); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); pin(new('Constant3Vector', -400, -250, constant=u.LinearColor(.085, .021, .003, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 450, r=.04), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 520, r=.4), '', P.MP_SPECULAR); return done(m)
 mothers = {}
 def mother(k):
     if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.9, .95, .95), .05, .04), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
@@ -108,6 +115,7 @@ def dress(short, slots, info, pics):   # an instance for every slot
             if kin == 'strand': lib.set_material_instance_scalar_parameter_value(x, 'Rough', i['rough'])
             if kin == 'solid':
                 for k, v in (('Rough', i['rough']), ('Metal', i['metal'] if i['Shine'] or i['metal'] < 1 else 0.)): lib.set_material_instance_scalar_parameter_value(x, k, v)
+        for k, v in dict(Glass=(('Rim', .85), ('Body', .07)), Stream=(('Thick', .7),)).get(plain, ()): lib.set_material_instance_scalar_parameter_value(x, k, v)   # a drinking glass is looked at from near; a stream is thin
         lib.update_material_instance(x); eal.save_loaded_asset(x, False); s.set_editor_property('material_interface', x)
     return slots
 

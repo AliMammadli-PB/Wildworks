@@ -525,3 +525,5 @@ ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `Surface
 
 ## The opening scene's foley (Tools/scene_foley.py, 2026-12-28)
 `Art/audio/real/` `step_wetwood`, `door_latch`, `door_plank`, `door_shut2`, `kettle_put`, `kettle_lift`, `tea_pour`, `tea_stir`, `glass_tap`, `glass_put`, `cloth_move`, `bowl_drop`: cut and laid from CC0 1.0 recordings, sources in `Art/audio/src/foley` (title, author, page and licence of each: `SOURCES.md` there). Freesound: JarredGibb, stijn, Sheyvan, ReiyaManor, keweldog, ahill86; Kenney (RPG Audio, Impact Sounds); Nox Sound. The ring of the bowl is our own. `tea_pour` replaces the one made with ElevenLabs.
+
+`Art/audio/real/` `door_rain_000`, `chair_creak_000..002`, `radio_hiss_000`, `gen_catch_000`, `boat_leaves_000` (29 Dec): short pieces of our own files listed above (`rain_heavy`, `wind_door`, `ship_creak`) and of the synthesised `Signal_hiss`, `Signal_motor`; nothing new from outside.

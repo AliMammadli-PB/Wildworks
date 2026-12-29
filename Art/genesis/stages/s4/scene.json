@@ -1,0 +1,152 @@
+{
+ "cast": [
+  "NigarHere",
+  "EliHere",
+  "EliShade",
+  "RaufHere",
+  "RaufHair",
+  "RaufCap"
+ ],
+ "set": "/otaq",
+ "own": [
+  "radio",
+  "papaq"
+ ],
+ "lit": 1.5,
+ "night": true,
+ "acts": {
+  "Table": {
+   "from": 0,
+   "to": 27.3
+  },
+  "Empty_Loop": {
+   "sway": [
+    26.5,
+    27.25,
+    5
+   ]
+  },
+  "Boat": {
+   "from": 27.35,
+   "to": 38.2
+  },
+  "Sea_Loop": {
+   "sway": [
+    37.4,
+    38.3,
+    5
+   ]
+  }
+ },
+ "sounds": [
+  [
+   "cloth_move",
+   5.0,
+   0.12,
+   "NigarHere.spine_03"
+  ],
+  [
+   "cloth_move",
+   5.6,
+   0.16,
+   "RaufHere.spine_03"
+  ],
+  [
+   "cloth_move",
+   8.75,
+   0.31,
+   "RaufHere.spine_03"
+  ],
+  [
+   "door_plank",
+   9.05,
+   0.2,
+   "RaufHere.pelvis"
+  ],
+  [
+   "chair_creak",
+   9.25,
+   0.5,
+   "RaufHere.pelvis"
+  ],
+  [
+   "cloth",
+   12.4,
+   0.31,
+   "papaq"
+  ],
+  [
+   "cloth_move",
+   13.9,
+   0.28,
+   "papaq"
+  ],
+  [
+   "tool_touch",
+   17.32,
+   0.28,
+   "leaf"
+  ],
+  [
+   "door_rain",
+   17.75,
+   0.8,
+   "leaf"
+  ],
+  [
+   "door_latch",
+   17.78,
+   0.7,
+   "leaf"
+  ],
+  [
+   "door_creak",
+   18.05,
+   0.44,
+   "leaf"
+  ],
+  [
+   "door_creak",
+   20.95,
+   0.28,
+   "leaf"
+  ],
+  [
+   "door_shut2",
+   23.0,
+   0.99,
+   "leaf"
+  ],
+  [
+   "door_plank",
+   23.01,
+   0.31,
+   "leaf"
+  ],
+  [
+   "boat_leaves",
+   27.55,
+   0.7,
+   "qayiq_cavidan"
+  ],
+  [
+   "cloth_move",
+   27.65,
+   0.28,
+   "eye"
+  ],
+  [
+   "door_plank",
+   27.8,
+   0.14,
+   "RaufHere.pelvis"
+  ]
+ ],
+ "steps": [
+  "step_wetwood",
+  {
+   "Eli": 1.0,
+   "Rauf": 1.0
+  }
+ ]
+}

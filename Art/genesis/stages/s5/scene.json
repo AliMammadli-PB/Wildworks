@@ -1,0 +1,555 @@
+{
+ "cast": [
+  "NigarHere",
+  "EliHere",
+  "EliShade"
+ ],
+ "set": "/otaq",
+ "own": [
+  "radio",
+  "papaq"
+ ],
+ "lit": 1.5,
+ "night": true,
+ "acts": {
+  "Night1": {
+   "from": 0.05,
+   "to": 0.95,
+   "cut": true
+  },
+  "Waits1_Loop": {
+   "sway": [
+    1.0,
+    1.95,
+    5
+   ]
+  },
+  "Calls1": {
+   "from": 1.98,
+   "to": 6.33
+  },
+  "Hears1_Loop": {
+   "sway": [
+    5.65,
+    6.32,
+    5
+   ]
+  },
+  "Night2": {
+   "from": 6.45,
+   "to": 7.35,
+   "cut": true
+  },
+  "Waits2_Loop": {
+   "sway": [
+    7.4,
+    8.35,
+    5
+   ]
+  },
+  "Calls2": {
+   "from": 8.38,
+   "to": 13.73
+  },
+  "Hears2_Loop": {
+   "sway": [
+    13.05,
+    13.72,
+    5
+   ]
+  },
+  "Night3": {
+   "from": 13.85,
+   "to": 14.75,
+   "cut": true
+  },
+  "Waits3_Loop": {
+   "sway": [
+    14.8,
+    15.75,
+    5
+   ]
+  },
+  "Calls3": {
+   "from": 15.78,
+   "to": 19.33
+  },
+  "Hears3_Loop": {
+   "sway": [
+    18.65,
+    19.32,
+    5
+   ]
+  },
+  "Night4": {
+   "from": 19.45,
+   "to": 20.35,
+   "cut": true
+  },
+  "Waits4_Loop": {
+   "sway": [
+    20.4,
+    21.35,
+    5
+   ]
+  },
+  "Calls4": {
+   "from": 21.38,
+   "to": 26.73
+  },
+  "Hears4_Loop": {
+   "sway": [
+    26.05,
+    26.72,
+    5
+   ]
+  },
+  "Night5": {
+   "from": 26.85,
+   "to": 27.75,
+   "cut": true
+  },
+  "Waits5_Loop": {
+   "sway": [
+    27.8,
+    28.75,
+    5
+   ]
+  },
+  "Calls5": {
+   "from": 28.78,
+   "to": 32.33
+  },
+  "Hears5_Loop": {
+   "sway": [
+    31.65,
+    32.32,
+    5
+   ]
+  },
+  "Night6": {
+   "from": 32.45,
+   "to": 33.35,
+   "cut": true
+  },
+  "Waits6_Loop": {
+   "sway": [
+    33.4,
+    34.35,
+    5
+   ]
+  },
+  "Calls6": {
+   "from": 34.38,
+   "to": 39.93
+  },
+  "Hears6_Loop": {
+   "sway": [
+    39.25,
+    39.92,
+    5
+   ]
+  },
+  "Night7": {
+   "from": 40.05,
+   "to": 40.95,
+   "cut": true
+  },
+  "Waits7_Loop": {
+   "sway": [
+    41.0,
+    41.95,
+    5
+   ]
+  },
+  "Calls7": {
+   "from": 41.98,
+   "to": 45.73
+  },
+  "Hears7_Loop": {
+   "sway": [
+    45.05,
+    45.72,
+    5
+   ]
+  },
+  "Night8": {
+   "from": 45.85,
+   "to": 46.75,
+   "cut": true
+  },
+  "Waits8_Loop": {
+   "sway": [
+    46.8,
+    47.75,
+    5
+   ]
+  },
+  "Calls8": {
+   "from": 47.78,
+   "to": 54.8
+  },
+  "Far_Loop": {
+   "sway": [
+    54.2,
+    54.8,
+    5
+   ]
+  },
+  "Pours": {
+   "from": 54.83,
+   "to": 68.2
+  },
+  "Hot_Loop": {
+   "sway": [
+    67.4,
+    68.2,
+    5
+   ]
+  },
+  "Strikes": {
+   "from": 68.23,
+   "to": 75.2
+  },
+  "Struck_Loop": {
+   "sway": [
+    74.6,
+    75.45,
+    5
+   ]
+  }
+ },
+ "sounds": [
+  [
+   "click",
+   2.1,
+   0.5,
+   "radio"
+  ],
+  [
+   "Signal_relay",
+   2.13,
+   0.18,
+   "radio"
+  ],
+  [
+   "click",
+   4.28,
+   0.31,
+   "radio"
+  ],
+  [
+   "radio_hiss",
+   4.35,
+   0.9,
+   "radio"
+  ],
+  [
+   "Signal_drop",
+   6.5,
+   0.22,
+   "eye"
+  ],
+  [
+   "click",
+   8.5,
+   0.5,
+   "radio"
+  ],
+  [
+   "Signal_relay",
+   8.53,
+   0.18,
+   "radio"
+  ],
+  [
+   "click",
+   10.68,
+   0.31,
+   "radio"
+  ],
+  [
+   "radio_hiss",
+   10.75,
+   0.9,
+   "radio"
+  ],
+  [
+   "Signal_drop",
+   13.9,
+   0.22,
+   "eye"
+  ],
+  [
+   "click",
+   15.9,
+   0.5,
+   "radio"
+  ],
+  [
+   "Signal_relay",
+   15.93,
+   0.18,
+   "radio"
+  ],
+  [
+   "click",
+   18.08,
+   0.31,
+   "radio"
+  ],
+  [
+   "radio_hiss",
+   18.15,
+   0.9,
+   "radio"
+  ],
+  [
+   "Signal_drop",
+   19.5,
+   0.22,
+   "eye"
+  ],
+  [
+   "click",
+   21.5,
+   0.5,
+   "radio"
+  ],
+  [
+   "Signal_relay",
+   21.53,
+   0.18,
+   "radio"
+  ],
+  [
+   "click",
+   23.68,
+   0.31,
+   "radio"
+  ],
+  [
+   "radio_hiss",
+   23.75,
+   0.9,
+   "radio"
+  ],
+  [
+   "Signal_drop",
+   26.900000000000002,
+   0.22,
+   "eye"
+  ],
+  [
+   "click",
+   28.9,
+   0.5,
+   "radio"
+  ],
+  [
+   "Signal_relay",
+   28.93,
+   0.18,
+   "radio"
+  ],
+  [
+   "click",
+   31.08,
+   0.31,
+   "radio"
+  ],
+  [
+   "radio_hiss",
+   31.15,
+   0.9,
+   "radio"
+  ],
+  [
+   "Signal_drop",
+   32.5,
+   0.22,
+   "eye"
+  ],
+  [
+   "click",
+   34.5,
+   0.5,
+   "radio"
+  ],
+  [
+   "Signal_relay",
+   34.53,
+   0.18,
+   "radio"
+  ],
+  [
+   "click",
+   36.68,
+   0.31,
+   "radio"
+  ],
+  [
+   "radio_hiss",
+   36.75,
+   0.9,
+   "radio"
+  ],
+  [
+   "cloth_move",
+   37.73,
+   0.2,
+   "NigarHere.spine_03"
+  ],
+  [
+   "Signal_drop",
+   40.1,
+   0.22,
+   "eye"
+  ],
+  [
+   "click",
+   42.1,
+   0.5,
+   "radio"
+  ],
+  [
+   "Signal_relay",
+   42.13,
+   0.18,
+   "radio"
+  ],
+  [
+   "click",
+   44.28,
+   0.31,
+   "radio"
+  ],
+  [
+   "radio_hiss",
+   44.35,
+   0.9,
+   "radio"
+  ],
+  [
+   "Signal_drop",
+   45.9,
+   0.22,
+   "eye"
+  ],
+  [
+   "click",
+   47.9,
+   0.5,
+   "radio"
+  ],
+  [
+   "Signal_relay",
+   47.93,
+   0.18,
+   "radio"
+  ],
+  [
+   "click",
+   50.08,
+   0.31,
+   "radio"
+  ],
+  [
+   "radio_hiss",
+   50.15,
+   0.9,
+   "radio"
+  ],
+  [
+   "Signal_relay",
+   50.38,
+   0.28,
+   "radio"
+  ],
+  [
+   "click",
+   55.23,
+   0.22,
+   "radio"
+  ],
+  [
+   "cloth_move",
+   55.33,
+   0.25,
+   "NigarHere.spine_03"
+  ],
+  [
+   "glass_put",
+   55.78,
+   0.25,
+   "stekan"
+  ],
+  [
+   "tea_pour",
+   57.23,
+   0.44,
+   "stekan"
+  ],
+  [
+   "glass_put",
+   59.18,
+   0.63,
+   "stekan"
+  ],
+  [
+   "Signal_metal",
+   59.98,
+   0.05,
+   "caynik"
+  ],
+  [
+   "tea_pour",
+   61.3,
+   0.88,
+   "caynik"
+  ],
+  [
+   "Signal_metal",
+   63.53,
+   0.08,
+   "caynik"
+  ],
+  [
+   "glass_put",
+   63.53,
+   0.4,
+   "caynik"
+  ],
+  [
+   "tool_touch",
+   68.23,
+   0.2,
+   "qelem"
+  ],
+  [
+   "cloth",
+   69.48,
+   0.44,
+   "qelem"
+  ],
+  [
+   "cloth",
+   70.51,
+   0.44,
+   "qelem"
+  ],
+  [
+   "tool_touch",
+   72.88,
+   0.22,
+   "qelem"
+  ]
+ ],
+ "steps": [
+  "step_wetwood",
+  {
+   "Eli": 1.0,
+   "Nigar": 0.8
+  }
+ ]
+}

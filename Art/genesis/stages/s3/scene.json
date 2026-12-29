@@ -1,0 +1,162 @@
+{
+ "cast": [
+  "NigarHere",
+  "EliHere",
+  "EliShade",
+  "RaufHere",
+  "RaufHair"
+ ],
+ "set": "/otaq",
+ "own": [
+  "radio",
+  "papaq"
+ ],
+ "lit": 1.5,
+ "night": true,
+ "acts": {
+  "Dark": {
+   "from": 0,
+   "to": 13.2
+  },
+  "Wood_Loop": {
+   "sway": [
+    13.35,
+    17.05,
+    6
+   ]
+  },
+  "Burns": {
+   "from": 17.1,
+   "to": 26.3
+  },
+  "Lit_Loop": {
+   "sway": [
+    25.6,
+    26.4,
+    5
+   ]
+  }
+ },
+ "sounds": [
+  [
+   "Signal_relay",
+   2.05,
+   0.12,
+   "eye"
+  ],
+  [
+   "Signal_relay",
+   2.35,
+   0.2,
+   "eye"
+  ],
+  [
+   "Signal_relay",
+   2.62,
+   0.7,
+   "odun"
+  ],
+  [
+   "Signal_drop",
+   2.65,
+   0.22,
+   "odun"
+  ],
+  [
+   "cloth_move",
+   3.3,
+   0.16,
+   "NigarHere.spine_03"
+  ],
+  [
+   "chair_creak",
+   3.6,
+   0.5,
+   "eye"
+  ],
+  [
+   "cloth_move",
+   6.6,
+   0.2,
+   "RaufHere.spine_03"
+  ],
+  [
+   "cloth_move",
+   10.5,
+   0.35,
+   "eye"
+  ],
+  [
+   "door_plank",
+   11.52,
+   0.22,
+   "odun"
+  ],
+  [
+   "tool_touch",
+   11.85,
+   0.14,
+   "odun"
+  ],
+  [
+   "cloth_move",
+   17.25,
+   0.25,
+   "eye"
+  ],
+  [
+   "tool_touch",
+   17.72,
+   0.22,
+   "odun"
+  ],
+  [
+   "door_plank",
+   18.09,
+   0.7,
+   "odun"
+  ],
+  [
+   "Signal_metal",
+   18.14,
+   0.12,
+   "odun"
+  ],
+  [
+   "gen_catch",
+   18.37,
+   0.9,
+   "odun"
+  ],
+  [
+   "Signal_relay",
+   19.35,
+   0.22,
+   "eye"
+  ],
+  [
+   "Signal_relay",
+   19.67,
+   0.31,
+   "eye"
+  ],
+  [
+   "Signal_relay",
+   19.89,
+   0.5,
+   "eye"
+  ],
+  [
+   "click",
+   20.42,
+   0.22,
+   "radio"
+  ]
+ ],
+ "steps": [
+  "step_wetwood",
+  {
+   "Eli": 1.0
+  }
+ ]
+}

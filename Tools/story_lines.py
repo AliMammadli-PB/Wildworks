@@ -86,8 +86,9 @@ def choose(a, b): return ('Choose', '', '', 0, tuple(f'{x}|{y}' for x, y in zip(
 CALLS = radio(R, 'Sahil dörd, oyan görək, çox yatırsan! Çay qoy, gəlirəm!', 'Coast Four, wake up, you sleep too much! Put the tea on, I am coming!', 'Sahil dört, uyan bakalım, çok uyuyorsun! Çay koy, geliyorum!')   # in the opening, and once more on the real night
 CALL = ('Cavidan, eşidirsən məni?', 'Javidan, can you hear me?', 'Cavidan, beni duyuyor musun?')
 LISTEN = press('Knock', 10, 'İki dəfə döy', 'Knock twice', 'İki kez vur')
-def night(n, *more): return [shot(f'H05b_d{n}', f'H05b, divarda {n} cızıq', 1.5), title(1.4, f'{n}-{dict(zip(range(1, 9), ("ci", "ci", "cü", "cü", "ci", "cı", "ci", "ci")))[n]} gün   23:16', f'Day {n}   23:16', f'{n}. gün   23:16'),
-                             press('Take', 6, 'Radioya danış', 'Speak into the radio', 'Telsize konuş'), line(A, *CALL), around('Genesis/Signal_hiss', .22), cap('(yalnız xışıltı)', '(only static)', '(yalnızca hışırtı)'), *more]
+NIGHTS = (0, 6.4, 13.8, 19.4, 26.8, 32.4, 40.0, 45.8)                                # seconds of scene 5's film at which each of the eight begins
+def night(n, *more, hour='23:16'): return [shot(f'H05b_d{n}', f'H05b, divarda {n} cızıq', 1.5), act(f's5/Night{n}', f'Waits{n}_Loop'), title(1.4, f'{n}-{dict(zip(range(1, 9), ("ci", "ci", "cü", "cü", "ci", "cı", "ci", "ci")))[n]} gün   {hour}', f'Day {n}   {hour}', f'{n}. gün   {hour}'),
+                             press('Take', 6, 'Radioya danış', 'Speak into the radio', 'Telsize konuş'), act(f's5/Calls{n}', f'Hears{n}_Loop' if n < 8 else 'Far_Loop', .4), line(A, *CALL), sound('Signal_hiss', .3), *([on(NIGHTS[n - 1] + 4.4), cap('(yalnız xışıltı)', '(only static)', '(yalnızca hışırtı)')] if n < 8 else []), *more]
 SCENES = {
  'giris': [
   around('Audio/rain_roof', .3), shot('H01a', 'Sahil 4 radio məntəqəsinin içi, gecə, yağış. Masada köhnə radio, üstündə yaşıl lampa, açıq növbə dəftəri. Tavandan boş metal qaba damcı düşür. Pəncərədən uzaqda sönük mayak. Qapının üstündə 4. Divarda üç nəfərin qayıqda şəkli.', 8),
@@ -104,22 +105,22 @@ SCENES = {
   on(13.95), line(A, 'Bu da Cavidandı, dostum. Zarafatsız danışa bilmir.', 'And that is Javidan, my friend. He cannot speak without a joke.', 'Bu da Cavidan, arkadaşım. Şakasız konuşamaz.'),
   on(17.9), sound('Signal_door', .8), cap('(qapı döyülür: ikisi tez, biri gec)', '(a knock at the door: two quick, one late)', '(kapı çalınıyor: ikisi çabuk, biri geç)'), on(24.1), press('Take', 8, 'Qapını aç', 'Open the door', 'Kapıyı aç'),
   shot('H02', 'Qapıda Cavidan: yun papaq, yağışdan islanıb, gülür. Arxasında qaranlıq və yağış.', 4), act('s2/Comes', 'Here_Loop'), wait(1.5), on(37.6),   # he takes his cap off and lays it by the radio
-  black(.6), sound('Signal_relay', .9), around(''), cap('(işıq, radio və divar saatı birdən sönür)', '(the light, the radio and the wall clock go out at once)', '(ışık, telsiz ve duvar saati birden sönüyor)'),
-  shot('H03', 'Eyni otaq, qaranlıqda: yalnız radionun yaşıl lampası yanır, Cavidanla Nigarın siluetləri. Küncdə kiçik odun generatoru, qapağı açıqdır.', 4),
+  black(.6), shot('H03', 'Eyni otaq, qaranlıqda: yalnız radionun yaşıl lampası yanır, Cavidanla Nigarın siluetləri. Küncdə kiçik odun generatoru, qapağı açıqdır.', 4), act('s3/Dark', 'Wood_Loop'), on(2.5), sound('Signal_relay', .9), cap('(işıq, radio və divar saatı birdən sönür)', '(the light, the radio and the wall clock go out at once)', '(ışık, telsiz ve duvar saati birden sönüyor)'), on(3.9),
   line(R, 'Radio susdu, Əli. Kimsə çağırsa, neyləyəcəksən? Tez ol, odun generatorunu qoş, brat!', 'The radio went silent, Ali. What if somebody calls? Quick, start the wood generator, brother!', 'Telsiz sustu, Ali. Biri çağırırsa ne yapacaksın? Çabuk ol, odun jeneratörünü çalıştır, kardeş!'),
-  press('Take', 8, 'Generatora odun at', 'Put wood into the generator', 'Jeneratöre odun at'), sound('Signal_motor', .7), cap('(motor işə düşür, işıq qayıdır)', '(the engine starts, the light comes back)', '(motor çalışıyor, ışık geri geliyor)'),
-  shot('H04', 'Üçü bir masada: Əlinin gözü ilə, qarşıda Nigar və Cavidan, ortada üç stəkan çay (buğsuz). Pəncərənin qara şüşəsində masa əks olunur, Cavidanın yerində yalnız lampanın parıltısı.', 6),
+  on(13.1), press('Take', 8, 'Generatora odun at', 'Put wood into the generator', 'Jeneratöre odun at'), act('s3/Burns', 'Lit_Loop', 1.2), sound('Signal_motor', .7), cap('(motor işə düşür, işıq qayıdır)', '(the engine starts, the light comes back)', '(motor çalışıyor, ışık geri geliyor)'),
+  shot('H04', 'Üçü bir masada: Əlinin gözü ilə, qarşıda Nigar və Cavidan, ortada üç stəkan çay (buğsuz). Pəncərənin qara şüşəsində masa əks olunur, Cavidanın yerində yalnız lampanın parıltısı.', 6), on(20.8),
   line(A, 'Burada bir qayda var: radio susmamalıdı. Radio enerji ilə yaşayır.', 'There is one rule here: the radio must not fall silent. The radio lives on power.', 'Burada bir kural var: telsiz susmamalı. Telsiz enerjiyle yaşar.'),
-  line(N, 'Az qalıb, iyirmi səkkiz olursan.', 'Not long now, you will be twenty-eight.', 'Az kaldı, yirmi sekiz oluyorsun.'),
-  line(R, 'Tort mənim gəmimdə qalıb, yaddan çıxıb. Gətirirəm indi.', 'The cake is still on my boat, I forgot it. I will fetch it.', 'Pasta teknemde kalmış, unutmuşum. Getiriyorum şimdi.'),
+  shot('H04', 'Üçü bir masada: Əlinin gözü ilə, qarşıda Nigar və Cavidan, ortada üç stəkan çay (buğsuz). Pəncərənin qara şüşəsində masa əks olunur, Cavidanın yerində yalnız lampanın parıltısı.', 6), act('s4/Table', 'Empty_Loop', 1.4),   # he drinks nothing, puts his cap on and goes; his glass stays full
+  line(N, 'Az qalıb, iyirmi səkkiz olursan.', 'Not long now, you will be twenty-eight.', 'Az kaldı, yirmi sekiz oluyorsun.'), on(5.9),
+  line(R, 'Tort mənim gəmimdə qalıb, yaddan çıxıb. Gətirirəm indi.', 'The cake is still on my boat, I forgot it. I will fetch it.', 'Pasta teknemde kalmış, unutmuşum. Getiriyorum şimdi.'), on(24.3),
   line(A, 'Mənim ailəm elə bu ikisidi.', 'These two are my family.', 'Benim ailem işte bu ikisi.'),
-  around('Genesis/Wind', .3), shot('H05a', 'Pəncərədən gecə dənizi: Cavidanın kiçik qayığı fənərlə qaranlığa uzaqlaşır, bortunda turbin nişanı. Ön planda masada dolu qalan stəkan.', 5), wait(2),
-  around('Audio/rain_roof', .22), # the desk at 23:16, Rauf's glass where he left it; on the wall as many scratches as days (acilis.py of the opening film draws them)
-  *night(1), *night(2, line(N, 'Cavidan tapılacaq. Səbr et.', 'Javidan will be found. Be patient.', 'Cavidan bulunacak. Sabret.')), *night(3), *night(4, line(N, 'Mən burdayam. Tək deyilsən.', 'I am here. You are not alone.', 'Buradayım. Yalnız değilsin.')),
-  *night(5), *night(6, line(N, 'Ümidini itirmə. Mən itirmirəm.', 'Do not lose hope. I am not losing mine.', 'Umudunu kaybetme. Ben kaybetmiyorum.')), *night(7),
-  shot('H05b_d8', 'H05b, divarda 8 cızıq', 1.5), title(1.6, '8-ci gün   22:40', 'Day 8   22:40', '8. gün   22:40'),
-  radio(I, 'Sahil dörd, səkkiz gün oldu. Cavidanın axtarışını dayandırırıq.', 'Coast Four, it has been eight days. We are stopping the search for Javidan.', 'Sahil dört, sekiz gün oldu. Cavidan\'ın aranmasını durduruyoruz.'),
-  line(N, 'Onlar dayandı. Biz dayanmırıq.', 'They have stopped. We have not.', 'Onlar durdu. Biz durmuyoruz.'),
+  shot('H05a', 'Pəncərədən gecə dənizi: Cavidanın kiçik qayığı fənərlə qaranlığa uzaqlaşır, bortunda turbin nişanı. Ön planda masada dolu qalan stəkan.', 5), act('s4/Boat', 'Sea_Loop', -1), wait(2),
+  black(.4), around('Audio/rain_roof', .24), # the desk at 23:16, Rauf's glass where he left it; on the wall as many scratches as days (acilis.py of the opening film draws them)
+  *night(1), *night(2, on(11.1), line(N, 'Cavidan tapılacaq. Səbr et.', 'Javidan will be found. Be patient.', 'Cavidan bulunacak. Sabret.')), *night(3), *night(4, on(24.1), line(N, 'Mən burdayam. Tək deyilsən.', 'I am here. You are not alone.', 'Buradayım. Yalnız değilsin.')),
+  *night(5), *night(6, on(37.1), line(N, 'Ümidini itirmə. Mən itirmirəm.', 'Do not lose hope. I am not losing mine.', 'Umudunu kaybetme. Ben kaybetmiyorum.')), *night(7),
+  *night(8, on(50.5), hour='22:40'),
+  radio(I, 'Sahil dörd, səkkiz gün oldu. Cavidanın axtarışını dayandırırıq.', 'Coast Four, it has been eight days. We are stopping the search for Javidan.', 'Sahil dört, sekiz gün oldu. Cavidan\'ın aranmasını durduruyoruz.'), on(54.75), act('s5/Pours', 'Hot_Loop'), on(63.9),   # she pours his cold tea away and gives him a fresh one
+  line(N, 'Onlar dayandı. Biz dayanmırıq.', 'They have stopped. We have not.', 'Onlar durdu. Biz durmuyoruz.'), on(68.1), act('s5/Strikes', 'Struck_Loop', -1),   # he strikes the ban on flying out
   wait(1.2), title(1.4, '23:16', '23:16', '23:16'), radio(R, *STILL), sound('Signal_door', .8), wait(2.2), shot('H02_bos', 'Qapı açıqdır, heç kim yoxdur: qaranlıq və yağış.', 4), cap('(qapı: ikisi tez, biri gec. Açanda heç kim yoxdur)', '(the door: two quick, one late. Nobody is there)', '(kapı: ikisi çabuk, biri geç. Açınca kimse yok)'),
   line(A, 'İkisi tez, biri gec. Cavidan qapımı belə döyür.', 'Two quick, one late. That is how Javidan knocks at my door.', 'İkisi çabuk, biri geç. Cavidan kapımı böyle çalar.'),
   shot('H06', 'Masada dəniz xəritəsi, Əlinin əlləri radionu fırladır. Xəritədə qələmlə dənizə uzanan ox. Yanında Nigar, baxışı narahatdır.', 5),

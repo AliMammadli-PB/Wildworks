@@ -85,7 +85,7 @@
   ["Answer", 9.07, "Signal_knock", 0.71, "leaf"],
   ["Answer", 10.27, "cloth_move", 0.25, "eye"],
   ["Answer", 10.42, "door_plank", 0.18, "stul_eli"],
-  ["Answer", 10.67, "ship_creak", 0.1, "stul_eli"],
+  ["Answer", 10.67, "chair_creak", 0.1, "stul_eli"],
   ["Answer", 14.19, "tool_touch", 0.25, "leaf"],
   ["Answer", 10.633, "step_wetwood", 0.1, "EliHere.ball_l"],
   ["Answer", 10.633, "step_wetwood", 0.1, "EliHere.ball_r"],

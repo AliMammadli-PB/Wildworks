@@ -88,14 +88,21 @@ void UGenesisSession::TalkTick(float Dt)
 	Voice=PartLeft+1;
 }
 // His own words, low in the middle: in two rows when they are long, broken at the space nearest the half.
-void UGenesisSession::Subtitle(AWWHUD& H,float W,const FString& Words)
+void UGenesisSession::Subtitle(AWWHUD& H,float W,float K,const FString& Words)
 {
 	int32 Cut=-1;
 	const float Z=UWWUserSettings::Get()->Letters();
 	if (Words.Len()*Z>64) for (int32 I=0;I<Words.Len();I++) if (Words[I]==' '&&(Cut<0||FMath::Abs(I-Words.Len()/2)<FMath::Abs(Cut-Words.Len()/2))) Cut=I;
 	const FLinearColor Tint(.93f,.9f,.83f);
-	if (Cut<0) H.Middle(Words,W/2,884-Lift(),Tint,1.25f*Z);
-	else {H.Middle(Words.Left(Cut),W/2,892-32*Z-Lift(),Tint,1.25f*Z);H.Middle(Words.Mid(Cut+1),W/2,892-Lift(),Tint,1.25f*Z);}
+	const FString First=Cut<0?Words:Words.Left(Cut),Second=Cut<0?FString():Words.Mid(Cut+1);
+	const float Foot=(Cut<0?884:892)-Lift(),Top=Cut<0?Foot:Foot-32*Z;
+	// A soft dark ground under them: over the snow, the sky or the radio in his hand they were not to be read.
+	FGXPaint P(H,W,K);
+	const float Half=FMath::Max(P.Long(First,23*Z),Second.IsEmpty()?0.f:P.Long(Second,23*Z))/2+14,Y0=Top-7,Y1=Foot+34*Z;
+	const FLinearColor Shade1(0,0,0,.46f),Clear1(0,0,0,0);
+	P.Across(W/2-Half-70,W/2-Half,Y0,Y1,Clear1,Shade1);P.Across(W/2-Half,W/2+Half,Y0,Y1,Shade1,Shade1);P.Across(W/2+Half,W/2+Half+70,Y0,Y1,Shade1,Clear1);
+	H.Middle(First,W/2,Top,Tint,1.25f*Z);
+	if (!Second.IsEmpty()) H.Middle(Second,W/2,Foot,Tint,1.25f*Z);
 }
 FString UGenesisSession::Called(const FString& Who) const
 {
@@ -107,7 +114,7 @@ void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 	using namespace GXC;
 	if (OnAir<0) return;
 	const auto& P=GXParts[OnAir];
-	if (FCString::Strcmp(P.Who,TEXT("Ali"))==0) {Subtitle(H,W,GXPartText(P));return;}
+	if (FCString::Strcmp(P.Who,TEXT("Ali"))==0) {Subtitle(H,W,K,GXPartText(P));return;}
 	if (FCString::Strcmp(P.Who,TEXT("Cap"))==0) {H.Middle(GXPartText(P),W/2,892-Lift(),Smoky,1.15f*UWWUserSettings::Get()->Letters());return;} // a sound
 	if (!FGXSignal::Old()) {DrawWords(H,Called(P.Who)+(GXHere(P.Scene)?FString():TEXT("   /   ")+(FCString::Strcmp(P.Who,TEXT("Tape"))==0?GX("Lent","Tape","Bant"):GX("Radio","Radio","Radyo"))),GXPartText(P),935,W,K);return;}
 	static const TCHAR* const Tapes[]={TEXT("scene.confession"),TEXT("scene.computer"),TEXT("scene.knock"),TEXT("scene.order")};

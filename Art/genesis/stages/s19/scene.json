@@ -1,0 +1,193 @@
+{
+ "cast": [
+  "NigarHere",
+  "EliHere",
+  "EliShade"
+ ],
+ "names": {
+  "frost": "Frost",
+  "gline": "Line"
+ },
+ "eye": [
+  0,
+  1.2,
+  1.6
+ ],
+ "acts": {
+  "Wait_Loop": {
+   "sway": [
+    0.05,
+    0.8,
+    4
+   ]
+  },
+  "Tape": {
+   "from": 0,
+   "to": 3.2
+  },
+  "Tape_Loop": {
+   "sway": [
+    2.8,
+    3.2,
+    4
+   ]
+  },
+  "Clean": {
+   "from": 3.25,
+   "to": 11.95
+  },
+  "Clean_Loop": {
+   "sway": [
+    10.8,
+    11.8,
+    4
+   ]
+  },
+  "Walk": {
+   "from": 12.04,
+   "to": 15.0
+  },
+  "Walk_Loop": {
+   "sway": [
+    14.3,
+    14.95,
+    4
+   ]
+  },
+  "Palm": {
+   "from": 15.0,
+   "to": 24.25
+  },
+  "Palm_Loop": {
+   "sway": [
+    23.2,
+    24.2,
+    4
+   ]
+  },
+  "Genesis": {
+   "from": 24.34,
+   "to": 29.4
+  },
+  "Genesis_Loop": {
+   "sway": [
+    28.0,
+    29.3,
+    4
+   ]
+  }
+ },
+ "steps": [
+  "step_wetwood",
+  {
+   "Eli": 1,
+   "Nigar": 0
+  }
+ ],
+ "sounds": [
+  [
+   "cloth_move",
+   3.45,
+   0.16,
+   "eye"
+  ],
+  [
+   "click",
+   4.75,
+   0.7,
+   "key_kuy"
+  ],
+  [
+   "click",
+   5.09,
+   0.35,
+   "key_kuy"
+  ],
+  [
+   "Signal_relay",
+   11.5,
+   0.55,
+   "key_kuy"
+  ],
+  [
+   "door_latch",
+   11.56,
+   0.35,
+   "key_kuy"
+  ],
+  [
+   "cloth_move",
+   15.05,
+   0.16,
+   "eye"
+  ],
+  [
+   "glass_put",
+   15.9,
+   0.2,
+   "EliHere.hand_r"
+  ],
+  [
+   "glass_tap",
+   16.2,
+   0.08,
+   "EliHere.hand_r"
+  ],
+  [
+   "Signal_relay",
+   18.84,
+   0.5,
+   "eye"
+  ],
+  [
+   "Signal_glass",
+   18.86,
+   0.1,
+   "eye"
+  ],
+  [
+   "cloth_move",
+   20.1,
+   0.14,
+   "eye"
+  ],
+  [
+   "Signal_relay",
+   25.3,
+   0.6,
+   "genesis_line"
+  ],
+  [
+   "Signal_motor",
+   25.35,
+   0.14,
+   "genesis_line"
+  ],
+  [
+   "glass_tap",
+   25.8,
+   0.12,
+   "genesis_line"
+  ],
+  [
+   "glass_tap",
+   26.91,
+   0.12,
+   "genesis_line"
+  ],
+  [
+   "glass_tap",
+   28.02,
+   0.12,
+   "genesis_line"
+  ],
+  [
+   "glass_tap",
+   29.13,
+   0.12,
+   "genesis_line"
+  ]
+ ],
+ "lit": 15.0,
+ "night": false
+}

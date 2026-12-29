@@ -8,8 +8,8 @@ import json, struct, sys
 import unreal as u
 from pathlib import Path
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/room', '/Game/Genesis/Room'
-BODIES = ('NigarHere', 'EliHere', 'EliShade', 'RaufHere', 'RaufCap', 'RaufHair', 'RaufVest', 'RoomProps', 'Props')
-GLASS, WET, OWN = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water'), ('Tea', 'Stream'), {'Night': 'night', 'Rain': 'rain'}
+BODIES = ('NigarHere', 'EliHere', 'EliShade', 'RaufHere', 'RaufCap', 'RaufHair', 'RaufVest', 'IlkinHere', 'EliSick', 'RoomProps', 'Props')
+GLASS, WET, OWN = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water'), ('Tea', 'Stream'), {'Night': 'night', 'Rain': 'rain', 'Frost': 'frost', 'Line': 'line'}
 LIGHT = 100.   # what shines with 1 in Blender shines with 100 candela a square metre here, as the lamps of GenesisRoom.cpp do
 lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
 reg, sms = u.AssetRegistryHelpers.get_asset_registry(), u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
@@ -81,9 +81,30 @@ def drink(name):   # tea: what stands behind it, seen through as much of it as l
     c.set_editor_property('inputs', ins)
     for e, n in ((scene, 'Scene'), (edge, 'Edge'), (thick, 'Thick')): assert lib.connect_material_expressions(e, '', c, n), n
     pin(c, '', P.MP_EMISSIVE_COLOR); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); pin(new('Constant3Vector', -400, -250, constant=u.LinearColor(.085, .021, .003, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 450, r=.04), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 520, r=.4), '', P.MP_SPECULAR); return done(m)
+def custom(new, x, y, code, **ins):   # a few lines of its own; ins: what goes in, a node or (node, its pin)
+    c = new('Custom', x, y, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, description='of its own', code=code); names = []
+    for n in ins: i = u.CustomInput(); i.set_editor_property('input_name', n); names.append(i)
+    c.set_editor_property('inputs', names)
+    for n, e in ins.items(): e, out = e if isinstance(e, tuple) else (e, ''); assert lib.connect_material_expressions(e, out, c, n), n
+    return c
+def frost(name):   # glass one sees no face through: what stands behind is smeared, the more the farther it is from the glass; a palm laid against it is sharp
+    m, new, pin = fresh(name); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING); many = 16
+    far, near, blur = new('SceneDepth', -2400, 0), new('PixelDepth', -2400, 200), new('ScalarParameter', -2400, 400, parameter_name='Blur', default_value=.11)
+    wide = custom(new, -2000, 100, 'float r = clamp(Blur * max(Far - Near, 0) / max(Far, 1) * View.ViewToClip[0][0] * .5, .0008, .05); return float3(r, r, 0);', Far=far, Near=near, Blur=blur); taps = {}
+    for k in range(many):
+        at = custom(new, -1500, 160 * k, f'float a = 2.39996 * {k} + 6.2831853 * InterleavedGradientNoise(Parameters.SvPosition.xy, View.StateFrameIndexMod8); float r = sqrt(({k} + .5) / {many}) * Wide.x; return float3(cos(a) * r, sin(a) * r * View.ViewSizeAndInvSize.x * View.ViewSizeAndInvSize.w, 0);', Wide=wide)
+        two, tap = new('ComponentMask', -1200, 160 * k, r=True, g=True, b=False, a=False), new('SceneColor', -1000, 160 * k, input_mode=u.MaterialSceneAttributeInputMode.OFFSET_FRACTION)
+        for e, x in ((at, two), (two, tap)): assert lib.connect_material_expressions(e, '', x, ''), k
+        taps[f'S{k}'] = tap
+    seen = custom(new, -500, 600, 'return (' + ' + '.join(f'S{k}.rgb' for k in range(many)) + f') / {many} * float3(.80, .90, .85);', **taps)
+    pin(seen, '', P.MP_EMISSIVE_COLOR); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); pin(new('Constant3Vector', -400, -250, constant=u.LinearColor(.02, .024, .022, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 450, r=.42), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 520, r=.35), '', P.MP_SPECULAR); return done(m)
+def line(name):   # the line on the old screen: twice in three hands' breadth a heart's beat, going to the left (the film's own numbers, sehne-19)
+    m, new, pin = fresh(name); pin(new('Constant3Vector', -400, -250, constant=u.LinearColor(.004, .012, .006, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 450, r=.12), '', P.MP_ROUGHNESS)
+    c = custom(new, -900, 0, 'float t = frac(UV.x * 3 + T * .9), y = 1 - UV.y; float beat = .34 * max(0, 1 - abs(t - .5) / .035) - .16 * max(0, 1 - abs(t - .58) / .035) + .05 * max(0, 1 - abs(t - .3) / .07); float is = pow(max(0, 1 - abs(y - .5 - beat) / .03), 1.5); return is.xxx;', UV=new('TextureCoordinate', -1300, 0), T=new('Time', -1300, 200))
+    shines(new, pin, c); return done(m)
 mothers = {}
 def mother(k):
-    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.9, .95, .95), .05, .04), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
+    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.9, .95, .95), .05, .04), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
     return mothers[k]
 
 def read(f):   # which pictures each slot has: the importer names them after themselves, so the file is asked
@@ -102,10 +123,10 @@ def dress(short, slots, info, pics):   # an instance for every slot
         i, plain = info[key], key.split('_')[-1]; kin = OWN[plain] if plain in OWN else 'glass' if plain in GLASS else 'wet' if plain in WET else 'strand' if plain == 'Tel' else 'hair' if i['cut'] else 'solid'
         at = f'{DEST}/Skins'; name = f'MI_{short}_{key}'; x = u.load_asset(f'{at}/{name}') if eal.does_asset_exist(f'{at}/{name}') else tools.create_asset(name, at, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
         lib.set_material_instance_parent(x, mother(kin))
-        if kin in ('solid', 'hair', 'strand', 'night'):
-            if kin != 'night': lib.set_material_instance_vector_parameter_value(x, 'Tint', u.LinearColor(*i['tint'][:3], 1))
-            if kin in ('solid', 'night'): lib.set_material_instance_vector_parameter_value(x, 'Light', u.LinearColor(*i['light'], 1)); lib.set_material_instance_scalar_parameter_value(x, 'Glow', i['glow'])
-            for k in dict(hair=('Colour',), strand=('Colour',), night=('Shines',)).get(kin, ('Colour', 'Normals', 'Shine', 'Shines')):
+        if kin in ('solid', 'hair', 'strand', 'night', 'line'):
+            if kin not in ('night', 'line'): lib.set_material_instance_vector_parameter_value(x, 'Tint', u.LinearColor(*i['tint'][:3], 1))
+            if kin in ('solid', 'night', 'line'): lib.set_material_instance_vector_parameter_value(x, 'Light', u.LinearColor(*i['light'], 1)); lib.set_material_instance_scalar_parameter_value(x, 'Glow', i['glow'])
+            for k in dict(hair=('Colour',), strand=('Colour',), night=('Shines',), line=()).get(kin, ('Colour', 'Normals', 'Shine', 'Shines')):
                 if not i[k]: continue
                 p = pics.get(i[k]) or next((a for q, a in sorted(pics.items()) if i[k] in q), None); assert p, f'{i[k]} not among {sorted(pics)}'
                 p.set_editor_property('srgb', k in ('Colour', 'Shines')); p.set_editor_property('compression_settings', dict(Colour=u.TextureCompressionSettings.TC_DEFAULT, Shines=u.TextureCompressionSettings.TC_BC7 if kin == 'night' else u.TextureCompressionSettings.TC_DEFAULT, Normals=u.TextureCompressionSettings.TC_NORMALMAP, Shine=u.TextureCompressionSettings.TC_MASKS)[k])
@@ -139,7 +160,7 @@ for f in sorted(SRC.glob('*.glb')) + sorted((SRC.parent / 'stages').glob('*/*.gl
         mesh = meshes[part] if len(parts) > 1 else next(iter(meshes.values())); kind = 'materials' if body else 'static_materials'; mesh.set_editor_property(kind, dress(name.replace('/', '_'), list(mesh.get_editor_property(kind)), info, pics))
         if not body:
             for k, m in enumerate(mesh.get_editor_property(kind)):   # the light of a lamp hangs inside its bulb and its glass: they throw no shadow, or the room is dark
-                if str(m.get_editor_property('material_interface').get_name()).split('_')[-1] in GLASS + WET + ('Bulb',):
+                if str(m.get_editor_property('material_interface').get_name()).split('_')[-1] in GLASS + WET + ('Bulb', 'Frost'):
                     for i in range(mesh.get_num_sections(0)):
                         if sms.get_lod_material_slot(mesh, 0, i) == k: sms.enable_section_cast_shadow(mesh, False, 0, i)
             sms.remove_collisions(mesh); s = sms.get_nanite_settings(mesh); s.enabled = mesh.get_num_triangles(0) > 3000 and not any(w in k for k in info for w in GLASS + WET + tuple(OWN)); sms.set_nanite_settings(mesh, s, apply_changes=True)

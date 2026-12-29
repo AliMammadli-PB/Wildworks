@@ -43,7 +43,8 @@ private:
 	bool bWasDown=true,bGrip=false,bWasHeld=false;
 	float Held=0,SkipFor=0,ShotFor=0,ShotLong=0,Ended=0;
 	int32 Pick=0,Raps=0;
-	float RapFor=-1;
+	float RapFor=-1,RapLong=0; // RapLong: of an act that brings its own knocks
+	bool bDims=false; // what is played goes dark before it is left
 	TStrongObjectPtr<class UTexture2D> Now,Was;
 	TStrongObjectPtr<class UMediaPlayer> Player;
 	TStrongObjectPtr<class UMediaTexture> Film;

@@ -34,8 +34,10 @@ def tell(name, puts, lamps, cues, **more):
     body = ',\n'.join([*(f'"{k}": {json.dumps(v)}' for k, v in more.items()), *(f'"{k}": {rows(v)}' for k, v in (('puts', puts), ('lamps', lamps), ('cues', cues)))])
     OUT.mkdir(parents=True, exist_ok=True); (OUT / f'{name}.json').write_text('{' + body + '}\n', encoding='utf-8'); json.loads((OUT / f'{name}.json').read_text(encoding='utf-8')); print(name, len(puts), 'pieces,', len(lamps), 'lamps,', len(cues), 'sounds')
 tell('otaq', rows, [(*g[:9], 9, *g[9:]) for g in lamps], cues, ev=-5.9, white=3500, lens=81.2, clock=22 * 60 + 9, night=True)
+def marked(f):   # acts seen from beside him ("out"), and those that begin somewhere else ("cut")
+    all_ = json.loads(f.read_text(encoding='utf-8'))['acts']; return {k: [n for n, a in all_.items() if a.get(w)] for k, w in (('outside', 'out'), ('cuts', 'cut')) if any(a.get(w) for a in all_.values())}
 for f in sorted((ROOT / 'Art/genesis/stages').glob('*/stage.json')):
     s, a = json.loads(f.read_text(encoding='utf-8')), json.loads((f.parent / 'acts.json').read_text(encoding='utf-8'))
     mine = []; [put(dict(file=n, pos=(x, y, z), yaw=yaw), mine, ()) for n, x, y, z, yaw in s['puts']]
     tell(f.parent.name, mine, [(*l['pos'], l['watt'], l.get('kelvin') or 0, l['size'], *(l.get('to') or (0, 0, 0)), l.get('reach', 9), l.get('stays', False), l.get('shines', True), l.get('cone', 0), l.get('soft', 0), l.get('whom', ''), *(l.get('colour') or (1, 1, 1))) for l in s['lights']],
-         [(act, t, s1, l1, b) for act, x in a['acts'].items() for s1, t, l1, b in x['sounds']], ev=s['ev'], white=s['white'], lens=s['lens'], clock=s.get('clock', 0), night=s.get('night', False), worn=s.get('worn', []))
+         [(act, t, s1, l1, b) for act, x in a['acts'].items() for s1, t, l1, b in x['sounds']], ev=s['ev'], white=s['white'], lens=s['lens'], clock=s.get('clock', 0), night=s.get('night', False), worn=s.get('worn', []), **marked(f.parent / 'scene.json'))

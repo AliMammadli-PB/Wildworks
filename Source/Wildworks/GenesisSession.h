@@ -1071,7 +1071,7 @@ public:
 	void SelfSight(const TCHAR* K,bool bThere,double Long=.9);
 	bool bSelfOld=false; // the world was under way when he first looked round: what stands there is no news
 	void SelfBreak(float Fade);
-	void DrawSelf(AWWHUD& H,float W);
+	void DrawSelf(AWWHUD& H,float W,float K);
 	FString SelfWords() const; // what he is saying just now
 	void SelfTest();
 	void DevClayAndSound();
@@ -1308,7 +1308,7 @@ public:
 	void DrawTalk(AWWHUD& H,float W,float K);
 	FString Called(const FString& Who) const;
 	bool Fits(const FString& Id) const;
-	void Subtitle(AWWHUD& H,float W,const FString& Words);
+	void Subtitle(AWWHUD& H,float W,float K,const FString& Words);
 	TArray<int32> Speakers; // the parts of the scene that is on
 	int32 OnAir=-1;     // and which of them is being said
 	float PartLeft=0;
@@ -1328,6 +1328,7 @@ public:
 	UPROPERTY() TObjectPtr<class USoundAttenuation> Earshot;
 	void BigFactory(int32 N);
 	UPROPERTY() TObjectPtr<class UPointLightComponent> HandLight;
+	float HandLit=.3f;     // candelas of it; more while the radio is held up against the sky (FGXSignal::Hand)
 	int32 Track=0;float Quiet=0; // the music: which piece, and how long it has been quiet
 	TMap<int32,TArray<FVector2f>> Meter; // power used and given, a point a second, per grid
 	float MeterClock=0;

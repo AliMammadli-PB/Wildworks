@@ -83,7 +83,7 @@ private:
 	TWeakObjectPtr<ULocalLightComponent> Green; // the lamp on the radio: it beats evenly
 	FString Name1,Then1;              // the act, and what goes round after it
 	float ActAt=0,ActLong=0,Mix=1,Clock=0,Lit=1,LitTo=1,Rise=1;
-	bool Loops=false;
+	bool Loops=false,bCuts=false;     // bCuts: the next picture is another one
 	FString Mouth,Speaks;             // the digits of the recording, and who says it
 	float SaidFor=0,Jaw=0,Lips=0;
 	FVector2D Look=FVector2D::ZeroVector; // degrees right and up of where the film looks

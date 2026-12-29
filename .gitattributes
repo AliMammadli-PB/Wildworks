@@ -19,6 +19,9 @@ Art/genesis/room/RoomProps.glb -filter -diff -merge -text
 Art/genesis/room/RaufHere.glb -filter -diff -merge -text
 Art/genesis/room/RaufCap.glb -filter -diff -merge -text
 Art/genesis/room/RaufHair.glb -filter -diff -merge -text
+Art/genesis/room/IlkinHere.glb -filter -diff -merge -text
+Art/genesis/room/EliSick.glb -filter -diff -merge -text
+Art/genesis/room/NigarDry.glb -filter -diff -merge -text
 Art/genesis/stages/** -filter -diff -merge -text
 Art/genesis/room/GX_RoomGlass.glb -filter -diff -merge -text
 Art/genesis/room/GX_RoomGlassEmpty.glb -filter -diff -merge -text

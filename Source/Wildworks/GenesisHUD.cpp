@@ -632,7 +632,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 	else if(SideShow>0&&Finale<=0&&!C->bBuild)DrawSide(H,W,K);
 	DrawFinale(H,W,K);
 	if(Sleep>0)Pen.Box(0,0,W,1080,FLinearColor(0,0,0,FMath::Clamp(1.6f-FMath::Abs(Sleep-1.6f)*1.3f,0.f,1.f)));
-	DrawSelf(H,W);
+	DrawSelf(H,W,K);
 	Care->Draw(H,W,K); // where his bag lies, after he has died
 	DrawEnd(H,W,K);
 	Signal->Draw(H,W,K);

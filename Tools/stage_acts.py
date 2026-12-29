@@ -5,7 +5,7 @@ Art/genesis/stages/<stage>/scene.json, by hand, says what cannot be read out of 
    "sounds": [["door_latch", 24.3, 0.5, "leaf"]],               sound, second of the film, how loud, from which bone (a thing's name, eye, or NigarHere.ball_l)
    "steps": ["step_wetwood", {"Eli": 1, "Nigar": 0.8}],         the floor's sound, and how loud each of them walks: when a foot comes down is read out of the film
    "lit": 20, "ev": 0, "clock": 1329, "night": true, "reach": 9, "stays": ["RadioLamp"], "own": ["radio"]}   when its lamps are read; how much brighter than the film; white: which lamp is white, if not as in the film; own: a thing whose model is taken from the film though it says gx;
-   "set": "s22": where it is played was brought in with that stage already, all but the pieces of "without", and only what is new here ("new": ["TAPE"]) comes from this film; "apart": what stands still here and moves in a later film: a piece of its own (GX_<stage>_Apart), so that one can leave it out; "eye": where the far things are painted from, if not from the middle of his way
+   "set": "s22": where it is played was brought in with that stage already, all but the pieces of "without", and only what is new here ("new": ["TAPE"]) comes from this film; "apart": what stands still here and moves in a later film: a piece of its own (GX_<stage>_Apart), so that one can leave it out; "names": {"frost": "Frost"}: what a material of the film is to be called, so that room_import.py knows it (Frost, Line, Glass, Pane, ...); "eye": where the far things are painted from, if not from the middle of his way
 Out of the film come: Props.glb, a bone for every thing of THINGS and every part of one that moves by itself, and his eyes; GX_<stage>.glb, what stands still in SET and is no model of the room; stage.json (where all stands, the lamps),
 acts.json and Content/Genesis/Stages/<stage>.reel. What is farther than 40 m, and the sky, become one picture all round (GX_<stage>_Far); what is painted by a formula is baked, many things on one sheet. A lamp or a glowing thing that changes in the film changes in the acts (the shapes _lamp<n>, _glow_<material>
 of the things), and one that turns has two bones of theirs (lamp<n>, lampto<n>). Then Tools/room_set.py writes the stage's own file, and Tools/room_import.py brings the models in.
@@ -25,6 +25,8 @@ word = lambda s: re.sub(r'[^a-z0-9]+', '_', s.lower()).strip('_'); base = lambda
 T0 = time.time(); clock = lambda: f'{time.time() - T0:.0f} s'
 def film():
     bpy.ops.wm.open_mainfile(filepath=str(FILM)); C.scene.frame_set(C.scene.frame_start)
+    for old, new in (told().get('names', {}) if (OUT / 'scene.json').exists() else {}).items():
+        if (m := D.materials.get(old)): m.name = new
 def brightest():   # what shines and changes goes into the file as bright as it gets
     for m in D.materials:
         for (path, _), v in (R.curves(m.node_tree).items() if m.node_tree else ()):
@@ -55,7 +57,7 @@ def simple(m):   # its pictures go straight into its shader: the file can hold i
         if n is None or n in all_: continue
         all_.add(n); todo += [l.from_node for i in n.inputs for l in i.links]
     return {n.type for n in all_} <= ok
-CLEAR = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water', 'Tea', 'Stream', 'Frost')   # room_import.py has materials of its own for these
+CLEAR = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water', 'Tea', 'Stream', 'Frost', 'Line')   # room_import.py has materials of its own for these
 def kind(m):   # simple: goes as it is; clear, bulb: by a name that room_import.py knows; sheet: has to be painted onto one
     if m is None or simple(m): return 'simple'
     if base(m.name).split('_')[-1] in CLEAR: return 'clear'
@@ -66,6 +68,11 @@ def kind(m):   # simple: goes as it is; clear, bulb: by a name that room_import.
 def renamed(m):   # the clear ones and the bulbs, as the file can say them
     k = kind(m); n = base(m.name)
     if k == 'clear' and n.split('_')[-1] not in CLEAR: f = D.materials.get(f'{n}_Pane') or R.material(f'{n}_Pane', flat=(.9, .95, .95), rough=.05); return f
+    if n.split('_')[-1] == 'Line' and not simple(m):   # a line that beats on a screen: the game draws it, and needs only its colour and how bright it is
+        e = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED').inputs['Emission Color'].default_value[:]; bright = max((v.max() for (p, _), v in R.curves(m.node_tree).items() if 'BRIGHT' in p), default=9.); m.name = 'was'; f = R.material(n, flat=(0, 0, 0)); x = f.node_tree.nodes['Principled BSDF']; x.inputs['Emission Color'].default_value = e; x.inputs['Emission Strength'].default_value = bright
+        for o in D.objects:
+            for q in getattr(o, 'material_slots', ()): q.material = f if q.material == m else q.material
+        return f
     if k == 'bulb':
         if (f := D.materials.get(f'{n}_Bulb')): return f
         e = next(x for x in m.node_tree.nodes if x.type == 'EMISSION'); f = R.material(f'{n}_Bulb', flat=(0, 0, 0)); x = f.node_tree.nodes['Principled BSDF']; x.inputs['Emission Color'].default_value = e.inputs[0].default_value; x.inputs['Emission Strength'].default_value = e.inputs[1].default_value; return f
@@ -131,10 +138,12 @@ def sheet(o, z):   # all its slots onto one: colour, what shines and how (the gr
             t.links.new(p['was'] if w == 'N' else p['e'].outputs[0], p['out'].inputs[0])
         bpy.ops.object.bake(type='NORMAL' if w == 'N' else 'EMIT', use_clear=True, margin=max(4, z // 512), margin_type='EXTEND'); img.pack()
     m = R.material(o.name, pics['C'], pics['O'], pics['N'], rough=.6); me.materials.clear(); me.materials.append(m); me.polygons.foreach_set('material_index', np.zeros(len(me.polygons), np.int32)); me.uv_layers.remove(me.uv_layers['Film']); me.uv_layers['Game'].name = 'UVMap'
+READY = {}   # what has no shapes, looked at all together: after every new object Blender would work out the whole film again
+def ahead(os): d = C.evaluated_depsgraph_get(); READY.update({o: D.meshes.new_from_object(o.evaluated_get(d), preserve_all_data_layers=True, depsgraph=d) for o in os if not (o.type == 'MESH' and o.data.shape_keys)}); return os
 def mesh(o):   # as it looks with all its modifiers, and the shapes it can take: a new object in the world's place
     keys = [k.name for k in o.data.shape_keys.key_blocks][1:] if o.type == 'MESH' and o.data.shape_keys else []
     if o.type == 'MESH' and o.data.shape_keys: o.data.shape_keys.animation_data_clear(); [setattr(o.data.shape_keys.key_blocks[k], 'value', 0) for k in keys]
-    see = lambda: (o.update_tag(), C.view_layer.update(), o.evaluated_get(C.evaluated_depsgraph_get()))[2]; me = D.meshes.new_from_object(see(), preserve_all_data_layers=True, depsgraph=C.evaluated_depsgraph_get()); at = R.corners(me); shapes = {}
+    see = lambda: (o.update_tag(), C.view_layer.update(), o.evaluated_get(C.evaluated_depsgraph_get()))[2]; me = READY.pop(o, None) or D.meshes.new_from_object(see(), preserve_all_data_layers=True, depsgraph=C.evaluated_depsgraph_get()); at = R.corners(me); shapes = {}
     for k in keys:
         b = o.data.shape_keys.key_blocks[k]; b.slider_max = max(1, b.slider_max); b.value = 1; p = R.solid(o, (see(), C.evaluated_depsgraph_get())[1]).astype(float); b.value = 0
         assert len(p) == len(at), f'{o.name}: its shape {k} changes how many points it has'
@@ -282,7 +291,7 @@ def stand():
                 if g != 'GX_FieldRadio' and not (ROOM / f'{g}.glb').exists(): (ROOM / f'{g}.glb').write_bytes((FILES / f'{g}.glb').read_bytes()); print('NEW in Art/genesis/room:', g)
                 continue
         own.append(o)
-    names = {y.name for n in S.get('apart', ()) for y in kin(D.objects[n])}; took = [x for x in dict.fromkeys(x for o in own for x in kin(o)) if x.type in ('MESH', 'CURVE', 'FONT') and not x.hide_render and x not in goes]; ps, by = [mesh(x) for x in took if x.name not in names], [mesh(x) for x in took if x.name in names]; [inner(p, way) for p in ps]; fine = S.get('fine', 420)
+    names = {y.name for n in S.get('apart', ()) for y in kin(D.objects[n])}; took = [x for x in dict.fromkeys(x for o in own for x in kin(o)) if x.type in ('MESH', 'CURVE', 'FONT') and not x.hide_render and x not in goes]; ahead(took); print('   meshes', len(took), clock(), flush=True); ps, by = [mesh(x) for x in took if x.name not in names], [mesh(x) for x in took if x.name in names]; [inner(p, way) for p in ps]; fine = S.get('fine', 420)
     ps = sheets([p for p in ps if len(p.data.polygons)], f'GX_{STAGE}_Sheet', fine); by = sheets(by, f'GX_{STAGE}_Apart', fine) if by else []; every = [one(by, f'GX_{STAGE}_Apart')] if by else []
     alone = lambda n: len(n.data.materials) and all(kind(m) == 'clear' or base(m.name).endswith('_Bulb') for m in n.data.materials if m); big = [p for p in ps if '_Sheet' in p.name]; clear = [p for p in ps if p not in big and alone(p)]; rest_ = [p for p in ps if p not in big and p not in clear]
     every += [one([p], p.name) for p in big] + [one(some, name) for name, some in ((f'GX_{STAGE}_Clear', clear), (f'GX_{STAGE}_Rest', rest_)) if some] + ([ball] if ball else [])
@@ -353,7 +362,7 @@ def glows():   # what shines by itself and changes: how bright, of its brightest
     out = {}
     for m in D.materials:
         for (path, _), v in (R.curves(m.node_tree).items() if m.node_tree and m.users else ()):
-            if path.endswith('inputs["Emission Strength"].default_value') and v.max() > 0: out[f'_glow_{base(m.name)}'] = np.maximum(v, 0) / v.max()
+            if (path.endswith('inputs["Emission Strength"].default_value') or 'BRIGHT' in path) and v.max() > 0: out[f'_glow_{base(m.name)}'] = np.maximum(v, 0) / v.max()
     return out
 def when(a):   # how long an act is, and which moment of the film each of its own is
     if 'sway' in a: p, q, long = a['sway']; return long, R.sway(p, q, long)

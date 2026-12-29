@@ -36,6 +36,7 @@ public:
 	FString Goal() const;
 	// The radio in his hand: a tap of its key takes it out and puts it away, and Rauf talks over it by day too; held, the key turns the crank.
 	bool InHand() const {return bOpen;}
+	bool Raised() const {return Up>0;} // or on its way up or down
 	float HandUp() const {return Up;}
 	float Cranks() const {return Crank1;}     // 1: the right hand is on the crank
 	bool Grip(int32 Side,FTransform& Out) const; // where that hand holds it, before the eye

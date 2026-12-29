@@ -21,6 +21,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -282,6 +283,8 @@ void FGXSignal::Hand(float Dt)
 	const auto* R=bOpen||Up>0?nullptr:Radio(); // the one that stands there, unless he has it in his hand
 	const bool bHand=bOpen||(bKey&&!R); // it comes up with the key already, whether that will be a tap or a pull
 	Up=FMath::FInterpConstantTo(Up,bHand?1.f:0.f,Dt,3.6f);
+	// Held up against the sky it was a black block: a little more of the hands' own light, about a quarter of the sun by day.
+	if (Home.HandLight&&Up>0) Home.HandLight->SetIntensity(Home.HandLit*(1+3*FMath::SmoothStep(0.f,1.f,Up)));
 	Crank1=FMath::FInterpConstantTo(Crank1,bCranks&&bHand?1.f:0.f,Dt,4.5f);
 	if (bCranks&&(!bHand||Crank1>=1)) Spin=FMath::Fmod(Spin+Dt*430,360.f);
 	AActor* On1=nullptr;
@@ -301,7 +304,7 @@ void FGXSignal::Hand(float Dt)
 		M->SetMobility(EComponentMobility::Movable);
 		M->SetupAttachment(To);M->SetStaticMesh(Mesh);
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		if (bView) M->SetCastShadow(false);
+		if (bView) {M->SetCastShadow(false);M->SetLightingChannels(true,true,false);} // the hands' own light falls on it too
 		M->RegisterComponent();
 		return M;
 	};

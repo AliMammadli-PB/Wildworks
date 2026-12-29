@@ -17,6 +17,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -112,6 +113,7 @@ namespace WWRoomKit
 		FString Name;
 		TArray<FPut> Puts;TArray<FGlow> Glows;TArray<FCue> Cues;TArray<FActor1> Whom;
 		float Ev=0,White=6500,Lens=80;int32 Began=0;bool bNight=false;
+		TSet<FString> Outside,Cuts; // acts looked at from beside him, where he has a head; acts that begin somewhere else, not where the last one left off
 	};
 	const TCHAR* const Folder=TEXT("/Game/Genesis/Room/");
 	constexpr float Seat[3]={-.30f,-.08f,1.28f}; // his eyes at the table, as long as no clip says it
@@ -209,6 +211,8 @@ namespace WWRoomKit
 		Set(TEXT("ev"),Out.Ev);Set(TEXT("white"),Out.White);Set(TEXT("lens"),Out.Lens);
 		float Began=0;Set(TEXT("clock"),Began);Out.Began=int32(Began);
 		J->TryGetBoolField(TEXT("night"),Out.bNight);
+		auto Named=[&](const TCHAR* Field,TSet<FString>& To){const FRow* List=nullptr;if (J->TryGetArrayField(Field,List)) for (const auto& V:*List) To.Add(V->AsString());};
+		Named(TEXT("outside"),Out.Outside);Named(TEXT("cuts"),Out.Cuts);
 		for (FActor1& One:Out.Whom)
 		{
 			if (One.Of.IsEmpty()) continue;
@@ -391,6 +395,8 @@ float FGXRoom::Act(const FString& Name,const FString& Then)
 {
 	float Long1=0;
 	if (!Has(Name)) {UE_LOG(LogTemp,Warning,TEXT("GENESIS room: nobody plays %s"),*Name);return 0;}
+	const bool bAside=On.IsValid()&&On->Outside.Contains(Name),bJumps=On.IsValid()&&(On->Cuts.Contains(Name)||bAside!=On->Outside.Contains(Name1));
+	if (bJumps) {bCuts=true;Look=FVector2D::ZeroVector;}
 	for (FBody& B:Bodies)
 	{
 		auto* M=B.Mesh.Get();
@@ -401,7 +407,8 @@ float FGXRoom::Act(const FString& Name,const FString& Then)
 		// Whoever has no clip in this act is not in the room.
 		const bool bWasThere=M->GetVisibleFlag();
 		M->SetVisibility(Next.IsValid(),true);
-		Its->Was=bWasThere&&Next.IsValid()?Its->Now:nullptr;Its->WasAt=Its->NowAt;
+		if (B.Name.EndsWith(TEXT("Shade"))) M->SetHiddenInGame(!bAside);
+		Its->Was=bWasThere&&Next.IsValid()&&!bJumps?Its->Now:nullptr;Its->WasAt=Its->NowAt;
 		Its->Now=Next;Its->NowAt=0;Its->In=Its->Was.IsValid()?0:1;
 	}
 	Name1=Name;Then1=Then;ActAt=0;ActLong=Long1;Mix=0;Loops=Then.IsEmpty()&&Name.EndsWith(TEXT("_Loop"));
@@ -551,6 +558,9 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	Look.X=FMath::Clamp(Look.X+By.X,-100.,100.);
 	Look.Y=FMath::Clamp(Look.Y+By.Y,-70.-Way.Pitch,60.-Way.Pitch);
 	if (Rests>6) Look=FMath::Vector2DInterpTo(Look,FVector2D::ZeroVector,Dt,1.4f);
+	if (On->Outside.Contains(Name1)) Look=Look.ClampAxes(-14.,14.); // a picture of him, not his own eyes
+	if (bCuts&&PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame(); // nothing of the last picture is drawn into this one
+	bCuts=false;
 	E->SetActorLocationAndRotation(Here,FRotator(Way.Pitch+Look.Y,Way.Yaw+Look.X,Way.Roll*FMath::Max(0.,1-Look.Size()/30)));
 }
 FString FGXRoom::Where() const {return IsOpen()?FString::Printf(TEXT("room %s: %s at %.1f of %.1f s, looks %.0f %.0f"),On.IsValid()?*On->Name:TEXT(""),*Name1,ActAt,ActLong,Look.X,Look.Y):FString();}

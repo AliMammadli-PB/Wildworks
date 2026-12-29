@@ -828,7 +828,7 @@ void FGXTables::ChessDraw(AWWHUD& H)
 	const bool bGoing=X.bOn&&!X.bOver;
 
 	if (X.Flat()) ChessFlat(H,Mouse,On);
-	else Home.DrawSelf(H,W);
+	else Home.DrawSelf(H,W,K);
 	if (X.Coach.bOn) {} // the analysis has a panel of its own
 	else if (X.bAsk)
 	{

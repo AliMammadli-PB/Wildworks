@@ -29,6 +29,7 @@ namespace WWScene
 #include "GenesisScenes.inl"
 	};
 	constexpr int32 Many=UE_ARRAY_COUNT(Beats);
+	constexpr float Dims=.9f; // seconds a played scene takes to go dark
 	bool Is(const TCHAR* A,const TCHAR* B) {return FCString::Strcmp(A,B)==0;}
 	bool Waits(const FBeat& B) {return Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold"))||Is(B.Kind,TEXT("Choose"));}
 }
@@ -115,8 +116,10 @@ bool FGXScene::Enter(const FString& Of)
 }
 void FGXScene::Leave()
 {
+	bDims=false;
 	if (!Room.IsOpen()) return;
 	Room.Shut();
+	if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StopCameraFade();
 	UGameplayStatics::SetGamePaused(C,true);
 	bRaised=false;
 }
@@ -164,6 +167,12 @@ void FGXScene::Next()
 			Leave();
 		}
 		if (Is(B.Kind,TEXT("Shot"))) {Picture(B.Of);ShotFor=0;ShotLong=B.Secs;Long=1.1f;return;}
+		if (Is(B.Kind,TEXT("Black"))&&Room.IsOpen()) // what is played goes dark first, and is left when nothing of it is to be seen any more
+		{
+			if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(0,1,WWScene::Dims,FLinearColor::Black,false,true);
+			bDims=true;Long=FMath::Max(.6f,B.Secs)+WWScene::Dims;
+			return;
+		}
 		if (Is(B.Kind,TEXT("Black"))) {Leave();Was=Now;WasFor=NowFor;Now.Reset();NowFor=0;Fade=0;{TStrongObjectPtr<UTexture2D> Kept=Was;Close();Was=Kept;}Long=FMath::Max(.6f,B.Secs);return;}
 		if (Is(B.Kind,TEXT("Sound"))) {if (!bFilmFx&&(!Room.IsOpen()||Room.IsOn(TEXT("otaq")))) Home.Signal->Beep(B.Of,B.Secs);continue;} // the later stages' acts bring every sound with them
 		if (Is(B.Kind,TEXT("Around")))
@@ -258,7 +267,13 @@ void FGXScene::PressTick(float Dt,APlayerController* PC)
 	}
 	else if (((bDown&&!bWasDown)||bLate||bHelp)&&RapFor<0)
 	{
-		if (Key=="Knock") {RapFor=0;Raps=0;if (Room.IsOpen()&&Room.Has(TEXT("Knock"))) Room.Act(TEXT("Knock"),TEXT("Quiet_Loop"));}
+		if (Key=="Knock")
+		{
+			RapFor=0;Raps=0;RapLong=0;
+			const bool bSeen=Room.IsOpen()&&Room.Has(TEXT("Knock"));
+			const float Its=bSeen?Room.Act(TEXT("Knock"),Room.Has(TEXT("Quiet_Loop"))?TEXT("Quiet_Loop"):TEXT("")):0;
+			if (bSeen&&!Room.IsOn(TEXT("otaq"))) RapLong=Its; // there the act brings its own two knocks, and the scene goes on when it is over
+		}
 		else {C->Sound(C->PickSounds,.5f);bWasDown=bDown;Next();return;}
 	}
 	bWasDown=bDown;
@@ -294,6 +309,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(!Live())&&!Live();
 	Room.Tick(Dt,PC,!bHeld);
 	Since+=Dt;ShotFor+=Dt;NowFor+=Dt;WasFor+=Dt;
+	if (bDims&&Since>=WWScene::Dims) Leave();
 	const bool bRuns=Player&&Film&&Player->IsReady()&&Player->GetTime().GetTotalSeconds()>.01;
 	const bool bOpens=Player&&Film&&!bRuns&&!bRan&&ShotFor<2; // the last picture stands until the film moves
 	if (bRuns&&!bRan) {bRan=true;ShotFor=0;if (FilmFx.IsValid()) FilmFx->SetPaused(bHeld);}
@@ -303,8 +319,8 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 		const float Old=RapFor;
 		RapFor+=Dt;
 		const float Lifts=Room.IsOpen()&&Room.Has(TEXT("Knock"))?.84f:0; // in the room his hand comes up first
-		for (const float T:{.01f,.33f}) if (Old<T+Lifts&&RapFor>=T+Lifts) Home.Signal->Beep(TEXT("Signal_knock"),.8f,T>.1f?1.03f:1.f);
-		if (RapFor>1.1f+Lifts*.9f) {RapFor=-1;Next();if (!Plays()) return;}
+		if (RapLong<=0) for (const float T:{.01f,.33f}) if (Old<T+Lifts&&RapFor>=T+Lifts) Home.Signal->Beep(TEXT("Signal_knock"),.8f,T>.1f?1.03f:1.f);
+		if (RapFor>=(RapLong>0?RapLong:1.1f+Lifts*.9f)) {RapFor=-1;Next();if (!Plays()) return;}
 	}
 
 	// The pictures: the new one comes through the last, and both draw nearer slowly.
@@ -366,7 +382,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 		P.Write(Does,X+Off+14,934,26,Text);
 		if (Is(B.Kind,TEXT("Hold"))) {P.Box(W/2-150,976,300,6,FLinearColor(1,1,1,.18f));P.Box(W/2-150,976,300*FMath::Clamp(Held/B.Secs,0.f,1.f),6,Copper);}
 	}
-	if (RapFor>=0) H.Middle(UGenesisSession::Written(TEXT("(iki zərbə)"),TEXT("(two knocks)"),TEXT("(iki vuruş)")),W/2,934,Smoky,1.25f);
+	if (RapFor>=0&&(RapLong<=0||RapFor>.8f)) H.Middle(UGenesisSession::Written(TEXT("(iki zərbə)"),TEXT("(two knocks)"),TEXT("(iki vuruş)")),W/2,934,Smoky,1.25f);
 	if (Is(B.Kind,TEXT("Choose")))
 	{
 		FString One,Two;

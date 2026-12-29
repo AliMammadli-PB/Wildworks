@@ -1,6 +1,7 @@
 // A factory at work: what it made in the last minute (the window with it, P, is in GenesisLedger.cpp), the
 // sound of the nearest machines, the smoke over their chimneys, and a big test factory to measure the frame rate with.
 #include "GenesisSession.h"
+#include "GenesisSignal.h"
 #include "WWDiary.h"
 #include "WWCharacter.h"
 #include "GenesisPaint.h"
@@ -152,7 +153,8 @@ void UGenesisSession::Hum(float Dt)
 	}
 	const float Clock=Hour(),Day=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
 	static const float Asked=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhandlight="),V);return V;}(); // dev: 0 turns it off
-	HandLight->SetIntensity(Asked>=0?Asked:FMath::Lerp(.3f,.5f,Day)); // about half a lux at the hands
+	HandLit=Asked>=0?Asked:FMath::Lerp(.3f,.5f,Day); // about half a lux at the hands
+	if (!Signal||!Signal->Raised()) HandLight->SetIntensity(HandLit);
 
 	Smoke();
 	// The nearest machines at work, and the three nearest belts that carry something, each with a voice of its own.

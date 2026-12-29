@@ -745,13 +745,13 @@ FString UGenesisSession::SelfWords() const
 	const auto& L=SelfLines()[SelfLine];
 	return Written(L.Az,L.En,L.Tr);
 }
-void UGenesisSession::DrawSelf(AWWHUD& H,float W)
+void UGenesisSession::DrawSelf(AWWHUD& H,float W,float K)
 {
 	const FString Says=SelfWords();
 	if (Says.IsEmpty()) return;
 	const auto& L=SelfLines()[SelfLine];
 	if (static double Shown1=-1;Shown1!=SelfStart) {Shown1=SelfStart;GXTime(C->GetWorld()->GetTimeSeconds(),FString::Printf(TEXT("words %s"),L.Id));}
-	Subtitle(H,W,Says);
+	Subtitle(H,W,K,Says);
 }
 // dev: -gxselftest. Every line can be chosen, none twice running, pain cuts in, teaching comes once and waits its turn, the switches hold.
 void UGenesisSession::SelfTest()

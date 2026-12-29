@@ -2,7 +2,7 @@
 with their paint baked, and all the faces they can make (bodies.json); RoomProps.glb, the things they touch, each a bone at the room's zero, the tea and its falls as shapes; how all of them move in the ACTS, cut from the one long film
 so that they can wait for the player: Content/Genesis/Stages/otaq.reel (Tools/reel.py); and acts.json: how long each is, what sounds when, and how the film was lit (then: Tools/room_set.py).
   python3 Tools/room_acts.py <s1.blend> <GX_RoomProps.glb> <scratch folder> [bodies [<body>]] [props] [acts]    (needs bpy; no word: all three in turn)
-RaufHere, RaufCap and RaufHair come from the blend that holds him: bodies RaufHere RaufCap RaufHair. The other scenes: Tools/stage_acts.py."""
+RaufHere, RaufCap and RaufHair come from the blend that holds him: bodies RaufHere RaufCap RaufHair; so do the doctor and Ali in the hospital's shirt (scene 29: bodies IlkinHere EliSick). The other scenes: Tools/stage_acts.py."""
 import bpy, json, math, random, struct, sys
 import numpy as np
 from pathlib import Path
@@ -28,7 +28,8 @@ ACTS = {
 }
 # body: whose bones, what is on them, then the strands of hair. EliShade: his head, which only throws a shadow, for he is the eye
 WHO = {'NigarHere': ('Nigar', ('Nigar', 'NigarDirnaq', 'NigarSerf'), 'NigarTel', 'NigarYasDest'), 'EliHere': ('Eli', ('Eli', 'EliDirnaq', 'EliGloves', 'EliJacket', 'EliYaxa', 'EliSap')), 'EliShade': ('Eli', ('Eli_bas', 'EliJacket_bas'), 'EliTel'),
-       'RaufHere': ('Rauf', ('Rauf', 'RaufDirnaq', 'RaufSac'), 'RaufTelYan'), 'RaufCap': ('Rauf', ('RaufPapaq',)), 'RaufHair': ('Rauf', (), 'RaufTelUst')}   # with his cap on, or with the hair that is under it
+       'RaufHere': ('Rauf', ('Rauf', 'RaufDirnaq', 'RaufSac'), 'RaufTelYan'), 'RaufCap': ('Rauf', ('RaufPapaq',)), 'RaufHair': ('Rauf', (), 'RaufTelUst'),
+       'IlkinHere': ('Ilkin', ('Ilkin', 'IlkinDirnaq', 'IlkinXalat')), 'EliSick': ('Eli', ('EliXesteBeden', 'EliXesteDirnaq'))}   # with his cap on, or with the hair that is under it
 HERE_ALL = ('NigarHere', 'EliHere', 'EliShade')   # who is in this film
 SIZE = {'GX_Eli_Jacket': 4096, 'GX_Nigar_Qas': 64, 'GX_Rauf_Qas': 64, 'GX_Rauf_Dirnaq': 256, 'GX_Rauf_Papaq': 1024, 'GX_Eli_Sap': 64, 'GX_Eli_Dirnaq': 256, 'GX_Nigar_Dirnaq': 256, 'GX_Eli_Yaxa': 256, 'GX_Eli_YaxaIc': 1024}
 STRANDS, SAG = 22000, .0015
@@ -127,7 +128,7 @@ def body(name):
         for (path, _), v in own.items():
             if path.startswith('modifiers') and path.endswith('strength') and abs(v).max() > 1e-6: x = path.split('"')[1]; top = v[abs(v).argmax()]; k = next((k for k, (c, _) in folds.items() if np.allclose(c, v / top, atol=1e-3)), f'fold{len(folds)}'); folds.setdefault(k, (v / top, {}))[1][x] = top
         for m in o.modifiers:
-            m.show_viewport = m.type in ('SOLIDIFY', 'DISPLACE')
+            m.show_viewport = m.type in ('SOLIDIFY', 'DISPLACE') or name == 'EliSick' and m.type == 'MASK'   # his shoulder would stand before his eyes
             if m.type == 'DISPLACE': m.strength = 0
         for k in keys: sh.key_blocks[k].value = 0
         if part == 'Nigar': scalp(o, D.objects[hair[0]], rig, 'GX_Nigar_head')

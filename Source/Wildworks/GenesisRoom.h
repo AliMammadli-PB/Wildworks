@@ -11,6 +11,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
+#include "GameFramework/Actor.h"
 #include "Templates/SharedPointer.h"
 #include "Materials/MaterialParameters.h"
 #include "GenesisRoom.generated.h"
@@ -88,4 +89,23 @@ private:
 	float SaidFor=0,Jaw=0,Lips=0;
 	FVector2D Look=FVector2D::ZeroVector; // degrees right and up of where the film looks
 	float Rests=0;                    // how long his hand has been off the mouse
+};
+
+// One of them on the island: Cavidan by the fire (GenesisSignal.cpp), as he sat there in the film. He stands on the actor's zero and faces along its X.
+// Its stage has no room, only a reel and in its .json a seat: where he sat in the film, in metres, and which way he looked, in degrees.
+UCLASS(Transient,NotBlueprintable)
+class AGXGuest : public AActor
+{
+	GENERATED_BODY()
+public:
+	AGXGuest();
+	bool Sit(const FString& Stage);          // false: it is not in the game
+	void Hear(const FString& Id);            // he says it: his mouth goes by the recording, and he looks up from the fire
+	virtual void Tick(float Dt) override;
+private:
+	void Play(const TCHAR* Act);
+	struct FPart {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TSharedPtr<const FGXReelClip>> Clips;TArray<FName> Shapes;};
+	TArray<FPart> Parts;
+	FString Mouth,Doing;
+	float SaidFor=0,Jaw=0,Lips=0,Mix=1,Still=0; // Still: seconds since his last word
 };

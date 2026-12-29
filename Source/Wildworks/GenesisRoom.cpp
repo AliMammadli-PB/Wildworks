@@ -113,6 +113,7 @@ namespace WWRoomKit
 		FString Name;
 		TArray<FPut> Puts;TArray<FGlow> Glows;TArray<FCue> Cues;TArray<FActor1> Whom;
 		float Ev=0,White=6500,Lens=80;int32 Began=0;bool bNight=false;
+		TArray<float> Chair; // where he sat in the film and which way he looked: for one who comes to the island (AGXGuest)
 		TSet<FString> Outside,Cuts; // acts looked at from beside him, where he has a head; acts that begin somewhere else, not where the last one left off
 	};
 	const TCHAR* const Folder=TEXT("/Game/Genesis/Room/");
@@ -211,6 +212,7 @@ namespace WWRoomKit
 		Set(TEXT("ev"),Out.Ev);Set(TEXT("white"),Out.White);Set(TEXT("lens"),Out.Lens);
 		float Began=0;Set(TEXT("clock"),Began);Out.Began=int32(Began);
 		J->TryGetBoolField(TEXT("night"),Out.bNight);
+		if (const FRow* Sat=nullptr;J->TryGetArrayField(TEXT("seat"),Sat)) for (const auto& V:*Sat) Out.Chair.Add(float(V->AsNumber()));
 		auto Named=[&](const TCHAR* Field,TSet<FString>& To){const FRow* List=nullptr;if (J->TryGetArrayField(Field,List)) for (const auto& V:*List) To.Add(V->AsString());};
 		Named(TEXT("outside"),Out.Outside);Named(TEXT("cuts"),Out.Cuts);
 		for (FActor1& One:Out.Whom)
@@ -564,3 +566,85 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	E->SetActorLocationAndRotation(Here,FRotator(Way.Pitch+Look.Y,Way.Yaw+Look.X,Way.Roll*FMath::Max(0.,1-Look.Size()/30)));
 }
 FString FGXRoom::Where() const {return IsOpen()?FString::Printf(TEXT("room %s: %s at %.1f of %.1f s, looks %.0f %.0f"),On.IsValid()?*On->Name:TEXT(""),*Name1,ActAt,ActLong,Look.X,Look.Y):FString();}
+
+// ---- on the island
+AGXGuest::AGXGuest()
+{
+	PrimaryActorTick.bCanEverTick=true;
+	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+}
+bool AGXGuest::Sit(const FString& Stage)
+{
+	using namespace WWRoomKit;
+	FStage Its;
+	Its.Name=Stage;
+	if (!FGXRoom::Built(Stage)||!Read(Its)||Its.Chair.Num()<4) return false;
+	const FTransform There=FTransform(FRotator(0,-Its.Chair[3],0),Ue(Its.Chair[0],Its.Chair[1],Its.Chair[2])).Inverse();
+	for (const FActor1& One:Its.Whom)
+	{
+		auto* Look1=Get<USkeletalMesh>(One.Name==TEXT("Things")?Props(Stage):FString(Folder)+One.Name);
+		if (!Look1) continue;
+		auto* M=NewObject<USkeletalMeshComponent>(this);
+		M->SetSkeletalMesh(Look1);
+		M->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+		M->SetAnimInstanceClass(UGXActs::StaticClass());
+		M->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->SetGenerateOverlapEvents(false);
+		M->SetBoundsScale(3);
+		M->SetupAttachment(GetRootComponent());
+		M->SetRelativeTransform(There);
+		M->RegisterComponent();
+		FPart& P=Parts.AddDefaulted_GetRef();
+		P.Mesh=M;P.Clips=One.Clips;
+		for (const auto& Shape:Look1->GetMorphTargets()) if (Shape) P.Shapes.Add(Shape->GetFName());
+	}
+	Play(TEXT("Fire_Loop"));
+	UE_LOG(LogTemp,Display,TEXT("GENESIS guest: %s, %d bodies"),*Stage,Parts.Num());
+	return Parts.Num()>0;
+}
+void AGXGuest::Play(const TCHAR* Act)
+{
+	if (Doing==Act) return;
+	Doing=Act;Mix=0;
+	for (FPart& P:Parts)
+	{
+		auto* A=P.Mesh.IsValid()?Cast<UGXActs>(P.Mesh->GetAnimInstance()):nullptr;
+		const TSharedPtr<const FGXReelClip> Next=P.Clips.FindRef(Doing);
+		if (!A||!Next.IsValid()) continue;
+		A->Was=A->Now;A->WasAt=A->NowAt;A->Now=Next;A->NowAt=0;A->In=A->Was.IsValid()?0:1;
+	}
+}
+void AGXGuest::Hear(const FString& Id)
+{
+	Mouth.Reset();SaidFor=0;Still=0;
+	const FString File1=FPaths::GetCleanFilename(Id);
+	for (const auto& M:WWRoomKit::Mouths) if (File1==M.Id) Mouth=ANSI_TO_TCHAR(M.Digits);
+	Play(TEXT("Looks_Loop"));
+}
+void AGXGuest::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	SaidFor+=Dt;Mix=FMath::Min(1.f,Mix+Dt/1.3f);
+	const int32 At=int32(SaidFor*25)*2;
+	const bool bSays=Mouth.IsValidIndex(At+1);
+	Still=bSays?0:Still+Dt;
+	if (Still>5) Play(TEXT("Fire_Loop"));
+	Jaw=FMath::FInterpTo(Jaw,bSays?(Mouth[At]-'0')/9.f:0.f,Dt,26);
+	Lips=FMath::FInterpTo(Lips,bSays?(Mouth[At+1]-'4')/(Mouth[At+1]>'4'?5.f:4.f):0.f,Dt,16);
+	const float Open=FMath::Min(1.f,Jaw*3);
+	for (FPart& P:Parts)
+	{
+		auto* A=P.Mesh.IsValid()?Cast<UGXActs>(P.Mesh->GetAnimInstance()):nullptr;
+		if (!A||!A->Now.IsValid()) continue;
+		A->NowAt=FMath::Fmod(A->NowAt+Dt,FMath::Max(.1f,A->Now->Long()));A->In=FMath::SmoothStep(0.f,1.f,Mix);
+		if (Mix>=1) A->Was.Reset();
+		for (const FName Shape:P.Shapes)
+		{
+			float Is=A->Is(Shape);
+			if (Shape=="jaw") Is=FMath::Max(Is,Jaw*.42f);
+			else if (Shape=="ee") Is=FMath::Max(Is,FMath::Max(0.f,Lips)*.55f*Open);
+			else if (Shape=="oh") Is=FMath::Max(Is,FMath::Max(0.f,-Lips)*.6f*Open);
+			P.Mesh->SetMorphTarget(Shape,Is);
+		}
+	}
+}

@@ -93,6 +93,7 @@ private:
 	void KnockTick(float Dt);
 	int32 NextDream() const;
 	bool BySide(const FVector& Fire,double From,double Far,double Least,double Most,FVector& At) const;
+	AActor* Friend() const {return Rauf.Get();} // by the fire, or nobody
 	AActor* SitDown(const FVector& Over,const FVector& Faces); // the friend, on the ground, turned to that
 	void DreamTick(float Dt);
 	void Wake();

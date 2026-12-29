@@ -524,6 +524,12 @@ void FGXSignal::CallTick(float Dt)
 // ---- the fire and the water
 AActor* FGXSignal::SitDown(const FVector& Over,const FVector& Faces)
 {
+	if (auto* He=C->GetWorld()->SpawnActor<AGXGuest>()) // as he was moved for the last fire: he breathes, looks up and speaks
+	{
+		He->SetActorLocationAndRotation(Over,FRotator(0,(Faces-Over).Rotation().Yaw,0));
+		if (He->Sit(TEXT("guest"))) return He;
+		He->Destroy();
+	}
 	auto* Look=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Genesis/People/GX_RaufSits.GX_RaufSits"),nullptr,LOAD_NoWarn|LOAD_Quiet);
 	auto* Clip=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Genesis/People/GX_RaufSitsClip.GX_RaufSitsClip"),nullptr,LOAD_NoWarn|LOAD_Quiet);
 	if (!Look) return nullptr;

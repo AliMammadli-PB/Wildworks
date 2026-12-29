@@ -3,6 +3,7 @@
 // (/Game/Genesis/Tale/<id>_<AZ|EN|TR>) lasts as long as it; one without is only read.
 #include "GenesisSession.h"
 #include "GenesisSignal.h"
+#include "GenesisRoom.h"
 #include "WWDiary.h"
 #include "WWCharacter.h"
 #include "GenesisPaint.h"
@@ -83,6 +84,7 @@ void UGenesisSession::TalkTick(float Dt)
 		const float Dull=bOwn?0:FCString::Strncmp(P.Scene,TEXT("tape."),5)==0?2800:!FGXSignal::Old()&&!GXHere(P.Scene)?3200:0; // recorded in a room, heard here out of the receiver
 		if (Radio&&Dull>0) {Radio->SetLowPassFilterEnabled(true);Radio->SetLowPassFilterFrequency(Dull);}
 		if (Id.Contains(TEXT("/"))) UE_LOG(LogTemp,Display,TEXT("GENESIS voice: %s, %s, %s"),P.Scene,*Id,Wave?*FString::Printf(TEXT("%.1f s%s"),Wave->GetDuration(),Dull>0?TEXT(", out of the receiver"):TEXT("")):TEXT("nobody says it"));
+		if (Signal&&GXHere(P.Scene)&&FCString::Strcmp(P.Who,TEXT("Rauf"))==0) if (auto* He=Cast<AGXGuest>(Signal->Friend())) He->Hear(Id); // he sits there
 		PartLeft=(Wave?Wave->GetDuration():FMath::Max(1.8f,.9f+.062f*GXPartText(P).Len()))+.7f;
 	}
 	Voice=PartLeft+1;

@@ -63,4 +63,5 @@
   {"name": "k\u00f6m\u0259k_G2_uz", "pos": [-0.9, 1.2, 1.75], "to": [0.515, -0.813, -0.271], "watt": 5.0, "kelvin": 3000.0, "size": 0.6, "shines": false, "stays": false, "reach": 9, "changes": true},
   {"name": "k\u00f6m\u0259k_arxa", "pos": [0.15, -1.35, 1.95], "to": [-0.189, 0.837, -0.513], "watt": 3.2, "kelvin": 3500.0, "size": 0.8, "shines": false, "stays": false, "reach": 9, "changes": true},
   {"name": "k\u00f6m\u0259k_ovuc", "pos": [-1.0, 1.55, 1.75], "to": [0.867, 0.464, -0.183], "watt": 4.5, "kelvin": 3000.0, "size": 0.3, "shines": false, "stays": false, "reach": 9, "changes": true},
-  {"name": "k\u00f6m\u0259k_yer", "pos": [-0.42, -0.02, 0.7], "to": [0.166, -0.193, -0.967], "watt": 4.0, "kelvin": 2800.0, "size": 0.35, "shines": false, "stays": false, "reach": 9, "changes": true}]}
+  {"name": "k\u00f6m\u0259k_parilti", "pos": [-0.0691, 0.2626, 1.75], "to": [0.06, -0.09, -0.994], "watt": 0.3, "kelvin": 2900.0, "size": 0.15, "shines": true, "stays": false, "reach": 9, "changes": true},
+  {"name": "k\u00f6m\u0259k_yer", "pos": [-0.42, -0.02, 0.7], "to": [0.3, 0.0, -0.954], "watt": 4.0, "kelvin": 2800.0, "size": 0.35, "shines": false, "stays": false, "reach": 9, "changes": true}]}

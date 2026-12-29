@@ -121,12 +121,12 @@ SCENES = {
   *night(8, on(50.5), hour='22:40'),
   radio(I, 'Sahil dörd, səkkiz gün oldu. Cavidanın axtarışını dayandırırıq.', 'Coast Four, it has been eight days. We are stopping the search for Javidan.', 'Sahil dört, sekiz gün oldu. Cavidan\'ın aranmasını durduruyoruz.'), on(54.75), act('s5/Pours', 'Hot_Loop'), on(63.9),   # she pours his cold tea away and gives him a fresh one
   line(N, 'Onlar dayandı. Biz dayanmırıq.', 'They have stopped. We have not.', 'Onlar durdu. Biz durmuyoruz.'), on(68.1), act('s5/Strikes', 'Struck_Loop', -1),   # he strikes the ban on flying out
-  wait(1.2), title(1.4, '23:16', '23:16', '23:16'), radio(R, *STILL), sound('Signal_door', .8), wait(2.2), shot('H02_bos', 'Qapı açıqdır, heç kim yoxdur: qaranlıq və yağış.', 4), cap('(qapı: ikisi tez, biri gec. Açanda heç kim yoxdur)', '(the door: two quick, one late. Nobody is there)', '(kapı: ikisi çabuk, biri geç. Açınca kimse yok)'),
+  wait(1.2), shot('H05b_d8', 'H05b, divarda 8 cızıq', 1), act('s6/Voice', 'Asks_Loop'), title(1.4, '23:16', '23:16', '23:16'), on(2.3), radio(R, *STILL), on(6.), sound('Signal_door', .8), wait(2.2), shot('H02_bos', 'Qapı açıqdır, heç kim yoxdur: qaranlıq və yağış.', 4), on(13.), cap('(qapı: ikisi tez, biri gec. Açanda heç kim yoxdur)', '(the door: two quick, one late. Nobody is there)', '(kapı: ikisi çabuk, biri geç. Açınca kimse yok)'), on(14.),
   line(A, 'İkisi tez, biri gec. Cavidan qapımı belə döyür.', 'Two quick, one late. That is how Javidan knocks at my door.', 'İkisi çabuk, biri geç. Cavidan kapımı böyle çalar.'),
-  shot('H06', 'Masada dəniz xəritəsi, Əlinin əlləri radionu fırladır. Xəritədə qələmlə dənizə uzanan ox. Yanında Nigar, baxışı narahatdır.', 5),
-  hold('Take', 3, 'radionu səs gələn tərəfə çevir', 'turn the radio to where the voice comes from', 'telsizi sesin geldiği yöne çevir'),
-  line(N, 'Mən eşitmədim, Əli. Amma sənə inanıram.', 'I did not hear it, Ali. But I believe you.', 'Ben duymadım, Ali. Ama sana inanıyorum.'),
-  line(A, 'Səs dənizdən gəlir. Səhər uçuruq.', 'The voice comes from the sea. We fly in the morning.', 'Ses denizden geliyor. Sabah uçuyoruz.'), line(N, 'Təyyarəni mən hazırlayaram.', 'I will get the plane ready.', 'Uçağı ben hazırlarım.'),
+  shot('H06', 'Masada dəniz xəritəsi, Əlinin əlləri radionu fırladır. Xəritədə qələmlə dənizə uzanan ox. Yanında Nigar, baxışı narahatdır.', 5), on(23.9),
+  hold('Take', 3, 'radionu səs gələn tərəfə çevir', 'turn the radio to where the voice comes from', 'telsizi sesin geldiği yöne çevir', does='Turns|Chart_Loop'), on(38.4),
+  line(N, 'Mən eşitmədim, Əli. Amma sənə inanıram.', 'I did not hear it, Ali. But I believe you.', 'Ben duymadım, Ali. Ama sana inanıyorum.'), on(47.3),   # meanwhile he writes into the logbook: he told Ilkin, they heard nothing, they are not coming (s6-04)
+  line(A, 'Səs dənizdən gəlir. Səhər uçuruq.', 'The voice comes from the sea. We fly in the morning.', 'Ses denizden geliyor. Sabah uçuyoruz.'), on(50.), line(N, 'Təyyarəni mən hazırlayaram.', 'I will get the plane ready.', 'Uçağı ben hazırlarım.'),
   around('Genesis/Birds', .3), shot('H07', 'Səhər 06:40, yağış kəsib. Məntəqənin qarşısında kiçik iki nəfərlik təyyarə, yeşiyin üstündə iki paraşüt çantası: yaşıl və narıncı. Nigar qanadın yanında.', 5),
   line(N, 'İki paraşüt var: biri sənin, biri mənim.', 'Two parachutes: one is yours, one is mine.', 'İki paraşüt var: biri senin, biri benim.'), press('Take', 8, 'Radionu təyyarəyə qoy', 'Put the radio into the plane', 'Telsizi uçağa koy'),
   line(A, 'Radio da bizimlə gedir. Yolu o göstərəcək.', 'The radio comes with us. It will show the way.', 'Telsiz de bizimle geliyor. Yolu o gösterecek.'), line(N, 'Kəmərini bağla. Gedək Cavidanı tapaq.', 'Fasten your belt. Let us go and find Javidan.', 'Kemerini bağla. Gidip Cavidan\'ı bulalım.'),
@@ -147,12 +147,12 @@ SCENES = {
   title(2.2, 'Radioya enerji ver.', 'Give the radio power.', 'Telsize enerji ver.'),
  ],
  'yuxu': [
-  black(1.5), around('Audio/rain_roof', .16), shot('H13a', 'H04 ilə eyni otaq və eyni masa, amma hər şey bir az çox isti və işıqlıdır. Nigar çay süzür, qapıda Cavidan durub gülür. Divar saatı 23:16.', 6),
-  line(R, 'Sahil dörd, oyan görək, çox yatırsan!', 'Coast Four, wake up, you sleep too much!', 'Sahil dört, uyan bakalım, çok uyuyorsun!'), wait(1.5), LISTEN, wait(1.6),
+  black(1.5), around('Audio/rain_roof', .16), shot('H13a', 'H04 ilə eyni otaq və eyni masa, amma hər şey bir az çox isti və işıqlıdır. Nigar çay süzür, qapıda Cavidan durub gülür. Divar saatı 23:16.', 6), act('s13/Dream', 'Table_Loop'), on(7.),
+  line(R, 'Sahil dörd, oyan görək, çox yatırsan!', 'Coast Four, wake up, you sleep too much!', 'Sahil dört, uyan bakalım, çok uyuyorsun!'), wait(1.5), on(11.8), LISTEN, act('s13/Third'), wait(.3), on(18.6),
   cap('(üçüncü zərbə masanın altından gəlir)', '(the third knock comes from under the table)', '(üçüncü vuruş masanın altından geliyor)'), sound('Signal_knock', .8),
-  shot('H13b', 'Eyni otaq: döşəmədən qara su qalxır, masanın ayaqları suda. Cavidan hələ gülür, papağından su axır.', 5), wait(2.5), black(1.6),
-  cap('(nəfəs. Öz çarpayısı)', '(breathing. His own bed)', '(nefes. Kendi yatağı)'), press('Knock', 10, 'Çarpayının taxtasını iki dəfə döy', 'Knock twice on the wood of the bed', 'Yatağın tahtasına iki kez vur'), wait(5),
-  line(A, 'Sükutdur. Oyağam.', 'Silence. I am awake.', 'Sessizlik. Uyanığım.'), wait(1.2), sound('Signal_drop', .4), cap('(arxada, damdan bir damcı düşür)', '(behind him a drop falls from the roof)', '(arkasında çatıdan bir damla düşüyor)'),
+  shot('H13b', 'Eyni otaq: döşəmədən qara su qalxır, masanın ayaqları suda. Cavidan hələ gülür, papağından su axır.', 5), on(24.), wait(2.5), on(26.9), black(1.2), shot('H13c', 'Ada evində öz çarpayısı, qaranlıq', 0), act('s13b/Bed', 'Bed_Loop'),   # H13c: only as film, the picture version stays black
+  cap('(nəfəs. Öz çarpayısı)', '(breathing. His own bed)', '(nefes. Kendi yatağı)'), press('Knock', 10, 'Çarpayının taxtasını iki dəfə döy', 'Knock twice on the wood of the bed', 'Yatağın tahtasına iki kez vur'), act('s13b/Silent', 'Drop_Loop'), wait(5), on(39.5),
+  line(A, 'Sükutdur. Oyağam.', 'Silence. I am awake.', 'Sessizlik. Uyanığım.'), wait(1.2), on(50.9), sound('Signal_drop', .4), cap('(arxada, damdan bir damcı düşür)', '(behind him a drop falls from the roof)', '(arkasında çatıdan bir damla düşüyor)'),
  ],
  'yazi': [
   around('Audio/radio_shortwave', .3), shot('H19a', 'Kompüter evinin içi: köhnə ekranda iki dalğa xətti üst-üstə, qarşıda lent oxuducusu və kiçik radio.', 4), act('s19/Wait_Loop'),

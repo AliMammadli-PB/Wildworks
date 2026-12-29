@@ -467,16 +467,16 @@
    "radio"
   ],
   [
-   "click",
-   55.23,
-   0.22,
-   "radio"
-  ],
-  [
    "cloth_move",
    55.33,
    0.25,
    "NigarHere.spine_03"
+  ],
+  [
+   "click",
+   55.6,
+   0.22,
+   "radio"
   ],
   [
    "glass_put",

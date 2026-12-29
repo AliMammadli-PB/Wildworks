@@ -1,0 +1,202 @@
+{
+ "cast": [
+  "NigarHere",
+  "EliHere",
+  "EliShade"
+ ],
+ "set": "/otaq",
+ "own": [
+  "radio",
+  "papaq"
+ ],
+ "lit": 1.5,
+ "night": true,
+ "acts": {
+  "Voice": {
+   "from": 0,
+   "to": 23.8
+  },
+  "Asks_Loop": {
+   "sway": [
+    23.95,
+    27.0,
+    7
+   ]
+  },
+  "Turns": {
+   "from": 28.0,
+   "to": 53.1
+  },
+  "Chart_Loop": {
+   "sway": [
+    52.5,
+    53.3,
+    5
+   ]
+  }
+ },
+ "sounds": [
+  [
+   "Signal_relay",
+   1.2,
+   0.12,
+   "eye"
+  ],
+  [
+   "radio_hiss",
+   1.88,
+   0.9,
+   "radio"
+  ],
+  [
+   "click",
+   4.85,
+   0.22,
+   "radio"
+  ],
+  [
+   "Signal_knock",
+   6.0,
+   0.9,
+   "leaf"
+  ],
+  [
+   "Signal_knock",
+   6.26,
+   0.78,
+   "leaf"
+  ],
+  [
+   "Signal_knock",
+   7.15,
+   0.7,
+   "leaf"
+  ],
+  [
+   "cloth_move",
+   7.95,
+   0.35,
+   "eye"
+  ],
+  [
+   "door_plank",
+   8.35,
+   0.14,
+   "eye"
+  ],
+  [
+   "door_latch",
+   11.93,
+   0.7,
+   "leaf"
+  ],
+  [
+   "door_rain",
+   12.0,
+   0.8,
+   "leaf"
+  ],
+  [
+   "door_creak",
+   12.2,
+   0.5,
+   "leaf"
+  ],
+  [
+   "door_creak",
+   17.5,
+   0.28,
+   "leaf"
+  ],
+  [
+   "door_shut2",
+   18.95,
+   0.9,
+   "leaf"
+  ],
+  [
+   "door_latch",
+   18.96,
+   0.45,
+   "leaf"
+  ],
+  [
+   "cloth_move",
+   22.3,
+   0.3,
+   "eye"
+  ],
+  [
+   "door_plank",
+   23.15,
+   0.13,
+   "eye"
+  ],
+  [
+   "tool_touch",
+   28.75,
+   0.25,
+   "radio"
+  ],
+  [
+   "tool_touch",
+   29.0,
+   0.18,
+   "radio"
+  ],
+  [
+   "tool_touch",
+   30.8,
+   0.2,
+   "radio"
+  ],
+  [
+   "tool_touch",
+   32.8,
+   0.22,
+   "radio"
+  ],
+  [
+   "cloth_move",
+   34.15,
+   0.2,
+   "eye"
+  ],
+  [
+   "click",
+   34.55,
+   0.1,
+   "pencil"
+  ],
+  [
+   "click",
+   35.55,
+   0.08,
+   "pencil"
+  ],
+  [
+   "cloth_move",
+   39.2,
+   0.2,
+   "NigarHere.hand_l"
+  ],
+  [
+   "cloth",
+   39.55,
+   0.16,
+   "NigarHere.hand_l"
+  ],
+  [
+   "click",
+   47.0,
+   0.13,
+   "pencil"
+  ]
+ ],
+ "steps": [
+  "step_wetwood",
+  {
+   "Eli": 1.0
+  }
+ ]
+}

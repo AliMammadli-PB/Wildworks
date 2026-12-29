@@ -1,0 +1,125 @@
+{
+ "cast": [
+  "EliHere",
+  "EliShade"
+ ],
+ "own": [
+  "radio",
+  "papaq"
+ ],
+ "lit": 1.5,
+ "night": true,
+ "acts": {
+  "Bed": {
+   "from": 27.4,
+   "to": 30.2
+  },
+  "Bed_Loop": {
+   "sway": [
+    30.35,
+    33.6,
+    7
+   ]
+  },
+  "Knock": {
+   "from": 33.75,
+   "to": 35.4
+  },
+  "Silent": {
+   "from": 35.42,
+   "to": 52.95
+  },
+  "Drop_Loop": {
+   "sway": [
+    52.0,
+    52.9,
+    5
+   ]
+  }
+ },
+ "sounds": [
+  [
+   "cloth_move",
+   27.6,
+   0.7,
+   "eye"
+  ],
+  [
+   "door_plank",
+   28.25,
+   0.28,
+   "eye"
+  ],
+  [
+   "Signal_knock",
+   34.25,
+   1.0,
+   "EliHere.hand_r"
+  ],
+  [
+   "Signal_knock",
+   34.57,
+   0.84,
+   "EliHere.hand_r"
+  ],
+  [
+   "cloth_move",
+   40.2,
+   0.4,
+   "eye"
+  ],
+  [
+   "cloth_move",
+   40.7,
+   0.28,
+   "eye"
+  ],
+  [
+   "cloth_move",
+   43.8,
+   0.3,
+   "eye"
+  ],
+  [
+   "door_plank",
+   44.05,
+   0.14,
+   "eye"
+  ],
+  [
+   "door_latch",
+   47.4,
+   0.4,
+   "leaf_ev"
+  ],
+  [
+   "door_creak",
+   47.6,
+   0.44,
+   "leaf_ev"
+  ],
+  [
+   "bowl_drop",
+   51.0,
+   1.1,
+   "evdrop"
+  ],
+  [
+   "bowl_drop",
+   52.72,
+   0.5,
+   "evdrop"
+  ]
+ ],
+ "steps": [
+  "step_wetwood",
+  {
+   "Eli": 1.0
+  }
+ ],
+ "eye": [
+  60,
+  -45,
+  1.3
+ ]
+}

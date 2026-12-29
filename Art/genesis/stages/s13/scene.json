@@ -1,0 +1,178 @@
+{
+ "cast": [
+  "NigarHere",
+  "EliHere",
+  "EliShade",
+  "RaufHere",
+  "RaufCap",
+  "RaufHair"
+ ],
+ "set": "/otaq",
+ "own": [
+  "radio",
+  "papaq"
+ ],
+ "lit": 1.5,
+ "night": true,
+ "acts": {
+  "Dream": {
+   "from": 0,
+   "to": 11.8
+  },
+  "Table_Loop": {
+   "sway": [
+    12.0,
+    15.8,
+    7
+   ]
+  },
+  "Knock": {
+   "from": 15.95,
+   "to": 17.3
+  },
+  "Third": {
+   "from": 17.32,
+   "to": 26.95
+  }
+ },
+ "sounds": [
+  [
+   "tea_pour",
+   1.46,
+   0.95,
+   "kettle"
+  ],
+  [
+   "glass_put",
+   5.4,
+   0.5,
+   "kettle"
+  ],
+  [
+   "Signal_metal",
+   5.42,
+   0.06,
+   "kettle"
+  ],
+  [
+   "cloth_move",
+   6.9,
+   0.2,
+   "NigarHere.spine_03"
+  ],
+  [
+   "Signal_knock",
+   16.4,
+   0.9,
+   "EliHere.hand_r"
+  ],
+  [
+   "Signal_knock",
+   16.72,
+   0.76,
+   "EliHere.hand_r"
+  ],
+  [
+   "Signal_knock",
+   18.75,
+   1.2,
+   "table"
+  ],
+  [
+   "door_plank",
+   18.76,
+   0.7,
+   "table"
+  ],
+  [
+   "glass_tap",
+   18.77,
+   0.45,
+   "glass2"
+  ],
+  [
+   "glass_tap",
+   18.86,
+   0.32,
+   "glass3"
+  ],
+  [
+   "glass_tap",
+   18.95,
+   0.22,
+   "glass2"
+  ],
+  [
+   "cloth_move",
+   23.0,
+   0.15,
+   "RaufHere.spine_03"
+  ],
+  [
+   "bowl_drop",
+   20.7,
+   0.35,
+   "eye"
+  ],
+  [
+   "bowl_drop",
+   21.5,
+   0.35,
+   "eye"
+  ],
+  [
+   "bowl_drop",
+   22.1,
+   0.35,
+   "eye"
+  ],
+  [
+   "bowl_drop",
+   23.0,
+   0.35,
+   "eye"
+  ],
+  [
+   "bowl_drop",
+   23.6,
+   0.35,
+   "eye"
+  ],
+  [
+   "bowl_drop",
+   24.3,
+   0.35,
+   "eye"
+  ],
+  [
+   "bowl_drop",
+   24.8,
+   0.35,
+   "eye"
+  ],
+  [
+   "bowl_drop",
+   25.4,
+   0.35,
+   "eye"
+  ],
+  [
+   "bowl_drop",
+   25.9,
+   0.35,
+   "eye"
+  ],
+  [
+   "bowl_drop",
+   26.4,
+   0.35,
+   "eye"
+  ]
+ ],
+ "steps": [
+  "step_wetwood",
+  {
+   "Eli": 1.0
+  }
+ ]
+}

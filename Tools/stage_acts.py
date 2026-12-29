@@ -164,6 +164,7 @@ def sheet(o, z):   # all its slots onto one: colour, what shines and how (the gr
             if w == 'C': feed(p, 'Base Color', p['e'].inputs[0])
             elif w == 'O': j = t.nodes.new('ShaderNodeCombineColor'); j.inputs[0].default_value = 1; feed(p, 'Roughness', j.inputs[1]); feed(p, 'Metallic', j.inputs[2]); t.links.new(j.outputs[0], p['e'].inputs[0])
             t.links.new(p['was'] if w == 'N' else p['e'].outputs[0], p['out'].inputs[0])
+        S.cycles.samples = 8 if w == 'N' else 4   # a weave finer than the sheet's dots, looked at once for each dot, comes out as broad ribs that nobody made
         bpy.ops.object.bake(type='NORMAL' if w == 'N' else 'EMIT', use_clear=True, margin=max(4, z // 512), margin_type='EXTEND'); img.pack()
     m = R.material(o.name, pics['C'], pics['O'], pics['N'], rough=.6); me.materials.clear(); me.materials.append(m); me.polygons.foreach_set('material_index', np.zeros(len(me.polygons), np.int32)); me.uv_layers.remove(me.uv_layers['Film']); me.uv_layers['Game'].name = 'UVMap'
 READY = {}   # what has no shapes, looked at all together: after every new object Blender would work out the whole film again

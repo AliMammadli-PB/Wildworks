@@ -31,7 +31,7 @@ def fresh(name):
 def done(m): lib.recompile_material(m); eal.save_loaded_asset(m, False); return m
 
 def solid(name, cut=False, strand=False):   # Colour, Normals, Shine (occlusion, roughness, metal), Shines by itself; cut: hair on cards, by the picture's alpha; strand: every hair a band of its own
-    m, new, pin = fresh(name); m.set_editor_property('used_with_nanite', not cut and not strand); m.set_editor_property('two_sided', cut or strand)
+    m, new, pin = fresh(name); m.set_editor_property('used_with_nanite', not cut and not strand); m.set_editor_property('two_sided', True)   # as Blender shows it: a gable of one layer whose face looks outward would let the trees in, and the light through the boards
     pic = lambda n, s, y: new('TextureSampleParameter2D', -800, y, parameter_name=n, texture=u.load_asset(PLAIN[n]), sampler_type=s)
     c, tint, dyed = pic('Colour', S.SAMPLERTYPE_COLOR, 0), new('VectorParameter', -800, -250, parameter_name='Tint', default_value=u.LinearColor(1, 1, 1, 1)), new('Multiply', -450, 0)
     lib.connect_material_expressions(c, 'RGB', dyed, 'A'); lib.connect_material_expressions(tint, '', dyed, 'B'); pin(dyed, '', P.MP_BASE_COLOR)

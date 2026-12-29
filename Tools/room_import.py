@@ -9,7 +9,7 @@ import unreal as u
 from pathlib import Path
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/room', '/Game/Genesis/Room'
 BODIES = ('NigarHere', 'EliHere', 'EliShade', 'EliFace', 'RaufHere', 'RaufCap', 'RaufHair', 'RaufNape', 'RaufWet', 'RaufVest', 'IlkinHere', 'EliSick', 'RoomProps', 'Props')
-GLASS, WET, OWN = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water'), ('Tea', 'Stream'), {'Night': 'night', 'Rain': 'rain', 'Frost': 'frost', 'Line': 'line', 'Steam': 'steam', 'Veil': 'veil', 'Beam': 'beam', 'Layer': 'layer'}
+GLASS, WET, OWN = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water'), ('Tea', 'Stream'), {'Night': 'night', 'Rain': 'rain', 'Frost': 'frost', 'Line': 'line', 'Steam': 'steam', 'Veil': 'veil', 'Beam': 'beam', 'Layer': 'layer', 'Swell': 'swell'}
 LIGHT = 100.   # what shines with 1 in Blender shines with 100 candela a square metre here, as the lamps of GenesisRoom.cpp do
 lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
 reg, sms = u.AssetRegistryHelpers.get_asset_registry(), u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
@@ -105,6 +105,10 @@ def line(name):   # the line on the old screen: twice in three hands' breadth a 
 def bright(name, code, **more):   # light in the air and no body: it is added to what stands behind. Light and Glow as with all that shines
     m, new, pin = fresh(name); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', u.BlendMode.BLEND_ADDITIVE); m.set_editor_property('two_sided', True)
     shines(new, pin, custom(new, -1100, -700, code, UV=new('TextureCoordinate', -1500, -700), T=new('Time', -1500, -500), **{n: new(e, -1500, -300 + 150 * i) for i, (n, e) in enumerate(more.items())})); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); return done(m)
+def swell(name):   # black water in a room: a clear mirror that is never quite at rest. No picture; the waves come from where it is, so the water may rise and they stay
+    m, new, pin = fresh(name); m.set_editor_property('tangent_space_normal', False)
+    n = custom(new, -900, 300, 'float2 p = WSDemote(P).xy * .01, s = 0; float2 d[5] = {float2(.9, .44), float2(-.62, .78), float2(.2, -.98), float2(-.97, -.25), float2(.55, .83)}; float k[5] = {9, 14, 21, 31, 47}, a[5] = {.022, .020, .016, .012, .008}; for (int i = 0; i < 5; i++) { float f = dot(d[i], p) * k[i] + 1.7 * sin(dot(d[(i + 2) % 5], p) * 3.1 + T * .3 + i) - T * sqrt(k[i] * 2.4); s += d[i] * a[i] * cos(f); } return normalize(float3(-s, 1));', P=new('WorldPosition', -1300, 250), T=new('Time', -1300, 400))
+    pin(new('Constant3Vector', -400, -250, constant=u.LinearColor(.003, .005, .005, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 450, r=.04), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 520, r=.27), '', P.MP_SPECULAR); pin(n, '', P.MP_NORMAL); return done(m)
 def layer(name):   # a picture of light laid on glass: what is black in it is not there
     m, new, pin = fresh(name); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', u.BlendMode.BLEND_ADDITIVE); m.set_editor_property('two_sided', True)
     shines(new, pin, new('TextureSampleParameter2D', -1100, -700, parameter_name='Shines', texture=u.load_asset(PLAIN['Shines']), sampler_type=S.SAMPLERTYPE_COLOR)); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); return done(m)
@@ -122,7 +126,7 @@ s *= smoothstep(0, .05, h) * pow(saturate(1 - h), 1.4) * smoothstep(.5, .38, abs
 return s.xxx;'''   # four threads of warm air over a glass, thinner and wider the higher they come
 mothers = {}
 def mother(k):
-    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), beam=lambda: bright('M_RoomBeam', BEAM, N='VertexNormalWS', V='CameraVectorWS'), layer=lambda: layer('M_RoomLayer'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
+    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), beam=lambda: bright('M_RoomBeam', BEAM, N='VertexNormalWS', V='CameraVectorWS'), layer=lambda: layer('M_RoomLayer'), swell=lambda: swell('M_RoomSwell'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
     return mothers[k]
 
 def read(f):   # which pictures each slot has: the importer names them after themselves, so the file is asked

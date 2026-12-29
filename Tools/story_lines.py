@@ -151,8 +151,8 @@ SCENES = {
   line(R, 'Sahil dörd, oyan görək, çox yatırsan!', 'Coast Four, wake up, you sleep too much!', 'Sahil dört, uyan bakalım, çok uyuyorsun!'), wait(1.5), on(11.8), LISTEN, act('s13/Third'), wait(1.25), on(18.6),
   cap('(üçüncü zərbə masanın altından gəlir)', '(the third knock comes from under the table)', '(üçüncü vuruş masanın altından geliyor)'), sound('Signal_knock', .8),
   shot('H13b', 'Eyni otaq: döşəmədən qara su qalxır, masanın ayaqları suda. Cavidan hələ gülür, papağından su axır.', 5), on(24.), wait(2.5), on(26.9), black(1.2), shot('H13c', 'Ada evində öz çarpayısı, qaranlıq', 0), act('s13b/Bed', 'Bed_Loop'),   # H13c: only as film, the picture version stays black
-  cap('(nəfəs. Öz çarpayısı)', '(breathing. His own bed)', '(nefes. Kendi yatağı)'), press('Knock', 10, 'Çarpayının taxtasını iki dəfə döy', 'Knock twice on the wood of the bed', 'Yatağın tahtasına iki kez vur'), act('s13b/Silent', 'Drop_Loop'), wait(5), on(39.5),
-  line(A, 'Sükutdur. Oyağam.', 'Silence. I am awake.', 'Sessizlik. Uyanığım.'), wait(1.2), on(50.7), sound('Signal_drop', .4), cap('(arxada, damdan bir damcı düşür)', '(behind him a drop falls from the roof)', '(arkasında çatıdan bir damla düşüyor)'),
+  cap('(nəfəs. Öz çarpayısı)', '(breathing. His own bed)', '(nefes. Kendi yatağı)'), press('Knock', 10, 'Çarpayının taxtasını iki dəfə döy', 'Knock twice on the wood of the bed', 'Yatağın tahtasına iki kez vur'), act('s13b/Silent'), wait(5), on(39.5),
+  line(A, 'Sükutdur. Oyağam.', 'Silence. I am awake.', 'Sessizlik. Uyanığım.'), wait(1.2), on(49.2), act('s13b/Empty', 'Drop_Loop'), on(50.7), sound('Signal_drop', .4), cap('(arxada, damdan bir damcı düşür)', '(behind him a drop falls from the roof)', '(arkasında çatıdan bir damla düşüyor)'),
  ],
  'yazi': [
   around('Audio/radio_shortwave', .3), shot('H19a', 'Kompüter evinin içi: köhnə ekranda iki dalğa xətti üst-üstə, qarşıda lent oxuducusu və kiçik radio.', 4), act('s19/Wait_Loop'),

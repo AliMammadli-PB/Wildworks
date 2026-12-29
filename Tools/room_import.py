@@ -62,13 +62,14 @@ return lerp(one, two, abs(2 * a - 1));''')
     c.set_editor_property('inputs', ins)
     for e, n in ((uv, 'UV'), (t, 'T'), (pic, 'Tex')): assert lib.connect_material_expressions(e, '', c, n), n
     shines(new, pin, c); return done(m)
-def clear(name, colour, opacity, rough):   # seen through: panes and glasses, and what is in them; Stain: tea in the water, of the colour Stained
-    m, new, pin = fresh(name); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('two_sided', False)
+def clear(name, colour, opacity, rough, mirror=False):   # seen through: panes and glasses, and what is in them; Stain: tea in the water, of the colour Stained; mirror: what it mirrors is as bright as on black glass, however thin it is (its colour alone goes by the opacity)
+    m, new, pin = fresh(name); m.set_editor_property('blend_mode', u.BlendMode.BLEND_ALPHA_COMPOSITE if mirror else u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('two_sided', False)
     m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     edge, more, sum_ = new('Fresnel', -900, 300, exponent=4., base_reflect_fraction=.04), new('Multiply', -650, 300), new('Add', -400, 300)
     for e, x, to in ((edge, more, 'A'), (new('ScalarParameter', -900, 560, parameter_name='Rim', default_value=.45), more, 'B'), (more, sum_, 'A'), (new('ScalarParameter', -650, 560, parameter_name='Body', default_value=opacity), sum_, 'B')): assert lib.connect_material_expressions(e, '', x, to), to   # a glass shows by its edge
     stain, full, thick, mix = new('ScalarParameter', -900, -200, parameter_name='Stain', default_value=0.), new('Multiply', -650, 450, const_b=.55), new('Add', -200, 300), new('LinearInterpolate', -400, 0)
     for e, x, to in ((stain, full, 'A'), (sum_, thick, 'A'), (full, thick, 'B'), (new('Constant3Vector', -900, 0, constant=u.LinearColor(*colour, 1)), mix, 'A'), (new('Constant3Vector', -900, 120, constant=u.LinearColor(.30, .085, .012, 1)), mix, 'B'), (stain, mix, 'Alpha')): assert lib.connect_material_expressions(e, '', x, to), to
+    if mirror: dim = new('Multiply', -150, 0); lib.connect_material_expressions(mix, '', dim, 'A'); lib.connect_material_expressions(thick, '', dim, 'B'); mix = dim
     pin(thick, '', P.MP_OPACITY); pin(mix, '', P.MP_BASE_COLOR); pin(new('Constant', -400, 150, r=rough), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 200, r=.55), '', P.MP_SPECULAR); return done(m)
 def drink(name):   # tea: what stands behind it, seen through as much of it as lies in the way: deep red-amber in the middle, clear at the edge and in a thin stream (Thick: centimetres through its middle). Drawn before the glass round it, whose slot comes after
     m, new, pin = fresh(name); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
@@ -126,7 +127,7 @@ s *= smoothstep(0, .05, h) * pow(saturate(1 - h), 1.4) * smoothstep(.5, .38, abs
 return s.xxx;'''   # four threads of warm air over a glass, thinner and wider the higher they come
 mothers = {}
 def mother(k):
-    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), beam=lambda: bright('M_RoomBeam', BEAM, N='VertexNormalWS', V='CameraVectorWS'), layer=lambda: layer('M_RoomLayer'), swell=lambda: swell('M_RoomSwell'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
+    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), tumbler=lambda: clear('M_RoomTumbler', (.16, .18, .18), .05, .04, True), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), beam=lambda: bright('M_RoomBeam', BEAM, N='VertexNormalWS', V='CameraVectorWS'), layer=lambda: layer('M_RoomLayer'), swell=lambda: swell('M_RoomSwell'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
     return mothers[k]
 
 def read(f):   # which pictures each slot has: the importer names them after themselves, so the file is asked
@@ -142,7 +143,7 @@ def dress(short, slots, info, pics):   # an instance for every slot
     for s in slots:
         old = s.get_editor_property('material_interface'); word = f'{s.get_editor_property("material_slot_name")} {old.get_name() if old else ""}'
         key = max((k for k in info if k in word), key=len, default=None); assert key, f'{short}: a slot nobody knows: {word}, not among {list(info)}'
-        i, plain = info[key], key.split('_')[-1]; kin = OWN[plain] if plain in OWN else 'glass' if plain in GLASS else 'wet' if plain in WET else 'strand' if plain == 'Tel' else 'hair' if i['cut'] else 'solid'
+        i, plain = info[key], key.split('_')[-1]; kin = OWN[plain] if plain in OWN else 'tumbler' if plain == 'Glass' else 'glass' if plain in GLASS else 'wet' if plain in WET else 'strand' if plain == 'Tel' else 'hair' if i['cut'] else 'solid'
         at = f'{DEST}/Skins'; name = f'MI_{short}_{key}'; x = u.load_asset(f'{at}/{name}') if eal.does_asset_exist(f'{at}/{name}') else tools.create_asset(name, at, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
         lib.set_material_instance_parent(x, mother(kin))
         if kin in ('solid', 'hair', 'strand', 'night', 'line', 'steam', 'veil', 'beam', 'layer'):

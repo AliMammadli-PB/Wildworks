@@ -59,6 +59,7 @@ public:
 	bool IsOpen() const {return Set.IsValid();}
 	float Act(const FString& Name,const FString& Then); // the clip all of them play now, and the one that goes round after it; how long it is
 	bool Has(const FString& Name);    // somebody plays it here
+	bool Settled() const;             // the card is ready to draw every piece of it
 	bool Acts() const {return !Loops&&ActAt<ActLong;}   // it is not over yet
 	float Left(float Until) const {return Loops?0:FMath::Max(0.f,Until-ActAt);} // seconds until the act is so far
 	void Say(const FString& Id,const FString& Who);     // whose mouth moves, by which recording; empty: nobody's

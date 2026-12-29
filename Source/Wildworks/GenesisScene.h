@@ -46,6 +46,7 @@ private:
 	int32 Pick=0,Raps=0;
 	float RapFor=-1,RapLong=0; // RapLong: of an act that brings its own knocks
 	bool bDims=false; // what is played goes dark before it is left
+	bool bSettles=false; // a stage was opened, and stays behind the dark until all of it can be drawn
 	bool bToWhite=false,bWhite=false; // the act that goes on ends in white light, and so the next picture comes out of white
 	TStrongObjectPtr<class UTexture2D> Now,Was;
 	TStrongObjectPtr<class UMediaPlayer> Player;

@@ -235,6 +235,14 @@ bool FGXRoom::Built(const FString& Stage)
 }
 bool FGXRoom::IsOn(const FString& Stage) const {return IsOpen()&&On.IsValid()&&Stage==On->Name;}
 const FGXRoom::FBody* FGXRoom::Things() const {return Bodies.FindByPredicate([](const FBody& One){return One.Name==TEXT("Things")&&One.Mesh.IsValid();});}
+bool FGXRoom::Settled() const
+{
+	if (!Set.IsValid()) return true;
+	TInlineComponentArray<UPrimitiveComponent*> All;
+	Set->GetComponents(All);
+	for (const auto* One:All) if (One->IsPSOPrecaching()) return false;
+	return true;
+}
 bool FGXRoom::Has(const FString& Name)
 {
 	for (const FBody& B:Bodies) if (B.Clips.Contains(Name)) return true;
@@ -280,6 +288,7 @@ bool FGXRoom::Open(const FString& Stage)
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		M->SetupAttachment(Root);
 		M->SetRelativeLocationAndRotation(Ue(P.X,P.Y,P.Z),FRotator(0,-P.Yaw,0));
+		if (P.Piece==TEXT("GX_RoomPanes")) M->SetLightingChannels(false,false,true); // no lamp's own light on the window: it stood in the pane as a white disc in the night sky. The lamp itself is still mirrored there, behind its shade
 		M->RegisterComponent();
 		// What shines by itself goes out with the current too: the bulbs, the bars of the clock, the lamp of the radio.
 		for (int32 I=0;I<M->GetNumMaterials();I++)
@@ -380,6 +389,9 @@ bool FGXRoom::Open(const FString& Stage)
 	View.bOverride_WhiteTemp=true;View.WhiteTemp=White;
 	View.bOverride_LumenSkylightLeaking=true;View.LumenSkylightLeaking=0;
 	View.bOverride_LumenFrontLayerTranslucencyReflections=true;View.LumenFrontLayerTranslucencyReflections=true; // a tea glass is seen by what it mirrors
+	// The film's own curve (Blender's AgX, medium high contrast) within a thousandth or two from black to white: the engine's crushes a glove in the dark and burns a face by the lamp.
+	View.bOverride_FilmSlope=true;View.FilmSlope=.672f;View.bOverride_FilmToe=true;View.FilmToe=.615f;View.bOverride_FilmShoulder=true;View.FilmShoulder=.199f;
+	View.bOverride_FilmBlackClip=true;View.FilmBlackClip=0;View.bOverride_FilmWhiteClip=true;View.FilmWhiteClip=.239f;
 	View.bOverride_BloomIntensity=true;View.BloomIntensity=.5f;
 	View.bOverride_VignetteIntensity=true;View.VignetteIntensity=.35f;
 	View.bOverride_DepthOfFieldFstop=true;View.DepthOfFieldFstop=22; // the eye has no soft background here: he looks where he likes

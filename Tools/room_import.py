@@ -73,7 +73,7 @@ def clear(name, colour, opacity, rough, mirror=False):   # seen through: panes a
     pin(thick, '', P.MP_OPACITY); pin(mix, '', P.MP_BASE_COLOR); pin(new('Constant', -400, 150, r=rough), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 200, r=.55), '', P.MP_SPECULAR); return done(m)
 def drink(name):   # tea: what stands behind it, seen through as much of it as lies in the way: deep red-amber in the middle, clear at the edge and in a thin stream (Thick: centimetres through its middle). Drawn before the glass round it, whose slot comes after
     m, new, pin = fresh(name); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
-    edge, thick = new('Fresnel', -1100, 0, exponent=1., base_reflect_fraction=.0), new('ScalarParameter', -1100, 200, parameter_name='Thick', default_value=4.6)
+    edge, thick = new('Fresnel', -1100, 0, exponent=2.2, base_reflect_fraction=.0), new('ScalarParameter', -1100, 200, parameter_name='Thick', default_value=6.4)
     way, seen, bent, behind = new('VertexNormalWS', -2100, 400), new('Transform', -1900, 400, transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=u.MaterialVectorCoordTransform.TRANSFORM_VIEW), new('ComponentMask', -1700, 400, r=True, g=True, b=False, a=False), new('Multiply', -1500, 400, const_b=-.012)
     scene = new('SceneColor', -1100, 400, input_mode=u.MaterialSceneAttributeInputMode.OFFSET_FRACTION)
     for e, x, to in ((way, seen, ''), (seen, bent, ''), (bent, behind, 'A'), (behind, scene, '')): assert lib.connect_material_expressions(e, '', x, to), to

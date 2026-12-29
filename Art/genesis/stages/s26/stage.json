@@ -14,9 +14,9 @@
 "lights": [
   {"name": "Lamp_Left", "pos": [-1.2, 0.6, 2.1], "to": null, "watt": 30.0, "kelvin": 0, "size": 0.1, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.347, 0.061]},
   {"name": "Moon", "pos": [-1.2, 9.0, 5.0], "to": [0.149, -0.85, -0.505], "watt": 190.0, "kelvin": 0, "size": 2.2, "shines": false, "stays": false, "reach": 9, "changes": true, "colour": [0.775, 0.82, 1.0]},
-  {"name": "MoonSun", "pos": [19.78, 144.42, 35.25], "to": null, "watt": 15551.0, "kelvin": 0, "size": 1.5, "shines": true, "stays": false, "reach": 450, "changes": true, "colour": [0.62, 0.78, 1.0]},
   {"name": "RoomFill", "pos": [-0.35, 1.35, 1.95], "to": [0.482, 0.825, -0.297], "watt": 9.0, "kelvin": 0, "size": 0.6, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.565, 0.312]},
   {"name": "Sconce", "pos": [2.0139, 1.8133, 2.2], "to": null, "watt": 76.398, "kelvin": 0, "size": 0.07, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.347, 0.061]},
   {"name": "White", "pos": [0.1, 5.55, 1.9], "to": [-0.009, -0.984, -0.177], "watt": 520.0, "kelvin": 0, "size": 1.6, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.965, 0.912]},
   {"name": "k\u00f6m\u0259k_s\u00fcrg\u00fc", "pos": [-0.8, 2.05, 1.85], "to": [0.506, 0.727, -0.465], "watt": 30.0, "kelvin": 0, "size": 0.35, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.531, 0.266]},
-  {"name": "k\u00f6m\u0259k_uz", "pos": [-0.3698, 1.6941, 1.8896], "to": [0.595, 0.754, -0.278], "watt": 9.0, "kelvin": 0, "size": 0.6, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.666, 0.452], "whom": "Rauf", "turns": true}]}
+  {"name": "k\u00f6m\u0259k_uz", "pos": [-0.3698, 1.6941, 1.8896], "to": [0.595, 0.754, -0.278], "watt": 9.0, "kelvin": 0, "size": 0.6, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.666, 0.452], "whom": "Rauf", "turns": true},
+  {"name": "k\u00f6m\u0259k_\u015falvar", "pos": [-0.15, 0.55, 0.55], "to": [0.354, 0.901, 0.253], "watt": 2.2, "kelvin": 0, "size": 0.4, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.616, 0.382]}]}

@@ -116,13 +116,13 @@ bool FGXScene::Enter(const FString& Of)
 	UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s is played in %s"),*Name1,*Stage);
 	UGameplayStatics::SetGamePaused(C,false); // bodies, light and the picture's memory of the last frame need a world that runs
 	Close();
-	if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(1,0,1.1f,Its.StartsWith(TEXT("White"))?WWScene::Bright:FLinearColor::Black); // out of the light, or out of the dark
-	bWhite=false;
+	if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->SetManualCameraFade(1,Its.StartsWith(TEXT("White"))?WWScene::Bright:FLinearColor::Black,false);
+	bWhite=false;bSettles=true;
 	return true;
 }
 void FGXScene::Leave()
 {
-	bDims=false;
+	bDims=bSettles=false;
 	if (!Room.IsOpen()) return;
 	Room.Shut();
 	if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StopCameraFade();
@@ -178,7 +178,11 @@ void FGXScene::Next()
 		}
 		if (Is(B.Kind,TEXT("Shot")))
 		{
-			if (At+1<Many&&Is(Beats[At+1].Kind,TEXT("Act"))&&!Is(Beats[At+1].Who,TEXT("@film"))&&(FCString::Strlen(Beats[At+1].Of)?Enter(Beats[At+1].Of):Room.IsOpen())) continue; // it is played instead
+			if (At+1<Many&&Is(Beats[At+1].Kind,TEXT("Act"))&&!Is(Beats[At+1].Who,TEXT("@film"))&&(FCString::Strlen(Beats[At+1].Of)?Enter(Beats[At+1].Of):Room.IsOpen())) // it is played instead
+			{
+				if (!bSettles) continue;
+				Long=1.6f;return;
+			}
 			bWhite=Room.IsOpen()&&bToWhite;
 			Leave();
 		}
@@ -326,6 +330,13 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	Room.Tick(Dt,PC,!bHeld);
 	Since+=Dt;ShotFor+=Dt;NowFor+=Dt;WasFor+=Dt;
 	if (bDims&&Since>=WWScene::Dims) Leave();
+	if (bSettles&&Since>.12f&&(Since>=1.5f||Room.Settled())) // nobody moves or speaks before every piece can be drawn: the glasses came a moment after the table
+	{
+		bSettles=false;
+		if (PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(1,0,1.1f,PC->PlayerCameraManager->FadeColor); // out of the light, or out of the dark
+		Next();
+		if (!Plays()) return;
+	}
 	const bool bRuns=Player&&Film&&Player->IsReady()&&Player->GetTime().GetTotalSeconds()>.01;
 	const bool bOpens=Player&&Film&&!bRuns&&!bRan&&ShotFor<2; // the last picture stands until the film moves
 	if (bRuns&&!bRan) {bRan=true;ShotFor=0;if (FilmFx.IsValid()) FilmFx->SetPaused(bHeld);}

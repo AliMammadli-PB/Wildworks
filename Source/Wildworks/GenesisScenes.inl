@@ -51,7 +51,7 @@
 	{TEXT("giris"),TEXT("Sound"),TEXT("Signal_motor"),TEXT(""),0.7f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("giris"),TEXT("Cap"),TEXT(""),TEXT(""),0.0f,{TEXT("(motor işə düşür, işıq qayıdır)"),TEXT("(the engine starts, the light comes back)"),TEXT("(motor çalışıyor, ışık geri geliyor)")}},
 	{TEXT("giris"),TEXT("Shot"),TEXT("H04"),TEXT(""),6.0f,{TEXT(""),TEXT(""),TEXT("")}},
-	{TEXT("giris"),TEXT("Act"),TEXT(""),TEXT("@"),3.7f,{TEXT(""),TEXT(""),TEXT("")}},
+	{TEXT("giris"),TEXT("Act"),TEXT(""),TEXT("@"),4.4f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("giris"),TEXT("Line"),TEXT("Tale/N_Ali_c28e870d"),TEXT("Ali"),0.0f,{TEXT("Burada bir qayda var: radio susmamalıdı. Radio enerji ilə yaşayır."),TEXT("There's one rule here: the radio must never go silent. The radio lives on power."),TEXT("Burada tek kural var: radyo susmamalı. Radyo enerjiyle yaşar.")}},
 	{TEXT("giris"),TEXT("Shot"),TEXT("H04"),TEXT(""),6.0f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("giris"),TEXT("Act"),TEXT("s4/Table"),TEXT("Empty_Loop"),1.4f,{TEXT(""),TEXT(""),TEXT("")}},

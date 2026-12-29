@@ -58,7 +58,7 @@ void FGXScene::Close()
 	for (auto* One:{&Player,&OldPlayer}) {if (*One) (*One)->Close();One->Reset();}
 	Film.Reset();OldFilm.Reset();Now.Reset();Was.Reset();
 	if (FilmFx.IsValid()) FilmFx->FadeOut(.15f,0);
-	FilmFx.Reset();bFilmFx=bCut=bRan=false;
+	FilmFx.Reset();bFilmFx=bCut=bGoesOn=bRan=false;
 }
 void FGXScene::Picture(const FString& Id)
 {
@@ -75,6 +75,7 @@ void FGXScene::Picture(const FString& Id)
 	if (Id.Contains(TEXT("_d"))&&Last.LeftChop(1)==Id.LeftChop(1)) NowFor=WasFor; // and so does the same desk a day later
 	const bool bRound=Id.EndsWith(TEXT("_loop")); // H27_loop: what goes round and round after H27, while he makes up his mind
 	const bool bPair=(Id.EndsWith(TEXT("_2"))&&Last==Id.LeftChop(1)+TEXT("1"))||(bRound&&Last==Id.LeftChop(5));
+	bGoesOn=Id.Contains(TEXT("x"),ESearchCase::CaseSensitive)&&Last.Left(3)==Id.Left(3); // H09x2 after H09_loop: the same film after the key, wherever the round was just then
 	Last=Id;
 	if (OldPlayer) OldPlayer->Close();
 	OldPlayer=Player;OldFilm=Film;
@@ -94,7 +95,7 @@ void FGXScene::Picture(const FString& Id)
 		if (!Player->OpenFile(File)) {Player.Reset();Film.Reset();}
 		else
 		{
-			bCut=!bPair;
+			bCut=!bPair&&!bGoesOn;
 			if (auto* Wave=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Film_%s.Film_%s"),*Id,*Id),nullptr,LOAD_NoWarn|LOAD_Quiet))
 			{
 				bFilmFx=true;
@@ -328,7 +329,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	const bool bRuns=Player&&Film&&Player->IsReady()&&Player->GetTime().GetTotalSeconds()>.01;
 	const bool bOpens=Player&&Film&&!bRuns&&!bRan&&ShotFor<2; // the last picture stands until the film moves
 	if (bRuns&&!bRan) {bRan=true;ShotFor=0;if (FilmFx.IsValid()) FilmFx->SetPaused(bHeld);}
-	if (!bOpens) Fade=FMath::Min(1.f,Fade+Dt/(bCut?.05f:.9f));
+	if (!bOpens) Fade=FMath::Min(1.f,Fade+Dt/(bCut?.05f:bGoesOn?.3f:.9f));
 	if (RapFor>=0)
 	{
 		const float Old=RapFor;

@@ -53,7 +53,7 @@ private:
 	TStrongObjectPtr<class UMediaPlayer> OldPlayer;   // the film before it, on its last picture until the new one has come through
 	TStrongObjectPtr<class UMediaTexture> OldFilm;
 	TWeakObjectPtr<class UAudioComponent> FilmFx;     // /Game/Genesis/Film_<id>: all that is heard in a film but words and what is around. With it the scene's own noises are left out
-	bool bFilmFx=false,bCut=false,bRan=false;         // bCut: a film takes the place of what was there at once, as films do; bRan: it has begun to move
+	bool bFilmFx=false,bCut=false,bGoesOn=false,bRan=false; // bCut: a film takes the place of what was there at once, as films do; bGoesOn: only it melts quickly into its own next part; bRan: it has begun to move
 	void Close();                                     // whatever film is on
 	FString Last; // the picture shown last, by name
 	float NowFor=0,WasFor=0,Fade=1; // how long each picture has stood, and how far the new one has come through

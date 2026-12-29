@@ -2,6 +2,16 @@
 # Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=2 -gxhandfile=<this file>
 world
 wait 3
+# what the board teaches before these goals
+did learn.Camp 1
+did learn.Hunt 1
+did learn.Kiln 1
+did learn.Walls 1
+did learn.Roof 1
+did learn.Age2 1
+did learn.CopperBed 1
+did learn.Burner 1
+wait 1
 expect goal = CopperOre
 did CopperOre 12
 did Copper 18

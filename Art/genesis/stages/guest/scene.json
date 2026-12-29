@@ -1,9 +1,7 @@
 {
  "cast": [
   "RaufHere",
-  "RaufHair",
-  "RaufNape",
-  "RaufWet"
+  "RaufHair"
  ],
  "acts": {
   "Looks_Loop": {
@@ -25,9 +23,15 @@
  "lit": 25,
  "night": false,
  "seat": [
-  0,
-  0,
-  0,
-  0
- ]
+  -2.34,
+  4.98,
+  0.358,
+  11
+ ],
+ "own": [],
+ "set": "/otaq",
+ "names": {
+  "glass": "Glass",
+  "tea": "Tea"
+ }
 }

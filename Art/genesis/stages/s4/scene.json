@@ -10,7 +10,8 @@
  "set": "/otaq",
  "own": [
   "radio",
-  "papaq"
+  "papaq",
+  "leaf"
  ],
  "lit": 1.5,
  "night": true,
@@ -148,5 +149,58 @@
    "Eli": 1.0,
    "Rauf": 1.0
   }
+ ],
+ "clock": 1351,
+ "without": [
+  "GX_RoomChair",
+  "GX_RoomBook",
+  "GX_RoomPen",
+  "GX_RoomBasin",
+  "GX_Radio",
+  "GX_RadioCrank"
+ ],
+ "names": {
+  "glass": "Glass",
+  "tea": "Tea"
+ },
+ "new": [
+  "nelbeki_nigar"
+ ],
+ "puts": [
+  [
+   "GX_RoomKettle",
+   -0.36,
+   0.88,
+   0.76,
+   60
+  ],
+  [
+   "GX_RoomBasin",
+   0.95,
+   -0.72,
+   0,
+   0
+  ],
+  [
+   "GX_RoomGlass",
+   -0.05,
+   0.76,
+   0.762,
+   -30
+  ],
+  [
+   "GX_RoomGlass",
+   -0.41,
+   0.66,
+   0.762,
+   20
+  ],
+  [
+   "GX_RoomChair",
+   -0.88,
+   1.34,
+   0,
+   -4
+  ]
  ]
 }

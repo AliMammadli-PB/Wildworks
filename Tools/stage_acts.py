@@ -25,7 +25,11 @@ COLD = {'Clock': -2, 'RadioLamp': -1}; STAYS = ('RadioLamp', 'Fire', 'Bounce.003
 word = lambda s: re.sub(r'[^a-z0-9]+', '_', s.lower()).strip('_'); base = lambda s: re.sub(r'\.\d{3}$', '', s)
 T0 = time.time(); clock = lambda: f'{time.time() - T0:.0f} s'
 def film():
-    bpy.ops.wm.open_mainfile(filepath=str(FILM)); C.scene.frame_set(C.scene.frame_start)
+    bpy.ops.wm.open_mainfile(filepath=str(FILM))
+    for o in D.objects:   # what is hidden from the view too does not follow the one it hangs on: hide_render alone says when it is there
+        for b in (b for l in (o.animation_data.action.layers if o.animation_data and o.animation_data.action else ()) for t in l.strips for b in t.channelbags): [b.fcurves.remove(f) for f in list(b.fcurves) if f.data_path == 'hide_viewport']
+        o.hide_viewport = False
+    C.scene.frame_set(C.scene.frame_start)
     for old, new in (told().get('names', {}) if (OUT / 'scene.json').exists() else {}).items():
         if (m := D.materials.get(old)): m.name = new
 def brightest():   # what shines and changes goes into the file as bright as it gets

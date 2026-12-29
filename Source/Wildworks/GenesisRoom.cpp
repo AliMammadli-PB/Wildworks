@@ -114,6 +114,7 @@ namespace WWRoomKit
 		TArray<FPut> Puts;TArray<FGlow> Glows;TArray<FCue> Cues;TArray<FActor1> Whom;
 		float Ev=0,White=6500,Lens=80;int32 Began=0;bool bNight=false;
 		TArray<float> Chair; // where he sat in the film and which way he looked: for one who comes to the island (AGXGuest)
+		TMap<FString,int32> Times; // what the clock shows from an act on; with it the clock does not go on by itself
 		TSet<FString> Outside,Cuts; // acts looked at from beside him, where he has a head; acts that begin somewhere else, not where the last one left off
 	};
 	const TCHAR* const Folder=TEXT("/Game/Genesis/Room/");
@@ -211,6 +212,7 @@ namespace WWRoomKit
 		auto Set=[&](const TCHAR* Name1,float& To){double V=To;J->TryGetNumberField(Name1,V);To=float(V);};
 		Set(TEXT("ev"),Out.Ev);Set(TEXT("white"),Out.White);Set(TEXT("lens"),Out.Lens);
 		float Began=0;Set(TEXT("clock"),Began);Out.Began=int32(Began);
+		if (const TSharedPtr<FJsonObject>* At=nullptr;J->TryGetObjectField(TEXT("clocks"),At)) for (const auto& V:(*At)->Values) Out.Times.Add(FString(V.Key),int32(V.Value->AsNumber()));
 		J->TryGetBoolField(TEXT("night"),Out.bNight);
 		if (const FRow* Sat=nullptr;J->TryGetArrayField(TEXT("seat"),Sat)) for (const auto& V:*Sat) Out.Chair.Add(float(V->AsNumber()));
 		auto Named=[&](const TCHAR* Field,TSet<FString>& To){const FRow* List=nullptr;if (J->TryGetArrayField(Field,List)) for (const auto& V:*List) To.Add(V->AsString());};
@@ -288,7 +290,7 @@ bool FGXRoom::Open(const FString& Stage)
 			const bool bBar=Of.Len()==3&&Of[0]=='D'&&FChar::IsDigit(Of[1]),bRadio=M->GetMaterialIndex("GX_FieldRadio_Lamp")==I;
 			if (!bBar&&!bRadio&&Of!=TEXT("Dots")&&Of!=TEXT("Bulb")) {if (Stage!=TEXT("otaq")) Shining(M,I);continue;}
 			FShine& G=Shines.AddDefaulted_GetRef();
-			G.Skin=M->CreateDynamicMaterialInstance(I);G.Bar=bBar?Of.Mid(1):bRadio?FString(TEXT("radio")):FString();
+			G.Skin=M->CreateDynamicMaterialInstance(I);G.Bar=bBar?Of.Mid(1):bRadio?FString(TEXT("radio")):FString();G.Name=bRadio?TEXT("_rlamp"):Of==TEXT("Bulb")?TEXT("_bulb"):TEXT("_led"); // as the films call them
 			TArray<FMaterialParameterInfo> Params;TArray<FGuid> Ids;
 			if (G.Skin.IsValid()) G.Skin->GetAllScalarParameterInfo(Params,Ids);
 			for (const auto& N:Params) if (N.Name==TEXT("Glow")||N.Name.ToString().Contains(TEXT("EmissiveStrength"))) {G.By=N;G.Skin->GetScalarParameterValue(N,G.Full);}
@@ -380,7 +382,7 @@ bool FGXRoom::Open(const FString& Stage)
 	View.bOverride_DepthOfFieldFstop=true;View.DepthOfFieldFstop=22; // the eye has no soft background here: he looks where he likes
 	PC->SetViewTarget(E);
 	Home.C->SetActorHiddenInGame(true);
-	Look=FVector2D::ZeroVector;Rests=0;Clock=0;Lit=0;LitTo=1;Rise=.4f;Name1.Reset();Then1.Reset();ActAt=ActLong=0;Mix=1;Mouth.Reset();Jaw=Lips=0;
+	Look=FVector2D::ZeroVector;Rests=0;Clock=0;Lit=0;LitTo=1;Rise=.4f;Name1.Reset();Then1.Reset();Shown=On.IsValid()?On->Began:0;ActAt=ActLong=0;Mix=1;Mouth.Reset();Jaw=Lips=0;
 	UE_LOG(LogTemp,Display,TEXT("GENESIS room %s: %d pieces, %d lamps, %d bodies"),*On->Name,On->Puts.Num(),Lamps.Num(),Bodies.Num());
 	return true;
 }
@@ -413,6 +415,7 @@ float FGXRoom::Act(const FString& Name,const FString& Then)
 		Its->Was=bWasThere&&Next.IsValid()&&!bJumps?Its->Now:nullptr;Its->WasAt=Its->NowAt;
 		Its->Now=Next;Its->NowAt=0;Its->In=Its->Was.IsValid()?0:1;
 	}
+	if (const int32* At=On.IsValid()?On->Times.Find(Name):nullptr) Shown=*At;
 	Name1=Name;Then1=Then;ActAt=0;ActLong=Long1;Mix=0;Loops=Then.IsEmpty()&&Name.EndsWith(TEXT("_Loop"));
 	return Long1;
 }
@@ -511,7 +514,7 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	for (FLamp& L:Lamps) if (L.Light.IsValid()) L.Light->SetIntensity(L.Full*L.By*(L.Light==Green?Beat:L.bStays?1.f:Lit*Line1));
 	// The clock goes on while he sits there.
 	static const TCHAR* const Bars[]={TEXT("abcdef"),TEXT("bc"),TEXT("abged"),TEXT("abgcd"),TEXT("fgbc"),TEXT("afgcd"),TEXT("afgedc"),TEXT("abc"),TEXT("abcdefg"),TEXT("abcdfg")};
-	const int32 Min=On->Began+int32(Clock/60),Digits[]={Min/600%10,Min/60%10,Min%60/10,Min%10};
+	const int32 Min=On->Times.IsEmpty()?On->Began+int32(Clock/60):Shown,Digits[]={Min/600%10,Min/60%10,Min%60/10,Min%10};
 	for (FShine& G:Shines)
 	{
 		if (!G.Skin.IsValid()) continue;

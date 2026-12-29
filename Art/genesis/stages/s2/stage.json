@@ -1,7 +1,7 @@
 {"ev": -5.9,
 "white": 3250,
 "lens": 81.2,
-"clock": 0,
+"clock": 1335,
 "night": true,
 "worn": [["EliShade", "EliHere", ["Answer", "Call", "Comes", "Door_Loop", "Here_Loop", "Wait_Loop"]]],
 "puts": [
@@ -54,7 +54,7 @@
   ["GX_RoomBasin", 0.95, -0.72, 0, 0],
   ["GX_RoomKettle", 0.12, 0.86, 0.76, 60],
   ["GX_RoomGlass", -0.4, 0.56, 0.762, 20],
-  ["GX_RoomGlass", -0.74, 0.7, 0.762, 140]],
+  ["GX_RoomGlass", -0.71, 0.87, 0.762, 140]],
 "lights": [
   {"name": "Bounce", "pos": [3.05, -0.75, 2.25], "to": [-0.598, 0.614, -0.516], "watt": 6.035, "kelvin": 6000.0, "size": 0.28, "shines": true, "stays": false, "reach": 9, "changes": false},
   {"name": "Bounce.001", "pos": [3.1, 0.95, 2.1], "to": [-0.634, -0.648, -0.423], "watt": 11.064, "kelvin": 5000.0, "size": 0.5, "shines": true, "stays": false, "reach": 9, "changes": false},
@@ -62,7 +62,8 @@
   {"name": "Bounce.003", "pos": [1.75, 1.2, 2.0], "to": [-0.496, -0.72, -0.486], "watt": 3.018, "kelvin": 4200.0, "size": 0.4, "shines": false, "stays": true, "reach": 9, "changes": false},
   {"name": "Bounce.004", "pos": [-0.25, 1.8, 1.85], "to": [-0.666, -0.533, -0.521], "watt": 1.609, "kelvin": 2300.0, "size": 0.25, "shines": false, "stays": false, "reach": 9, "changes": false},
   {"name": "Bounce.005", "pos": [1.25, -0.75, 2.05], "to": [0.597, 0.567, -0.567], "watt": 21.123, "kelvin": 3300.0, "size": 0.45, "shines": false, "stays": false, "reach": 9, "changes": false},
-  {"name": "Bounce.006", "pos": [-0.75, -0.35, 1.55], "to": [0.495, 0.686, -0.533], "watt": 0.553, "kelvin": 3000.0, "size": 0.35, "shines": false, "stays": false, "reach": 9, "changes": false},
+  {"name": "Bounce.006", "pos": [1.7, 1.0, 2.15], "to": [0.361, -0.521, -0.774], "watt": 15.088, "kelvin": 3300.0, "size": 0.4, "shines": false, "stays": false, "reach": 9, "changes": false},
+  {"name": "Bounce.007", "pos": [-0.75, -0.35, 1.55], "to": [0.495, 0.686, -0.533], "watt": 0.553, "kelvin": 3000.0, "size": 0.35, "shines": false, "stays": false, "reach": 9, "changes": false},
   {"name": "Clock", "pos": [1.02, 1.834, 1.66], "to": [-0.0, -1.0, 0.0], "watt": 0.05, "kelvin": -2, "size": 0.25, "shines": true, "stays": false, "reach": 9, "changes": false},
   {"name": "Dial", "pos": [-0.0637, 0.4989, 0.926], "to": [-0.071, -0.195, -0.978], "watt": 0.028, "kelvin": 2500.0, "size": 0.07, "shines": false, "stays": false, "reach": 9, "changes": false},
   {"name": "Fire", "pos": [1.875, 1.3781, 0.36], "to": null, "watt": 1.734, "kelvin": 1750.0, "size": 0.05, "shines": false, "stays": true, "reach": 9, "changes": true},

@@ -1,7 +1,7 @@
 """Where everything stands on a stage, its lamps and its sounds, in the file the game reads (FGXRoom, Source/Wildworks/GenesisRoom.cpp): Content/Genesis/Stages/<stage>.json, beside the reel of how all move.
   otaq, the room of the first scene: out of Art/genesis/room/layout.json and acts.json of the moved scene (Tools/room_acts.py). Door, kettle, spoon, saucers and his glass are not in it: they are bones of RoomProps
   the others: out of Art/genesis/stages/<name>/stage.json (Tools/stage_acts.py): {"puts": [[piece, x, y, z, yaw]], "lights": [{pos, to, watt, kelvin, size, reach, stays, shines, cone and soft (of one that throws a cone, in degrees), whom (it lights nobody else)}], "ev", "white", "lens",
-  "clock" (minutes), "night" (the storm outside Coast 4), "worn": [[body, whose, [acts]]]}, and its acts.json
+  "clock" (minutes; "clocks" {act: minutes} in scene.json: from that act on, and it stands still), "night" (the storm outside Coast 4), "worn": [[body, whose, [acts]]]}, and its acts.json
 Metres and degrees as in Blender.
   python3 Tools/room_set.py"""
 import json, math, struct
@@ -35,7 +35,7 @@ def tell(name, puts, lamps, cues, **more):
     OUT.mkdir(parents=True, exist_ok=True); (OUT / f'{name}.json').write_text('{' + body + '}\n', encoding='utf-8'); json.loads((OUT / f'{name}.json').read_text(encoding='utf-8')); print(name, len(puts), 'pieces,', len(lamps), 'lamps,', len(cues), 'sounds')
 tell('otaq', rows, [(*g[:9], 9, *g[9:]) for g in lamps], cues, ev=-5.9, white=3500, lens=81.2, clock=22 * 60 + 9, night=True)
 def marked(f):   # acts seen from beside him ("out"), and those that begin somewhere else ("cut")
-    all_ = json.loads(f.read_text(encoding='utf-8'))['acts']; return {k: [n for n, a in all_.items() if a.get(w)] for k, w in (('outside', 'out'), ('cuts', 'cut')) if any(a.get(w) for a in all_.values())}
+    all_ = json.loads(f.read_text(encoding='utf-8'))['acts']; return {k: [n for n, a in all_.items() if a.get(w)] for k, w in (('outside', 'out'), ('cuts', 'cut')) if any(a.get(w) for a in all_.values())} | ({'clocks': c} if (c := json.loads(f.read_text(encoding='utf-8')).get('clocks')) else {})
 for f in sorted((ROOT / 'Art/genesis/stages').glob('*/stage.json')):
     s, a = json.loads(f.read_text(encoding='utf-8')), json.loads((f.parent / 'acts.json').read_text(encoding='utf-8'))
     mine = []; [put(dict(file=n, pos=(x, y, z), yaw=yaw), mine, ()) for n, x, y, z, yaw in s['puts']]

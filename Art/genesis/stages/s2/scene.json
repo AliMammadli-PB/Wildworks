@@ -68,15 +68,16 @@
   ],
   [
    "GX_RoomGlass",
-   -0.74,
-   0.7,
+   -0.71,
+   0.87,
    0.762,
    140
   ]
  ],
  "own": [
   "radio",
-  "papaq"
+  "papaq",
+  "leaf"
  ],
  "acts": {
   "Call": {
@@ -249,5 +250,6 @@
   ]
  ],
  "lit": 20,
- "night": true
+ "night": true,
+ "clock": 1335
 }

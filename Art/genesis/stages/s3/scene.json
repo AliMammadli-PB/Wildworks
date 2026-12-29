@@ -9,7 +9,7 @@
  "set": "/otaq",
  "own": [
   "radio",
-  "papaq"
+  "odun"
  ],
  "lit": 1.5,
  "night": true,
@@ -158,5 +158,87 @@
   {
    "Eli": 1.0
   }
+ ],
+ "clock": 1340,
+ "without": [
+  "GX_RoomChair",
+  "GX_RoomBook",
+  "GX_RoomPen",
+  "GX_RoomBasin",
+  "GX_Radio",
+  "GX_RadioCrank",
+  "GX_RoomLog"
+ ],
+ "puts": [
+  [
+   "GX_RoomKettle",
+   0.12,
+   0.86,
+   0.76,
+   60
+  ],
+  [
+   "GX_RoomBook",
+   -0.9,
+   0.47,
+   0.76,
+   14
+  ],
+  [
+   "GX_RoomCap",
+   0.215,
+   0.56,
+   0.76,
+   62
+  ],
+  [
+   "GX_RoomBasin",
+   0.95,
+   -0.72,
+   0,
+   0
+  ],
+  [
+   "GX_RoomPen",
+   -0.6,
+   0.6,
+   0.76,
+   62
+  ],
+  [
+   "GX_RoomGlass",
+   -0.4,
+   0.56,
+   0.762,
+   20
+  ],
+  [
+   "GX_RoomGlass",
+   -0.74,
+   0.7,
+   0.762,
+   140
+  ],
+  [
+   "GX_RoomChair",
+   -0.42,
+   -0.66,
+   0,
+   -178
+  ],
+  [
+   "GX_RoomChair",
+   -0.88,
+   1.1,
+   0,
+   -4
+  ],
+  [
+   "GX_RoomChair",
+   0.24,
+   1.13,
+   0,
+   10
+  ]
  ]
 }

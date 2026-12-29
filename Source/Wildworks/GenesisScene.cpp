@@ -43,13 +43,20 @@ bool FGXScene::Play(const TCHAR* Name)
 	static const bool bPressed=FParse::Param(FCommandLine::Get(),TEXT("gxsceneauto"));
 	bAuto|=bPressed;
 	Name1=Name;At=First-1;Drawn=0;bRaised=false;SkipFor=0;ShotFor=99;ShotLong=0;Raps=0;RapFor=-1;Pick=0;bWasDown=true;Ended=0;bWasHeld=false;
-	Now.Reset();Was.Reset();Player.Reset();Film.Reset();Fade=1;
+	Close();Fade=1;
 	Home.Hush();
 	Home.bFilm=Home.bFilmOn=true;
 	Home.FilmHush(true);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s begins"),Name);
 	Next();
 	return true;
+}
+void FGXScene::Close()
+{
+	for (auto* One:{&Player,&OldPlayer}) {if (*One) (*One)->Close();One->Reset();}
+	Film.Reset();OldFilm.Reset();Now.Reset();Was.Reset();
+	if (FilmFx.IsValid()) FilmFx->FadeOut(.15f,0);
+	FilmFx.Reset();bFilmFx=bCut=bRan=false;
 }
 void FGXScene::Picture(const FString& Id)
 {
@@ -64,9 +71,14 @@ void FGXScene::Picture(const FString& Id)
 	// The second half of a pair takes the place of the first in the same frame: it draws nearer from where that one was.
 	if (Id.EndsWith(TEXT("_2"))&&Last==Id.LeftChop(1)+TEXT("1")) NowFor=WasFor;
 	if (Id.Contains(TEXT("_d"))&&Last.LeftChop(1)==Id.LeftChop(1)) NowFor=WasFor; // and so does the same desk a day later
+	const bool bPair=Id.EndsWith(TEXT("_2"))&&Last==Id.LeftChop(1)+TEXT("1");
 	Last=Id;
-	if (Player) Player->Close();
+	if (OldPlayer) OldPlayer->Close();
+	OldPlayer=Player;OldFilm=Film;
 	Player.Reset();Film.Reset();
+	if (FilmFx.IsValid()&&!bPair) FilmFx->FadeOut(.15f,0);
+	if (!bPair) {FilmFx.Reset();bFilmFx=false;}
+	bRan=bCut=false;
 	const FString File=FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()/TEXT("Movies")/Id+TEXT(".mp4")),Still=TEXT("Still_")+Id;
 	Now.Reset(LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Film/%s.%s"),*Still,*Still),nullptr,LOAD_NoWarn|LOAD_Quiet));
 	if (IFileManager::Get().FileExists(*File))
@@ -76,6 +88,15 @@ void FGXScene::Picture(const FString& Id)
 		Film.Reset(NewObject<UMediaTexture>(GetTransientPackage()));
 		Film->SetMediaPlayer(Player.Get());Film->UpdateResource();
 		if (!Player->OpenFile(File)) {Player.Reset();Film.Reset();}
+		else
+		{
+			bCut=!bPair;
+			if (auto* Wave=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Film_%s.Film_%s"),*Id,*Id),nullptr,LOAD_NoWarn|LOAD_Quiet))
+			{
+				bFilmFx=true;
+				if (auto* Its=UGameplayStatics::SpawnSound2D(C,Wave,WWFx,1,0,nullptr,false,false)) {Its->bIsUISound=true;Its->SetPaused(true);FilmFx=Its;} // it begins with the first picture
+			}
+		}
 	}
 	if (!Now&&!Player) UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s: no picture %s"),*Name1,*Id);
 }
@@ -88,8 +109,7 @@ bool FGXScene::Enter(const FString& Of)
 	if (!Room.Open(Stage)) return false;
 	UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s is played in %s"),*Name1,*Stage);
 	UGameplayStatics::SetGamePaused(C,false); // bodies, light and the picture's memory of the last frame need a world that runs
-	if (Player) Player->Close();
-	Player.Reset();Film.Reset();Now.Reset();Was.Reset();
+	Close();
 	if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(1,0,1.1f,FLinearColor::Black);
 	return true;
 }
@@ -141,8 +161,8 @@ void FGXScene::Next()
 			Leave();
 		}
 		if (Is(B.Kind,TEXT("Shot"))) {Picture(B.Of);ShotFor=0;ShotLong=B.Secs;Long=1.1f;return;}
-		if (Is(B.Kind,TEXT("Black"))) {Leave();Was=Now;WasFor=NowFor;Now.Reset();NowFor=0;Fade=0;if (Player) Player->Close();Player.Reset();Film.Reset();Long=FMath::Max(.6f,B.Secs);return;}
-		if (Is(B.Kind,TEXT("Sound"))) {Home.Signal->Beep(B.Of,B.Secs);continue;}
+		if (Is(B.Kind,TEXT("Black"))) {Leave();Was=Now;WasFor=NowFor;Now.Reset();NowFor=0;Fade=0;{TStrongObjectPtr<UTexture2D> Kept=Was;Close();Was=Kept;}Long=FMath::Max(.6f,B.Secs);return;}
+		if (Is(B.Kind,TEXT("Sound"))) {if (!bFilmFx) Home.Signal->Beep(B.Of,B.Secs);continue;}
 		if (Is(B.Kind,TEXT("Around")))
 		{
 			if (Around.IsValid()) Around->FadeOut(1.2f,0);
@@ -173,8 +193,7 @@ void FGXScene::Over()
 	Silent();
 	if (Around.IsValid()) Around->FadeOut(1.5f,0);
 	Around.Reset();
-	if (Player) Player->Close();
-	Player.Reset();Film.Reset();Now.Reset();Was.Reset();
+	Close();
 	UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s over"),*Done);
 	if (Done==TEXT("giris")) {Home.FilmAt=1;Home.EndFilm();}
 	else
@@ -257,7 +276,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	if (bHeld!=bWasHeld)
 	{
 		bWasHeld=bHeld;
-		for (auto* One:{Voice.Get(),Around.Get()}) if (One) One->SetPaused(bHeld);
+		for (auto* One:{Voice.Get(),Around.Get(),bRan?FilmFx.Get():nullptr}) if (One) One->SetPaused(bHeld);
 		if (Player) {if (bHeld) Player->Pause(); else Player->Play();}
 		if (!bHeld) bWasDown=true; // the click that shut the menu gives no answer in the scene
 	}
@@ -265,7 +284,11 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	Drawn=Clock;
 	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(!Live())&&!Live();
 	Room.Tick(Dt,PC,!bHeld);
-	Since+=Dt;ShotFor+=Dt;NowFor+=Dt;WasFor+=Dt;Fade=FMath::Min(1.f,Fade+Dt/.9f);
+	Since+=Dt;ShotFor+=Dt;NowFor+=Dt;WasFor+=Dt;
+	const bool bRuns=Player&&Film&&Player->IsReady()&&Player->GetTime().GetTotalSeconds()>.01;
+	const bool bOpens=Player&&Film&&!bRuns&&!bRan&&ShotFor<2; // the last picture stands until the film moves
+	if (bRuns&&!bRan) {bRan=true;ShotFor=0;if (FilmFx.IsValid()) FilmFx->SetPaused(bHeld);}
+	if (!bOpens) Fade=FMath::Min(1.f,Fade+Dt/(bCut?.05f:.9f));
 	if (RapFor>=0)
 	{
 		const float Old=RapFor;
@@ -286,9 +309,10 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 		H.DrawTexture(T,((W-Whole)/2-More*AtX)*K,((1080-Whole*9/16)/2-More*9/16*AtY)*K,Wide*K,Wide*9/16*K,0,0,1,1,FLinearColor(1,1,1,Seen),BLEND_Translucent);
 	};
 	const float In=FMath::SmoothStep(0.f,1.f,Fade);
-	const bool bRuns=Player&&Film&&Player->IsReady()&&Player->GetTime().GetTotalSeconds()>.01;
-	if (In<1) Lay(Was.Get(),WasFor,Now||bRuns?1:1-In,false);
-	Lay(Now.Get(),NowFor,In,false);
+	if (In<1&&OldFilm) Lay(OldFilm.Get(),WasFor,Now||Player?1:1-In,true);
+	else if (OldPlayer) {OldPlayer->Close();OldPlayer.Reset();OldFilm.Reset();}
+	if (In<1&&!OldFilm) Lay(Was.Get(),WasFor,Now||Player?1:1-In,false);
+	if (!bRuns&&!bOpens) Lay(Now.Get(),NowFor,In,false); // the still, where the film will not run
 	if (bRuns) Lay(Film.Get(),NowFor,In,true);
 
 	const auto& B=Beats[At];

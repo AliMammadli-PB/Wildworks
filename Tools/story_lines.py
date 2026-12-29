@@ -209,7 +209,7 @@ SCENES = {
   shot('H26j_1', 'Suda bitən ayaq izləri', 3), shot('H26j_2', 'Qəza gecəsi, bulanıq: Nigar yaş paltarda, ayaqyalın qapıda, arxasında dəhliz boyu yaş izlər', 7),
   shot('H26k_1', 'Jiletdəki turbin nişanı', 2), shot('H26k_2', 'Cavidanın papağının içində eyni nişan', 3), sound('Signal_relay', .4),
   shot('H26l_1', 'Dəstək fırladan əl', 2), shot('H26l_2', 'İki ovuc arasında saxlanan əl', 4),
-  shot('H26m_1', 'Radio, şkala yanır', 2), shot('H26m_2', 'Yaxından danışan qadın dodaqları', 4.5),
+  shot('H26m_1', 'Radio, şkala yanır', 2), at(.55), radio(R, 'Əlin yenə soyuqdu.', 'Your hand is cold again.', 'Elin yine soğuk.'), shot('H26m_2', 'Yaxından danışan qadın dodaqları', 4.5), at(.95), line(N, 'Əlin yenə soyuqdu.', 'Your hand is cold again.', 'Elin yine soğuk.'),   # the same words: first his, over the radio, then hers
   shot('H26n_1', 'Taxtanı iki dəfə döyən barmaq', 3), shot('H26n_2', 'Saat 23:16: çarpayının dəmirini döyən barmaq, qaşıq stəkana dəyir', 7), sound('Signal_knock', .6), wait(.34), sound('Signal_knock', .6), wait(2.2), sound('Signal_glass', .8),
   shot('H26r_1', 'Əlində radio, Cavidanın gündüz söhbətləri', 2), shot('H26r_2', 'Çarpayının yanında kiçik lent oxuducusu, üstündə “Cavidan, köhnə çağırışlar”; Nigarın barmağı düyməni basır', 3), sound('Signal_relay', .5), read(3, '(the label: “Javidan, old calls”)', '(etiket: “Cavidan, eski çağrılar”)'),
   shot('H26o_1', 'Ocağın o üzündə oturan Cavidan', 2.5), shot('H26o_2', 'Çarpayının o üzündə boş stul: papaq, açılmış qutu, üç stəkan', 8),

@@ -4,7 +4,7 @@ In it, all little-endian: 'GXR2', then every body: its name, its bones with how 
 where each bone is in the first of them, and of the bones that turn, that go somewhere, that grow, and of the shapes, their numbers picture by picture.
   tracks(<body>.glb, moved)   moved: act -> bone -> (n, 4, 4) what has happened to it since its rest, in Blender's space, and its size (n) or None
   write(path, {body: (bones, rest, {act: (T, Q, S, {shape: values})})})
-  python3 Tools/reel.py <file.reel>   tells what is in it"""
+  python3 Tools/reel.py <file.reel> [calm]   tells what is in it; calm: writes it anew, his eyes no faster than a head can turn"""
 import json, struct, sys
 import numpy as np
 from pathlib import Path
@@ -40,7 +40,19 @@ def tracks(glb, moved, shapes=None):
         S = np.stack([by[b][1] if b in by and by[b][1] is not None else np.ones(n) for b in names], 1); acts[act] = (T, Q, S, {k: np.asarray(v, float) for k, v in (shapes or {}).get(act, {}).items()})
     return names, (T0[0], Q0[0]), acts
 
+def calm(Q, most=8.):   # his eyes: no head turns faster than so many degrees a picture (240 a second), and where he looks past straight down the view must not spin round in one. The ends stay as they are
+    Q = np.array(Q, float); n = len(Q)
+    for _ in range(3000):
+        Q[1:] *= np.cumprod(np.where((Q[1:] * Q[:-1]).sum(1) < 0, -1., 1.))[:, None]; w = 2 * np.degrees(np.arccos(np.clip((Q[1:] * Q[:-1]).sum(1), -1, 1))); bad = np.flatnonzero(w > most)
+        if not len(bad) or n < 8: break
+        m = np.zeros(n)
+        for i in bad: m[max(0, i - 5):i + 7] = 1
+        m[:2] = m[-2:] = 0; q = np.r_[Q[:1], Q, Q[-1:]]; q = (q[:-2] + 2 * Q + q[2:]) / 4; Q += m[:, None] * (q - Q); Q /= np.linalg.norm(Q, axis=1, keepdims=True)
+    return Q
 def write(path, bodies):
+    if 'Things' in bodies and 'eye' in bodies['Things'][0]:
+        names, rest, acts = bodies['Things']; e = names.index('eye'); acts = {a: (T, np.array(Q, float), S, c) for a, (T, Q, S, c) in acts.items()}; bodies = {**bodies, 'Things': (names, rest, acts)}
+        for T, Q, *_ in acts.values(): Q[:, e] = calm(Q[:, e])
     word = lambda s: struct.pack('<I', len(s.encode())) + s.encode(); ints = lambda a: struct.pack('<I', len(a)) + np.asarray(a, '<i4').tobytes(); out = [b'GXR2', struct.pack('<I', len(bodies))]
     for name, (names, (T0, Q0), acts) in bodies.items():
         out += [word(name), struct.pack('<I', len(names)), *(word(b) + np.r_[T0[i], Q0[i]].astype('<f4').tobytes() for i, b in enumerate(names)), struct.pack('<I', len(acts))]
@@ -65,4 +77,5 @@ def read(path):   # the same way back, as the game goes through it
         out[name] = (names, rest, acts)
     assert at == len(b), f'{path}: {len(b) - at} bytes nobody reads'; return out
 if __name__ == '__main__':
+    if sys.argv[2:] == ['calm']: write(sys.argv[1], {n: (names, (np.array(rest)[:, :3], np.array(rest)[:, 3:]), acts) for n, (names, rest, acts) in read(sys.argv[1]).items()})   # one that was written before calm() was here
     for name, (names, _, acts) in read(sys.argv[1]).items(): print(name, len(names), 'bones,', {a: (round((len(T) - 1) / 30, 2), len(c)) for a, (T, _, _, c) in acts.items()})

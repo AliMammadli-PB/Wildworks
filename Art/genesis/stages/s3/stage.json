@@ -52,10 +52,11 @@
   ["GX_RoomBasin", 0.95, -0.72, 0, 0],
   ["GX_RoomPen", -0.6, 0.6, 0.76, 62],
   ["GX_RoomGlass", -0.4, 0.56, 0.762, 20],
-  ["GX_RoomGlass", -0.74, 0.7, 0.762, 140],
+  ["GX_RoomGlass", -0.71, 0.87, 0.762, 140],
   ["GX_RoomChair", -0.42, -0.66, 0, -178],
   ["GX_RoomChair", -0.88, 1.1, 0, -4],
-  ["GX_RoomChair", 0.24, 1.13, 0, 10]],
+  ["GX_RoomChair", 0.24, 1.13, 0, 10],
+  ["GX_RoomLog", 1.975, 0.64, 0.001, 24]],
 "lights": [
   {"name": "Bounce", "pos": [0.15, -1.35, 1.95], "to": [-0.139, 0.972, -0.191], "watt": 6.029, "kelvin": 3600.0, "size": 0.7, "shines": false, "stays": false, "reach": 9, "changes": true},
   {"name": "Bounce.001", "pos": [1.0, -0.6, 2.05], "to": [0.238, 0.753, -0.614], "watt": 3.014, "kelvin": 3400.0, "size": 0.5, "shines": false, "stays": false, "reach": 9, "changes": true},

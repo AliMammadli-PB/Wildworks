@@ -52,10 +52,11 @@
   ["GX_RoomBasin", 0.95, -0.72, 0, 0],
   ["GX_RoomPen", -0.6, 0.6, 0.76, 62],
   ["GX_RoomGlass", -0.4, 0.56, 0.762, 20],
-  ["GX_RoomGlass", -0.74, 0.7, 0.762, 140],
+  ["GX_RoomGlass", -0.71, 0.87, 0.762, 140],
   ["GX_RoomChair", -0.42, -0.66, 0, -178],
   ["GX_RoomChair", -0.88, 1.1, 0, -4],
-  ["GX_RoomChair", 0.24, 1.13, 0, 10]],
+  ["GX_RoomChair", 0.24, 1.13, 0, 10],
+  ["GX_RoomLog", 1.975, 0.64, 0.001, 24]],
 "lamps": [
   [0.15, -1.35, 1.95, 6.029, 3600.0, 0.7, -0.139, 0.972, -0.191, 9, false, false, 0, 0, "", 1, 1, 1],
   [1.0, -0.6, 2.05, 3.014, 3400.0, 0.5, 0.238, 0.753, -0.614, 9, false, false, 0, 0, "", 1, 1, 1],
@@ -96,4 +97,7 @@
   ["Burns", 2.25, "Signal_relay", 0.22, "eye"],
   ["Burns", 2.57, "Signal_relay", 0.31, "eye"],
   ["Burns", 2.79, "Signal_relay", 0.5, "eye"],
-  ["Burns", 3.32, "click", 0.22, "radio"]]}
+  ["Burns", 3.32, "click", 0.22, "radio"],
+  ["Burns", 3.767, "step_wetwood", 0.38, "EliHere.ball_l"],
+  ["Burns", 4.4, "step_wetwood", 0.48, "EliHere.ball_r"],
+  ["Burns", 5.033, "step_wetwood", 0.38, "EliHere.ball_l"]]}

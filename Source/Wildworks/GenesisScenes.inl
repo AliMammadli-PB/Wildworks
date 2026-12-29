@@ -219,7 +219,7 @@
 	{TEXT("yuxu"),TEXT("Act"),TEXT(""),TEXT("@"),11.8f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("yuxu"),TEXT("Press"),TEXT("Knock"),TEXT(""),10.0f,{TEXT("İki dəfə döy"),TEXT("Knock twice"),TEXT("İki kez vur")}},
 	{TEXT("yuxu"),TEXT("Act"),TEXT("s13/Third"),TEXT(""),0.0f,{TEXT(""),TEXT(""),TEXT("")}},
-	{TEXT("yuxu"),TEXT("Wait"),TEXT(""),TEXT(""),0.3f,{TEXT(""),TEXT(""),TEXT("")}},
+	{TEXT("yuxu"),TEXT("Wait"),TEXT(""),TEXT(""),1.25f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("yuxu"),TEXT("Act"),TEXT(""),TEXT("@"),1.28f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("yuxu"),TEXT("Cap"),TEXT(""),TEXT(""),0.0f,{TEXT("(üçüncü zərbə masanın altından gəlir)"),TEXT("(the third knock comes from under the table)"),TEXT("(üçüncü vuruş masanın altından geliyor)")}},
 	{TEXT("yuxu"),TEXT("Sound"),TEXT("Signal_knock"),TEXT(""),0.8f,{TEXT(""),TEXT(""),TEXT("")}},

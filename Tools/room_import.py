@@ -4,7 +4,7 @@
   Art/genesis/stages/<stage>/Props.glb and GX_*.glb     the things that move on another scene's stage, /Game/Genesis/Room/<stage>/Props, and what stands still there, /Game/Genesis/Room/Set/GX_*
 Every slot gets an instance of a material by its name: glass, tea (what is poured), strands of hair (Tel), the night and the rain outside (Tools/room_night.py), and all the rest by its four pictures. -wwonly=<name>,<stage>,... brings in these alone.
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/room_import.py -unattended -RenderOffscreen -nosound"""
-import json, struct, sys
+import json, re, struct, sys
 import unreal as u
 from pathlib import Path
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/room', '/Game/Genesis/Room'
@@ -76,11 +76,11 @@ def drink(name):   # tea: what stands behind it, seen through as much of it as l
     way, seen, bent, behind = new('VertexNormalWS', -2100, 400), new('Transform', -1900, 400, transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=u.MaterialVectorCoordTransform.TRANSFORM_VIEW), new('ComponentMask', -1700, 400, r=True, g=True, b=False, a=False), new('Multiply', -1500, 400, const_b=-.012)
     scene = new('SceneColor', -1100, 400, input_mode=u.MaterialSceneAttributeInputMode.OFFSET_FRACTION)
     for e, x, to in ((way, seen, ''), (seen, bent, ''), (bent, behind, 'A'), (behind, scene, '')): assert lib.connect_material_expressions(e, '', x, to), to
-    c = new('Custom', -600, 200, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, description='through it', code='return Scene.rgb * exp(-float3(.12, .52, 1.45) * Thick * (1 - Edge)) * 1.15;'); ins = []
+    c = new('Custom', -600, 200, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, description='through it', code='return Scene.rgb * exp(-float3(.34, .74, 1.3) * Thick * (1 - Edge * .8));'); ins = []
     for n in ('Scene', 'Edge', 'Thick'): i = u.CustomInput(); i.set_editor_property('input_name', n); ins.append(i)
     c.set_editor_property('inputs', ins)
     for e, n in ((scene, 'Scene'), (edge, 'Edge'), (thick, 'Thick')): assert lib.connect_material_expressions(e, '', c, n), n
-    pin(c, '', P.MP_EMISSIVE_COLOR); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); pin(new('Constant3Vector', -400, -250, constant=u.LinearColor(.19, .043, .006, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 450, r=.04), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 520, r=.4), '', P.MP_SPECULAR); return done(m)
+    pin(c, '', P.MP_EMISSIVE_COLOR); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); pin(new('Constant3Vector', -400, -250, constant=u.LinearColor(.045, .010, .002, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 450, r=.04), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 520, r=.4), '', P.MP_SPECULAR); return done(m)
 def custom(new, x, y, code, **ins):   # a few lines of its own; ins: what goes in, a node or (node, its pin)
     c = new('Custom', x, y, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, description='of its own', code=code); names = []
     for n in ins: i = u.CustomInput(); i.set_editor_property('input_name', n); names.append(i)
@@ -133,7 +133,7 @@ def read(f):   # which pictures each slot has: the importer names them after the
     b = f.read_bytes(); j = json.loads(b[20:20 + struct.unpack('<I', b[12:16])[0]]); im = lambda t: j['images'][j['textures'][t['index']]['source']].get('name') if t else None; out = {}
     for m in j.get('materials', ()):
         p = m.get('pbrMetallicRoughness', {})
-        out[m['name']] = dict(Colour=im(p.get('baseColorTexture')), Normals=im(m.get('normalTexture')), Shine=im(p.get('metallicRoughnessTexture')), Shines=im(m.get('emissiveTexture')), light=m.get('emissiveFactor', [0, 0, 0]),
+        out[re.sub(r'\.\d+$', '', m['name'])] = dict(Colour=im(p.get('baseColorTexture')), Normals=im(m.get('normalTexture')), Shine=im(p.get('metallicRoughnessTexture')), Shines=im(m.get('emissiveTexture')), light=m.get('emissiveFactor', [0, 0, 0]),
                               glow=m.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1.) * LIGHT * any(m.get('emissiveFactor', ())), tint=p.get('baseColorFactor', [1, 1, 1, 1]), rough=p.get('roughnessFactor', 1.), metal=p.get('metallicFactor', 1.),
                               cut=m.get('alphaMode') in ('MASK', 'BLEND'))
     return out, {k for m in j['meshes'] for k in m.get('extras', {}).get('targetNames', ())}, [n['name'] for n in j['nodes'] if 'mesh' in n]

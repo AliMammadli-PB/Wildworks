@@ -2,6 +2,7 @@
 #include "GenesisSession.h"
 #include "WWCharacter.h"
 #include "WWSettings.h"
+#include "ContentStreaming.h"
 #include "WWSound.h"
 #include "Algo/Find.h"
 #include "Animation/AnimInstanceProxy.h"
@@ -363,6 +364,7 @@ bool FGXRoom::Open(const FString& Stage)
 		for (const auto& Shape:Look1->GetMorphTargets()) if (Shape) B.Shapes.Add(Shape->GetFName());
 	}
 	if (const FBody* Moved=Things()) for (int32 I=0;I<Lamps.Num();I++) Lamps[I].bTurns=Moved->Mesh->GetBoneIndex(FName(*FString::Printf(TEXT("lamp%d"),I)))!=INDEX_NONE;
+	A->PrestreamTextures(120,true);IStreamingManager::Get().StreamAllResources(.6f); // behind the dark, or their clothes come in while one looks at them
 	auto* E=World->SpawnActor<ACameraActor>(Zero+Ue(Seat[0],Seat[1],Seat[2]),FRotator(-14,-90,0));
 	if (!E) {Shut();return false;}
 	Eye=E;
@@ -377,6 +379,7 @@ bool FGXRoom::Open(const FString& Stage)
 	View.bOverride_AutoExposureBias=true;View.AutoExposureBias=Ev;
 	View.bOverride_WhiteTemp=true;View.WhiteTemp=White;
 	View.bOverride_LumenSkylightLeaking=true;View.LumenSkylightLeaking=0;
+	View.bOverride_LumenFrontLayerTranslucencyReflections=true;View.LumenFrontLayerTranslucencyReflections=true; // a tea glass is seen by what it mirrors
 	View.bOverride_BloomIntensity=true;View.BloomIntensity=.5f;
 	View.bOverride_VignetteIntensity=true;View.VignetteIntensity=.35f;
 	View.bOverride_DepthOfFieldFstop=true;View.DepthOfFieldFstop=22; // the eye has no soft background here: he looks where he likes

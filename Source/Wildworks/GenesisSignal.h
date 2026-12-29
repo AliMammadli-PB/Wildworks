@@ -28,6 +28,7 @@ public:
 	bool Early(FName Kind) const; // open to be built before the house stands
 	float Wakes(float Morning) const; // the hour sleep takes him to
 	bool Dream(bool bBed); // the night is to pass (bBed: he lies down; else he fell asleep by his fire). True: not yet, his friend comes first (GenesisDream.cpp)
+	AActor* Friend() const {return Rauf.Get();} // by the fire, or nobody
 	bool Dreaming() const {return Dreamt>=0;}
 	void DreamDraw(AWWHUD& H,float W,float K) const;
 	void Slept();       // he has slept; the night after the first whole sentence he dreamt
@@ -93,7 +94,6 @@ private:
 	void KnockTick(float Dt);
 	int32 NextDream() const;
 	bool BySide(const FVector& Fire,double From,double Far,double Least,double Most,FVector& At) const;
-	AActor* Friend() const {return Rauf.Get();} // by the fire, or nobody
 	AActor* SitDown(const FVector& Over,const FVector& Faces); // the friend, on the ground, turned to that
 	void DreamTick(float Dt);
 	void Wake();

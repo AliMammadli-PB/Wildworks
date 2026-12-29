@@ -20,7 +20,7 @@
   ["GX_s19_Rest", 0.0, 0.0, 0.0, 0],
   ["GX_s19_Far", 0.0, 0.0, 0.0, 0]],
 "lights": [
-  {"name": "Genesis", "pos": [29.45, 2.2, 2.0], "to": [0.175, -0.849, -0.499], "watt": 11.0, "kelvin": 0, "size": 0.55, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [0.2, 1.0, 0.35]},
+  {"name": "Genesis", "pos": [29.45, 2.2, 2.0], "to": [0.0, -1.0, -0.0], "watt": 30.8, "kelvin": 0, "size": 0.55, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [0.2, 1.0, 0.35]},
   {"name": "Lamp_Panel", "pos": [29.2, 0.95, 1.905], "to": null, "watt": 95.0, "kelvin": 0, "size": 0.035, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.385, 0.096]},
   {"name": "ObsFront", "pos": [-0.22, 2.9, 2.2], "to": [0.241, 0.097, -0.966], "watt": 4.0, "kelvin": 0, "size": 0.12, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.666, 0.452]},
   {"name": "Observation", "pos": [-0.32, 4.1, 2.6], "to": [0.13, -0.391, -0.911], "watt": 34.0, "kelvin": 0, "size": 0.5, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.806, 0.663]},
@@ -30,6 +30,8 @@
   {"name": "Wall", "pos": [1.55, 1.35, 2.2], "to": null, "watt": 105.4, "kelvin": 0, "size": 0.05, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.366, 0.078]},
   {"name": "Wall2", "pos": [31.9, 1.2, 2.2], "to": null, "watt": 26.0, "kelvin": 0, "size": 0.06, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.385, 0.096]},
   {"name": "Warm", "pos": [-0.17, 2.675, 1.56], "to": null, "watt": 2.2, "kelvin": 0, "size": 0.05, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.23, 0.0]},
+  {"name": "Zolaq_0", "pos": [28.98, 2.22, 1.45], "to": [-0.982, -0.191, 0.0], "watt": 5.0, "kelvin": 0, "size": 0.06, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [0.2, 1.0, 0.4]},
+  {"name": "Zolaq_2", "pos": [29.92, 2.22, 1.45], "to": [0.982, -0.191, 0.0], "watt": 5.0, "kelvin": 0, "size": 0.06, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [0.2, 1.0, 0.4]},
   {"name": "k\u00f6m\u0259k_genesis", "pos": [30.55, 0.55, 2.45], "to": [-0.514, 0.818, -0.257], "watt": 14.0, "kelvin": 0, "size": 0.5, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.513, 0.243]},
   {"name": "k\u00f6m\u0259k_uzaq_masa", "pos": [-0.1, -0.2, 2.55], "to": [-0.037, -0.786, -0.617], "watt": 9.0, "kelvin": 0, "size": 0.6, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.422, 0.135]},
   {"name": "k\u00f6m\u0259k_\u0259l", "pos": [-0.75, 1.55, 2.15], "to": [0.39, 0.741, -0.546], "watt": 4.0, "kelvin": 0, "size": 0.5, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.441, 0.156], "whom": "Eli"},

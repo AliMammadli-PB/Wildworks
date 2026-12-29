@@ -351,7 +351,7 @@ def props():
         print('thing', b, g or '-', len(parts), 'meshes', sum(map(count, parts)), 'triangles, seen', f'{there[b].mean():.0%}', flush=True)
     eye = D.objects['CAM']; C.scene.frame_set(C.scene.frame_start); E = np.array(eye.matrix_world); rest['eye'] = E; rest['eyeto'], rest['eyeup'] = E.copy(), E.copy(); rest['eyeto'][:3, 3] -= E[:3, 2]; rest['eyeup'][:3, 3] += E[:3, 1]
     for i, (o, _) in turning.items(): rest[f'lamp{i}'] = np.array(o.matrix_world); rest[f'lampto{i}'] = rest[f'lamp{i}'].copy(); rest[f'lampto{i}'][:3, 3] -= rest[f'lamp{i}'][:3, 2] / np.linalg.norm(rest[f'lamp{i}'][:3, 2])
-    made += sheets(raw, f'GX_{STAGE}_Things', S.get('fine', 420))
+    made += sheets(raw, f'GX_{STAGE}_Things', S.get('things', 2400))   # these he holds before his eyes: what is written on them has to be read
     if not made:   # nothing but his eyes moves: the mesh still has to be something
         me = D.meshes.new('dot'); me.from_pydata([(0, 0, 0), (.0001, 0, 0), (0, .0001, 0)], [], [(0, 1, 2)]); o = D.objects.new('dot', me); C.scene.collection.objects.link(o); paint(o); o.vertex_groups.new(name='root').add(range(3), 1, 'REPLACE'); made.append(o)
     cut = tidy(made); ar = D.armatures.new('Props_Rig'); rig = D.objects.new('Props_Rig', ar); C.scene.collection.objects.link(rig); C.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); root = ar.edit_bones.new('root'); root.head, root.tail = (0, 0, 0), (0, 0, .1)

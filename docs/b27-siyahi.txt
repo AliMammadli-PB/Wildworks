@@ -1,0 +1,20 @@
+﻿23:16, 0.9.8 b27 (aralıq sınaq build-i): nəyi yoxla
+
+Bu, b27-nin sınaq variantıdır. Canlı səhnələr, əl radiosu, Cavidanın söhbətləri və sadə ekran içindədir. Bir neçə film hələ çəkilir, onların yerində şəkil görəcəksən.
+Səhv görsən, F7 ilə şəkil çək və ya F8 ilə yaz.
+
+ƏVVƏL BUNLARA BAX
+
+C1. Hekayənin başı. Yeni oyun başla. Nigar qapıdan girir, çay süzür, Cavidan radioda zarafat edir, qapını döyür, içəri girir. Bunlar oyunun içində canlı oynanır, siçanla ətrafa baxa bilərsən. Əl, stəkan və ya üz əyri görünən anı yaz.
+C2. Hekayənin qalan səhnələri. Otaqdakı gecələr, yuxu (qalxan qara su), kompüter evi, mayak, dost xatirələri, ağ qapı və son otaq canlıdır.
+C3. Saat 23:17. Mayakda düyməni buraxandan sonra saat bir dəfə 23:17 olur. Oyunun başqa heç bir yerində 23:17 olmamalıdır.
+C4. Səhnə buraxılmır. Heç bir düymə səhnəni keçmir. ESC pauza menyusunu açır.
+C5. Əl radiosu. R-ə toxun: radio əlinə gəlir, yenə toxun: çantaya gedir. R-i basılı saxla: dəstəyi fırladırsan. Cavidan hər gün danışır. Tikinti rejimində R əvvəlki kimi döndərir.
+C6. Yuxular. Gecə yatanda və ya ocağın yanında yuxuya gedəndə Cavidan bəzən gəlib yanında oturur, söhbət edir. Cavabı 1 və 2 ilə seçirsən.
+C7. Cavidan. Rauf adı heç yerdə qalmamalıdır: yazıda, səsdə, dəftərdə. Görsən və ya eşitsən, yaz.
+C8. Ekrandakı yazılar. Sağ yuxarıda yalnız saat və bir məqsəd sətri var. C-ni basılı saxlayanda qalan işlər görünür.
+C9. Lentlər. Lentin üstündəki mal sona çatanda dayanıb yığılmalı, itməməli və üst-üstə minməməlidir.
+
+HƏLƏ ŞƏKİL OLANLAR
+
+Təyyarədə quşlar və motorun sönməsi, paraşüt, sahildə oyanma, ocaq yanındakı seçim, iki sonluqdan ocaq və qayıq, xəstəxana ilə adanın cüt kadrlarının bir hissəsi. Hazır olduqca həmin qovluğa əlavə olunur, yenidən yükləmək lazım deyil.

@@ -10,7 +10,7 @@ from mathutils import Matrix, Quaternion, Vector
 from bpy_extras import anim_utils
 FILM, THINGS, TMP = map(Path, sys.argv[1:4]); DO = sys.argv[4:] or ['bodies', 'props', 'acts']; ROOT = Path(__file__).resolve().parents[1]; OUT = ROOT / 'Art/genesis/room'; D = bpy.data; C = bpy.context; FPS = 30
 # ---- the film's clock, in seconds (OYUNA.md beside it)
-KNOCK, DOOR, HERE, SAYS, HANDS, TAP, END = 5.0, 16.35, 26.9, 27.34, 27.85, 41.64, 50.0
+KNOCK, DOOR, HERE, SAYS, HANDS, TAP, END = 5.0, 16.35, 25.7, 27.34, 28.6, 41.64, 50.13
 sway = lambda a, b, long: (lambda t: a + (b - a) * (.5 - .5 * math.cos(2 * math.pi * t / long)))   # there and back, softly: a wait without a seam
 def ease(a, b, t0, long):   # goes with the film from a, and has come to rest at b when long is over
     return lambda t: a + (b - a) * (lambda u: u * u * (3 - 2 * u))(min(1., max(0., (t - t0) / long))) if t > t0 else a
@@ -20,15 +20,15 @@ ACTS = {
     'Knock': (11.75, lambda t: KNOCK - .85 + t, None, None),   # his hand comes up, the two knocks at .85 and 1.17, and what he says to himself; at the end he leans to where the drop fell
     'Quiet_Loop': (5., sway(15.9, 15.2, 5.), None, None),
     'Enter': (HERE - DOOR + .75, *[lambda t: DOOR - .75 + t] * 3),
-    'Here_Loop': (5., *[sway(HERE, 26.2, 5.)] * 3),
-    'Ask': (2.9, lambda t: min(HERE + t, 27.8), lambda t: min(HERE + t, 29.1), lambda t: HERE + .24 + t),
-    'Ask_Loop': (5., sway(27.8, 27.1, 5.), sway(29.1, 28.2, 5.), sway(29.95, 30.05, 5.)),
+    'Here_Loop': (5., *[sway(HERE, 25.5, 5.)] * 3),
+    'Ask': (4.25, *[lambda t: min(HERE + t, 28.55)] * 2, lambda t: HERE + t),   # she puts her scarf right and says it 1.64 s after this begins (story_lines.py); his hand waits to be told to give the glass
+    'Ask_Loop': (5., *[sway(28.55, 28.15, 5.)] * 2, sway(29.95, 30.05, 5.)),
     'Give': (END - HANDS, lambda t: HANDS + t, lambda t: HANDS + t, lambda t: max(30.05, HANDS + t)),
     'After_Loop': (6., *[sway(END, 48.9, 6.)] * 3),
 }
 # body: whose bones, what is on them, then the strands of hair. EliShade: his head, which only throws a shadow, for he is the eye
 WHO = {'NigarHere': ('Nigar', ('Nigar', 'NigarDirnaq', 'NigarSerf'), 'NigarTel', 'NigarYasDest'), 'EliHere': ('Eli', ('Eli', 'EliDirnaq', 'EliGloves', 'EliJacket', 'EliYaxa', 'EliSap')), 'EliShade': ('Eli', ('Eli_bas', 'EliJacket_bas'), 'EliTel'),
-       'RaufHere': ('Rauf', ('Rauf', 'RaufDirnaq', 'RaufSac'), 'RaufTelYan'), 'RaufCap': ('Rauf', ('RaufPapaq',)), 'RaufHair': ('Rauf', (), 'RaufTelUst'),
+       'RaufHere': ('Rauf', ('Rauf', 'RaufDirnaq', 'RaufSac'), 'RaufTelYan'), 'RaufCap': ('Rauf', ('RaufPapaq',)), 'RaufHair': ('Rauf', (), 'RaufTelUst'), 'RaufNape': ('Rauf', (), 'RaufTelEnse'), 'RaufWet': ('Rauf', (), 'RaufTelYas'),
        'IlkinHere': ('Ilkin', ('Ilkin', 'IlkinDirnaq', 'IlkinXalat')), 'EliSick': ('Eli', ('EliXesteBeden', 'EliXesteDirnaq'))}   # with his cap on, or with the hair that is under it
 HERE_ALL = ('NigarHere', 'EliHere', 'EliShade')   # who is in this film
 SIZE = {'GX_Eli_Jacket': 4096, 'GX_Nigar_Qas': 64, 'GX_Rauf_Qas': 64, 'GX_Rauf_Dirnaq': 256, 'GX_Rauf_Papaq': 1024, 'GX_Eli_Sap': 64, 'GX_Eli_Dirnaq': 256, 'GX_Nigar_Dirnaq': 256, 'GX_Eli_Yaxa': 256, 'GX_Eli_YaxaIc': 1024}
@@ -287,8 +287,8 @@ def heard():
     D_ = DOOR; S = 'NigarHere.ball_%s'
     return [('step_wetwood', D_ - .72, .30, S % 'r'), ('step_wetwood', D_ - .18, .42, S % 'l'), ('door_latch', D_ - .06, .55, 'door'), ('door_creak', D_ + .20, .40, 'door'), ('door_creak', 19.31, .16, 'door'), ('door_shut2', 20.87, .80, 'door'), ('door_plank', 20.98, .25, 'door'),
             *[('step_wetwood', t, v, S % f) for f, t, v in (('r', 17.23, .60), ('l', 17.70, .55), ('r', 19.00, .55), ('l', 19.53, .55), ('r', 20.10, .50), ('l', 20.63, .45), ('r', 21.13, .35))], ('cloth_move', 17.75, .22, 'NigarHere.spine_03'), ('kettle_put', 21.90, .50, 'kettle'),
-            ('cloth_move', 4.15, .20, 'eye'), ('cloth_move', 10.1, .18, 'eye'), ('cloth_move', 27.95, .16, 'eye'), ('glass_put', 29.19, .15, 'glass'), ('cloth_move', 29.60, .16, 'NigarHere.spine_03'), ('cloth_move', 30.45, .20, 'NigarHere.spine_03'), ('tea_pour', 31.30, .32, 'glass'), ('glass_put', 33.54, .45, 'glass'),
-            ('kettle_lift', 34.34, .30, 'kettle'), ('tea_pour', 35.69, .75, 'glass'), ('kettle_put', 38.44, .45, 'kettle'), ('tea_stir', 40.04, .60, 'spoon'), ('glass_put', 42.59, .16, 'spoon'), ('glass_put', 43.34, .13, 'glass'), ('cloth_move', 43.70, .18, 'NigarHere.spine_03'), ('cloth_move', 44.10, .20, 'eye'), ('cloth_move', 47.65, .18, 'eye')]
+            ('cloth_move', 4.15, .20, 'eye'), ('cloth_move', 10.1, .18, 'eye'), ('cloth_move', 26.0, .12, 'NigarHere.hand_l'), ('cloth_move', 28.75, .16, 'eye'), ('glass_put', 29.19, .15, 'glass'), ('cloth_move', 29.60, .16, 'NigarHere.spine_03'), ('cloth_move', 30.45, .20, 'NigarHere.spine_03'), ('tea_pour', 31.30, .32, 'glass'), ('glass_put', 33.54, .45, 'glass'),
+            ('kettle_lift', 34.34, .30, 'kettle'), ('tea_pour', 35.69, .75, 'glass'), ('kettle_put', 38.44, .45, 'kettle'), ('tea_stir', 40.04, .60, 'spoon'), ('glass_put', 42.59, .16, 'spoon'), ('glass_put', 43.34, .13, 'glass'), ('cloth_move', 43.70, .18, 'NigarHere.spine_03'), ('cloth_move', 44.10, .20, 'eye'), ('cloth_move', 46.55, .12, 'NigarHere.hand_l'), ('cloth_move', 47.65, .18, 'eye')]
 
 def acts():
     P, F = poses(HERE_ALL); W = np.load(TMP / 'ways.npz'); F['RoomProps'] = dict(np.load(TMP / 'RoomProps.npz')); at = {k[3:]: W[k] for k in W if k.startswith('at_')}; home = {k: W[f'rest_{k}'] for k in at}; seen = {k[5:]: W[k] for k in W if k.startswith('seen_')}; first = int(seen['kettle'].argmax()); said = {}; moved = {n: {} for n in (*HERE_ALL, 'RoomProps')}; blink = lambda t, at_: np.clip(1 - np.abs(t - at_) / .085, 0, 1)

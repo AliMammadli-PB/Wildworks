@@ -1,0 +1,133 @@
+{
+ "cast": [
+  "NigarHere",
+  "IlkinHere",
+  "EliSick"
+ ],
+ "eye": [
+  0,
+  1.3,
+  1.3
+ ],
+ "acts": {
+  "Dark_Loop": {
+   "sway": [
+    0.1,
+    2.9,
+    8
+   ]
+  },
+  "Wake": {
+   "from": 3.0,
+   "to": 30.0
+  },
+  "Wait_Loop": {
+   "sway": [
+    30.0,
+    33.2,
+    8
+   ]
+  },
+  "Part": {
+   "from": 33.35,
+   "to": 51.0
+  },
+  "Quiet_Loop": {
+   "sway": [
+    51.1,
+    53.8,
+    7
+   ]
+  },
+  "Knock": {
+   "from": 53.87,
+   "to": 56.0
+  },
+  "End": {
+   "from": 56.0,
+   "to": 62.6
+  }
+ },
+ "steps": [
+  "carpet",
+  {
+   "Nigar": 1.0
+  }
+ ],
+ "sounds": [
+  [
+   "cloth_move",
+   3.85,
+   0.12,
+   "eye"
+  ],
+  [
+   "cloth_move",
+   13.5,
+   0.14,
+   "NigarHere.hand_r"
+  ],
+  [
+   "cloth_move",
+   19.9,
+   0.1,
+   "NigarHere.hand_l"
+  ],
+  [
+   "cloth",
+   22.9,
+   0.1,
+   "NigarHere.hand_l"
+  ],
+  [
+   "cloth",
+   33.8,
+   0.13,
+   "NigarHere.hand_l"
+  ],
+  [
+   "cloth_move",
+   35.0,
+   0.16,
+   "NigarHere.hand_r"
+  ],
+  [
+   "cloth_move",
+   35.9,
+   0.3,
+   "NigarHere.pelvis"
+  ],
+  [
+   "glass_put",
+   40.05,
+   0.2,
+   "NigarHere.hand_r"
+  ],
+  [
+   "tea_pour",
+   40.8,
+   0.42,
+   "NigarHere.hand_r"
+  ],
+  [
+   "glass_put",
+   43.5,
+   0.13,
+   "NigarHere.hand_r"
+  ],
+  [
+   "tool_touch",
+   54.7,
+   0.65,
+   "EliSick.hand_r"
+  ],
+  [
+   "tool_touch",
+   55.12,
+   0.55,
+   "EliSick.hand_r"
+  ]
+ ],
+ "lit": 20.0,
+ "night": false
+}

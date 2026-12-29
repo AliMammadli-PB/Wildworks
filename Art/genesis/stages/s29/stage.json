@@ -1,0 +1,21 @@
+{"ev": -5.9,
+"white": 4500,
+"lens": 78.58,
+"clock": 0,
+"night": false,
+"worn": [],
+"puts": [
+  ["GX_s29_Sheet0", 0.0, 0.0, 0.0, 0],
+  ["GX_s29_Sheet1", 0.0, 0.0, 0.0, 0],
+  ["GX_s29_Sheet2", 0.0, 0.0, 0.0, 0],
+  ["GX_s29_Sheet3", 0.0, 0.0, 0.0, 0],
+  ["GX_s29_Sheet4", 0.0, 0.0, 0.0, 0],
+  ["GX_s29_Rest", 0.0, 0.0, 0.0, 0]],
+"lights": [
+  {"name": "Key_ceiling", "pos": [0.18, -0.95, 2.45], "to": null, "watt": 23.56, "kelvin": 0, "size": 0.13, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.665, 0.452]},
+  {"name": "Key_face", "pos": [-0.75, 1.75, 1.75], "to": [0.737, -0.589, -0.332], "watt": 10.0, "kelvin": 0, "size": 0.45, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.459, 0.177]},
+  {"name": "corridor_tube", "pos": [-3.075, -3.45, 2.68], "to": [-0.0, -0.0, -1.0], "watt": 30.0, "kelvin": 0, "size": 1.2, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.714, 0.523]},
+  {"name": "corridor_tube.001", "pos": [-0.075, -3.45, 2.68], "to": [-0.0, -0.0, -1.0], "watt": 30.0, "kelvin": 0, "size": 1.2, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.714, 0.523]},
+  {"name": "corridor_tube.002", "pos": [2.925, -3.45, 2.68], "to": [-0.0, -0.0, -1.0], "watt": 30.0, "kelvin": 0, "size": 1.2, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.714, 0.523]},
+  {"name": "headwall", "pos": [0.0, 2.05, 1.75], "to": [-0.0, -0.88, -0.474], "watt": 9.0, "kelvin": 0, "size": 0.5, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.649, 0.429]},
+  {"name": "lighthouse_band", "pos": [9.5, -0.2, 3.75], "to": [-0.969, 0.017, -0.245], "watt": 9000.0, "kelvin": 0, "size": 0.02, "shines": true, "stays": false, "reach": 60, "changes": true, "cone": 11.0, "soft": 1.0, "colour": [1.0, 0.806, 0.663], "turns": true}]}

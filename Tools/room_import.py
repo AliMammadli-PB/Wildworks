@@ -8,7 +8,7 @@ import json, struct, sys
 import unreal as u
 from pathlib import Path
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/room', '/Game/Genesis/Room'
-BODIES = ('NigarHere', 'EliHere', 'EliShade', 'RaufHere', 'RaufCap', 'RaufHair', 'RaufVest', 'IlkinHere', 'EliSick', 'RoomProps', 'Props')
+BODIES = ('NigarHere', 'EliHere', 'EliShade', 'RaufHere', 'RaufCap', 'RaufHair', 'RaufNape', 'RaufWet', 'RaufVest', 'IlkinHere', 'EliSick', 'RoomProps', 'Props')
 GLASS, WET, OWN = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water'), ('Tea', 'Stream'), {'Night': 'night', 'Rain': 'rain', 'Frost': 'frost', 'Line': 'line'}
 LIGHT = 100.   # what shines with 1 in Blender shines with 100 candela a square metre here, as the lamps of GenesisRoom.cpp do
 lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()

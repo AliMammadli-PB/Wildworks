@@ -46,7 +46,7 @@ def write(path, bodies):
         out += [word(name), struct.pack('<I', len(names)), *(word(b) + np.r_[T0[i], Q0[i]].astype('<f4').tobytes() for i, b in enumerate(names)), struct.pack('<I', len(acts))]
         for act, (T, Q, S, shapes) in acts.items():
             n = len(T); assert n > 1 and all(len(v) == n for v in shapes.values()), (name, act)
-            goes = [i for i in range(len(names)) if np.ptp(T[:, i], axis=0).max() > .002]; turns = [i for i in range(len(names)) if np.ptp(Q[:, i], axis=0).max() > 2e-5]; grows = [i for i in range(len(names)) if np.ptp(S[:, i]) > 1e-4]; own = [k for k, v in shapes.items() if abs(v).max() > .002]
+            goes = [i for i in range(len(names)) if np.ptp(T[:, i], axis=0).max() > .002]; turns = [i for i in range(len(names)) if np.ptp(Q[:, i], axis=0).max() > 2e-5]; grows = [i for i in range(len(names)) if np.ptp(S[:, i]) > 1e-4]; own = [k for k, v in shapes.items() if k[0] == '_' or abs(v).max() > .002]   # a lamp that is out all the while has to be told so
             out += [word(act), struct.pack('<I', n), np.concatenate([T[0], Q[0], S[0][:, None]], 1).astype('<f4').tobytes(), ints(turns), ints(goes), ints(grows), struct.pack('<I', len(own)), *map(word, own),
                     np.round(Q[:, turns] * 32767).astype('<i2').tobytes(), T[:, goes].astype('<f4').tobytes(), S[:, grows].astype('<f4').tobytes(), np.stack([shapes[k] for k in own], 1).astype('<f4').tobytes() if own else b'']
     Path(path).parent.mkdir(parents=True, exist_ok=True); Path(path).write_bytes(b''.join(out)); return Path(path).stat().st_size

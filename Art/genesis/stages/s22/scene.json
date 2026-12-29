@@ -1,0 +1,136 @@
+{
+ "cast": [
+  "EliHere",
+  "EliShade",
+  "RaufHere",
+  "RaufHair"
+ ],
+ "acts": {
+  "Come": {
+   "from": 0,
+   "to": 59.3
+  },
+  "Panel_Loop": {
+   "sway": [
+    58.0,
+    59.3,
+    5
+   ]
+  }
+ },
+ "steps": [
+  "step_wetwood",
+  {
+   "Eli": 1,
+   "Rauf": 0.8
+  }
+ ],
+ "sounds": [
+  [
+   "cloth_move",
+   6.8,
+   0.16,
+   "eye"
+  ],
+  [
+   "cloth_move",
+   8.6,
+   0.2,
+   "RaufHere.spine_03"
+  ],
+  [
+   "Signal_knock",
+   20.9,
+   0.8,
+   "RaufHere.hand_r"
+  ],
+  [
+   "Signal_knock",
+   21.24,
+   0.65,
+   "RaufHere.hand_r"
+  ],
+  [
+   "Signal_knock",
+   22.55,
+   0.8,
+   "RaufHere.hand_r"
+  ],
+  [
+   "tool_touch",
+   35.0,
+   0.35,
+   "bolt"
+  ],
+  [
+   "door_latch",
+   35.76,
+   0.6,
+   "bolt"
+  ],
+  [
+   "door_plank",
+   35.78,
+   0.4,
+   "bolt"
+  ],
+  [
+   "Signal_metal",
+   35.77,
+   0.14,
+   "bolt"
+  ],
+  [
+   "door_latch",
+   36.86,
+   0.6,
+   "bolt"
+  ],
+  [
+   "door_plank",
+   36.88,
+   0.4,
+   "bolt"
+  ],
+  [
+   "Signal_metal",
+   36.87,
+   0.14,
+   "bolt"
+  ],
+  [
+   "cloth_move",
+   40.2,
+   0.16,
+   "RaufHere.spine_03"
+  ],
+  [
+   "cloth_move",
+   43.7,
+   0.12,
+   "eye"
+  ],
+  [
+   "cloth_move",
+   50.85,
+   0.14,
+   "eye"
+  ]
+ ],
+ "lit": 20,
+ "night": false,
+ "apart": [
+  "LEVER_sluz",
+  "LEVER_muherrik",
+  "LEVER_xett",
+  "BUTTON",
+  "quad.007",
+  "box.051",
+  "box.052",
+  "box.053",
+  "cyl.063",
+  "cyl.068",
+  "cyl.073",
+  "lathe.006"
+ ]
+}

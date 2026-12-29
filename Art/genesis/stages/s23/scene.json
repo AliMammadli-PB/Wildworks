@@ -1,0 +1,254 @@
+{
+ "cast": [
+  "EliHere",
+  "EliShade",
+  "RaufHere",
+  "RaufHair"
+ ],
+ "set": "s22",
+ "without": [
+  "GX_s22_Apart"
+ ],
+ "new": [
+  "HINGE",
+  "DOOR",
+  "BOLT",
+  "lathe.006"
+ ],
+ "acts": {
+  "Clock_Loop": {
+   "sway": [
+    0.1,
+    1.3,
+    5
+   ]
+  },
+  "First": {
+   "from": 1.35,
+   "to": 4.3
+  },
+  "First_Loop": {
+   "sway": [
+    4.15,
+    4.45,
+    4
+   ]
+  },
+  "Second": {
+   "from": 4.4,
+   "to": 6.9
+  },
+  "Second_Loop": {
+   "sway": [
+    6.6,
+    7.0,
+    4
+   ]
+  },
+  "Third": {
+   "from": 7.0,
+   "to": 12.4
+  },
+  "Over_Loop": {
+   "sway": [
+    12.3,
+    14.2,
+    5
+   ]
+  },
+  "Push": {
+   "from": 14.45,
+   "to": 30.8
+  },
+  "Held_Loop": {
+   "sway": [
+    30.8,
+    33.9,
+    6
+   ]
+  },
+  "Open": {
+   "from": 34.0,
+   "to": 44.0
+  }
+ },
+ "steps": [
+  "step_wetwood",
+  {
+   "Eli": 1,
+   "Rauf": 0.8
+  }
+ ],
+ "sounds": [
+  [
+   "tool_touch",
+   2.18,
+   0.3,
+   "lever_sluz"
+  ],
+  [
+   "Signal_crank",
+   2.81,
+   0.45,
+   "lever_sluz"
+  ],
+  [
+   "door_latch",
+   3.75,
+   0.8,
+   "lever_sluz"
+  ],
+  [
+   "metal_blow",
+   3.76,
+   0.25,
+   "lever_sluz"
+  ],
+  [
+   "cloth_move",
+   1.45,
+   0.2,
+   "eye"
+  ],
+  [
+   "tool_touch",
+   4.73,
+   0.3,
+   "lever_muherrik"
+  ],
+  [
+   "Signal_crank",
+   5.26,
+   0.45,
+   "lever_muherrik"
+  ],
+  [
+   "door_latch",
+   6.2,
+   0.8,
+   "lever_muherrik"
+  ],
+  [
+   "metal_blow",
+   6.21,
+   0.25,
+   "lever_muherrik"
+  ],
+  [
+   "gen_start",
+   6.35,
+   0.35,
+   "lever_muherrik"
+  ],
+  [
+   "tool_touch",
+   8.98,
+   0.3,
+   "lever_xett"
+  ],
+  [
+   "Signal_crank",
+   9.46,
+   0.45,
+   "lever_xett"
+  ],
+  [
+   "door_latch",
+   10.25,
+   0.8,
+   "lever_xett"
+  ],
+  [
+   "metal_blow",
+   10.26,
+   0.25,
+   "lever_xett"
+  ],
+  [
+   "Signal_relay",
+   10.37,
+   0.5,
+   "lever_xett"
+  ],
+  [
+   "click",
+   14.75,
+   0.8,
+   "button"
+  ],
+  [
+   "Signal_knock",
+   14.76,
+   0.3,
+   "button"
+  ],
+  [
+   "click",
+   15.68,
+   0.7,
+   "clock_6"
+  ],
+  [
+   "glass_tap",
+   15.7,
+   0.12,
+   "clock_6"
+  ],
+  [
+   "Signal_relay",
+   18.6,
+   0.9,
+   "clock_6"
+  ],
+  [
+   "Signal_relay",
+   18.92,
+   0.75,
+   "clock_6"
+  ],
+  [
+   "Signal_relay",
+   20.2,
+   0.9,
+   "clock_6"
+  ],
+  [
+   "click",
+   20.8,
+   0.45,
+   "needle_hz"
+  ],
+  [
+   "Signal_relay",
+   20.82,
+   0.3,
+   "needle_hz"
+  ],
+  [
+   "cloth_move",
+   22.8,
+   0.14,
+   "RaufHere.spine_03"
+  ],
+  [
+   "click",
+   35.3,
+   0.6,
+   "button"
+  ],
+  [
+   "cloth_move",
+   35.7,
+   0.18,
+   "eye"
+  ],
+  [
+   "cloth_move",
+   40.0,
+   0.14,
+   "eye"
+  ]
+ ],
+ "lit": 20.0,
+ "night": false
+}

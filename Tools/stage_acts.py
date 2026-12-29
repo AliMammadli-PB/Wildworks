@@ -3,23 +3,32 @@ Art/genesis/stages/<stage>/scene.json, by hand, says what cannot be read out of 
   {"cast": ["NigarHere", ...],                                  bodies of Art/genesis/room that are in it
    "acts": {"Come": {"from": 24, "to": 33}, "Still_Loop": {"sway": [6.5, 9.8, 6]}},   seconds of the film; sway: there and back softly, so many seconds long, a wait without a seam
    "sounds": [["door_latch", 24.3, 0.5, "leaf"]],               sound, second of the film, how loud, from which bone (a thing's name, eye, or NigarHere.ball_l)
-   "lit": 20, "ev": 0, "clock": 1329, "night": true, "reach": 9, "stays": ["RadioLamp"], "own": ["radio"]}   when its lamps are read; how much brighter than the film; white: which lamp is white, if not as in the film; own: a thing whose model is taken from the film though it says gx
+   "steps": ["step_wetwood", {"Eli": 1, "Nigar": 0.8}],         the floor's sound, and how loud each of them walks: when a foot comes down is read out of the film
+   "lit": 20, "ev": 0, "clock": 1329, "night": true, "reach": 9, "stays": ["RadioLamp"], "own": ["radio"]}   when its lamps are read; how much brighter than the film; white: which lamp is white, if not as in the film; own: a thing whose model is taken from the film though it says gx;
+   "set": "s22": where it is played was brought in with that stage already, all but the pieces of "without", and only what is new here ("new": ["TAPE"]) comes from this film; "apart": what stands still here and moves in a later film: a piece of its own (GX_<stage>_Apart), so that one can leave it out; "eye": where the far things are painted from, if not from the middle of his way
 Out of the film come: Props.glb, a bone for every thing of THINGS and every part of one that moves by itself, and his eyes; GX_<stage>.glb, what stands still in SET and is no model of the room; stage.json (where all stands, the lamps),
-acts.json and Content/Genesis/Stages/<stage>.reel. Then Tools/room_set.py writes the stage's own file, and Tools/room_import.py brings the models in.
+acts.json and Content/Genesis/Stages/<stage>.reel. What is farther than 40 m, and the sky, become one picture all round (GX_<stage>_Far); what is painted by a formula is baked, many things on one sheet. A lamp or a glowing thing that changes in the film changes in the acts (the shapes _lamp<n>, _glow_<material>
+of the things), and one that turns has two bones of theirs (lamp<n>, lampto<n>). Then Tools/room_set.py writes the stage's own file, and Tools/room_import.py brings the models in.
   python3 Tools/stage_acts.py <scene.blend> <stage> <scratch folder> [tell] [set] [props] [acts]    (needs bpy; tell: only says what is in the film; no word: the other three)"""
-import json, math, re, sys
+import json, math, re, sys, time
 import numpy as np
 from pathlib import Path
 FILES = Path('/mnt/project-files/design/otaq-oyun/files'); HERE = Path(__file__).resolve().parent; FILM, STAGE, TMP, *DO = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]), *sys.argv[4:]
 sys.path.insert(0, str(HERE)); sys.argv = ['room_acts.py', str(FILM), str(FILES), str(TMP)]
-import bpy, reel
+import bpy, glb_slim, reel
 import room_acts as R
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 from scipy.spatial import cKDTree
 D, C, FPS, ROOM = bpy.data, bpy.context, R.FPS, R.OUT; OUT = R.ROOT / 'Art/genesis/stages' / STAGE; MOST = 2048
 COLD = {'Clock': -2, 'RadioLamp': -1}; STAYS = ('RadioLamp', 'Fire', 'Bounce.003')   # as in room_set.py: red and green, by no temperature; what burns without the generator
 word = lambda s: re.sub(r'[^a-z0-9]+', '_', s.lower()).strip('_'); base = lambda s: re.sub(r'\.\d{3}$', '', s)
-def film(): bpy.ops.wm.open_mainfile(filepath=str(FILM)); C.scene.frame_set(C.scene.frame_start)
+T0 = time.time(); clock = lambda: f'{time.time() - T0:.0f} s'
+def film():
+    bpy.ops.wm.open_mainfile(filepath=str(FILM)); C.scene.frame_set(C.scene.frame_start)
+def brightest():   # what shines and changes goes into the file as bright as it gets
+    for m in D.materials:
+        for (path, _), v in (R.curves(m.node_tree).items() if m.node_tree else ()):
+            if path.endswith('inputs["Emission Strength"].default_value'): n = m.node_tree.nodes[path.split('"')[1]]; m.node_tree.animation_data_clear(); n.inputs['Emission Strength'].default_value = float(v.max())
 def told(): return json.loads((OUT / 'scene.json').read_text(encoding='utf-8'))
 def kin(o): return [o, *o.children_recursive]
 def tops(name):
@@ -46,7 +55,82 @@ def simple(m):   # its pictures go straight into its shader: the file can hold i
         if n is None or n in all_: continue
         all_.add(n); todo += [l.from_node for i in n.inputs for l in i.links]
     return {n.type for n in all_} <= ok
-CLEAR = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water', 'Tea', 'Stream')   # room_import.py has materials of its own for these
+CLEAR = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water', 'Tea', 'Stream', 'Frost')   # room_import.py has materials of its own for these
+def kind(m):   # simple: goes as it is; clear, bulb: by a name that room_import.py knows; sheet: has to be painted onto one
+    if m is None or simple(m): return 'simple'
+    if base(m.name).split('_')[-1] in CLEAR: return 'clear'
+    out = next(n for n in m.node_tree.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output); top = out.inputs[0].links[0].from_node if out.inputs[0].links else None; types = {n.type for n in m.node_tree.nodes}
+    if top and top.type == 'EMISSION' and not top.inputs[0].links: return 'bulb'
+    if types & {'BSDF_TRANSPARENT', 'BSDF_REFRACTION', 'BSDF_GLASS'}: return 'clear'
+    return 'sheet'
+def renamed(m):   # the clear ones and the bulbs, as the file can say them
+    k = kind(m); n = base(m.name)
+    if k == 'clear' and n.split('_')[-1] not in CLEAR: f = D.materials.get(f'{n}_Pane') or R.material(f'{n}_Pane', flat=(.9, .95, .95), rough=.05); return f
+    if k == 'bulb':
+        if (f := D.materials.get(f'{n}_Bulb')): return f
+        e = next(x for x in m.node_tree.nodes if x.type == 'EMISSION'); f = R.material(f'{n}_Bulb', flat=(0, 0, 0)); x = f.node_tree.nodes['Principled BSDF']; x.inputs['Emission Color'].default_value = e.inputs[0].default_value; x.inputs['Emission Strength'].default_value = e.inputs[1].default_value; return f
+    return m
+area = lambda n: sum(p.area for p in n.data.polygons)
+def inner(n, way):   # of what is wider than a room's wall is high, only the side that he can ever see
+    me = n.data; P = R.corners(me)
+    if not len(P) or (P.max(0) - P.min(0)).max() < 2.5 or me.shape_keys: return
+    c, d = np.empty(len(me.polygons) * 3, np.float32), np.empty(len(me.polygons) * 3, np.float32); me.polygons.foreach_get('center', c); me.polygons.foreach_get('normal', d); c, d = c.reshape(-1, 3), d.reshape(-1, 3); see = np.zeros(len(c), bool)
+    for e in way: see |= ((e - c) * d).sum(1) > -.05
+    if see.all(): return
+    import bmesh; b = bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.faces[i] for i in np.flatnonzero(~see)], context='FACES'); b.to_mesh(me); b.free()
+def sheets(ps, name, fine=420, room=52.):   # what is painted by a formula: joined, laid out flat together, and painted onto as few sheets as hold it, `fine` dots to the metre; the big ones alone. The rest comes back as it was
+    todo, done = [], []
+    for n in ps:
+        me = n.data
+        for k, m in enumerate(me.materials):
+            if m and kind(m) in ('clear', 'bulb'): me.materials[k] = renamed(m)
+        kinds = {kind(m) for m in me.materials} if len(me.materials) else {'simple'}
+        if 'sheet' not in kinds or me.shape_keys: paint(n) if me.shape_keys else (me.materials.append(D.materials.get('Plain') or R.material('Plain', flat=(.5, .5, .5))) if not len(me.materials) else None); done.append(n); continue
+        if len(kinds) > 1:   # apart by what they are
+            old = set(D.objects); bpy.ops.object.select_all(action='DESELECT'); n.select_set(True); C.view_layer.objects.active = n; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.separate(type='MATERIAL'); bpy.ops.object.mode_set(mode='OBJECT')
+            for x in [n, *(o for o in D.objects if o not in old)]: (todo if kind(x.data.materials[x.data.polygons[0].material_index] if len(x.data.polygons) else None) == 'sheet' else done).append(x)
+        else: todo.append(n)
+    todo = [(area(n), i, n) for i, n in enumerate(todo) if len(n.data.polygons)]; todo.sort(key=lambda x: -x[0]); groups = []
+    for a, _, n in todo:
+        g = next((g for g in groups if g[0] + a <= room), None)
+        if g: g[0] += a; g[1].append(n)
+        else: groups.append([a, [n]])
+    for i, g in enumerate(groups):
+        for n in g[1]:
+            for u in [u.name for u in n.data.uv_layers if not u.active_render]: n.data.uv_layers.remove(n.data.uv_layers[u])
+            if n.data.uv_layers: n.data.uv_layers[0].name = 'Film'
+        whole = sum(area(n) for n in g[1]); bpy.ops.object.select_all(action='DESELECT'); [n.select_set(True) for n in g[1]]; o = C.view_layer.objects.active = g[1][0]
+        if len(g[1]) > 1: bpy.ops.object.join()
+        need = math.sqrt(whole / .55) * fine; z = next((z for z in (512, 1024, 2048) if need <= z * 1.25), 4096); o.name = f'{name}{i}'; sheet(o, z); done.append(o); print('   sheet', o.name, len(g[1]), 'things', round(whole, 1), 'square metres on', z, 'dots,', round(z * math.sqrt(.55 / whole)), 'to the metre', clock(), flush=True)
+    return done
+def sheet(o, z):   # all its slots onto one: colour, what shines and how (the green and the blue of it), and its bumps
+    me = o.data; S = C.scene; S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.samples = 1; S.cycles.use_denoising = False; S.render.threads_mode = 'AUTO'
+    if 'Film' not in me.uv_layers: me.uv_layers.new(name='Film')
+    me.uv_layers['Film'].active_render = True; me.uv_layers.active = me.uv_layers.new(name='Game'); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); C.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=3. / z, area_weight=0., correct_aspect=True); bpy.ops.object.mode_set(mode='OBJECT')
+    pics = {w: D.images.new(f'{o.name}_{w}', z if w != 'O' else z // 2, z if w != 'O' else z // 2) for w in 'CON'}; put = []
+    for m in {m for m in me.materials if m}:
+        t = m.node_tree; out = next(n for n in t.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output); b = next((n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'), None); put.append(dict(t=t, out=out, b=b, was=out.inputs[0].links[0].from_socket, node=t.nodes.new('ShaderNodeTexImage'), e=t.nodes.new('ShaderNodeEmission')))
+        for n in list(t.nodes):   # where it was on the thing by itself, as the film had it
+            if n.type == 'TEX_COORD':
+                for w, at in (('Object', 'film_obj'), ('Generated', 'film_gen')):
+                    if n.outputs[w].links and at in me.attributes: q = t.nodes.new('ShaderNodeAttribute'); q.attribute_name = at; [t.links.new(q.outputs['Vector'], l.to_socket) for l in list(n.outputs[w].links)]
+            elif n.type == 'UVMAP': n.uv_map = 'Film'
+    def feed(p, what, sock):
+        i = p['b'].inputs[what] if p['b'] else None
+        if i is None: sock.default_value = .5 if sock.type == 'VALUE' else (.5, .5, .5, 1)
+        elif i.links: p['t'].links.new(i.links[0].from_socket, sock)
+        elif sock.type == 'VALUE': sock.default_value = i.default_value
+        else: sock.default_value = tuple(i.default_value)
+    for w in 'CON':
+        img = pics[w]; img.colorspace_settings.name = 'sRGB' if w == 'C' else 'Non-Color'
+        for p in put:
+            t = p['t']; p['node'].image = img; t.nodes.active = p['node']; p['node'].select = True; [t.links.remove(l) for l in list(p['e'].inputs[0].links)]
+            if w == 'C': feed(p, 'Base Color', p['e'].inputs[0])
+            elif w == 'O': j = t.nodes.new('ShaderNodeCombineColor'); j.inputs[0].default_value = 1; feed(p, 'Roughness', j.inputs[1]); feed(p, 'Metallic', j.inputs[2]); t.links.new(j.outputs[0], p['e'].inputs[0])
+            t.links.new(p['was'] if w == 'N' else p['e'].outputs[0], p['out'].inputs[0])
+        bpy.ops.object.bake(type='NORMAL' if w == 'N' else 'EMIT', use_clear=True, margin=max(4, z // 512), margin_type='EXTEND'); img.pack()
+    m = R.material(o.name, pics['C'], pics['O'], pics['N'], rough=.6); me.materials.clear(); me.materials.append(m); me.polygons.foreach_set('material_index', np.zeros(len(me.polygons), np.int32)); me.uv_layers.remove(me.uv_layers['Film']); me.uv_layers['Game'].name = 'UVMap'
 def mesh(o):   # as it looks with all its modifiers, and the shapes it can take: a new object in the world's place
     keys = [k.name for k in o.data.shape_keys.key_blocks][1:] if o.type == 'MESH' and o.data.shape_keys else []
     if o.type == 'MESH' and o.data.shape_keys: o.data.shape_keys.animation_data_clear(); [setattr(o.data.shape_keys.key_blocks[k], 'value', 0) for k in keys]
@@ -55,6 +139,7 @@ def mesh(o):   # as it looks with all its modifiers, and the shapes it can take:
         b = o.data.shape_keys.key_blocks[k]; b.slider_max = max(1, b.slider_max); b.value = 1; p = R.solid(o, (see(), C.evaluated_depsgraph_get())[1]).astype(float); b.value = 0
         assert len(p) == len(at), f'{o.name}: its shape {k} changes how many points it has'
         if np.linalg.norm(p - at, axis=1).max() > 1e-5: shapes[k] = p
+    me.attributes.new('film_obj', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', at.astype(np.float32).ravel()); lo, hi = (at.min(0), at.max(0)) if len(at) else (np.zeros(3), np.ones(3)); me.attributes.new('film_gen', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', ((at - lo) / np.maximum(hi - lo, 1e-6)).astype(np.float32).ravel())
     n = D.objects.new(f'{o.name} game', me); C.scene.collection.objects.link(n); W = np.array(o.matrix_world); put = lambda p: (p @ W[:3, :3].T + W[:3, 3]).astype(np.float32).ravel()
     if shapes:
         n.shape_key_add(name='Basis', from_mix=False)
@@ -108,7 +193,7 @@ def tidy(made):   # one material and one picture of each kind, by names without 
         for x in sorted(kind, key=lambda x: x.name):
             w = re.sub(r'[^A-Za-z0-9_]+', '_', base(x.name.removeprefix('film '))); names[w] = names.get(w, 0) + 1; x.name = w if names[w] == 1 else (f'{names[w]}_{w}' if kind is used else f'{w}_{names[w]}')   # the last word of a material's name says what it is
     for i in pics:
-        if max(i.size) > MOST: i.scale(*(max(1, round(s * MOST / max(i.size))) for s in i.size)); i.pack()
+        if max(i.size) > (4096 if '_Sheet' in i.name else MOST) and '_Far' not in i.name: i.scale(*(max(1, round(s * MOST / max(i.size))) for s in i.size)); i.pack()
     return bool({m for m in used if any(l.to_socket.name == 'Alpha' for l in m.node_tree.links)})
 def ship(what, f, cut, **more):
     bpy.ops.object.select_all(action='DESELECT')
@@ -116,32 +201,79 @@ def ship(what, f, cut, **more):
     for i in D.images:
         if cut and i.name in {x.image.name for m in D.materials if m.node_tree for x in m.node_tree.nodes if x.type == 'TEX_IMAGE' and x.image} and i.depth in (24, 48): i.file_format = 'JPEG'
     bpy.ops.export_scene.gltf(filepath=str(TMP / f.name), export_format='GLB', use_selection=True, export_yup=True, export_animations=False, export_image_format='AUTO' if cut else 'JPEG', export_jpeg_quality=92, **more)
-    f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes((TMP / f.name).read_bytes()); return f.stat().st_size
+    f.parent.mkdir(parents=True, exist_ok=True); glb_slim.slim(TMP / f.name); f.write_bytes((TMP / f.name).read_bytes()); return f.stat().st_size
 def one(parts, name):   # several objects as one
     bpy.ops.object.select_all(action='DESELECT'); [x.select_set(True) for x in parts]; C.view_layer.objects.active = next((x for x in parts if x.data.shape_keys), parts[0])
     for x in parts:
         while len(x.data.uv_layers) > 1: x.data.uv_layers.remove(x.data.uv_layers[-1])
         if x.data.uv_layers: x.data.uv_layers[0].name = 'UVMap'
         for a in [a.name for a in x.data.color_attributes]: x.data.color_attributes.remove(x.data.color_attributes[a])
+        for a in ('film_obj', 'film_gen'):
+            if a in x.data.attributes: x.data.attributes.remove(x.data.attributes[a])
     if len(parts) > 1: bpy.ops.object.join()
     b = C.view_layer.objects.active; b.name = b.data.name = name; return b
 count = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 # ---- what stands still, and the lamps
 def level(M): z = M.to_scale(); return M.col[2].xyz.normalized().z > .99995 and max(z) - min(z) < .003   # only turned about the upright; how large the film made it is already in the room's model
-def stand():
-    film(); S = told(); puts, own, all_ = [], {}, []; C.scene.frame_set(round(S.get('lit', C.scene.frame_end / FPS / 2) * FPS)); lamps = []
-    for o in D.objects:
-        if o.type != 'LIGHT' or o.hide_render or word(o.name).startswith(('komek', 'k_m_k')) or o.light_linking.receiver_collection: continue
-        l, n, M = o.data, o.name.removeprefix('LGT_'), o.matrix_world; way = [round(x, 3) for x in -M.col[2].xyz]; r = dict(name=n, pos=[round(x, 4) for x in M.translation], to=None, watt=round(l.energy, 3), kelvin=l.temperature if l.use_temperature else 0, size=round(l.size if l.type == 'AREA' else l.shadow_soft_size, 3), shines=o.visible_glossy, stays=n in S.get('stays', STAYS), reach=S.get('reach', 9))
-        if l.type == 'AREA': r['to'] = way
-        if l.type == 'SUN': far = 150; r.update(pos=[round(p - far * w, 2) for p, w in zip(D.objects['CAM'].matrix_world.translation, way)], watt=round(4 * math.pi * far * far * l.energy), size=round(far * math.tan(l.angle / 2), 2), reach=3 * far)
+def burning():   # the film's lamps, always in this order: the object, whom alone it lights, how bright it is at every picture, and whether it turns
+    n = C.scene.frame_end - C.scene.frame_start + 1; out = []
+    for o in sorted((o for o in D.objects if o.type == 'LIGHT'), key=lambda o: o.name):
+        c = o.light_linking.receiver_collection; whom = next((w for w in ('Rauf', 'Nigar', 'Eli', 'Ilkin') if c and any(x.name.startswith(w) for x in c.all_objects)), ''); v = np.maximum(R.curves(o.data).get(('energy', 0), np.full(n, o.data.energy)), 0) * seen(o, n)
+        if v.max() > 0 and not (c and not whom): out.append((o, whom, v, any(moves(x) for x in up(o))))
+    return out
+def up(o):
+    while o: yield o; o = o.parent
+def lamps(S):
+    out = []; at = round(S.get('lit', C.scene.frame_end / FPS / 2) * FPS) - C.scene.frame_start
+    for o, whom, v, turns in burning():
+        l, n, M = o.data, o.name.removeprefix('LGT_'), o.matrix_world; way = [round(x, 3) for x in -M.col[2].xyz]; still = np.ptp(v) < .02 * v.max(); r = dict(name=n, pos=[round(x, 4) for x in M.translation], to=None, watt=round(float(v.max()), 3), kelvin=l.temperature if l.use_temperature else 0, size=round(l.size if l.type == 'AREA' else l.shadow_soft_size, 3), shines=o.visible_glossy, stays=n in S.get('stays', STAYS), reach=S.get('reach', 9), changes=not still)
+        if l.type in ('AREA', 'SPOT'): r['to'] = way
+        if l.type == 'SPOT': r.update(cone=round(math.degrees(l.spot_size), 2), soft=round(l.spot_blend, 2), reach=max(r['reach'], 60))
+        if l.type == 'SUN': far = 150; r.update(pos=[round(p - far * w, 2) for p, w in zip(D.objects['CAM'].matrix_world.translation, way)], watt=round(4 * math.pi * far * far * float(v.max())), size=round(far * math.tan(l.angle / 2), 2), reach=3 * far)
         if n in COLD: r['kelvin'] = COLD[n]
         if n == 'RadioLamp': r['watt'] = max(r['watt'], .035)
-        if not l.use_temperature and n not in COLD: r['colour'] = [round(c, 3) for c in l.color]
-        if r['watt'] > 0: lamps.append(r)
-    C.scene.frame_set(C.scene.frame_start); fixed = tops('SET'); only(fixed, D.objects['CAM'])
-    for o in fixed:
+        if not l.use_temperature and n not in COLD: c = max(*l.color, 1e-6); r['colour'] = [round(x / c, 3) for x in l.color]; r['watt'] = round(r['watt'] * c, 3)
+        if whom: r['whom'] = whom
+        if turns: r['turns'] = True
+        out.append(r)
+    return out
+def box(o): p = np.array([o.matrix_world @ Vector(c) for x in kin(o) if x.type in ('MESH', 'CURVE') for c in x.bound_box]); return (p.min(0), p.max(0)) if len(p) else (np.zeros(3), np.zeros(3))
+def away(o, eye):   # far: from 40 m on, or wider than 60; parked: what others were copied from, under the floor
+    lo, hi = box(o); d = np.linalg.norm(np.maximum(np.maximum(lo - eye, eye - hi), 0)); return 'far' if d > 40 or (hi - lo).max() > 60 else 'parked' if hi[2] < -3 and (hi - lo).max() < 4 else ''
+def horizon(far, eye):   # the sky and what is far away, once all round from his eyes: a ball of 150 m that shines by itself
+    import cv2; w = C.scene.world; keep = {x for o in far for x in kin(o)}
+    if not far and not (w and w.node_tree and any(n.type == 'TEX_ENVIRONMENT' for n in w.node_tree.nodes)): return None
+    was = {o: o.hide_render for o in D.objects}; [setattr(o, 'hide_render', True) for o in was if o not in keep and o.type != 'LIGHT']
+    s = C.scene; c = D.cameras.new('round'); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; c.clip_end = 9000; o = D.objects.new('round', c); s.collection.objects.link(o); s.camera = o; o.location = eye.tolist(); o.rotation_euler = (math.pi / 2, 0, 0); y = s.cycles; s.render.engine = 'CYCLES'; y.device = 'CPU'; y.use_denoising = True; y.max_bounces = 4; y.use_adaptive_sampling = True; y.adaptive_threshold = .03
+    s.view_settings.view_transform = 'Raw'; s.view_settings.look = 'None'; s.view_settings.exposure = 0; s.view_settings.use_white_balance = False; s.render.use_compositing = False; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '16'; s.render.resolution_percentage = 100; s.render.use_motion_blur = False
+    def shoot(name, wide, spp, part=None):
+        s.render.resolution_x, s.render.resolution_y = wide, wide // 2; y.samples = spp; s.render.use_border = s.render.use_crop_to_border = bool(part)
+        if part: s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = 0, 1, *part
+        s.render.filepath = str(TMP / f'{name}.exr'); bpy.ops.render.render(write_still=True); i = D.images.load(s.render.filepath); p = np.empty(i.size[0] * i.size[1] * 4, np.float32); i.pixels.foreach_get(p); return p.reshape(i.size[1], i.size[0], 4)[::-1, :, 2::-1]
+    W = 4096; all_ = cv2.resize(shoot('round', 1024, 16), (W, W // 2), interpolation=cv2.INTER_CUBIC); lo, hi = .5 - 15 / 180, .5 + 18 / 180; near = shoot('sharp', W, 12, (lo, hi)); y0 = round((1 - hi) * W / 2); h = near.shape[0]; k = np.minimum(1, np.minimum(np.arange(h), np.arange(h)[::-1]) / 60)[:, None, None].astype(np.float32); all_[y0:y0 + h] = near * k + all_[y0:y0 + h] * (1 - k)
+    top = max(1e-5, float(np.percentile(all_, 99.97))); all_ = np.clip(all_ / top, 0, 1); srgb = np.where(all_ < .0031308, all_ * 12.92, 1.055 * all_ ** (1 / 2.4) - .055); srgb += (np.random.default_rng(4).random(srgb.shape, np.float32) - .5) / 255; cv2.imwrite(str(TMP / 'far.png'), np.round(np.clip(srgb, 0, 1) * 255).astype(np.uint8)); print('   far away:', [x.name for x in far], 'brightest', round(top, 4), clock(), flush=True)
+    q = D.materials.new('Night'); q.use_nodes = True; t = q.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0, 0, 0, 1); i = t.nodes.new('ShaderNodeTexImage'); i.image = D.images.load(str(TMP / 'far.png')); i.image.name = f'GX_{STAGE}_Far'; t.links.new(i.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = top
+    nu, nv = 96, 48; v, f, uv = [], [], []
+    for j in range(nv + 1):
+        for k in range(nu + 1): a, e = math.pi / 2 - (k / nu - .5) * 2 * math.pi, (j / nv - .5) * math.pi; v.append((eye[0] + 150 * math.cos(e) * math.cos(a), eye[1] + 150 * math.cos(e) * math.sin(a), eye[2] + 150 * math.sin(e)))
+    for j in range(nv):
+        for k in range(nu): f.append((j * (nu + 1) + k, (j + 1) * (nu + 1) + k, (j + 1) * (nu + 1) + k + 1, j * (nu + 1) + k + 1)); uv += [(k / nu, j / nv), (k / nu, (j + 1) / nv), ((k + 1) / nu, (j + 1) / nv), ((k + 1) / nu, j / nv)]
+    me = D.meshes.new(f'GX_{STAGE}_Far'); me.from_pydata(v, [], f); me.materials.append(q); u = me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv', np.array(uv, np.float32).ravel()); p = me.polygons[nu * nv // 2]
+    if p.normal.dot(Vector(eye.tolist()) - p.center) < 0: me.flip_normals()
+    me.shade_smooth(); n = D.objects.new(me.name, me); C.scene.collection.objects.link(n); D.objects.remove(o); [setattr(o, 'hide_render', h) for o, h in was.items()]; s.camera = None; return n
+def path():   # where his eyes go; by themselves, for with all the people in it every picture takes its time
+    film(); eye = D.objects['CAM']; only([], eye, *(k.target for k in eye.constraints if getattr(k, 'target', None))); out = []
+    for f in range(C.scene.frame_start, C.scene.frame_end + 1, 15): C.scene.frame_set(f); out.append(np.array(eye.matrix_world.translation))
+    return np.array(out)
+def stand():
+    S = told(); way = path(); film(); puts, own = [], []; C.scene.frame_set(round(S.get('lit', C.scene.frame_end / FPS / 2) * FPS)); lit = lamps(S); looks = dict(shown=C.scene.view_settings.exposure, white=round(C.scene.view_settings.white_balance_temperature) if C.scene.view_settings.use_white_balance else 6500)
+    at = C.scene.frame_current; eye = np.array(S.get('eye') or np.median(way, 0)); fixed = tops('SET'); of = S.get('set'); f = OUT / f'GX_{STAGE}.glb'; lens = D.objects['CAM'].data; looks['lens'] = round(math.degrees(2 * math.atan(lens.sensor_width / 2 / lens.lens)), 2)
+    if of: puts += [r for r in json.loads((OUT.parent / of / 'stage.json').read_text(encoding='utf-8'))['puts'] if r[0] not in S.get('without', ())]; fixed = [x for o in fixed for x in kin(o) if x.name in S.get('new', ())]
+    goes = {x for t in tops('THINGS') for x in kin(t)}   # some films keep what moves in both lists
+    far = [] if of else [o for o in fixed if away(o, eye) == 'far']; near = [o for o in fixed if o not in far and not away(o, eye)]; ball = None if of else horizon(far, eye)
+    brightest(); only([*near, *far], D.objects['CAM'], *([ball] if ball else [])); C.scene.frame_set(at)
+    for o in near:
         g = o.get('gx'); M = o.matrix_world
         if g and level(M):
             got = ([], M) if g == 'GX_FieldRadio' else ([], Matrix()) if g in ('GX_RoomShell', 'GX_RoomPanes') and M.translation.length < .001 else model(g, o)
@@ -149,35 +281,37 @@ def stand():
                 D.batch_remove(got[0]); M = got[1]; puts.append([g, *(round(v, 4) for v in M.translation), round(math.degrees(math.atan2(M[1][0], M[0][0])), 2)])
                 if g != 'GX_FieldRadio' and not (ROOM / f'{g}.glb').exists(): (ROOM / f'{g}.glb').write_bytes((FILES / f'{g}.glb').read_bytes()); print('NEW in Art/genesis/room:', g)
                 continue
-        own[re.sub(r'[^A-Za-z0-9]+', '', base(o.name)) + (re.findall(r'\.(\d{3})$', o.name) or [''])[0]] = o
-    for n, o in own.items():
-        ps = [mesh(x) for x in kin(o) if x.type in ('MESH', 'CURVE') and not x.hide_render]
-        if ps: [paint(p) for p in ps]; all_.append(one(ps, f'GX_{STAGE}_{n}'))
-    f = OUT / f'GX_{STAGE}.glb'
-    if all_:
-        if len(all_) == 1: all_[0].name = all_[0].data.name = f.stem   # the importer calls a file of one mesh by the file's name
-        cut = tidy(all_); print('SET', [(o.name, count(o)) for o in all_], ship(all_, f, cut)); puts += [[o.name, 0., 0., 0., 0] for o in all_]
+        own.append(o)
+    names = {y.name for n in S.get('apart', ()) for y in kin(D.objects[n])}; took = [x for x in dict.fromkeys(x for o in own for x in kin(o)) if x.type in ('MESH', 'CURVE', 'FONT') and not x.hide_render and x not in goes]; ps, by = [mesh(x) for x in took if x.name not in names], [mesh(x) for x in took if x.name in names]; [inner(p, way) for p in ps]; fine = S.get('fine', 420)
+    ps = sheets([p for p in ps if len(p.data.polygons)], f'GX_{STAGE}_Sheet', fine); by = sheets(by, f'GX_{STAGE}_Apart', fine) if by else []; every = [one(by, f'GX_{STAGE}_Apart')] if by else []
+    alone = lambda n: len(n.data.materials) and all(kind(m) == 'clear' or base(m.name).endswith('_Bulb') for m in n.data.materials if m); big = [p for p in ps if '_Sheet' in p.name]; clear = [p for p in ps if p not in big and alone(p)]; rest_ = [p for p in ps if p not in big and p not in clear]
+    every += [one([p], p.name) for p in big] + [one(some, name) for name, some in ((f'GX_{STAGE}_Clear', clear), (f'GX_{STAGE}_Rest', rest_)) if some] + ([ball] if ball else [])
+    every = [x for x in every if x]
+    if every:
+        if len(every) == 1: every[0].name = every[0].data.name = f.stem   # the importer calls a file of one mesh by the file's name
+        cut = tidy(every); print('SET', [(o.name, count(o)) for o in every], ship(every, f, cut)); puts += [[o.name, 0., 0., 0., 0] for o in every]
     elif f.exists(): f.unlink()
-    lens = D.objects['CAM'].data; (TMP / 'stand.json').write_text(json.dumps(dict(puts=puts, lights=lamps, lens=round(math.degrees(2 * math.atan(lens.sensor_width / 2 / lens.lens)), 2), shown=C.scene.view_settings.exposure, white=round(C.scene.view_settings.white_balance_temperature) if C.scene.view_settings.use_white_balance else 6500)))
-    print(len(puts), 'pieces,', len(lamps), 'lamps,', lamps)
+    (TMP / 'stand.json').write_text(json.dumps(dict(puts=puts, lights=lit, **looks))); print(len(puts), 'pieces,', len(lit), 'lamps,', lit)
 
 # ---- what moves
 def props():
-    film(); S = told(); bones = limbs(); of = {o: b for b, o in bones.items()}; n = C.scene.frame_end - C.scene.frame_start + 1; made, kept = [], {}; there = {b: seen(o, n) for b, o in bones.items()}; first = {b: int(v.argmax()) for b, v in there.items()}
-    vals = {o: R.curves(o.data.shape_keys) for t in tops('THINGS') for o in kin(t) if o.type == 'MESH' and o.data.shape_keys}; only(tops('THINGS'), D.objects['CAM'])
+    film(); S = told(); bones = limbs(); of = {o: b for b, o in bones.items()}; n = C.scene.frame_end - C.scene.frame_start + 1; made, kept, raw = [], {}, []; turning = {i: (o, whom) for i, (o, whom, v, t) in enumerate(burning()) if t}; there = {b: seen(o, n) for b, o in bones.items()}; first = {b: int(v.argmax()) for b, v in there.items()}
+    vals = {o: R.curves(o.data.shape_keys) for t in tops('THINGS') for o in kin(t) if o.type == 'MESH' and o.data.shape_keys}; only([*tops('THINGS'), *(o for o, _ in turning.values())], D.objects['CAM'])
     def owner(o):
         while o not in of: o = o.parent
         return of[o]
-    rest = {}
+    rest = {}; brightest()
     for b, o in bones.items():
         C.scene.frame_set(C.scene.frame_start + first[b]); rest[b] = np.array(o.matrix_world); mine = [x for x in kin(o) if x.type in ('MESH', 'CURVE') and owner(x) == b]; g = o.get('gx'); parts = None
         if g and g != 'GX_FieldRadio' and b not in S.get('own', ()) and len([x for x in kin(o) if x in of]) == 1 and not any(x in vals for x in mine): parts = (model(g, o) or [None])[0]
-        if parts is None: parts = [mesh(x) for x in mine]; [paint(p) for p in parts]
+        if parts is None: parts = [p for p in map(mesh, mine) if len(p.data.polygons)]; raw += parts
         for x in mine:
             for k in (x.data.shape_keys.key_blocks[1:] if x in vals else ()): kept[f'{word(x.name)}_{word(k.name)}'] = vals[x].get((f'key_blocks["{k.name}"].value', 0), np.full(n, k.value))
-        for p in parts: p.vertex_groups.clear(); p.vertex_groups.new(name=b).add(range(len(p.data.vertices)), 1, 'REPLACE'); made.append(p)
+        for p in parts: p.vertex_groups.clear(); p.vertex_groups.new(name=b).add(range(len(p.data.vertices)), 1, 'REPLACE'); (made.append(p) if p not in raw else None)
         print('thing', b, g or '-', len(parts), 'meshes', sum(map(count, parts)), 'triangles, seen', f'{there[b].mean():.0%}', flush=True)
     eye = D.objects['CAM']; C.scene.frame_set(C.scene.frame_start); E = np.array(eye.matrix_world); rest['eye'] = E; rest['eyeto'], rest['eyeup'] = E.copy(), E.copy(); rest['eyeto'][:3, 3] -= E[:3, 2]; rest['eyeup'][:3, 3] += E[:3, 1]
+    for i, (o, _) in turning.items(): rest[f'lamp{i}'] = np.array(o.matrix_world); rest[f'lampto{i}'] = rest[f'lamp{i}'].copy(); rest[f'lampto{i}'][:3, 3] -= rest[f'lamp{i}'][:3, 2] / np.linalg.norm(rest[f'lamp{i}'][:3, 2])
+    made += sheets(raw, f'GX_{STAGE}_Things', S.get('fine', 420))
     if not made:   # nothing but his eyes moves: the mesh still has to be something
         me = D.meshes.new('dot'); me.from_pydata([(0, 0, 0), (.0001, 0, 0), (0, .0001, 0)], [], [(0, 1, 2)]); o = D.objects.new('dot', me); C.scene.collection.objects.link(o); paint(o); o.vertex_groups.new(name='root').add(range(3), 1, 'REPLACE'); made.append(o)
     cut = tidy(made); ar = D.armatures.new('Props_Rig'); rig = D.objects.new('Props_Rig', ar); C.scene.collection.objects.link(rig); C.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); root = ar.edit_bones.new('root'); root.head, root.tail = (0, 0, 0), (0, 0, .1)
@@ -190,25 +324,43 @@ def props():
 # ---- the acts
 def ways(cast, bones):   # how every bone of the bodies has moved out of its rest, and where every thing is, at every picture
     film(); f0, f1 = C.scene.frame_start, C.scene.frame_end; n = f1 - f0 + 1; face = {b: R.faces(b) for b in cast}; there = {b: seen(next(D.objects[p] for p in (*R.WHO[b][1], *R.WHO[b][2:]) if p in D.objects), n) for b in cast}; rigs = {w: D.objects[f'{w}_Rig'] for w in {R.WHO[b][0] for b in cast}}
-    stay = {**{b: o for b, o in limbs().items() if b in bones}, 'eye': D.objects['CAM']}; keep = {*rigs.values(), *stay.values()}; todo = list(keep)
+    stay = {**{b: o for b, o in limbs().items() if b in bones}, 'eye': D.objects['CAM']}; lit = burning(); lamp_ = {f'_lamp{i}': v / v.max() for i, (o, whom, v, t) in enumerate(lit) if np.ptp(v) >= .02 * v.max()}; stay.update({f'lamp{i}': o for i, (o, _, _, t) in enumerate(lit) if t}); lamp_.update(glows()); keep = {*rigs.values(), *stay.values()}; todo = list(keep)
     while todo:
         o = todo.pop()
         for x in (o.parent, *(getattr(k, 'target', None) for k in o.constraints)):
             if x and x not in keep: keep.add(x); todo.append(x)
-    D.batch_remove([o for o in D.objects if o not in keep]); names = {w: [b.name for b in r.data.bones] for w, r in rigs.items()}; back = {w: np.linalg.inv(np.array([np.array(b.matrix_local) for b in r.data.bones])) for w, r in rigs.items()}; M = {w: np.zeros((n, len(names[w]), 4, 4)) for w in rigs}; T = {b: np.zeros((n, 4, 4)) for b in stay}
+    D.batch_remove([o for o in D.objects if o not in keep]); BALL.update({(w, s): np.array(r.data.bones[f'ball_{s}'].matrix_local)[:3, 3] for w, r in rigs.items() for s in 'lr' if f'ball_{s}' in r.data.bones}); names = {w: [b.name for b in r.data.bones] for w, r in rigs.items()}; back = {w: np.linalg.inv(np.array([np.array(b.matrix_local) for b in r.data.bones])) for w, r in rigs.items()}; M = {w: np.zeros((n, len(names[w]), 4, 4)) for w in rigs}; T = {b: np.zeros((n, 4, 4)) for b in stay}
     for b in cast:   # the body it goes to was baked from another film: it has to stand the same at rest
         own, _, rest = reel.bones(ROOM / f'{b}.glb'); r = rigs[R.WHO[b][0]].data.bones; off = max(np.abs(reel.CONV @ np.array(r[x].matrix_local) @ reel.CONV.T - rest[i])[:3, 3].max() for i, x in enumerate(own) if x in r); print(b, 'rests within', round(off * 1000, 2), 'mm, seen', f'{there[b].mean():.0%}', flush=True); assert off < .002, b
     for f in range(n):
         C.scene.frame_set(f0 + f)
         for w, r in rigs.items(): M[w][f] = np.array(r.matrix_world) @ np.array([np.array(r.pose.bones[b].matrix) for b in names[w]]) @ back[w]
         for b, o in stay.items(): T[b][f] = np.array(o.matrix_world)
-    return {w: (names[w], M[w]) for w in rigs}, face, there, T
+    for b in [b for b in T if b.startswith('lamp')]: z = T[b][:, :3, 2] / np.linalg.norm(T[b][:, :3, 2], axis=1, keepdims=True); T[b.replace('lamp', 'lampto')] = T[b].copy(); T[b.replace('lamp', 'lampto')][:, :3, 3] -= z
+    return {w: (names[w], M[w]) for w in rigs}, face, there, T, lamp_
+BALL = {}   # where the balls of their feet are at rest
+def treads(P, there, cast, S):   # her step, his step: a foot has gone somewhere and stands again. "steps": the sound of the floor and how loud each of them walks
+    sound, loud = S.get('steps', ('step_wetwood', {})); out = []
+    for w, (names, M) in P.items():
+        b = next((b for b in cast if R.WHO[b][0] == w and R.WHO[b][1][:1] != () and not b.endswith(('Hair', 'Cap', 'Shade'))), None)
+        for s in 'lr':
+            if b is None or (w, s) not in BALL: continue
+            Q = M[:, names.index(f'ball_{s}')]; at = Q[:, :3, :3] @ BALL[w, s] + Q[:, :3, 3]; v = np.convolve(np.r_[0, np.linalg.norm(np.diff(at[:, :2], axis=0), axis=1)] * FPS, np.ones(3) / 3, 'same')
+            for d in np.split(np.flatnonzero(v > .3), np.flatnonzero(np.diff(np.flatnonzero(v > .3)) > 1) + 1):
+                if len(d) and d[-1] < len(v) - 2 and there[b][d[-1]] and (far := np.linalg.norm(at[d[-1]] - at[d[0]])) > .1: out.append([sound, round(d[-1] / FPS, 3), round((.24 + .3 * min(1, far / .8)) * loud.get(w, 1), 2), f'{b}.ball_{s}'])
+    return sorted(out, key=lambda x: x[1])
+def glows():   # what shines by itself and changes: how bright, of its brightest
+    out = {}
+    for m in D.materials:
+        for (path, _), v in (R.curves(m.node_tree).items() if m.node_tree and m.users else ()):
+            if path.endswith('inputs["Emission Strength"].default_value') and v.max() > 0: out[f'_glow_{base(m.name)}'] = np.maximum(v, 0) / v.max()
+    return out
 def when(a):   # how long an act is, and which moment of the film each of its own is
     if 'sway' in a: p, q, long = a['sway']; return long, R.sway(p, q, long)
     return a['to'] - a['from'], lambda t: a['from'] + t
 def acts():
     S = told(); cast = S['cast']; Z = np.load(TMP / 'props.npz'); rest = {k[5:]: Z[k] for k in Z if k.startswith('rest_')}; show = {k[5:]: Z[k] for k in Z if k.startswith('seen_')}; shape = {k[6:]: Z[k] for k in Z if k.startswith('shape_')}
-    P, F, there, T = ways(cast, rest); E = T['eye']; T['eyeto'], T['eyeup'] = E.copy(), E.copy(); T['eyeto'][:, :3, 3] -= E[:, :3, 2]; T['eyeup'][:, :3, 3] += E[:, :3, 1]
+    P, F, there, T, lamp_ = ways(cast, rest); heard = [*S.get('sounds', ()), *treads(P, there, cast, S)]; shape.update(lamp_); E = T['eye']; T['eyeto'], T['eyeup'] = E.copy(), E.copy(); T['eyeto'][:, :3, 3] -= E[:, :3, 2]; T['eyeup'][:, :3, 3] += E[:, :3, 1]
     moved, shapes, said, worn = {b: {} for b in cast}, {b: {} for b in (*cast, 'Things')}, {}, []; moved['Things'] = {}; blink = lambda t, at: np.clip(1 - np.abs(t - at) / .085, 0, 1)
     size = lambda M: np.cbrt(np.abs(np.linalg.det(M[..., :3, :3])))
     for act, a in S['acts'].items():
@@ -225,7 +377,7 @@ def acts():
         for b, R0 in rest.items():
             z = size(T[b]); W = T[b].copy(); W[:, :3, :3] /= z[:, None, None]; H = R0.copy(); H[:3, :3] /= size(R0); g = z / size(R0); s = np.interp(x, np.arange(len(g)), g) * (np.where(show[b][k], 1., .001) if b in show else 1.); one_[b] = (R.between(W[:, None], x)[:, 0] @ np.linalg.inv(H), None if np.ptp(s) < 1e-4 and abs(s[0] - 1) < 1e-4 else s)
         moved['Things'][act] = one_; shapes['Things'][act] = {s: np.interp(x, np.arange(len(v)), v) for s, v in shape.items()}
-        if 'from' in a: said[act]['sounds'] = [[s, round(w - a['from'], 3), v, o] for s, w, v, o in S.get('sounds', ()) if a['from'] <= w < a['to']]
+        if 'from' in a: said[act]['sounds'] = [[s, round(w - a['from'], 3), v, o] for s, w, v, o in heard if a['from'] <= w < a['to']]
     for b in [b for b in cast if R.WHO[b][0] in {R.WHO[c][0] for c in cast if c != b} and not R.WHO[b][1][:1] == (R.WHO[b][0],)]:   # what one wears goes with the body, unless it comes or goes in the middle of an act
         body = next((c for c in cast if R.WHO[c][1][:1] == (R.WHO[b][0],)), None)
         if body and not F[b] and all((v := there[b][np.clip(np.round(np.array([when(S['acts'][a])[1](q) for q in np.arange(0, when(S['acts'][a])[0], 1 / FPS)]) * FPS).astype(int), 0, len(E) - 1)]).all() for a in moved[b]) and set(moved[b]) <= set(moved[body]) and all(x[1] is None for a in moved[b] for x in moved[body][a].values()): worn.append([b, body, sorted(moved.pop(b))])

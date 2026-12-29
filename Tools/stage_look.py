@@ -13,7 +13,7 @@ models, lost = {}, []
 def piece(n):   # a mesh of the room's set by its name
     if n.startswith('/'): return None
     if n not in models:
-        f = next((f for f in (ROOM / f'{n}.glb', OWN / f'{n}.glb') if f.exists()), None) or next((f for f in [*sorted(ROOM.glob('GX_*.glb')), *sorted(OWN.glob('GX_*.glb'))] if n.startswith(f.stem)), None)
+        f = next((f for f in (ROOM / f'{n}.glb', OWN / f'{n}.glb') if f.exists()), None) or next((f for f in [*sorted(ROOM.glob('GX_*.glb')), *sorted(OWN.parent.glob('*/GX_*.glb'))] if n.startswith(f.stem)), None)
         new = bring(f) if f else []; ms = [o for o in new if o.type == 'MESH']
         for o in ms: models[n if len(ms) == 1 else o.name] = o; o['at'] = [v for r in o.matrix_world for v in r]
         for o in new: o.hide_render = True
@@ -23,12 +23,16 @@ for n, x, y, z, yaw in J['puts']:
     if not m: lost.append(n); continue
     o = D.objects.new(n, m.data); S.collection.objects.link(o); a = m['at']; o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix([a[i:i + 4] for i in range(0, 16, 4)])
 print('no model here for', sorted(set(lost)))
-for i, (x, y, z, watt, k, size, a, b, c, reach, stays, shines) in enumerate(J['lamps']):
-    l = D.lights.new(f'L{i}', 'AREA' if a or b or c else 'POINT'); l.energy = watt; o = D.objects.new(f'L{i}', l); S.collection.objects.link(o); o.location = x, y, z; o.visible_glossy = bool(shines)
-    if l.type == 'AREA': l.size = size; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((a, b, c)).to_track_quat('-Z', 'Y')
+lamps = []
+for i, (x, y, z, watt, k, size, a, b, c, reach, stays, shines, *new) in enumerate(J['lamps']):
+    cone, soft, whom, *tint = (*new, 0, 0, '', 1, 1, 1)[:6] if new else (0, 0, '', 1, 1, 1); way = a or b or c
+    l = D.lights.new(f'L{i}', 'SPOT' if cone else 'AREA' if way else 'POINT'); l.energy = watt; o = D.objects.new(f'L{i}', l); S.collection.objects.link(o); o.location = x, y, z; o.visible_glossy = bool(shines); lamps.append((o, whom, watt))
+    if way: o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((a, b, c)).to_track_quat('-Z', 'Y')
+    if l.type == 'AREA': l.size = size
     else: l.shadow_soft_size = size
+    if cone: l.spot_size, l.spot_blend = math.radians(cone), soft
     if k > 0: l.use_temperature = True; l.temperature = k
-    elif k < 0: l.color = (1, .05, .02) if k < -1 else (.12, 1, .25)
+    else: l.color = (1, .05, .02) if k < -1 else (.12, 1, .25) if k < 0 else tint
 def rows(T, Q, Z):   # (bones) in centimetres of Unreal to matrices in Blender's space
     x, y, z, w = Q.T; R_ = np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], 1).reshape(-1, 3, 3)
     M = np.tile(np.eye(4), (len(T), 1, 1)); M[:, :3, :3] = R_ * Z[:, None, None]; M[:, :3, 3] = T / 100; return reel.SWAP @ M @ reel.SWAP
@@ -47,8 +51,25 @@ class Body:
         for o in s.mesh:
             for k in o.data.shape_keys.key_blocks[1:] if o.data.shape_keys else (): v = shapes.get(k.name); k.slider_min, k.slider_max = -5, 5; k.value = float(v[i] * (1 - t) + v[j] * t) if v is not None else 0
 bodies = [Body(n, n, None) for n in A] + [Body(n, of, acts) for n, of, *rest in J.get('worn', []) for acts in [rest[0] if rest else None]]
+for o, whom, _ in lamps:   # one that lights nobody else
+    if whom: c = D.collections.new(whom); [c.objects.link(m) for b in bodies if b.name.startswith(whom) for m in b.mesh]; o.light_linking.receiver_collection = c
+for m in D.materials:   # glass, as the game will have it: nearly nothing to see
+    if m.name.split('.')[0].split('_')[-1] in ('Pane', 'Glass', 'KettleGlass', 'Frost') and m.node_tree:
+        t = m.node_tree; t.nodes.clear(); o, a, b, c, f = (t.nodes.new(f'ShaderNode{k}') for k in ('OutputMaterial', 'MixShader', 'BsdfTransparent', 'BsdfGlossy', 'Fresnel')); c.inputs['Roughness'].default_value = .03; t.links.new(f.outputs[0], a.inputs[0]); t.links.new(b.outputs[0], a.inputs[1]); t.links.new(c.outputs[0], a.inputs[2]); t.links.new(a.outputs[0], o.inputs[0])
+glow = {}   # what shines by itself, at its brightest
+for m in D.materials:
+    n = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None) if m.node_tree else None
+    if n: glow.setdefault(m.name.split('.')[0], []).append((n.inputs['Emission Strength'], n.inputs['Emission Strength'].default_value))
+def shine(act, sec):   # the lamps and what shines, as the things' shapes say
+    acts = A['Things'][2] if 'Things' in A else {}; _, _, _, v = acts.get(act, (0, 0, 0, {})); at = lambda x: float(np.interp(sec * 30, np.arange(len(x)), x)); now = next(b.now for b in bodies if b.name == 'Things')
+    for i, (o, _, watt) in enumerate(lamps):
+        o.data.energy = watt * (at(v[f'_lamp{i}']) if f'_lamp{i}' in v else 1)
+        if f'lamp{i}' in now: p, q = now[f'lamp{i}'][:3, 3], now[f'lampto{i}'][:3, 3]; o.location = p; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector(q - p).to_track_quat('-Z', 'Y')
+    for k, x in v.items():
+        if k.startswith('_glow_'):
+            for s, full in (y for n, ys in glow.items() if n.endswith(k[6:]) for y in ys): s.default_value = full * at(x)
 cam = D.cameras.new('eye'); eye = D.objects.new('eye', cam); S.collection.objects.link(eye); S.camera = eye; cam.sensor_width = 36; cam.lens = 18 / math.tan(math.radians(J['lens'] / 2)); cam.clip_start = .02; eye.rotation_mode = 'QUATERNION'
 r = S.render; r.engine = 'CYCLES'; S.cycles.samples, S.cycles.use_denoising = opt('s', 16), True; r.resolution_x, r.resolution_y = opt('w', 640), opt('w', 640) * 9 // 16; r.image_settings.file_format = 'JPEG'; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = J['ev'] + 5.9 + .75; S.view_settings.use_white_balance = True; S.view_settings.white_balance_temperature = J['white']; r.use_persistent_data = True
 for act, sec in shots:
-    [b.pose(act, float(sec)) for b in bodies]; T = next(b.now for b in bodies if b.name == 'Things'); e, to, up = (T[k][:3, 3] for k in ('eye', 'eyeto', 'eyeup')); z = Vector(e - to).normalized(); x = Vector(up - e).cross(z).normalized(); eye.rotation_quaternion = Matrix((x, z.cross(x), z)).transposed().to_quaternion(); eye.location = e
+    [b.pose(act, float(sec)) for b in bodies]; shine(act, float(sec)); T = next(b.now for b in bodies if b.name == 'Things'); e, to, up = (T[k][:3, 3] for k in ('eye', 'eyeto', 'eyeup')); z = Vector(e - to).normalized(); x = Vector(up - e).cross(z).normalized(); eye.rotation_quaternion = Matrix((x, z.cross(x), z)).transposed().to_quaternion(); eye.location = e
     r.filepath = str(Path(out).resolve() / f'{stage}_{act}_{sec}.jpg'); bpy.ops.render.render(write_still=True); print(r.filepath, [b.name for b in bodies if b.now], flush=True)

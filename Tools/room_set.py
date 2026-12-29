@@ -1,6 +1,6 @@
 """Where everything stands on a stage, its lamps and its sounds, in the file the game reads (FGXRoom, Source/Wildworks/GenesisRoom.cpp): Content/Genesis/Stages/<stage>.json, beside the reel of how all move.
   otaq, the room of the first scene: out of Art/genesis/room/layout.json and acts.json of the moved scene (Tools/room_acts.py). Door, kettle, spoon, saucers and his glass are not in it: they are bones of RoomProps
-  the others: out of Art/genesis/stages/<name>/stage.json (Tools/stage_acts.py): {"puts": [[piece, x, y, z, yaw]], "lights": [{pos, to, watt, kelvin, size, reach, stays, shines}], "ev", "white", "lens",
+  the others: out of Art/genesis/stages/<name>/stage.json (Tools/stage_acts.py): {"puts": [[piece, x, y, z, yaw]], "lights": [{pos, to, watt, kelvin, size, reach, stays, shines, cone and soft (of one that throws a cone, in degrees), whom (it lights nobody else)}], "ev", "white", "lens",
   "clock" (minutes), "night" (the storm outside Coast 4), "worn": [[body, whose, [acts]]]}, and its acts.json
 Metres and degrees as in Blender.
   python3 Tools/room_set.py"""
@@ -37,5 +37,5 @@ tell('otaq', rows, [(*g[:9], 9, *g[9:]) for g in lamps], cues, ev=-5.9, white=35
 for f in sorted((ROOT / 'Art/genesis/stages').glob('*/stage.json')):
     s, a = json.loads(f.read_text(encoding='utf-8')), json.loads((f.parent / 'acts.json').read_text(encoding='utf-8'))
     mine = []; [put(dict(file=n, pos=(x, y, z), yaw=yaw), mine, ()) for n, x, y, z, yaw in s['puts']]
-    tell(f.parent.name, mine, [(*l['pos'], l['watt'], l.get('kelvin') or 0, l['size'], *(l.get('to') or (0, 0, 0)), l.get('reach', 9), l.get('stays', False), l.get('shines', True)) for l in s['lights']],
+    tell(f.parent.name, mine, [(*l['pos'], l['watt'], l.get('kelvin') or 0, l['size'], *(l.get('to') or (0, 0, 0)), l.get('reach', 9), l.get('stays', False), l.get('shines', True), l.get('cone', 0), l.get('soft', 0), l.get('whom', ''), *(l.get('colour') or (1, 1, 1))) for l in s['lights']],
          [(act, t, s1, l1, b) for act, x in a['acts'].items() for s1, t, l1, b in x['sounds']], ev=s['ev'], white=s['white'], lens=s['lens'], clock=s.get('clock', 0), night=s.get('night', False), worn=s.get('worn', []))

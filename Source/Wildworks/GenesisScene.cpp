@@ -146,9 +146,12 @@ void FGXScene::Next()
 		if (At>=Many||!Is(Beats[At].Scene,*Name1)) {Over();return;}
 		const auto& B=Beats[At];
 		const float Read=FMath::Max(1.9f,1.f+.062f*GXBeatWords(B).Len());
+		const bool bMeets=Room.IsOpen()&&At+1<Many&&Is(Beats[At+1].Kind,TEXT("Act"))&&Is(Beats[At+1].Who,TEXT("@")); // what is played goes on: these words end where its next moment comes
+		const float Meets=bMeets?FMath::Max(1.2f,Room.Left(Beats[At+1].Secs)):1000;
 		if (Is(B.Kind,TEXT("Act"))) // Of: what they do now, Who: what goes round after it
 		{
 			if (!Room.IsOpen()) continue;
+			if (Is(B.Who,TEXT("@"))) {Long=Room.Left(B.Secs);if (Long<=0) continue;return;} // until the act is so far
 			const FString Its=FPaths::GetCleanFilename(B.Of);
 			const float Whole=Its.Len()?Room.Act(Its,B.Who):0; // no name: they go on, and only the words wait
 			if (B.Secs==0) continue;
@@ -157,12 +160,12 @@ void FGXScene::Next()
 		}
 		if (Is(B.Kind,TEXT("Shot")))
 		{
-			if (At+1<Many&&Is(Beats[At+1].Kind,TEXT("Act"))&&Enter(Beats[At+1].Of)) continue; // it is played instead
+			if (At+1<Many&&Is(Beats[At+1].Kind,TEXT("Act"))&&(FCString::Strlen(Beats[At+1].Of)?Enter(Beats[At+1].Of):Room.IsOpen())) continue; // it is played instead
 			Leave();
 		}
 		if (Is(B.Kind,TEXT("Shot"))) {Picture(B.Of);ShotFor=0;ShotLong=B.Secs;Long=1.1f;return;}
 		if (Is(B.Kind,TEXT("Black"))) {Leave();Was=Now;WasFor=NowFor;Now.Reset();NowFor=0;Fade=0;{TStrongObjectPtr<UTexture2D> Kept=Was;Close();Was=Kept;}Long=FMath::Max(.6f,B.Secs);return;}
-		if (Is(B.Kind,TEXT("Sound"))) {if (!bFilmFx) Home.Signal->Beep(B.Of,B.Secs);continue;}
+		if (Is(B.Kind,TEXT("Sound"))) {if (!bFilmFx&&(!Room.IsOpen()||Room.IsOn(TEXT("otaq")))) Home.Signal->Beep(B.Of,B.Secs);continue;} // the later stages' acts bring every sound with them
 		if (Is(B.Kind,TEXT("Around")))
 		{
 			if (Around.IsValid()) Around->FadeOut(1.2f,0);
@@ -177,10 +180,10 @@ void FGXScene::Next()
 		if (const bool bRadio=Is(B.Kind,TEXT("Radio"));bRadio||Is(B.Kind,TEXT("Line")))
 		{
 			const float Said=Speak(B.Of,B.Who,bRadio);
-			Long=Said>0?FMath::Max(Said+.55f,Read*.6f):Read+.35f;
+			Long=Said>0?FMath::Max(Said+.1f,FMath::Min(FMath::Max(Said+.55f,Read*.6f),Meets)):FMath::Min(Read+.35f,Meets);
 			return;
 		}
-		Long=Waits(B)?-1:Is(B.Kind,TEXT("Read"))?FMath::Max(B.Secs,GXBeatWords(B).IsEmpty()?0.f:Read):Is(B.Kind,TEXT("Wait"))||Is(B.Kind,TEXT("Title"))?B.Secs:Read+.35f;
+		Long=Waits(B)?-1:FMath::Min(Meets,Is(B.Kind,TEXT("Read"))?FMath::Max(B.Secs,GXBeatWords(B).IsEmpty()?0.f:Read):Is(B.Kind,TEXT("Wait"))||Is(B.Kind,TEXT("Title"))?B.Secs:Read+.35f);
 		return;
 	}
 }
@@ -244,6 +247,12 @@ void FGXScene::PressTick(float Dt,APlayerController* PC)
 	}
 	else if (Is(B.Kind,TEXT("Hold")))
 	{
+		if (!bGrip&&(bDown||bHelp||Since>14)) // Who: what his hand does while he holds, and what goes round after it
+		{
+			bGrip=true;
+			FString Does,After;
+			if (Room.IsOpen()&&FString(B.Who).Split(TEXT("|"),&Does,&After)) Room.Act(Does,After);
+		}
 		if (bDown||bHelp||Since>14) Held+=Dt; else Held=FMath::Max(0.f,Held-Dt*.8f);
 		if (Held>=B.Secs) {C->Sound(C->UiSelect,.4f);bWasDown=bDown;Next();return;}
 	}

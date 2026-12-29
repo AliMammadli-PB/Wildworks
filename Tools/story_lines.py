@@ -62,14 +62,21 @@ AIR = {
 
 # ---------------------------------------------------------------- watched, and answered with a key
 def shot(name, says, long=0): return ('Shot', name, '', long, (says, '', ''))      # what the picture shows; long: it stands at least so long
-def act(name, then='', long=0): return ('Act', name, then, long, ('', '', ''))         # what the people in the room do now, where the scene is played in its room (GenesisRoom.cpp; without it nothing): then: what goes round after it; long: the next beat waits so long, -1: until it is over; no name: they go on with what they do, only the next beat waits. A shot right before it is its picture for a game that has no room
+LAST = ['otaq', '']                                                                # the stage and the act that go on
+def on(film):                                                                      # until the act is where this second of its film is: words and movement stay together, however long a voice is. The words before it end there
+    f = Path(__file__).resolve().parents[1] / 'Art/genesis/stages' / LAST[0] / 'scene.json'; return ('Act', '', '@', round(film - (json.loads(f.read_text(encoding='utf-8'))['acts'][LAST[1]]['from'] if f.exists() else 0), 2), ('', '', ''))
+def act(name, then='', long=0):
+    if name: LAST[:] = name.split('/') if '/' in name else ['otaq', name]
+    return ('Act', name, then, long, ('', '', ''))         # what the people in the room do now, where the scene is played in its room (GenesisRoom.cpp; without it nothing): then: what goes round after it; long: the next beat waits so long, -1: until it is over; no name: they go on with what they do, only the next beat waits. A shot right before it is its picture for a game that has no room
 def line(who, *w): return ('Line', '', who, 0, w)
 def radio(who, *w): return ('Radio', '', who, 0, w)
 def cap(*w): return ('Cap', '', '', 0, w)                                          # a sound, in brackets
 def title(long, *w): return ('Title', '', '', long, w)                             # words in the middle of the screen
 def read(long, *w): return ('Read', '', '', long, ('', *w))                         # what is written in the picture, for those who play in another language: English, Turkish. In Azerbaijani the picture says it itself
 def press(key, late, *w): return ('Press', key, '', late, w)                       # late: he does it himself after so many seconds; 0: it waits
-def hold(key, long, *w): return ('Hold', key, '', long, w)
+def hold(key, long, *w, does=''):                                                  # does: 'Push|Held_Loop', what his hand does from when he takes hold, and what goes round after it
+    if does: LAST[1] = does.split('|')[0]
+    return ('Hold', key, does, long, w)
 def wait(long): return ('Wait', '', '', long, ('', '', ''))
 def sound(name, loud=1.): return ('Sound', name, '', loud, ('', '', ''))                # under /Game/Genesis, or under /Game with its folder before it
 def black(long=1.2): return ('Black', '', '', long, ('', '', ''))
@@ -154,20 +161,20 @@ SCENES = {
   line(A, '23:16-da danışan Nigar imiş. Cavab mayakdadır.', 'It was Nigar speaking at 23:16. The answer is in the lighthouse.', '23:16\'da konuşan Nigar\'mış. Cevap fenerde.'),
  ],
  'qulle': [
-  around('Genesis/Wind', .3), shot('H22a', 'Mayakın idarəetmə otağı, gecə: köhnə panel, dəyirmi pəncərələr. Panelin yanında Cavidan durub, papaqsız, saçından su damır, ayağının altında su.', 6),
-  line(A, 'Cavidan. Tapdım səni.', 'Javidan. I found you.', 'Cavidan. Buldum seni.'), wait(1.2), radio(N, *HERE),
-  line(A, 'Bəs qapını kim döyürdü?', 'Then who was knocking at the door?', 'Peki kapıyı kim çalıyordu?'), sound('Signal_metal', .8), cap('(Cavidan dəmiri döyür: iki tez, bir gec)', '(Javidan knocks on the metal: two quick, one late)', '(Cavidan demire vuruyor: ikisi çabuk, biri geç)'),
+  around('Genesis/Wind', .3), shot('H22a', 'Mayakın idarəetmə otağı, gecə: köhnə panel, dəyirmi pəncərələr. Panelin yanında Cavidan durub, papaqsız, saçından su damır, ayağının altında su.', 6), act('s22/Come', 'Panel_Loop'), on(2.6),
+  line(A, 'Cavidan. Tapdım səni.', 'Javidan. I found you.', 'Cavidan. Buldum seni.'), wait(1.2), on(13.6), radio(N, *HERE), on(17.5),
+  line(A, 'Bəs qapını kim döyürdü?', 'Then who was knocking at the door?', 'Peki kapıyı kim çalıyordu?'), on(20.9), sound('Signal_metal', .8), cap('(Cavidan dəmiri döyür: iki tez, bir gec)', '(Javidan knocks on the metal: two quick, one late)', '(Cavidan demire vuruyor: ikisi çabuk, biri geç)'), on(24.6),
   line(R, 'Nigar çoxdan sahildədir. Səni gözləyir.', 'Nigar has been ashore for a long time. She is waiting for you.', 'Nigar çoktan sahilde. Seni bekliyor.'),
-  shot('H22b', 'Divarda əl ilə yazı: “Mayakı elə işə sal ki, sən gedəndən sonra da yansın. İşıq olsa, dənizdəki evi tapar.” Yanında pəncərədən dənizin o üzündə bir işıqlı nöqtə. (Yazı oyunda altyazı kimi də verilir.)', 5),
-  read(5, 'Start the lighthouse so that it burns on when you are gone. With a light, whoever is at sea finds home.', 'Feneri öyle çalıştır ki sen gittikten sonra da yansın. Işık olursa denizdeki evi bulur.'),
-  shot('H23', 'Panel yaxından: dörd böyük qol/düymə, 23:15 göstərən mexaniki saat, sönük “Müstəqil qidalanma” lampası, Əlinin əli.', 5),
+  shot('H22b', 'Divarda əl ilə yazı: “Mayakı elə işə sal ki, sən gedəndən sonra da yansın. İşıq olsa, dənizdəki evi tapar.” Yanında pəncərədən dənizin o üzündə bir işıqlı nöqtə. (Yazı oyunda altyazı kimi də verilir.)', 5), on(43.4),
+  read(6, 'Start the lighthouse so that it burns on when you are gone. With a light, whoever is at sea finds home.', 'Feneri öyle çalıştır ki sen gittikten sonra da yansın. Işık olursa denizdeki evi bulur.'),
+  on(59.4), shot('H23', 'Panel yaxından: dörd böyük qol/düymə, 23:15 göstərən mexaniki saat, sönük “Müstəqil qidalanma” lampası, Əlinin əli.', 5), act('s23/Clock_Loop'),
   title(1.6, '23:15', '23:15', '23:15'),
-  press('Take', 0, '200 kW ilə şlüzü aç', 'Open the sluice with 200 kW', '200 kW ile savağı aç'), sound('Signal_relay'), press('Take', 0, 'Ehtiyatı başlanğıc mühərrikinə ver', 'Give the reserve to the starting motor', 'Yedek gücü marş motoruna ver'), sound('Signal_relay'),
-  press('Take', 0, 'Zədələnmiş xətti ayır', 'Cut off the damaged line', 'Hasarlı hattı ayır'), sound('Signal_relay'), sound('Signal_motor', .8), cap('(turbin sürət yığır)', '(the turbine gathers speed)', '(türbin hızlanıyor)'),
-  title(1.6, '23:16', '23:16', '23:16'), hold('Take', 6, 'düymə', 'the switch', 'düğme'), sound('Signal_relay'), wait(.35), sound('Signal_relay'), wait(1.3), sound('Signal_relay'),
-  shot('H24', 'Eyni panel: “Müstəqil qidalanma” lampası yaşıl yanır, saat 23:16. Yanında Cavidan, sakit üz. Əlinin əli düymənin üstündə.', 5),
-  line(R, 'Əli, əlini çək.', 'Ali, take your hand away.', 'Ali, elini çek.'), line(A, 'Çəksəm, yenə sönəcək.', 'If I do, it will go dark again.', 'Çekersem yine sönecek.'), wait(1.5), line(R, 'Çək.', 'Let go.', 'Çek.'),
-  press('Letgo', 0, 'Əlini çək', 'Let go', 'Elini çek'), wait(5), title(3, '23:17', '23:17', '23:17'),
+  press('Take', 0, '200 kW ilə şlüzü aç', 'Open the sluice with 200 kW', '200 kW ile savağı aç'), act('s23/First', 'First_Loop', 2.6), sound('Signal_relay'), press('Take', 0, 'Ehtiyatı başlanğıc mühərrikinə ver', 'Give the reserve to the starting motor', 'Yedek gücü marş motoruna ver'), act('s23/Second', 'Second_Loop', 2.1), sound('Signal_relay'),
+  press('Take', 0, 'Zədələnmiş xətti ayır', 'Cut off the damaged line', 'Hasarlı hattı ayır'), act('s23/Third', 'Over_Loop', 3.8), sound('Signal_relay'), sound('Signal_motor', .8), cap('(turbin sürət yığır)', '(the turbine gathers speed)', '(türbin hızlanıyor)'),
+  hold('Take', 6, 'düymə', 'the switch', 'düğme', does='Push|Held_Loop'), sound('Signal_relay'), wait(.35), sound('Signal_relay'), wait(1.3), sound('Signal_relay'), title(1.6, '23:16', '23:16', '23:16'),
+  shot('H24', 'Eyni panel: “Müstəqil qidalanma” lampası yaşıl yanır, saat 23:16. Yanında Cavidan, sakit üz. Əlinin əli düymənin üstündə.', 5), on(22.6),
+  line(R, 'Əli, əlini çək.', 'Ali, take your hand away.', 'Ali, elini çek.'), on(25.), line(A, 'Çəksəm, yenə sönəcək.', 'If I do, it will go dark again.', 'Çekersem yine sönecek.'), wait(1.5), on(29.6), line(R, 'Çək.', 'Let go.', 'Çek.'),
+  press('Letgo', 0, 'Əlini çək', 'Let go', 'Elini çek'), act('s23/Open'), wait(5), title(3, '23:17', '23:17', '23:17'), on(44.),
   shot('H24b', 'Mayakın işığı gecə dənizini süpürüb uzaq sahildəki kiçik pəncərəyə düşür. Pəncərədə bir kölgə ovcunu şüşəyə qoyub.', 6), wait(3), black(2),
   around('Audio/rain_heavy', .35), shot('H25a', 'Sahil 4, gerçək gecə, fırtına. Eyni masa, üç stəkandan BUĞ QALXIR (oyunda ilk dəfə). Əli tək, radio masada, yanında kağız: “Tez qayıdıram. Çayı soyutma. 28!”', 5), cap('(kağız: “Tez qayıdıram. Çayı soyutma. 28!”)', '(the note: “Back soon. Keep the tea warm. 28!”)', '(kâğıt: “Çabuk dönerim. Çayı soğutma. 28!”)'),
   radio(R, 'Çay qoy, gəlirəm!', 'Put the tea on, I am coming!', 'Çay koy, geliyorum!'),

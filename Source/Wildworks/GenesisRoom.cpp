@@ -12,6 +12,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/RectLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
@@ -104,7 +105,7 @@ namespace WWRoomKit
 	};
 	struct FPut {FString Piece;float X=0,Y=0,Z=0,Yaw=0;};
 	struct FCue {FString Act;float At=0;FString Sound;float Loud=0;FString Bone;}; // Bone: of the things, or of a body (NigarHere.ball_l)
-	struct FGlow {float X=0,Y=0,Z=0,Watt=0,Kelvin=0,Size=0,ToX=0,ToY=0,ToZ=0,Reach=9;bool bStays=false,bShines=true;}; // as the film's lamps: watts of Blender's point light, or of its square one, which looks somewhere; bShines: things mirror it; Reach: how many metres it lights
+	struct FGlow {float X=0,Y=0,Z=0,Watt=0,Kelvin=0,Size=0,ToX=0,ToY=0,ToZ=0,Reach=9;bool bStays=false,bShines=true;float Cone=0,Soft=0;FString Whom;FLinearColor Tint=FLinearColor::White;}; // as the film's lamps: watts of Blender's point light, or of its square one, which looks somewhere; bShines: things mirror it; Reach: how many metres it lights; Cone: degrees, of one that throws a cone; Whom: it lights this one alone; Tint: its colour, where Kelvin says none
 	struct FActor1 {FString Name,Of;TArray<FString> In;TMap<FString,TSharedPtr<const FGXReelClip>> Clips;}; // Of: he wears it and it moves with him; In: the acts it is worn in, none: all
 	struct FStage // Began: what the clock on its wall shows first, in minutes; bNight: the storm outside Coast 4
 	{
@@ -197,7 +198,7 @@ namespace WWRoomKit
 		auto Is=[](const FRow& R,int32 I){return float(R[I]->AsNumber());};
 		Rows(TEXT("puts"),5,[&](const FRow& R){Out.Puts.Add({R[0]->AsString(),Is(R,1),Is(R,2),Is(R,3),Is(R,4)});});
 		Rows(TEXT("cues"),5,[&](const FRow& R){Out.Cues.Add({R[0]->AsString(),Is(R,1),R[2]->AsString(),Is(R,3),R[4]->AsString()});});
-		Rows(TEXT("lamps"),12,[&](const FRow& R){Out.Glows.Add({Is(R,0),Is(R,1),Is(R,2),Is(R,3),Is(R,4),Is(R,5),Is(R,6),Is(R,7),Is(R,8),Is(R,9),R[10]->AsBool(),R[11]->AsBool()});});
+		Rows(TEXT("lamps"),12,[&](const FRow& R){Out.Glows.Add({Is(R,0),Is(R,1),Is(R,2),Is(R,3),Is(R,4),Is(R,5),Is(R,6),Is(R,7),Is(R,8),Is(R,9),R[10]->AsBool(),R[11]->AsBool(),R.Num()>13?Is(R,12):0.f,R.Num()>13?Is(R,13):0.f,R.Num()>14?R[14]->AsString():FString(),R.Num()>17?FLinearColor(Is(R,15),Is(R,16),Is(R,17)):FLinearColor::White});});
 		Rows(TEXT("worn"),2,[&](const FRow& R) // [what, whose, the acts it is worn in]
 		{
 			FActor1 One;One.Name=R[0]->AsString();One.Of=R[1]->AsString();
@@ -250,6 +251,16 @@ bool FGXRoom::Open(const FString& Stage)
 	A->SetRootComponent(Root);Root->RegisterComponent();
 	A->SetActorLocation(Zero);
 	Set=A;
+	// On the other stages whatever shines goes out with the current, but not the night outside; and what the film made brighter and darker goes by its name (_glow_<name>).
+	auto Shining=[this](UPrimitiveComponent* M,int32 I)
+	{
+		const auto* Skin=M->GetMaterial(I);
+		float Is=0;
+		const FMaterialParameterInfo Glow(TEXT("Glow"));
+		if (!Skin||!Skin->GetScalarParameterValue(Glow,Is)||Is<=0||Skin->GetName().EndsWith(TEXT("_Night"))) return;
+		FShine& G=Shines.AddDefaulted_GetRef();
+		G.Skin=M->CreateDynamicMaterialInstance(I);G.By=Glow;G.Full=Is;G.Name=Skin->GetName();
+	};
 	auto Put=[&](const FPut& P)->UStaticMeshComponent*
 	{
 		auto* Mesh=Get<UStaticMesh>(P.Piece.StartsWith(TEXT("/"))?P.Piece:FString(Folder)+TEXT("Set/")+P.Piece); // the radio is the one of the island
@@ -269,7 +280,7 @@ bool FGXRoom::Open(const FString& Stage)
 			if (Of.StartsWith(TEXT("MI_GX_Room"))) Of.Split(TEXT("_"),nullptr,&Of,ESearchCase::CaseSensitive,ESearchDir::FromEnd);
 			if (Of==TEXT("Water")) {Water=M->CreateDynamicMaterialInstance(I);continue;}
 			const bool bBar=Of.Len()==3&&Of[0]=='D'&&FChar::IsDigit(Of[1]),bRadio=M->GetMaterialIndex("GX_FieldRadio_Lamp")==I;
-			if (!bBar&&!bRadio&&Of!=TEXT("Dots")&&Of!=TEXT("Bulb")) continue;
+			if (!bBar&&!bRadio&&Of!=TEXT("Dots")&&Of!=TEXT("Bulb")) {if (Stage!=TEXT("otaq")) Shining(M,I);continue;}
 			FShine& G=Shines.AddDefaulted_GetRef();
 			G.Skin=M->CreateDynamicMaterialInstance(I);G.Bar=bBar?Of.Mid(1):bRadio?FString(TEXT("radio")):FString();
 			TArray<FMaterialParameterInfo> Params;TArray<FGuid> Ids;
@@ -288,9 +299,16 @@ bool FGXRoom::Open(const FString& Stage)
 	for (const FGlow& G:On->Glows)
 	{
 		const FVector Way(G.ToX,-G.ToY,G.ToZ);
-		const bool bFlat=!Way.IsNearlyZero();
+		const bool bCone=G.Cone>0,bFlat=!bCone&&!Way.IsNearlyZero();
 		ULocalLightComponent* L=nullptr;
-		if (bFlat)
+		if (bCone)
+		{
+			auto* Cone1=NewObject<USpotLightComponent>(A);
+			Cone1->SetSourceRadius(G.Size*100);Cone1->SetOuterConeAngle(FMath::Clamp(G.Cone/2,1.f,80.f));Cone1->SetInnerConeAngle(FMath::Clamp(G.Cone/2*(1-G.Soft),0.f,80.f));
+			Cone1->SetRelativeRotation(Way.Rotation());
+			L=Cone1;
+		}
+		else if (bFlat)
 		{
 			auto* R=NewObject<URectLightComponent>(A);
 			R->SetSourceWidth(G.Size*100);R->SetSourceHeight(G.Size*100);R->SetBarnDoorLength(0);
@@ -298,13 +316,14 @@ bool FGXRoom::Open(const FString& Stage)
 			L=R;
 		}
 		else {auto* Bulb=NewObject<UPointLightComponent>(A);Bulb->SetSourceRadius(G.Size*100);L=Bulb;}
+		if (G.Whom.Len()) {L->SetLightingChannels(false,true,false);L->SetAffectGlobalIllumination(false);L->SetAffectReflection(false);} // on the second channel stand only those it is for
 		L->SetMobility(EComponentMobility::Movable);
 		L->SetupAttachment(Root);
 		L->SetRelativeLocation(Ue(G.X,G.Y,G.Z));
 		L->SetIntensityUnits(ELightUnits::Candelas);
 		L->SetAttenuationRadius(G.Reach*100);
 		L->SetUseTemperature(G.Kelvin>0);L->SetTemperature(G.Kelvin>0?G.Kelvin:6500);
-		if (G.Kelvin<=0) L->SetLightColor(G.Kelvin<-1?FLinearColor(1,.05f,.02f):FLinearColor(.12f,1,.25f)); // -2: the red of the clock; -1: the green of the radio
+		if (G.Kelvin<=0) L->SetLightColor(G.Kelvin<-1?FLinearColor(1,.05f,.02f):G.Kelvin<0?FLinearColor(.12f,1,.25f):G.Tint); // -2: the red of the clock; -1: the green of the radio
 		L->SetSpecularScale(G.bShines?1:0);
 		L->SetCastShadows(G.Watt>.2f);
 		L->RegisterComponent();
@@ -327,12 +346,15 @@ bool FGXRoom::Open(const FString& Stage)
 		M->SetBoundsScale(3); // the clip walks away from where the bones rest
 		M->SetupAttachment(Root); // the clips are in the room's own measures: nobody is turned or moved here
 		if (Name.EndsWith(TEXT("Shade"))) {M->bCastHiddenShadow=true;M->SetHiddenInGame(true);} // he does not see his own head, and the wall does
+		for (const FGlow& G:On->Glows) if (G.Whom.Len()&&Name.StartsWith(G.Whom)) M->SetLightingChannels(true,true,false);
 		M->RegisterComponent();
+		if (Stage!=TEXT("otaq")&&Name==TEXT("Things")) for (int32 I=0;I<M->GetNumMaterials();I++) Shining(M,I);
 		M->SetVisibility(false,true);
 		FBody& B=Bodies.AddDefaulted_GetRef();
 		B.Mesh=M;B.Name=Name;B.Clips=One.Clips;
 		for (const auto& Shape:Look1->GetMorphTargets()) if (Shape) B.Shapes.Add(Shape->GetFName());
 	}
+	if (const FBody* Moved=Things()) for (int32 I=0;I<Lamps.Num();I++) Lamps[I].bTurns=Moved->Mesh->GetBoneIndex(FName(*FString::Printf(TEXT("lamp%d"),I)))!=INDEX_NONE;
 	auto* E=World->SpawnActor<ACameraActor>(Zero+Ue(Seat[0],Seat[1],Seat[2]),FRotator(-14,-90,0));
 	if (!E) {Shut();return false;}
 	Eye=E;
@@ -403,7 +425,8 @@ void FGXRoom::Hear(float From,float To)
 		const FBody* B=Bodies.FindByPredicate([&](const FBody& One){return One.Name==Whose;});
 		const FVector At=B&&B->Mesh.IsValid()?B->Mesh->GetSocketLocation(FName(Bone)):Eye.IsValid()?Eye->GetActorLocation():FVector::ZeroVector;
 		const auto Any=WWLoadSounds(*Q.Sound,6);
-		if (Any.Num()) WWSay(Home.C,Any[FMath::RandHelper(Any.Num())],At,EWWReach::Step,Q.Loud);
+		USoundBase* One=Any.Num()?Any[FMath::RandHelper(Any.Num())].Get():LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/%s.%s"),*Q.Sound,*Q.Sound),nullptr,LOAD_NoWarn|LOAD_Quiet); // or one of the machines' own
+		if (One) WWSay(Home.C,One,At,EWWReach::Step,Q.Loud);
 		else UE_LOG(LogTemp,Warning,TEXT("GENESIS room: no sound %s"),*Q.Sound);
 	}
 }
@@ -449,9 +472,24 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	Lips=FMath::FInterpTo(Lips,bSays?(Mouth[At+1]-'4')/(Mouth[At+1]>'4'?5.f:4.f):0.f,Dt,16);
 	for (FBody& B:Bodies) Pose(B,Dt);
 	const FBody* Touched=Things();
-	// What is no shape of theirs, but of the scene (Tools/stage_acts.py): the tea in the basin, the width of the picture, how bright it is.
+	// What is no shape of theirs, but of the scene (Tools/stage_acts.py): the tea in the basin, the width of the picture, how bright it is and each of its lamps, and where a lamp that turns looks.
+	for (FLamp& L:Lamps) L.By=1;
+	for (FShine& G:Shines) G.Is=1;
 	if (const auto* Its=Touched?Cast<UGXActs>(Touched->Mesh->GetAnimInstance()):nullptr)
 	{
+		if (Its->Now.IsValid()) for (const FName Shape:Its->Now->Shapes)
+		{
+			FString Which=Shape.ToString();
+			if (Which.RemoveFromStart(TEXT("_lamp"))) {const int32 I=FCString::Atoi(*Which);if (Lamps.IsValidIndex(I)) Lamps[I].By=Its->Is(Shape);}
+			else if (Which.RemoveFromStart(TEXT("_glow"))) {const float Is=Its->Is(Shape);for (FShine& G:Shines) if (G.Name.EndsWith(Which)) G.Is=Is;} // with the line before its name: "_lampon"
+		}
+		for (int32 I=0;I<Lamps.Num();I++)
+		{
+			const FName At1(*FString::Printf(TEXT("lamp%d"),I)),To1(*FString::Printf(TEXT("lampto%d"),I));
+			if (!Lamps[I].bTurns||!Lamps[I].Light.IsValid()) continue;
+			const FVector Is=Touched->Mesh->GetSocketLocation(At1),To=Touched->Mesh->GetSocketLocation(To1);
+			Lamps[I].Light->SetWorldLocationAndRotation(Is,(To-Is).Rotation());
+		}
 		if (Water.IsValid()) Water->SetScalarParameterValue("Stain",Its->Is("_water"));
 		if (const float Wide=Its->Is("_lens");Wide>1) E->GetCameraComponent()->SetFieldOfView(Wide);
 		if (Its->Now.IsValid()&&Its->Now->Shapes.Contains("_ev")) E->GetCameraComponent()->PostProcessSettings.AutoExposureBias=Its->Is("_ev");
@@ -461,7 +499,7 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	Lit=FMath::FInterpConstantTo(Lit,LitTo,Dt,Rise);
 	const float Line1=1+.012f*FMath::Sin(Clock*7.3f)+.018f*FMath::PerlinNoise1D(Clock*2.1f);
 	const float Beat=.35f+.65f*FMath::SmoothStep(-.2f,.5f,FMath::Sin(Clock*2*PI/1.6f));
-	for (FLamp& L:Lamps) if (L.Light.IsValid()) L.Light->SetIntensity(L.Full*(L.Light==Green?Beat:L.bStays?1.f:Lit*Line1));
+	for (FLamp& L:Lamps) if (L.Light.IsValid()) L.Light->SetIntensity(L.Full*L.By*(L.Light==Green?Beat:L.bStays?1.f:Lit*Line1));
 	// The clock goes on while he sits there.
 	static const TCHAR* const Bars[]={TEXT("abcdef"),TEXT("bc"),TEXT("abged"),TEXT("abgcd"),TEXT("fgbc"),TEXT("afgcd"),TEXT("afgedc"),TEXT("abc"),TEXT("abcdefg"),TEXT("abcdfg")};
 	const int32 Min=On->Began+int32(Clock/60),Digits[]={Min/600%10,Min/60%10,Min%60/10,Min%10};
@@ -472,7 +510,7 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 		const int32 Which=bBar?FMath::Clamp(G.Bar[0]-'0',0,3):0;
 		int32 Found=0;
 		const bool bOff=bBar&&!FString(Bars[Digits[Which]]).FindChar(G.Bar[1],Found);
-		G.Skin->SetScalarParameterValueByInfo(G.By,G.Full*(bOff?0:G.Bar==TEXT("radio")?Beat:Lit*Line1));
+		G.Skin->SetScalarParameterValueByInfo(G.By,G.Full*G.Is*(bOff?0:G.Bar==TEXT("radio")?Beat:Lit*Line1));
 	}
 	for (int32 I=0;I<Rains.Num();I++) if (Rains[I].IsValid()) // 9 m a second, blown the way its streaks lean: along the wall
 	{

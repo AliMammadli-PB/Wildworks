@@ -59,14 +59,15 @@ public:
 	float Act(const FString& Name,const FString& Then); // the clip all of them play now, and the one that goes round after it; how long it is
 	bool Has(const FString& Name);    // somebody plays it here
 	bool Acts() const {return !Loops&&ActAt<ActLong;}   // it is not over yet
+	float Left(float Until) const {return Loops?0:FMath::Max(0.f,Until-ActAt);} // seconds until the act is so far
 	void Say(const FString& Id,const FString& Who);     // whose mouth moves, by which recording; empty: nobody's
 	void Tick(float Dt,class APlayerController* PC,bool bLook); // bLook: the eyes go with the mouse
 	void Dark(bool bOut);             // the lamp, the clock and the radio's dial go out; only its green lamp stays
 	FString Where() const;            // dev
 private:
 	struct FBody {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TSharedPtr<const FGXReelClip>> Clips;FString Name;TArray<FName> Shapes;};
-	struct FLamp {TWeakObjectPtr<class ULocalLightComponent> Light;float Full=0;bool bStays=false;};
-	struct FShine {TWeakObjectPtr<class UMaterialInstanceDynamic> Skin;FMaterialParameterInfo By;float Full=0;FString Bar;}; // Bar: which of the clock's (digit and letter), or "radio"
+	struct FLamp {TWeakObjectPtr<class ULocalLightComponent> Light;float Full=0;bool bStays=false,bTurns=false;float By=1;}; // By: how much of it the film has now; bTurns: it goes with two bones of the things
+	struct FShine {TWeakObjectPtr<class UMaterialInstanceDynamic> Skin;FMaterialParameterInfo By;float Full=0;FString Bar,Name;float Is=1;}; // Name, Is: what the film makes brighter and darker, and how much of it there is now; Bar: which of the clock's (digit and letter), or "radio"
 	void Pose(FBody& B,float Dt);
 	void Hear(float From,float To);   // the sounds of the act between two of its moments
 	const FBody* Things() const;      // what they touch, and his eyes

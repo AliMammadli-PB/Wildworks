@@ -3,10 +3,6 @@
   "EliHere",
   "EliShade"
  ],
- "own": [
-  "radio",
-  "papaq"
- ],
  "lit": 1.5,
  "night": true,
  "acts": {
@@ -27,12 +23,12 @@
   },
   "Silent": {
    "from": 35.42,
-   "to": 52.95
+   "to": 54.9
   },
   "Drop_Loop": {
    "sway": [
-    52.0,
-    52.9,
+    54.0,
+    54.9,
     5
    ]
   }
@@ -90,23 +86,23 @@
    "door_latch",
    47.4,
    0.4,
-   "leaf_ev"
+   "LEAF_EV"
   ],
   [
    "door_creak",
    47.6,
    0.44,
-   "leaf_ev"
+   "LEAF_EV"
   ],
   [
    "bowl_drop",
-   51.0,
+   50.75,
    1.1,
    "evdrop"
   ],
   [
    "bowl_drop",
-   52.72,
+   52.47,
    0.5,
    "evdrop"
   ]

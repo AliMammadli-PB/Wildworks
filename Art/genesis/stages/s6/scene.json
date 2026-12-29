@@ -6,8 +6,7 @@
  ],
  "set": "/otaq",
  "own": [
-  "radio",
-  "papaq"
+  "radio"
  ],
  "lit": 1.5,
  "night": true,
@@ -109,6 +108,12 @@
    "leaf"
   ],
   [
+   "door_plank",
+   17.55,
+   0.1,
+   "leaf"
+  ],
+  [
    "door_shut2",
    18.95,
    0.9,
@@ -187,10 +192,22 @@
    "NigarHere.hand_l"
   ],
   [
+   "cloth_move",
+   42.6,
+   0.2,
+   "log"
+  ],
+  [
    "click",
    47.0,
    0.13,
    "pencil"
+  ],
+  [
+   "tool_touch",
+   47.2,
+   0.12,
+   "log"
   ]
  ],
  "steps": [
@@ -198,5 +215,40 @@
   {
    "Eli": 1.0
   }
+ ],
+ "clocks": {
+  "Voice": 1396
+ },
+ "clock": 1396,
+ "without": [
+  "GX_RoomChair",
+  "GX_RoomBook",
+  "GX_RoomPen",
+  "GX_RoomBasin",
+  "GX_Radio",
+  "GX_RadioCrank"
+ ],
+ "puts": [
+  [
+   "GX_RoomChair",
+   -1.0,
+   1.5,
+   0,
+   -10
+  ],
+  [
+   "GX_RoomChair",
+   -0.23,
+   1.4,
+   0,
+   4
+  ],
+  [
+   "GX_RoomGlass",
+   0.36,
+   0.88,
+   0.762,
+   0
+  ]
  ]
 }

@@ -237,7 +237,7 @@
 	{TEXT("yuxu"),TEXT("Act"),TEXT(""),TEXT("@"),4.08f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("yuxu"),TEXT("Line"),TEXT("Tale/N_Ali_9bdba659"),TEXT("Ali"),0.0f,{TEXT("Sükutdur. Oyağam."),TEXT("Silence. I'm awake."),TEXT("Sessizlik. Uyanığım.")}},
 	{TEXT("yuxu"),TEXT("Wait"),TEXT(""),TEXT(""),1.2f,{TEXT(""),TEXT(""),TEXT("")}},
-	{TEXT("yuxu"),TEXT("Act"),TEXT(""),TEXT("@"),15.48f,{TEXT(""),TEXT(""),TEXT("")}},
+	{TEXT("yuxu"),TEXT("Act"),TEXT(""),TEXT("@"),15.28f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("yuxu"),TEXT("Sound"),TEXT("Signal_drop"),TEXT(""),0.4f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("yuxu"),TEXT("Cap"),TEXT(""),TEXT(""),0.0f,{TEXT("(arxada, damdan bir damcı düşür)"),TEXT("(behind him a drop falls from the roof)"),TEXT("(arkasında çatıdan bir damla düşüyor)")}},
 	{TEXT("yazi"),TEXT("Around"),TEXT("Audio/radio_shortwave"),TEXT(""),0.3f,{TEXT(""),TEXT(""),TEXT("")}},

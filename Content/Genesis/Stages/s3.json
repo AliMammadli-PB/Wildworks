@@ -89,6 +89,7 @@
   ["Dark", 9.433, "step_wetwood", 0.54, "EliHere.ball_l"],
   ["Dark", 10.067, "step_wetwood", 0.54, "EliHere.ball_r"],
   ["Dark", 10.7, "step_wetwood", 0.42, "EliHere.ball_l"],
+  ["Dark", 12.967, "step_wetwood", 0.28, "EliHere.ball_r"],
   ["Burns", 0.15, "cloth_move", 0.25, "eye"],
   ["Burns", 0.62, "tool_touch", 0.22, "odun"],
   ["Burns", 0.99, "door_plank", 0.7, "odun"],
@@ -98,6 +99,6 @@
   ["Burns", 2.57, "Signal_relay", 0.31, "eye"],
   ["Burns", 2.79, "Signal_relay", 0.5, "eye"],
   ["Burns", 3.32, "click", 0.22, "radio"],
-  ["Burns", 3.767, "step_wetwood", 0.38, "EliHere.ball_l"],
-  ["Burns", 4.4, "step_wetwood", 0.48, "EliHere.ball_r"],
-  ["Burns", 5.033, "step_wetwood", 0.38, "EliHere.ball_l"]]}
+  ["Burns", 3.433, "step_wetwood", 0.37, "EliHere.ball_l"],
+  ["Burns", 4.033, "step_wetwood", 0.44, "EliHere.ball_r"],
+  ["Burns", 4.667, "step_wetwood", 0.37, "EliHere.ball_l"]]}

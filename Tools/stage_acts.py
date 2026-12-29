@@ -67,7 +67,15 @@ def simple(m):   # its pictures go straight into its shader: the file can hold i
         all_.add(n); todo += [l.from_node for i in n.inputs for l in i.links]
     return {n.type for n in all_} <= ok
 CLEAR = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water', 'Tea', 'Stream', 'Frost', 'Line', 'Steam', 'Veil', 'Beam', 'Layer', 'Swell')   # room_import.py has materials of its own for these
+def leafed(m):   # a written page: its picture goes straight into its colour, and only a grain of noise lies over it. Without the grain it keeps its own picture, and one can read it
+    for b in (n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED') if m and m.node_tree else ():
+        c, n = b.inputs['Base Color'], b.inputs['Normal']
+        if not (c.is_linked and c.links[0].from_node.type == 'TEX_IMAGE' and n.is_linked and n.links[0].from_node.type == 'BUMP'): continue
+        todo, all_ = [n.links[0].from_node], set()
+        while todo: x = todo.pop(); all_.add(x); todo += [l.from_node for i in x.inputs for l in i.links if l.from_node not in all_]
+        if {x.type for x in all_} <= {'BUMP', 'TEX_NOISE', 'TEX_COORD', 'MAPPING', 'UVMAP'}: m.node_tree.links.remove(n.links[0])
 def kind(m):   # simple: goes as it is; clear, bulb: by a name that room_import.py knows; sheet: has to be painted onto one
+    leafed(m)
     if m is None or simple(m): return 'simple'
     if base(m.name).split('_')[-1] in CLEAR: return 'clear'
     out = next(n for n in m.node_tree.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output); top = out.inputs[0].links[0].from_node if out.inputs[0].links else None; types = {n.type for n in m.node_tree.nodes}

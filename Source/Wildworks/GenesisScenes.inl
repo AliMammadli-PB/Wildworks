@@ -462,7 +462,7 @@
 	{TEXT("secim"),TEXT("Line"),TEXT("Tale/N_Ali_ef352f28"),TEXT("Ali"),0.0f,{TEXT("Sən gəlmirsən?"),TEXT("You're not coming?"),TEXT("Sen gelmiyor musun?")}},
 	{TEXT("secim"),TEXT("Act"),TEXT(""),TEXT("@film"),9.2f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("secim"),TEXT("Line"),TEXT("Tale/N_Rauf_7e980585"),TEXT("Rauf"),0.0f,{TEXT("Mənim yerim burdadır. Get, çayını soyutma."),TEXT("My place is here. Go, don't let your tea get cold."),TEXT("Benim yerim burası. Git, çayını soğutma.")}},
-	{TEXT("secim"),TEXT("Act"),TEXT(""),TEXT("@film"),22.4f,{TEXT(""),TEXT(""),TEXT("")}},
+	{TEXT("secim"),TEXT("Act"),TEXT(""),TEXT("@film"),24.4f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("secim"),TEXT("Shot"),TEXT("H27_loop"),TEXT(""),0.0f,{TEXT(""),TEXT(""),TEXT("")}},
 	{TEXT("secim"),TEXT("Choose"),TEXT(""),TEXT(""),0.0f,{TEXT("Ocağın yanında otur. Cavidanla qal|Qayığa min. Nigarın səsinə get"),TEXT("Sit down by the fire. Stay with Javidan|Get into the boat. Go to Nigar's voice"),TEXT("Ateşin yanına otur. Cavidan'la kal|Kayığa bin. Nigar'ın sesine git")}},
 	{TEXT("ocaq"),TEXT("Around"),TEXT("Genesis/Fire"),TEXT(""),0.3f,{TEXT(""),TEXT(""),TEXT("")}},

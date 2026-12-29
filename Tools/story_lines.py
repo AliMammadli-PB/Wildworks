@@ -218,7 +218,7 @@ SCENES = {
  ],
  'secim': [
   around('Genesis/Fire', .3), shot('H27', 'Gecə sahili: ocaq, yanında Cavidan oturub stəkan tutur, yanı boşdur. Sağda kiçik qayıq. Arxada yanan mayak. Dənizin o üzündə bir işıqlı pəncərə.', 6), at(6.3),
-  line(A, 'Sən gəlmirsən?', 'Are you not coming?', 'Sen gelmiyor musun?'), at(9.2), line(R, 'Mənim yerim burdadır. Get, çayını soyutma.', 'My place is here. Go, do not let your tea get cold.', 'Benim yerim burası. Git, çayını soğutma.'), at(22.4), shot('H27_loop', 'H27: Cavidan oda baxır, alov oynayır; seçim gözləyir', 0),
+  line(A, 'Sən gəlmirsən?', 'Are you not coming?', 'Sen gelmiyor musun?'), at(9.2), line(R, 'Mənim yerim burdadır. Get, çayını soyutma.', 'My place is here. Go, do not let your tea get cold.', 'Benim yerim burası. Git, çayını soğutma.'), at(24.4), shot('H27_loop', 'H27: Cavidan oda baxır, alov oynayır; seçim gözləyir', 0),
   choose(('Ocağın yanında otur. Cavidanla qal', 'Sit down by the fire. Stay with Javidan', 'Ateşin yanına otur. Cavidan\'la kal'), ('Qayığa min. Nigarın səsinə get', 'Get into the boat. Go to Nigar\'s voice', 'Kayığa bin. Nigar\'ın sesine git')),
  ],
  'ocaq': [

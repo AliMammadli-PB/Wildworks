@@ -98,6 +98,7 @@ void FGXScene::Picture(const FString& Id)
 			if (auto* Wave=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Film_%s.Film_%s"),*Id,*Id),nullptr,LOAD_NoWarn|LOAD_Quiet))
 			{
 				bFilmFx=true;
+				if (bRound) if (auto* Whole=Cast<USoundWave>(Wave)) Whole->bLooping=true;
 				if (auto* Its=UGameplayStatics::SpawnSound2D(C,Wave,WWFx,1,0,nullptr,false,false)) {Its->bIsUISound=true;Its->SetPaused(true);FilmFx=Its;} // it begins with the first picture
 			}
 		}

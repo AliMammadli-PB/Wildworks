@@ -3,11 +3,12 @@ with their paint baked, and all the faces they can make (bodies.json); RoomProps
 so that they can wait for the player: Content/Genesis/Stages/otaq.reel (Tools/reel.py); and acts.json: how long each is, what sounds when, and how the film was lit (then: Tools/room_set.py).
   python3 Tools/room_acts.py <s1.blend> <GX_RoomProps.glb> <scratch folder> [bodies [<body>]] [props] [acts]    (needs bpy; no word: all three in turn)
 RaufHere, RaufCap and RaufHair come from the blend that holds him: bodies RaufHere RaufCap RaufHair; so do the doctor and Ali in the hospital's shirt (scene 29: bodies IlkinHere EliSick). The other scenes: Tools/stage_acts.py."""
-import bpy, json, math, random, struct, sys
+import bpy, json, math, random, re, struct, sys
 import numpy as np
 from pathlib import Path
 from mathutils import Matrix, Quaternion, Vector
 from bpy_extras import anim_utils
+from mathutils.kdtree import KDTree
 FILM, THINGS, TMP = map(Path, sys.argv[1:4]); DO = sys.argv[4:] or ['bodies', 'props', 'acts']; ROOT = Path(__file__).resolve().parents[1]; OUT = ROOT / 'Art/genesis/room'; D = bpy.data; C = bpy.context; FPS = 30
 # ---- the film's clock, in seconds (OYUNA.md beside it)
 KNOCK, DOOR, HERE, SAYS, HANDS, TAP, END = 5.0, 16.35, 25.7, 27.34, 28.6, 41.64, 50.13
@@ -27,18 +28,21 @@ ACTS = {
     'After_Loop': (6., *[sway(END, 48.9, 6.)] * 3),
 }
 # body: whose bones, what is on them, then the strands of hair. EliShade: his head, which only throws a shadow, for he is the eye
-WHO = {'NigarHere': ('Nigar', ('Nigar', 'NigarDirnaq', 'NigarSerf'), 'NigarTel', 'NigarYasDest'), 'EliHere': ('Eli', ('Eli', 'EliDirnaq', 'EliGloves', 'EliJacket', 'EliYaxa', 'EliSap')), 'EliShade': ('Eli', ('Eli_bas', 'EliJacket_bas'), 'EliTel'),
+WHO = {'NigarHere': ('Nigar', ('Nigar', 'NigarDirnaq', 'NigarSerf'), 'NigarTel', 'NigarYasDest'), 'EliHere': ('Eli', ('Eli', 'EliDirnaq', 'EliGloves', 'EliJacket', 'EliYaxa', 'EliSap')), 'EliShade': ('Eli', ('Eli_bas', 'EliJacket_bas'), 'EliTel'), 'EliFace': ('Eli', ('Eli_bas', 'EliJacket_bas'), 'EliTel'),   # and the same head painted, for the acts that look at him from beside
        'RaufHere': ('Rauf', ('Rauf', 'RaufDirnaq', 'RaufSac'), 'RaufTelYan'), 'RaufCap': ('Rauf', ('RaufPapaq',)), 'RaufHair': ('Rauf', (), 'RaufTelUst'), 'RaufNape': ('Rauf', (), 'RaufTelEnse'), 'RaufWet': ('Rauf', (), 'RaufTelYas'),
        'IlkinHere': ('Ilkin', ('Ilkin', 'IlkinDirnaq', 'IlkinXalat')), 'EliSick': ('Eli', ('EliXesteBeden', 'EliXesteDirnaq'))}   # with his cap on, or with the hair that is under it
 HERE_ALL = ('NigarHere', 'EliHere', 'EliShade')   # who is in this film
-SIZE = {'GX_Eli_Jacket': 4096, 'GX_Nigar_Qas': 64, 'GX_Rauf_Qas': 64, 'GX_Rauf_Dirnaq': 256, 'GX_Rauf_Papaq': 1024, 'GX_Eli_Sap': 64, 'GX_Eli_Dirnaq': 256, 'GX_Nigar_Dirnaq': 256, 'GX_Eli_Yaxa': 256, 'GX_Eli_YaxaIc': 1024}
+SIZE = {'GX_Eli_Jacket': 4096, 'GX_Nigar_Qas': 64, 'GX_Rauf_Qas': 64, 'GX_Eli_Qas': 64, 'GX_Rauf_Dirnaq': 256, 'GX_Rauf_Papaq': 1024, 'GX_Eli_Sap': 64, 'GX_Eli_Dirnaq': 256, 'GX_Nigar_Dirnaq': 256, 'GX_Eli_Yaxa': 256, 'GX_Eli_YaxaIc': 1024}
 STRANDS, SAG = 22000, .0015
 
 def curves(idb):   # {path: values at every picture of the film}
     ad = idb.animation_data
     if not ad or not ad.action: return {}
     bag = anim_utils.action_get_channelbag_for_slot(ad.action, ad.action_slot); f0, f1 = C.scene.frame_start, C.scene.frame_end
-    return {(c.data_path, c.array_index): np.array([c.evaluate(f) for f in range(f0, f1 + 1)]) for c in bag.fcurves}
+    def named(p):   # a key set by a script says inputs[31]
+        w = re.fullmatch(r'nodes\["(.+)"\]\.inputs\[(\d+)\]\.default_value', p); n = idb.nodes.get(w[1]) if w and hasattr(idb, 'nodes') else None
+        return f'nodes["{w[1]}"].inputs["{n.inputs[int(w[2])].name}"].default_value' if n and n.type == 'BSDF_PRINCIPLED' else p
+    return {(named(c.data_path), c.array_index): np.array([c.evaluate(f) for f in range(f0, f1 + 1)]) for c in bag.fcurves}
 def solid(o, deps):   # its points as they are now
     m = o.evaluated_get(deps).data; p = np.empty(len(m.vertices) * 3, np.float32); m.vertices.foreach_get('co', p); return p.reshape(-1, 3).copy()
 def corners(m): p = np.empty(len(m.vertices) * 3, np.float32); m.vertices.foreach_get('co', p); return p.reshape(-1, 3).astype(float)
@@ -59,7 +63,7 @@ def bake(o):   # the paint of each of its slots into pictures of its own; return
     base = me.uv_layers[0]; base.active_render = True; own = me.uv_layers.new(name='Game'); me.uv_layers.active = own; uv = np.empty(len(me.loops) * 2, np.float32); base.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
     li = np.empty(len(me.loops), np.int32); mi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', mi); tot = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', tot); li = np.repeat(mi, tot)
     for k, m in enumerate(me.materials):   # the hands have a corner of the body's sheet: they get a sheet of their own
-        if m and m.name.endswith('_el'): u = uv[li == k]; lo, hi = u.min(0), u.max(0); uv[li == k] = .01 + (u - lo) / (hi - lo).max() * .98
+        if m and m.name.endswith('_el') and (li == k).any(): u = uv[li == k]; lo, hi = u.min(0), u.max(0); uv[li == k] = .01 + (u - lo) / (hi - lo).max() * .98
     tile = np.floor(np.add.reduceat(uv, np.r_[0, np.cumsum(tot)[:-1]]) / tot[:, None] + 1e-6); uv -= np.repeat(tile, tot, 0)   # a sheet that repeats is painted only once
     own.data.foreach_set('uv', uv.ravel()); pics = {}
     for k, m in enumerate(me.materials):
@@ -110,7 +114,6 @@ def ribbons(o, rig, name, some, wide, colours):   # its strands as thin bands; u
     me.materials.append(colours); b = D.objects.new(name, me); C.scene.collection.objects.link(b); b.vertex_groups.new(name=o.parent_bone).add(range(len(v)), 1, 'REPLACE'); print(name, some, 'strands,', len(f) * 2, 'triangles', flush=True); return b
 
 def scalp(o, tel, rig, skin, dark=(.022, .012, .007, 1)):   # under her hair the skin takes its colour: fewer strands are enough then
-    from mathutils.kdtree import KDTree
     bone = rig.data.bones[tel.parent_bone]; at = np.array(rig.matrix_world @ bone.matrix_local @ Matrix.Translation((0, bone.length, 0)) @ tel.matrix_parent_inverse @ tel.matrix_basis); p = np.empty(len(tel.data.points) * 3, np.float32); tel.data.attributes['position'].data.foreach_get('vector', p); p = p.reshape(-1, 3)[::5] @ at[:3, :3].T + at[:3, 3]
     k = KDTree(len(p)); [k.insert(x, i) for i, x in enumerate(p.tolist())]; k.balance(); co = corners(o.data); near = np.array([len(k.find_range(x, .004)) if x[2] > 1.5 else 0 for x in co.tolist()]); a = o.data.attributes.new('scalp', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.clip((near - 4) / 14, 0, 1).astype(np.float32)); print('scalp', int((near > 18).sum()), 'points covered', flush=True)
     t = D.materials[skin].node_tree; b = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'); m = t.nodes.new('ShaderNodeMix'); m.data_type = 'RGBA'; f = t.nodes.new('ShaderNodeAttribute'); f.attribute_name = 'scalp'; t.links.new(f.outputs['Fac'], m.inputs[0]); t.links.new(b.inputs['Base Color'].links[0].from_socket, m.inputs[6]); m.inputs[7].default_value = dark; t.links.new(m.outputs[2], b.inputs['Base Color'])
@@ -133,6 +136,7 @@ def body(name):
         for k in keys: sh.key_blocks[k].value = 0
         if part == 'Nigar': scalp(o, D.objects[hair[0]], rig, 'GX_Nigar_head')
         if part == 'Rauf' and 'RaufTelUst' in D.objects: scalp(o, D.objects['RaufTelUst'], rig, 'GX_Rauf_head', (.012, .005, .002, 1))
+        if name == 'EliFace' and part == 'Eli_bas': scalp(o, D.objects['EliTel'], rig, 'GX_Mate_head', (.006, .003, .0015, 1))
         [setattr(m, 'show_render', False) for m in o.modifiers]; paint = [D.materials.get('GX_Eli_Shade') or material('GX_Eli_Shade', flat=(.05, .05, .05), rough=.8)] * len(o.data.materials) if name == 'EliShade' else bake(o); shapes = {}; see = lambda: (o.update_tag(), C.view_layer.update(), solid(o, C.evaluated_depsgraph_get()))[2]; rest = see()
         for k in keys:
             sh.key_blocks[k].slider_max = max(1, sh.key_blocks[k].slider_max); sh.key_blocks[k].value = 1; shapes[k] = see(); sh.key_blocks[k].value = 0; kept.setdefault(k, {})
@@ -149,6 +153,10 @@ def body(name):
         for a in [a.name for a in me.color_attributes]: me.color_attributes.remove(me.color_attributes[a])
         if part == 'NigarSerf':   # 177 thousand triangles of wool: a quarter of them is enough at arm's length
             d = n.modifiers.new('d', 'DECIMATE'); d.ratio = .28; C.view_layer.update(); x = D.meshes.new_from_object(n.evaluated_get(C.evaluated_depsgraph_get())); n.modifiers.clear(); n.data = x
+            for k in ('dart',):   # its long end goes down with her hand: what is left of the points goes as far as those round them did
+                if k not in shapes or np.linalg.norm(shapes[k] - rest, axis=1).max() < 1e-5: continue
+                t = KDTree(len(rest)); [t.insert(q, i) for i, q in enumerate(rest.tolist())]; t.balance(); p = corners(x); go = np.array([np.average([shapes[k][i] - rest[i] for _, i, _ in w], axis=0, weights=[1 / (d + 1e-5) for _, _, d in w]) for w in (t.find_n(q, 4) for q in p.tolist())])
+                n.shape_key_add(name='Basis', from_mix=False); n.shape_key_add(name=k, from_mix=False).data.foreach_set('co', (p + go).astype(np.float32).ravel()); stay.add(k)
         elif shapes:
             n.shape_key_add(name='Basis', from_mix=False)
             for k, p in shapes.items():
@@ -158,10 +166,10 @@ def body(name):
                 n.shape_key_add(name=k, from_mix=False).data.foreach_set('co', p.ravel())
         done.append(n); print(name, part, len(n.data.vertices), 'points', sorted(shapes), 'slots', [m.name if m else '-' for m in n.data.materials], flush=True)
     if name == 'EliShade': done.append(ribbons(D.objects[hair[0]], rig, 'Tel', 4000, 2.5, done[0].data.materials[0]))
-    elif who == 'Rauf' and hair:   # one brown, lighter and darker from strand to strand and towards the ends
-        c = next(i.default_value[:3] for n in D.materials['GX_Rauf_Tel'].node_tree.nodes if n.type == 'BSDF_HAIR_PRINCIPLED' for i in n.inputs if i.name == 'Color'); D.materials['GX_Rauf_Tel'].name = 'film Tel'; i = D.images.new('GX_Rauf_Tel_C', 64, 64)
+    elif who in ('Rauf', 'Eli') and hair:   # one brown, lighter and darker from strand to strand and towards the ends
+        c = next(i.default_value[:3] for n in D.materials[f'GX_{who}_Tel'].node_tree.nodes if n.type == 'BSDF_HAIR_PRINCIPLED' for i in n.inputs if i.name == 'Color'); D.materials[f'GX_{who}_Tel'].name = 'film Tel'; i = D.images.new(f'GX_{who}_Tel_C', 64, 64)
         g = np.array([[[*[k * (.6 + 1.3 * x / 63) * (.86 + .3 * y / 63) for k in c], 1] for x in range(64)] for y in range(64)], np.float32); g[..., :3] = np.where(g[..., :3] < .0031308, g[..., :3] * 12.92, 1.055 * np.maximum(g[..., :3], 0) ** (1 / 2.4) - .055)
-        i.pixels.foreach_set(g.ravel()); i.pack(); m = material('GX_Rauf_Tel', i, rough=.38); many = len(D.objects[hair[0]].data.curves); some = min(many, 15000); done.append(ribbons(D.objects[hair[0]], rig, 'Tel', some, .8 * many / some, m))
+        i.pixels.foreach_set(g.ravel()); i.pack(); m = material(f'GX_{who}_Tel', i, rough=.38); many = len(D.objects[hair[0]].data.curves); some = min(many, 15000); done.append(ribbons(D.objects[hair[0]], rig, 'Tel', some, .8 * many / some, m))
     elif hair:   # the colour ramp of her hair, dark to light, a little lighter towards the ends
         ramp = next(x for x in D.materials['GX_Nigar_Tel'].node_tree.nodes if x.type == 'VALTORGB').color_ramp; D.materials['GX_Nigar_Tel'].name = 'film Tel'; i = D.images.new('GX_Nigar_Tel_C', 64, 64)
         g = np.array([[[*[c * (.86 + .3 * y / 63) for c in ramp.evaluate(x / 63)[:3]], 1] for x in range(64)] for y in range(64)], np.float32); g[..., :3] = np.where(g[..., :3] < .0031308, g[..., :3] * 12.92, 1.055 * np.maximum(g[..., :3], 0) ** (1 / 2.4) - .055)

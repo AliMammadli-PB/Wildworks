@@ -1,0 +1,77 @@
+{
+ "cast": [
+  "RaufHere",
+  "RaufHair",
+  "RaufNape",
+  "RaufWet"
+ ],
+ "acts": {
+  "Door_White": {
+   "from": 0,
+   "to": 20.4
+  },
+  "White_Calm": {
+   "from": 21.0,
+   "to": 29.95,
+   "cut": true
+  }
+ },
+ "steps": [
+  "step_wetwood",
+  {
+   "Rauf": 0.9
+  }
+ ],
+ "sounds": [
+  [
+   "cloth_move",
+   7.3,
+   0.18,
+   "RaufHere.spine_03"
+  ],
+  [
+   "Signal_metal",
+   11.02,
+   0.08,
+   "bolt"
+  ],
+  [
+   "cloth_move",
+   12.4,
+   0.14,
+   "RaufHere.spine_03"
+  ],
+  [
+   "door_latch",
+   14.72,
+   0.5,
+   "bolt"
+  ],
+  [
+   "Signal_metal",
+   15.24,
+   0.22,
+   "bolt"
+  ],
+  [
+   "door_creak",
+   15.9,
+   0.42,
+   "bolt"
+  ],
+  [
+   "door_creak",
+   16.7,
+   0.4,
+   "bolt"
+  ],
+  [
+   "cloth_move",
+   25.1,
+   0.14,
+   "RaufHere.spine_03"
+  ]
+ ],
+ "lit": 10.0,
+ "night": false
+}

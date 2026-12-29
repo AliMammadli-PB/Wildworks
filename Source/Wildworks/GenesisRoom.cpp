@@ -407,7 +407,7 @@ float FGXRoom::Act(const FString& Name,const FString& Then)
 		// Whoever has no clip in this act is not in the room.
 		const bool bWasThere=M->GetVisibleFlag();
 		M->SetVisibility(Next.IsValid(),true);
-		if (B.Name.EndsWith(TEXT("Shade"))) M->SetHiddenInGame(!bAside);
+		if (B.Name.EndsWith(TEXT("Shade"))) M->SetCastHiddenShadow(!bAside); // seen from beside he has his face on (EliFace), and that throws its own
 		Its->Was=bWasThere&&Next.IsValid()&&!bJumps?Its->Now:nullptr;Its->WasAt=Its->NowAt;
 		Its->Now=Next;Its->NowAt=0;Its->In=Its->Was.IsValid()?0:1;
 	}

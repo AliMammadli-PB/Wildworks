@@ -21,6 +21,7 @@ Art/genesis/room/RaufCap.glb -filter -diff -merge -text
 Art/genesis/room/RaufHair.glb -filter -diff -merge -text
 Art/genesis/room/RaufNape.glb -filter -diff -merge -text
 Art/genesis/room/RaufWet.glb -filter -diff -merge -text
+Art/genesis/room/EliFace.glb -filter -diff -merge -text
 Art/genesis/room/IlkinHere.glb -filter -diff -merge -text
 Art/genesis/room/EliSick.glb -filter -diff -merge -text
 Art/genesis/room/NigarDry.glb -filter -diff -merge -text

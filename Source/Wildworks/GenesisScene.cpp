@@ -29,6 +29,7 @@ namespace WWScene
 #include "GenesisScenes.inl"
 	};
 	constexpr int32 Many=UE_ARRAY_COUNT(Beats);
+	const FLinearColor Bright(.93f,.92f,.89f); // the light behind the tower's door: an act named ..._White ends in it, and one named White_... comes out of it
 	constexpr float Dims=.9f; // seconds a played scene takes to go dark
 	bool Is(const TCHAR* A,const TCHAR* B) {return FCString::Strcmp(A,B)==0;}
 	bool Waits(const FBeat& B) {return Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold"))||Is(B.Kind,TEXT("Choose"));}
@@ -111,7 +112,8 @@ bool FGXScene::Enter(const FString& Of)
 	UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s is played in %s"),*Name1,*Stage);
 	UGameplayStatics::SetGamePaused(C,false); // bodies, light and the picture's memory of the last frame need a world that runs
 	Close();
-	if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(1,0,1.1f,FLinearColor::Black);
+	if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(1,0,1.1f,Its.StartsWith(TEXT("White"))?WWScene::Bright:FLinearColor::Black); // out of the light, or out of the dark
+	bWhite=false;
 	return true;
 }
 void FGXScene::Leave()
@@ -156,6 +158,7 @@ void FGXScene::Next()
 			if (!Room.IsOpen()) continue;
 			if (Is(B.Who,TEXT("@"))) {Long=Room.Left(B.Secs);if (Long<=0) continue;return;} // until the act is so far
 			const FString Its=FPaths::GetCleanFilename(B.Of);
+			if (Its.Len()) bToWhite=Its.EndsWith(TEXT("_White"));
 			const float Whole=Its.Len()?Room.Act(Its,B.Who):0; // no name: they go on, and only the words wait
 			if (B.Secs==0) continue;
 			Long=B.Secs<0?Whole:B.Secs;
@@ -164,6 +167,7 @@ void FGXScene::Next()
 		if (Is(B.Kind,TEXT("Shot")))
 		{
 			if (At+1<Many&&Is(Beats[At+1].Kind,TEXT("Act"))&&(FCString::Strlen(Beats[At+1].Of)?Enter(Beats[At+1].Of):Room.IsOpen())) continue; // it is played instead
+			bWhite=Room.IsOpen()&&bToWhite;
 			Leave();
 		}
 		if (Is(B.Kind,TEXT("Shot"))) {Picture(B.Of);ShotFor=0;ShotLong=B.Secs;Long=1.1f;return;}
@@ -292,7 +296,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	using namespace WWScene;
 	using namespace GXC;
 	auto* PC=Cast<APlayerController>(C->GetController());
-	if (!Live()) H.DrawRect(FLinearColor::Black,0,0,W*K,1080*K);
+	if (!Live()) H.DrawRect(bWhite?Bright:FLinearColor::Black,0,0,W*K,1080*K);
 	if (!PC||!Plays()) return;
 	const double Clock=FPlatformTime::Seconds();
 	const bool bHeld=C->bMenu; // the menu stands over it
@@ -339,6 +343,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	if (In<1&&!OldFilm) Lay(Was.Get(),WasFor,Now||Player?1:1-In,false);
 	if (!bRuns&&!bOpens) Lay(Now.Get(),NowFor,In,false); // the still, where the film will not run
 	if (bRuns) Lay(Film.Get(),NowFor,In,true);
+	if (In>=1&&(Now||Player)) bWhite=false;
 
 	const auto& B=Beats[At];
 	const FString Words=GXBeatWords(B);

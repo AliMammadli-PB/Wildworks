@@ -5,7 +5,7 @@ Art/genesis/stages/<stage>/scene.json, by hand, says what cannot be read out of 
    "sounds": [["door_latch", 24.3, 0.5, "leaf"]],               sound, second of the film, how loud, from which bone (a thing's name, eye, or NigarHere.ball_l)
    "steps": ["step_wetwood", {"Eli": 1, "Nigar": 0.8}],         the floor's sound, and how loud each of them walks: when a foot comes down is read out of the film
    "lit": 20, "ev": 0, "clock": 1329, "night": true, "reach": 9, "stays": ["RadioLamp"], "own": ["radio"]}   when its lamps are read; how much brighter than the film; white: which lamp is white, if not as in the film; own: a thing whose model is taken from the film though it says gx;
-   "set": "s22": where it is played was brought in with that stage already, all but the pieces of "without", and only what is new here ("new": ["TAPE"]) comes from this film; "apart": what stands still here and moves in a later film: a piece of its own (GX_<stage>_Apart), so that one can leave it out; "names": {"frost": "Frost"}: what a material of the film is to be called, so that room_import.py knows it (Frost, Line, Glass, Pane, ...); "eye": where the far things are painted from, if not from the middle of his way
+   "set": "s22" (or "/otaq", the first scene's room): where it is played was brought in with that stage already, all but the pieces of "without", and only what is new here ("new": ["TAPE"]) comes from this film; "apart": what stands still here and moves in a later film: a piece of its own (GX_<stage>_Apart), so that one can leave it out; "names": {"frost": "Frost"}: what a material of the film is to be called, so that room_import.py knows it (Frost, Line, Glass, Pane, ...); "eye": where the far things are painted from, if not from the middle of his way
 Out of the film come: Props.glb, a bone for every thing of THINGS and every part of one that moves by itself, and his eyes; GX_<stage>.glb, what stands still in SET and is no model of the room; stage.json (where all stands, the lamps),
 acts.json and Content/Genesis/Stages/<stage>.reel. What is farther than 40 m, and the sky, become one picture all round (GX_<stage>_Far); what is painted by a formula is baked, many things on one sheet. A lamp or a glowing thing that changes in the film changes in the acts (the shapes _lamp<n>, _glow_<material>
 of the things), and one that turns has two bones of theirs (lamp<n>, lampto<n>). Then Tools/room_set.py writes the stage's own file, and Tools/room_import.py brings the models in.
@@ -57,7 +57,7 @@ def simple(m):   # its pictures go straight into its shader: the file can hold i
         if n is None or n in all_: continue
         all_.add(n); todo += [l.from_node for i in n.inputs for l in i.links]
     return {n.type for n in all_} <= ok
-CLEAR = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water', 'Tea', 'Stream', 'Frost', 'Line')   # room_import.py has materials of its own for these
+CLEAR = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water', 'Tea', 'Stream', 'Frost', 'Line', 'Steam', 'Veil')   # room_import.py has materials of its own for these
 def kind(m):   # simple: goes as it is; clear, bulb: by a name that room_import.py knows; sheet: has to be painted onto one
     if m is None or simple(m): return 'simple'
     if base(m.name).split('_')[-1] in CLEAR: return 'clear'
@@ -278,7 +278,7 @@ def path():   # where his eyes go; by themselves, for with all the people in it 
 def stand():
     S = told(); way = path(); film(); puts, own = [], []; C.scene.frame_set(round(S.get('lit', C.scene.frame_end / FPS / 2) * FPS)); lit = lamps(S); looks = dict(shown=C.scene.view_settings.exposure, white=round(C.scene.view_settings.white_balance_temperature) if C.scene.view_settings.use_white_balance else 6500)
     at = C.scene.frame_current; eye = np.array(S.get('eye') or np.median(way, 0)); fixed = tops('SET'); of = S.get('set'); f = OUT / f'GX_{STAGE}.glb'; lens = D.objects['CAM'].data; looks['lens'] = round(math.degrees(2 * math.atan(lens.sensor_width / 2 / lens.lens)), 2)
-    if of: puts += [r for r in json.loads((OUT.parent / of / 'stage.json').read_text(encoding='utf-8'))['puts'] if r[0] not in S.get('without', ())]; fixed = [x for o in fixed for x in kin(o) if x.name in S.get('new', ())]
+    if of: there = json.loads(((OUT.parent / of / 'stage.json') if of[0] != '/' else R.ROOT / f'Content/Genesis/Stages{of}.json').read_text(encoding='utf-8'))['puts']; puts += [r for r in there if r[0].split('/')[-1] not in S.get('without', ())] + S.get('puts', []); fixed = [x for o in fixed for x in kin(o) if x.name in S.get('new', ())]
     goes = {x for t in tops('THINGS') for x in kin(t)}   # some films keep what moves in both lists
     far = [] if of else [o for o in fixed if away(o, eye) == 'far']; near = [o for o in fixed if o not in far and not away(o, eye)]; ball = None if of else horizon(far, eye)
     brightest(); only([*near, *far], D.objects['CAM'], *([ball] if ball else [])); C.scene.frame_set(at)
@@ -351,7 +351,7 @@ BALL = {}   # where the balls of their feet are at rest
 def treads(P, there, cast, S):   # her step, his step: a foot has gone somewhere and stands again. "steps": the sound of the floor and how loud each of them walks
     sound, loud = S.get('steps', ('step_wetwood', {})); out = []
     for w, (names, M) in P.items():
-        b = next((b for b in cast if R.WHO[b][0] == w and R.WHO[b][1][:1] != () and not b.endswith(('Hair', 'Cap', 'Shade'))), None)
+        b = next((b for b in cast if R.WHO[b][0] == w and R.WHO[b][1][:1] != () and not b.endswith(('Hair', 'Cap', 'Shade', 'Face'))), None)
         for s in 'lr':
             if b is None or (w, s) not in BALL: continue
             Q = M[:, names.index(f'ball_{s}')]; at = Q[:, :3, :3] @ BALL[w, s] + Q[:, :3, 3]; v = np.convolve(np.r_[0, np.linalg.norm(np.diff(at[:, :2], axis=0), axis=1)] * FPS, np.ones(3) / 3, 'same')
@@ -376,7 +376,7 @@ def acts():
         long, at = when(a); t = np.arange(round(long * FPS) + 1) / FPS; x = np.array([at(v) for v in t]) * FPS; k = np.clip(np.round(x).astype(int), 0, len(E) - 1); said[act] = dict(long=float(t[-1]), sounds=[])
         for b in cast:
             is_ = there[b][k]
-            if not is_.any(): continue
+            if not is_.any() or b == 'EliFace' and not a.get('out'): continue
             names, M = P[R.WHO[b][0]]; Q = R.between(M, x); moved[b][act] = {j: (Q[:, i], np.where(is_, 1., .001) if j == names[0] and not is_.all() else None) for i, j in enumerate(names)}
             out = {s: np.interp(x, np.arange(len(v)), v) for s, v in F[b].items()}
             if act.endswith('_Loop') and 'blinkL' in out:

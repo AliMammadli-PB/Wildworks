@@ -82,6 +82,7 @@ def sound(name, loud=1.): return ('Sound', name, '', loud, ('', '', ''))        
 def black(long=1.2): return ('Black', '', '', long, ('', '', ''))
 def around(of, loud=.35): return ('Around', of, '', loud, ('', '', ''))                # what is heard all the while: a sound under /Game that runs round; '' ends it
 def choose(a, b): return ('Choose', '', '', 0, tuple(f'{x}|{y}' for x, y in zip(a, b)))
+CALLS = radio(R, 'Sahil dörd, oyan görək, çox yatırsan! Çay qoy, gəlirəm!', 'Coast Four, wake up, you sleep too much! Put the tea on, I am coming!', 'Sahil dört, uyan bakalım, çok uyuyorsun! Çay koy, geliyorum!')   # in the opening, and once more on the real night
 CALL = ('Cavidan, eşidirsən məni?', 'Javidan, can you hear me?', 'Cavidan, beni duyuyor musun?')
 LISTEN = press('Knock', 10, 'İki dəfə döy', 'Knock twice', 'İki kez vur')
 def night(n, *more): return [shot(f'H05b_d{n}', f'H05b, divarda {n} cızıq', 1.5), title(1.4, f'{n}-{dict(zip(range(1, 9), ("ci", "ci", "cü", "cü", "ci", "cı", "ci", "ci")))[n]} gün   23:16', f'Day {n}   23:16', f'{n}. gün   23:16'),
@@ -97,11 +98,11 @@ SCENES = {
   line(A, 'Bu, Nigardı, mənim sevgilim.', 'This is Nigar, my love.', 'Bu, Nigar, benim sevgilim.'),
   act('Ask', 'Ask_Loop', 1.64), line(N, 'Çayın soyuyub. Təzəsini qoyaram.', 'Your tea has gone cold. I will pour a fresh one.', 'Çayın soğumuş. Tazesini koyayım.'),
   press('Take', 8, 'Stəkanı ver', 'Hand Nigar the glass', 'Bardağı ver'), act('Give', 'After_Loop', 13.04), sound('Signal_glass', .6), cap('(qaşıq stəkanın kənarına bir dəfə dəyir)', '(the spoon taps the rim of the glass once)', '(kaşık bardağın kenarına bir kez değiyor)'), act('', '', 5.9),   # she hands him the glass, her fingers on his; the radio calls when she lets go
-  radio(R, 'Sahil dörd, oyan görək, çox yatırsan! Çay qoy, gəlirəm!', 'Coast Four, wake up, you sleep too much! Put the tea on, I am coming!', 'Sahil dört, uyan bakalım, çok uyuyorsun! Çay koy, geliyorum!'),
-  press('Take', 8, 'Cavidana cavab ver', 'Answer Javidan', 'Cavidan\'a cevap ver'), line(A, 'Yatmıram, Cavidan. Növbədəyəm.', 'I am not asleep, Javidan. I am on watch.', 'Uyumuyorum Cavidan. Nöbetteyim.'),
-  line(A, 'Bu da Cavidandı, dostum. Zarafatsız danışa bilmir.', 'And that is Javidan, my friend. He cannot speak without a joke.', 'Bu da Cavidan, arkadaşım. Şakasız konuşamaz.'),
-  sound('Signal_door', .8), cap('(qapı döyülür: ikisi tez, biri gec)', '(a knock at the door: two quick, one late)', '(kapı çalınıyor: ikisi çabuk, biri geç)'), press('Take', 8, 'Qapını aç', 'Open the door', 'Kapıyı aç'),
-  shot('H02', 'Qapıda Cavidan: yun papaq, yağışdan islanıb, gülür. Arxasında qaranlıq və yağış.', 4), wait(1.5),
+  shot('H01b', 'Qapı açılıb, Nigar içəridədir: narıncı şərf, yağışdan islanmış saç. Əlində çaynik, Əliyə baxıb gülümsəyir. Çaydan buğ QALXMIR.', 5), act('s2/Call', 'Wait_Loop', 1.2), CALLS, on(6.4),
+  press('Take', 8, 'Cavidana cavab ver', 'Answer Javidan', 'Cavidan\'a cevap ver'), act('s2/Answer', 'Door_Loop', .45), line(A, 'Yatmıram, Cavidan. Növbədəyəm.', 'I am not asleep, Javidan. I am on watch.', 'Uyumuyorum Cavidan. Nöbetteyim.'),
+  on(13.95), line(A, 'Bu da Cavidandı, dostum. Zarafatsız danışa bilmir.', 'And that is Javidan, my friend. He cannot speak without a joke.', 'Bu da Cavidan, arkadaşım. Şakasız konuşamaz.'),
+  on(17.9), sound('Signal_door', .8), cap('(qapı döyülür: ikisi tez, biri gec)', '(a knock at the door: two quick, one late)', '(kapı çalınıyor: ikisi çabuk, biri geç)'), on(24.1), press('Take', 8, 'Qapını aç', 'Open the door', 'Kapıyı aç'),
+  shot('H02', 'Qapıda Cavidan: yun papaq, yağışdan islanıb, gülür. Arxasında qaranlıq və yağış.', 4), act('s2/Comes', 'Here_Loop'), wait(1.5), on(37.6),   # he takes his cap off and lays it by the radio
   black(.6), sound('Signal_relay', .9), around(''), cap('(işıq, radio və divar saatı birdən sönür)', '(the light, the radio and the wall clock go out at once)', '(ışık, telsiz ve duvar saati birden sönüyor)'),
   shot('H03', 'Eyni otaq, qaranlıqda: yalnız radionun yaşıl lampası yanır, Cavidanla Nigarın siluetləri. Küncdə kiçik odun generatoru, qapağı açıqdır.', 4),
   line(R, 'Radio susdu, Əli. Kimsə çağırsa, neyləyəcəksən? Tez ol, odun generatorunu qoş, brat!', 'The radio went silent, Ali. What if somebody calls? Quick, start the wood generator, brother!', 'Telsiz sustu, Ali. Biri çağırırsa ne yapacaksın? Çabuk ol, odun jeneratörünü çalıştır, kardeş!'),
@@ -177,21 +178,20 @@ SCENES = {
   line(R, 'Əli, əlini çək.', 'Ali, take your hand away.', 'Ali, elini çek.'), on(25.), line(A, 'Çəksəm, yenə sönəcək.', 'If I do, it will go dark again.', 'Çekersem yine sönecek.'), wait(1.5), on(29.6), line(R, 'Çək.', 'Let go.', 'Çek.'),
   press('Letgo', 0, 'Əlini çək', 'Let go', 'Elini çek'), act('s23/Open'), wait(5), title(3, '23:17', '23:17', '23:17'), on(44.),
   shot('H24b', 'Mayakın işığı gecə dənizini süpürüb uzaq sahildəki kiçik pəncərəyə düşür. Pəncərədə bir kölgə ovcunu şüşəyə qoyub.', 6), wait(3), black(2),
-  around('Audio/rain_heavy', .35), shot('H25a', 'Sahil 4, gerçək gecə, fırtına. Eyni masa, üç stəkandan BUĞ QALXIR (oyunda ilk dəfə). Əli tək, radio masada, yanında kağız: “Tez qayıdıram. Çayı soyutma. 28!”', 5), cap('(kağız: “Tez qayıdıram. Çayı soyutma. 28!”)', '(the note: “Back soon. Keep the tea warm. 28!”)', '(kâğıt: “Çabuk dönerim. Çayı soğutma. 28!”)'),
-  radio(R, 'Çay qoy, gəlirəm!', 'Put the tea on, I am coming!', 'Çay koy, geliyorum!'),
-  shot('H25b', 'Açıq növbə dəftəri yaxından, əl yazısı, üç sətir: “Cavidan: batırıq. Zarafat. Radionu 1 dəqiqə söndürdüm.”', 4),
-  read(4, 'Three times in the log: “Cavidan: we are sinking. A joke. Switched the radio off for a minute.”', 'Defterde üç kez: “Cavidan: batıyoruz. Şaka. Telsizi 1 dakika kapattım.”'),
+  around('Audio/rain_heavy', .35), shot('H25a', 'Sahil 4, gerçək gecə, fırtına. Eyni masa, üç stəkandan BUĞ QALXIR (oyunda ilk dəfə). Əli tək, radio masada, yanında kağız: “Tez qayıdıram. Çayı soyutma. 28!”', 5), act('s25/Tea', 'Tea_Loop', 1.2), CALLS, cap('(kağız: “Tez qayıdıram. Çayı soyutma. 28!”)', '(the note: “Back soon. Keep the tea warm. 28!”)', '(kâğıt: “Çabuk dönerim. Çayı soğutma. 28!”)'),
+  on(11.5), radio(R, 'Çay qoy, gəlirəm!', 'Put the tea on, I am coming!', 'Çay koy, geliyorum!'), on(15.5),
+  shot('H25b', 'Açıq növbə dəftəri yaxından, əl yazısı, üç sətir: “Cavidan: batırıq. Zarafat. Radionu 1 dəqiqə söndürdüm.”', 4), act('s25/Notes', 'Notes_Loop', .6), read(4, 'Three times in the log: “Cavidan: we are sinking. A joke. Switched the radio off for a minute.”', 'Defterde üç kez: “Cavidan: batıyoruz. Şaka. Telsizi 1 dakika kapattım.”'),
   shot('H25c', 'Fırtınada kiçik qayıqda Cavidan və Nigar, ayaqlarının altında su. Cavidan öz narıncı jiletini Nigara geyindirib kəmərini sıxır, gülümsəyir. Bortda turbin nişanı.', 6), wait(2.5),
-  shot('H25d', 'Sahil 4: rəqəmli saat 23:16, radio, Əlinin üzü yan tərəfdən, gülür.', 3),
-  radio(R, 'Sahil dörd, çay qoy, batırıq!', 'Coast Four, put the tea on, we are sinking!', 'Sahil dört, çay koy, batıyoruz!'), line(A, 'Cavidan, efiri zibilləmə.', 'Javidan, do not litter the air.', 'Cavidan, telsizi meşgul etme.'),
-  press('Take', 15, 'Radionu söndür', 'Switch the radio off', 'Telsizi kapat'), sound('Signal_relay'), black(1),
+  shot('H25d', 'Sahil 4: rəqəmli saat 23:16, radio, Əlinin üzü yan tərəfdən, gülür.', 3), act('s25/Laughs', 'Off_Loop'), on(20.7),
+  radio(R, 'Sahil dörd, çay qoy, batırıq!', 'Coast Four, put the tea on, we are sinking!', 'Sahil dört, çay koy, batıyoruz!'), on(24.5), line(A, 'Cavidan, efiri zibilləmə.', 'Javidan, do not litter the air.', 'Cavidan, telsizi meşgul etme.'),
+  on(27.9), press('Take', 15, 'Radionu söndür', 'Switch the radio off', 'Telsizi kapat'), act('s25/Off'), sound('Signal_relay'), wait(.5), on(34.9), black(1),
   shot('H25e', 'Qayıqda: radionun şkalası sönüb, Nigar əlini ona uzadıb, ağzı açıq. Cavidan ona gülümsəyib fənəri götürür. Dalğa.', 5), wait(2.5),
-  around('Audio/rain_roof', .3), shot('H25f', 'Sahil 4: üstü örtülü üç stəkan, buğ yoxdur. Tort üçün boş yer. Saat 23:56.', 4), press('Knock', 6, 'İki dəfə döy', 'Knock twice', 'İki kez vur'), wait(6),
-  cap('(sükut. Heç nə)', '(silence. Nothing)', '(sessizlik. Hiçbir şey)'), title(2.4, 'Qırx dəqiqə sonra', 'Forty minutes later', 'Kırk dakika sonra'), cap('(uzaqda bir işıq: ikisi tez, biri gec)', '(far off a light: two quick, one late)', '(uzakta bir ışık: ikisi çabuk, biri geç)'),
-  shot('H25g', 'Kağızın arxası yaxından: “Cavidanın qayığındayam. Tort sürprizdir.” Döşəmədə sınmış stəkan.', 4), read(3, '“I am on Cavidan\'s boat. The cake is a surprise.”', '“Cavidan\'ın teknesindeyim. Pasta sürpriz.”'),
+  around('Audio/rain_roof', .3), shot('H25f', 'Sahil 4: üstü örtülü üç stəkan, buğ yoxdur. Tort üçün boş yer. Saat 23:56.', 4), act('s25/Last'), on(38.4), act('s25/Cover', 'Table_Loop'), on(43.85), press('Knock', 6, 'İki dəfə döy', 'Knock twice', 'İki kez vur'), act('s25/Silent'), wait(6),   # no third knock comes, and no other sound
+  cap('(sükut. Heç nə)', '(silence. Nothing)', '(sessizlik. Hiçbir şey)'), on(57.5), black(.6), title(2.4, 'Qırx dəqiqə sonra', 'Forty minutes later', 'Kırk dakika sonra'), shot('H25f', 'Sahil 4: üstü örtülü üç stəkan, buğ yoxdur. Tort üçün boş yer. Saat 23:56.', 4), act('s25/Wakes'), on(67.8), act('s25/Far'), on(70.6), cap('(uzaqda bir işıq: ikisi tez, biri gec)', '(far off a light: two quick, one late)', '(uzakta bir ışık: ikisi çabuk, biri geç)'), on(76.85),
+  shot('H25g', 'Kağızın arxası yaxından: “Cavidanın qayığındayam. Tort sürprizdir.” Döşəmədə sınmış stəkan.', 4), act('s25/Back'), on(80.), read(3, '“I am on Cavidan\'s boat. The cake is a surprise.”', '“Cavidan\'ın teknesindeyim. Pasta sürpriz.”'), on(84.7), act('s25/Runs'), on(90.1), black(.6),
   around('Audio/rain_heavy', .4), shot('H25h', 'Gecə dənizi, fırtına: Əli kiçik qayıqdan əyilib suda jiletli Nigarın əlindən tutur. Uzaqda bir fənər sönür.', 6), cap('(ikisi tez... üçüncü gəlmir)', '(two quick... the third does not come)', '(ikisi çabuk... üçüncü gelmiyor)'), wait(2.5),
   around('Genesis/Wind', .14), shot('H25i', 'Səhər, sakit dəniz: suyun üstündə yalnız yun papaq və yaş hədiyyə qutusu üzür.', 5), wait(3), black(1.5),
-  shot('H26', 'Mayakın içi: Cavidan qapının sürgüsündə, qapının arxasından ağ işıq gəlir.', 4), line(A, 'Mən səni eşitmişdim.', 'I had heard you.', 'Ben seni duymuştum.'), line(R, 'Bilirəm.', 'I know.', 'Biliyorum.'), wait(3),
+  shot('H26', 'Mayakın içi: Cavidan qapının sürgüsündə, qapının arxasından ağ işıq gəlir.', 4), act('s26/Door_White', '', 1.4), line(A, 'Mən səni eşitmişdim.', 'I had heard you.', 'Ben seni duymuştum.'), on(5.), line(R, 'Bilirəm.', 'I know.', 'Biliyorum.'), wait(3), on(20.3),
   # What he sees now: each time the island first, then the white room, in the same frame. No new word is spoken; what is written on a sheet is read out below for those who play in another language.
   shot('H26p_1', 'Ağ quş dəstəsi, çatlayan təyyarə şüşəsi', 2.5), shot('H26p_2', 'Ağ köpük quşlar kimi qalxır, dalğa Əlinin qayığını aşırır', 5), sound('Signal_hit', .5),
   shot('H26q_1', 'Sahilə gələn dalğa', 2), shot('H26q_2', 'Üz maskasında nəfəs: buğlanır, açılır', 5),
@@ -211,8 +211,8 @@ SCENES = {
   shot('H26n_1', 'Taxtanı iki dəfə döyən barmaq', 3), shot('H26n_2', 'Saat 23:16: çarpayının dəmirini döyən barmaq, qaşıq stəkana dəyir', 7), sound('Signal_knock', .6), wait(.34), sound('Signal_knock', .6), wait(2.2), sound('Signal_glass', .8),
   shot('H26r_1', 'Əlində radio, Cavidanın gündüz söhbətləri', 2), shot('H26r_2', 'Çarpayının yanında kiçik lent oxuducusu, üstündə “Cavidan, köhnə çağırışlar”; Nigarın barmağı düyməni basır', 3), sound('Signal_relay', .5), read(3, '(the label: “Javidan, old calls”)', '(etiket: “Cavidan, eski çağrılar”)'),
   shot('H26o_1', 'Ocağın o üzündə oturan Cavidan', 2.5), shot('H26o_2', 'Çarpayının o üzündə boş stul: papaq, açılmış qutu, üç stəkan', 8),
-  wait(1), shot('H26', 'Mayakın içi: Cavidan qapının sürgüsündə, qapının arxasından ağ işıq gəlir.', 4),
-  wait(2), black(1.5),
+  wait(1), shot('H26', 'Mayakın içi: Cavidan qapının sürgüsündə, qapının arxasından ağ işıq gəlir.', 4), act('s26/White_Calm'),
+  wait(2), on(29.), black(1.5),
  ],
  'secim': [
   around('Genesis/Fire', .3), shot('H27', 'Gecə sahili: ocaq, yanında Cavidan oturub stəkan tutur, yanı boşdur. Sağda kiçik qayıq. Arxada yanan mayak. Dənizin o üzündə bir işıqlı pəncərə.', 6),

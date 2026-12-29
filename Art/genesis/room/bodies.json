@@ -1,4 +1,36 @@
 {
+ "EliFace": {
+  "blinkL": {},
+  "blinkR": {},
+  "browDownL": {},
+  "browDownR": {},
+  "browIn": {},
+  "browUpL": {},
+  "browUpR": {},
+  "cheekL": {},
+  "cheekR": {},
+  "ee": {},
+  "frownL": {},
+  "frownR": {},
+  "jaw": {},
+  "lookD": {},
+  "lookL": {},
+  "lookR": {},
+  "lookU": {},
+  "lowerL": {},
+  "lowerR": {},
+  "oh": {},
+  "press": {},
+  "smileL": {},
+  "smileR": {},
+  "squintL": {},
+  "squintR": {},
+  "stretch": {},
+  "upperL": {},
+  "upperR": {},
+  "wideL": {},
+  "wideR": {}
+ },
  "EliHere": {
   "EliJacket_fold0": {
    "part": "EliJacket",
@@ -18,19 +50,35 @@
   "qabaqR": {}
  },
  "EliShade": {},
- "NigarHere": {
-  "Nigar_fold0": {
-   "part": "Nigar",
+ "EliSick": {
+  "EliXesteBeden_fold0": {
+   "part": "EliXesteBeden",
    "mods": {
-    "dirsekL+": 0.012099825777113438,
-    "dirsekL-": -0.012099825777113438
+    "dirsekL+": 0.01565590873360634,
+    "dirsekL-": -0.01565590873360634
    }
   },
-  "Nigar_fold1": {
-   "part": "Nigar",
+  "EliXesteBeden_fold1": {
+   "part": "EliXesteBeden",
    "mods": {
-    "dirsekR+": 0.012099976651370525,
-    "dirsekR-": -0.012099976651370525
+    "dirsekR+": 0.01565619744360447,
+    "dirsekR-": -0.01565619744360447
+   }
+  }
+ },
+ "IlkinHere": {
+  "IlkinXalat_fold0": {
+   "part": "IlkinXalat",
+   "mods": {
+    "dirsekL+": 0.011028125882148743,
+    "dirsekL-": -0.011028125882148743
+   }
+  },
+  "IlkinXalat_fold1": {
+   "part": "IlkinXalat",
+   "mods": {
+    "dirsekR+": 0.010720324702560902,
+    "dirsekR-": -0.010720324702560902
    }
   },
   "blinkL": {},
@@ -42,6 +90,53 @@
   "browUpR": {},
   "cheekL": {},
   "cheekR": {},
+  "ee": {},
+  "frownL": {},
+  "frownR": {},
+  "jaw": {},
+  "lookD": {},
+  "lookL": {},
+  "lookR": {},
+  "lookU": {},
+  "lowerL": {},
+  "lowerR": {},
+  "oh": {},
+  "press": {},
+  "smileL": {},
+  "smileR": {},
+  "squintL": {},
+  "squintR": {},
+  "stretch": {},
+  "upperL": {},
+  "upperR": {},
+  "wideL": {},
+  "wideR": {}
+ },
+ "NigarHere": {
+  "Nigar_fold0": {
+   "part": "Nigar",
+   "mods": {
+    "dirsekL+": 0.01209999993443489,
+    "dirsekL-": -0.01209999993443489
+   }
+  },
+  "Nigar_fold1": {
+   "part": "Nigar",
+   "mods": {
+    "dirsekR+": 0.012099890038371086,
+    "dirsekR-": -0.012099890038371086
+   }
+  },
+  "blinkL": {},
+  "blinkR": {},
+  "browDownL": {},
+  "browDownR": {},
+  "browIn": {},
+  "browUpL": {},
+  "browUpR": {},
+  "cheekL": {},
+  "cheekR": {},
+  "dart": {},
   "ee": {},
   "frownL": {},
   "frownR": {},
@@ -99,5 +194,7 @@
   "upperR": {},
   "wideL": {},
   "wideR": {}
- }
+ },
+ "RaufNape": {},
+ "RaufWet": {}
 }

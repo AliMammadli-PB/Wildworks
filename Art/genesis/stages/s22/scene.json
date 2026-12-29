@@ -3,7 +3,9 @@
   "EliHere",
   "EliShade",
   "RaufHere",
-  "RaufHair"
+  "RaufHair",
+  "RaufNape",
+  "RaufWet"
  ],
  "acts": {
   "Come": {

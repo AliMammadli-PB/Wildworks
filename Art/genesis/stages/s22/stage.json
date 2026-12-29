@@ -1,9 +1,9 @@
 {"ev": -5.6,
 "white": 3700,
-"lens": 81.2,
+"lens": 72.08,
 "clock": 0,
 "night": false,
-"worn": [["EliShade", "EliHere", ["Come", "Panel_Loop"]], ["RaufHair", "RaufHere", ["Come", "Panel_Loop"]]],
+"worn": [["EliShade", "EliHere", ["Come", "Panel_Loop"]], ["RaufHair", "RaufHere", ["Come", "Panel_Loop"]], ["RaufNape", "RaufHere", ["Come", "Panel_Loop"]], ["RaufWet", "RaufHere", ["Come", "Panel_Loop"]]],
 "puts": [
   ["GX_s22_Apart", 0.0, 0.0, 0.0, 0],
   ["GX_s22_Sheet0", 0.0, 0.0, 0.0, 0],
@@ -16,7 +16,8 @@
 "lights": [
   {"name": "Dial", "pos": [-0.42, 2.12, 1.62], "to": null, "watt": 1.61, "kelvin": 0, "size": 0.05, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.309, 0.032]},
   {"name": "back", "pos": [1.355, -2.3469, 2.05], "to": null, "watt": 40.873, "kelvin": 0, "size": 0.07, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.347, 0.061]},
-  {"name": "door", "pos": [-2.3469, 1.355, 2.2], "to": null, "watt": 42.917, "kelvin": 0, "size": 0.07, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.347, 0.061]},
-  {"name": "hang", "pos": [-0.2, 1.2, 2.215], "to": null, "watt": 132.837, "kelvin": 0, "size": 0.035, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.385, 0.096]},
+  {"name": "door", "pos": [-2.3469, 1.355, 2.2], "to": null, "watt": 104.533, "kelvin": 0, "size": 0.07, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.347, 0.061]},
+  {"name": "hang", "pos": [-0.2, 1.2, 2.215], "to": null, "watt": 166.047, "kelvin": 0, "size": 0.035, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.385, 0.096]},
   {"name": "wall", "pos": [-1.982, -1.8482, 2.16], "to": null, "watt": 47.004, "kelvin": 0, "size": 0.07, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.347, 0.061]},
+  {"name": "k\u00f6m\u0259k_k\u0259nar", "pos": [2.007, 1.6841, 1.95], "to": [-0.899, 0.206, -0.387], "watt": 1.428, "kelvin": 0, "size": 0.34, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [0.955, 0.924, 1.0], "whom": "Rauf"},
   {"name": "k\u00f6m\u0259k_\u00fcz", "pos": [0.35, 0.15, 1.95], "to": [0.504, 0.84, -0.203], "watt": 3.2, "kelvin": 0, "size": 0.7, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.495, 0.221], "whom": "Rauf"}]}

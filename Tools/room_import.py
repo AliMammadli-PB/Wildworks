@@ -8,8 +8,8 @@ import json, struct, sys
 import unreal as u
 from pathlib import Path
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/room', '/Game/Genesis/Room'
-BODIES = ('NigarHere', 'EliHere', 'EliShade', 'RaufHere', 'RaufCap', 'RaufHair', 'RaufNape', 'RaufWet', 'RaufVest', 'IlkinHere', 'EliSick', 'RoomProps', 'Props')
-GLASS, WET, OWN = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water'), ('Tea', 'Stream'), {'Night': 'night', 'Rain': 'rain', 'Frost': 'frost', 'Line': 'line'}
+BODIES = ('NigarHere', 'EliHere', 'EliShade', 'EliFace', 'RaufHere', 'RaufCap', 'RaufHair', 'RaufNape', 'RaufWet', 'RaufVest', 'IlkinHere', 'EliSick', 'RoomProps', 'Props')
+GLASS, WET, OWN = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water'), ('Tea', 'Stream'), {'Night': 'night', 'Rain': 'rain', 'Frost': 'frost', 'Line': 'line', 'Steam': 'steam', 'Veil': 'veil'}
 LIGHT = 100.   # what shines with 1 in Blender shines with 100 candela a square metre here, as the lamps of GenesisRoom.cpp do
 lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
 reg, sms = u.AssetRegistryHelpers.get_asset_registry(), u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
@@ -102,9 +102,23 @@ def line(name):   # the line on the old screen: twice in three hands' breadth a 
     m, new, pin = fresh(name); pin(new('Constant3Vector', -400, -250, constant=u.LinearColor(.004, .012, .006, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 450, r=.12), '', P.MP_ROUGHNESS)
     c = custom(new, -900, 0, 'float t = frac(UV.x * 3 + T * .9), y = 1 - UV.y; float beat = .34 * max(0, 1 - abs(t - .5) / .035) - .16 * max(0, 1 - abs(t - .58) / .035) + .05 * max(0, 1 - abs(t - .3) / .07); float is = pow(max(0, 1 - abs(y - .5 - beat) / .03), 1.5); return is.xxx;', UV=new('TextureCoordinate', -1300, 0), T=new('Time', -1300, 200))
     shines(new, pin, c); return done(m)
+def bright(name, code):   # light in the air and no body: it is added to what stands behind. Light and Glow as with all that shines
+    m, new, pin = fresh(name); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', u.BlendMode.BLEND_ADDITIVE); m.set_editor_property('two_sided', True)
+    shines(new, pin, custom(new, -1100, -700, code, UV=new('TextureCoordinate', -1500, -700), T=new('Time', -1500, -500))); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); return done(m)
+STEAM = '''float h = 1 - UV.y, x = UV.x - .5, s = 0;
+for (int i = 0; i < 4; i++)
+{
+    float p = i * 2.4 + 1.3, w = smoothstep(0, .7, h);
+    float mid = (i - 1.5) * .045 + w * (.085 * sin(h * 6.5 - T * 1.25 + p) + .045 * sin(h * 15 - T * 2.3 + p * 2.7) + .02 * sin(h * 33 - T * 3.7 + p * 5));
+    float wide = lerp(.022, .105, pow(h, .8)) * (1 + .35 * sin(h * 9 - T * 1.7 + p * 3.1));
+    float d = (x - mid) / wide;
+    s += exp(-d * d) * (.55 + .45 * sin(h * 12 - T * 2.6 + p * 1.9)) * (.55 + .45 * sin(h * 5 - T * .9 + p));
+}
+s *= smoothstep(0, .05, h) * pow(saturate(1 - h), 1.4) * smoothstep(.5, .38, abs(x)) * .8;
+return s.xxx;'''   # four threads of warm air over a glass, thinner and wider the higher they come
 mothers = {}
 def mother(k):
-    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.9, .95, .95), .05, .04), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
+    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.9, .95, .95), .05, .04), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
     return mothers[k]
 
 def read(f):   # which pictures each slot has: the importer names them after themselves, so the file is asked
@@ -125,8 +139,8 @@ def dress(short, slots, info, pics):   # an instance for every slot
         lib.set_material_instance_parent(x, mother(kin))
         if kin in ('solid', 'hair', 'strand', 'night', 'line'):
             if kin not in ('night', 'line'): lib.set_material_instance_vector_parameter_value(x, 'Tint', u.LinearColor(*i['tint'][:3], 1))
-            if kin in ('solid', 'night', 'line'): lib.set_material_instance_vector_parameter_value(x, 'Light', u.LinearColor(*i['light'], 1)); lib.set_material_instance_scalar_parameter_value(x, 'Glow', i['glow'])
-            for k in dict(hair=('Colour',), strand=('Colour',), night=('Shines',), line=()).get(kin, ('Colour', 'Normals', 'Shine', 'Shines')):
+            if kin in ('solid', 'night', 'line', 'steam', 'veil'): lib.set_material_instance_vector_parameter_value(x, 'Light', u.LinearColor(*i['light'], 1)); lib.set_material_instance_scalar_parameter_value(x, 'Glow', i['glow'])
+            for k in dict(hair=('Colour',), strand=('Colour',), night=('Shines',), line=(), steam=(), veil=()).get(kin, ('Colour', 'Normals', 'Shine', 'Shines')):
                 if not i[k]: continue
                 p = pics.get(i[k]) or next((a for q, a in sorted(pics.items()) if i[k] in q), None); assert p, f'{i[k]} not among {sorted(pics)}'
                 p.set_editor_property('srgb', k in ('Colour', 'Shines')); p.set_editor_property('compression_settings', dict(Colour=u.TextureCompressionSettings.TC_DEFAULT, Shines=u.TextureCompressionSettings.TC_BC7 if kin == 'night' else u.TextureCompressionSettings.TC_DEFAULT, Normals=u.TextureCompressionSettings.TC_NORMALMAP, Shine=u.TextureCompressionSettings.TC_MASKS)[k])

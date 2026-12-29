@@ -32,3 +32,4 @@ Art/genesis/room/GX_RoomKettle.glb -filter -diff -merge -text
 Art/genesis/room/GX_RoomDoor.glb -filter -diff -merge -text
 Art/genesis/found/GX_HandRadio.glb -filter -diff -merge -text
 Art/genesis/found/GX_RadioDigit*.glb -filter -diff -merge -text
+Art/film/cut/Still_H25b.jpg -filter -diff -merge -text

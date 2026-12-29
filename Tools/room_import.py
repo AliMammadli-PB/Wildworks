@@ -9,7 +9,7 @@ import unreal as u
 from pathlib import Path
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/room', '/Game/Genesis/Room'
 BODIES = ('NigarHere', 'EliHere', 'EliShade', 'EliFace', 'RaufHere', 'RaufCap', 'RaufHair', 'RaufNape', 'RaufWet', 'RaufVest', 'IlkinHere', 'EliSick', 'RoomProps', 'Props')
-GLASS, WET, OWN = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water'), ('Tea', 'Stream'), {'Night': 'night', 'Rain': 'rain', 'Frost': 'frost', 'Line': 'line', 'Steam': 'steam', 'Veil': 'veil'}
+GLASS, WET, OWN = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water'), ('Tea', 'Stream'), {'Night': 'night', 'Rain': 'rain', 'Frost': 'frost', 'Line': 'line', 'Steam': 'steam', 'Veil': 'veil', 'Beam': 'beam', 'Layer': 'layer'}
 LIGHT = 100.   # what shines with 1 in Blender shines with 100 candela a square metre here, as the lamps of GenesisRoom.cpp do
 lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
 reg, sms = u.AssetRegistryHelpers.get_asset_registry(), u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
@@ -102,9 +102,13 @@ def line(name):   # the line on the old screen: twice in three hands' breadth a 
     m, new, pin = fresh(name); pin(new('Constant3Vector', -400, -250, constant=u.LinearColor(.004, .012, .006, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 450, r=.12), '', P.MP_ROUGHNESS)
     c = custom(new, -900, 0, 'float t = frac(UV.x * 3 + T * .9), y = 1 - UV.y; float beat = .34 * max(0, 1 - abs(t - .5) / .035) - .16 * max(0, 1 - abs(t - .58) / .035) + .05 * max(0, 1 - abs(t - .3) / .07); float is = pow(max(0, 1 - abs(y - .5 - beat) / .03), 1.5); return is.xxx;', UV=new('TextureCoordinate', -1300, 0), T=new('Time', -1300, 200))
     shines(new, pin, c); return done(m)
-def bright(name, code):   # light in the air and no body: it is added to what stands behind. Light and Glow as with all that shines
+def bright(name, code, **more):   # light in the air and no body: it is added to what stands behind. Light and Glow as with all that shines
     m, new, pin = fresh(name); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', u.BlendMode.BLEND_ADDITIVE); m.set_editor_property('two_sided', True)
-    shines(new, pin, custom(new, -1100, -700, code, UV=new('TextureCoordinate', -1500, -700), T=new('Time', -1500, -500))); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); return done(m)
+    shines(new, pin, custom(new, -1100, -700, code, UV=new('TextureCoordinate', -1500, -700), T=new('Time', -1500, -500), **{n: new(e, -1500, -300 + 150 * i) for i, (n, e) in enumerate(more.items())})); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); return done(m)
+def layer(name):   # a picture of light laid on glass: what is black in it is not there
+    m, new, pin = fresh(name); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_UNLIT); m.set_editor_property('blend_mode', u.BlendMode.BLEND_ADDITIVE); m.set_editor_property('two_sided', True)
+    shines(new, pin, new('TextureSampleParameter2D', -1100, -700, parameter_name='Shines', texture=u.load_asset(PLAIN['Shines']), sampler_type=S.SAMPLERTYPE_COLOR)); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); return done(m)
+BEAM = 'return (pow(saturate(abs(dot(N, V))) + 1e-4, .45) * pow(saturate(UV.y) + 1e-4, 1.5) * .85).xxx;'   # a lighthouse's: shells one in the other, thin where one looks along them, weaker the farther (the film's own numbers, sehne-23)
 STEAM = '''float h = 1 - UV.y, x = UV.x - .5, s = 0;
 for (int i = 0; i < 4; i++)
 {
@@ -118,7 +122,7 @@ s *= smoothstep(0, .05, h) * pow(saturate(1 - h), 1.4) * smoothstep(.5, .38, abs
 return s.xxx;'''   # four threads of warm air over a glass, thinner and wider the higher they come
 mothers = {}
 def mother(k):
-    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
+    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), beam=lambda: bright('M_RoomBeam', BEAM, N='VertexNormalWS', V='CameraVectorWS'), layer=lambda: layer('M_RoomLayer'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
     return mothers[k]
 
 def read(f):   # which pictures each slot has: the importer names them after themselves, so the file is asked
@@ -137,13 +141,13 @@ def dress(short, slots, info, pics):   # an instance for every slot
         i, plain = info[key], key.split('_')[-1]; kin = OWN[plain] if plain in OWN else 'glass' if plain in GLASS else 'wet' if plain in WET else 'strand' if plain == 'Tel' else 'hair' if i['cut'] else 'solid'
         at = f'{DEST}/Skins'; name = f'MI_{short}_{key}'; x = u.load_asset(f'{at}/{name}') if eal.does_asset_exist(f'{at}/{name}') else tools.create_asset(name, at, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
         lib.set_material_instance_parent(x, mother(kin))
-        if kin in ('solid', 'hair', 'strand', 'night', 'line'):
-            if kin not in ('night', 'line'): lib.set_material_instance_vector_parameter_value(x, 'Tint', u.LinearColor(*i['tint'][:3], 1))
-            if kin in ('solid', 'night', 'line', 'steam', 'veil'): lib.set_material_instance_vector_parameter_value(x, 'Light', u.LinearColor(*i['light'], 1)); lib.set_material_instance_scalar_parameter_value(x, 'Glow', i['glow'])
-            for k in dict(hair=('Colour',), strand=('Colour',), night=('Shines',), line=(), steam=(), veil=()).get(kin, ('Colour', 'Normals', 'Shine', 'Shines')):
+        if kin in ('solid', 'hair', 'strand', 'night', 'line', 'steam', 'veil', 'beam', 'layer'):
+            if kin in ('solid', 'hair', 'strand'): lib.set_material_instance_vector_parameter_value(x, 'Tint', u.LinearColor(*i['tint'][:3], 1))
+            if kin not in ('hair', 'strand'): lib.set_material_instance_vector_parameter_value(x, 'Light', u.LinearColor(*i['light'], 1)); lib.set_material_instance_scalar_parameter_value(x, 'Glow', i['glow'])
+            for k in dict(hair=('Colour',), strand=('Colour',), night=('Shines',), line=(), steam=(), veil=(), beam=(), layer=('Shines',)).get(kin, ('Colour', 'Normals', 'Shine', 'Shines')):
                 if not i[k]: continue
                 p = pics.get(i[k]) or next((a for q, a in sorted(pics.items()) if i[k] in q), None); assert p, f'{i[k]} not among {sorted(pics)}'
-                p.set_editor_property('srgb', k in ('Colour', 'Shines')); p.set_editor_property('compression_settings', dict(Colour=u.TextureCompressionSettings.TC_DEFAULT, Shines=u.TextureCompressionSettings.TC_BC7 if kin == 'night' else u.TextureCompressionSettings.TC_DEFAULT, Normals=u.TextureCompressionSettings.TC_NORMALMAP, Shine=u.TextureCompressionSettings.TC_MASKS)[k])
+                p.set_editor_property('srgb', k in ('Colour', 'Shines')); p.set_editor_property('compression_settings', dict(Colour=u.TextureCompressionSettings.TC_DEFAULT, Shines=u.TextureCompressionSettings.TC_BC7 if kin in ('night', 'layer') else u.TextureCompressionSettings.TC_DEFAULT, Normals=u.TextureCompressionSettings.TC_NORMALMAP, Shine=u.TextureCompressionSettings.TC_MASKS)[k])
                 if k == 'Normals': p.set_editor_property('flip_green_channel', True)   # glTF has them for OpenGL
                 if kin == 'hair': p.set_editor_property('do_scale_mips_for_alpha_coverage', True); p.set_editor_property('alpha_coverage_thresholds', u.Vector4(0, 0, 0, .4))
                 p.set_editor_property('virtual_texture_streaming', False); eal.save_loaded_asset(p, False); lib.set_material_instance_texture_parameter_value(x, k, p)

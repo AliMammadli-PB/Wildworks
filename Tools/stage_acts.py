@@ -66,7 +66,7 @@ def simple(m):   # its pictures go straight into its shader: the file can hold i
         if n is None or n in all_: continue
         all_.add(n); todo += [l.from_node for i in n.inputs for l in i.links]
     return {n.type for n in all_} <= ok
-CLEAR = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water', 'Tea', 'Stream', 'Frost', 'Line', 'Steam', 'Veil')   # room_import.py has materials of its own for these
+CLEAR = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water', 'Tea', 'Stream', 'Frost', 'Line', 'Steam', 'Veil', 'Beam', 'Layer')   # room_import.py has materials of its own for these
 def kind(m):   # simple: goes as it is; clear, bulb: by a name that room_import.py knows; sheet: has to be painted onto one
     if m is None or simple(m): return 'simple'
     if base(m.name).split('_')[-1] in CLEAR: return 'clear'

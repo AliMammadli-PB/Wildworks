@@ -57,8 +57,15 @@ for m in D.materials:   # glass, as the game will have it: nearly nothing to see
     if m.name.split('.')[0].split('_')[-1] in ('Pane', 'Glass', 'KettleGlass', 'Frost') and m.node_tree:
         t = m.node_tree; t.nodes.clear(); o, a, b, c, f = (t.nodes.new(f'ShaderNode{k}') for k in ('OutputMaterial', 'MixShader', 'BsdfTransparent', 'BsdfGlossy', 'Fresnel')); c.inputs['Roughness'].default_value = .03; t.links.new(f.outputs[0], a.inputs[0]); t.links.new(b.outputs[0], a.inputs[1]); t.links.new(c.outputs[0], a.inputs[2]); t.links.new(a.outputs[0], o.inputs[0])
 for m in D.materials:   # steam: only light in the air
-    if m.name.split('.')[0].endswith('_Steam') and m.node_tree:
+    if m.name.split('.')[0].endswith(('_Steam', '_Beam', '_Veil', '_Layer')) and m.node_tree:
         t = m.node_tree; o, p, a, e = t.nodes['Material Output'], next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'), t.nodes.new('ShaderNodeAddShader'), t.nodes.new('ShaderNodeBsdfTransparent'); p.inputs['Alpha'].default_value = 1; l = o.inputs[0].links[0].from_socket; t.links.new(l, a.inputs[0]); t.links.new(e.outputs[0], a.inputs[1]); t.links.new(a.outputs[0], o.inputs[0]); p.inputs['Specular IOR Level'].default_value = 0
+for m in D.materials:   # the lighthouse's beam: thin at its edges, weaker the farther (BEAM in room_import.py)
+    if m.name.split('.')[0].endswith('_Beam') and m.node_tree:
+        t = m.node_tree; p = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'); f, u, x, c = (t.nodes.new(f'ShaderNode{k}') for k in ('LayerWeight', 'UVMap', 'SeparateXYZ', 'CombineColor')); f.inputs[0].default_value = .5; t.links.new(u.outputs[0], x.inputs[0])
+        def do(op, a, b): n = t.nodes.new('ShaderNodeMath'); n.operation = op; [t.links.new(v, n.inputs[i]) if hasattr(v, 'links') else setattr(n.inputs[i], 'default_value', v) for i, v in enumerate((a, b))]; return n.outputs[0]
+        y = do('MULTIPLY', do('MULTIPLY', do('POWER', do('SUBTRACT', 1., f.outputs[1]), .45), do('POWER', do('SUBTRACT', 1., x.outputs[1]), 1.5)), .85); e = p.inputs['Emission Color'].default_value[:]
+        for i in range(3): t.links.new(do('MULTIPLY', y, e[i]), c.inputs[i])
+        t.links.new(c.outputs[0], p.inputs['Emission Color'])
 glow = {}   # what shines by itself, at its brightest
 for m in D.materials:
     n = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None) if m.node_tree else None

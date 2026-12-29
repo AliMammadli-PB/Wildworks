@@ -30,6 +30,7 @@ private:
 	void Picture(const FString& Id);
 	float Speak(const TCHAR* Id,const TCHAR* Who,bool bRadio); // seconds; 0: nobody has said it yet, and it is only read
 	void Silent();
+	float FilmLeft(float Till) const;
 	void PressTick(float Dt,class APlayerController* PC);
 	bool Down(class APlayerController* PC,FName Key) const;
 	void Say(AWWHUD& H,float W,const FString& Who,const FString& Words) const;

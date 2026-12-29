@@ -65,6 +65,7 @@ def shot(name, says, long=0): return ('Shot', name, '', long, (says, '', ''))   
 LAST = ['otaq', '']                                                                # the stage and the act that go on
 def on(film):                                                                      # until the act is where this second of its film is: words and movement stay together, however long a voice is. The words before it end there
     f = Path(__file__).resolve().parents[1] / 'Art/genesis/stages' / LAST[0] / 'scene.json'; return ('Act', '', '@', round(film - (json.loads(f.read_text(encoding='utf-8'))['acts'][LAST[1]]['from'] if f.exists() else 0), 2), ('', '', ''))
+def at(film): return ('Act', '', '@film', film, ('', '', ''))                         # until the film that runs (Content/Movies/<shot>.mp4) is at this second; without the film nothing
 def act(name, then='', long=0):
     if name: LAST[:] = name.split('/') if '/' in name else ['otaq', name]
     return ('Act', name, then, long, ('', '', ''))         # what the people in the room do now, where the scene is played in its room (GenesisRoom.cpp; without it nothing): then: what goes round after it; long: the next beat waits so long, -1: until it is over; no name: they go on with what they do, only the next beat waits. A shot right before it is its picture for a game that has no room

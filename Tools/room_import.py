@@ -76,11 +76,11 @@ def drink(name):   # tea: what stands behind it, seen through as much of it as l
     way, seen, bent, behind = new('VertexNormalWS', -2100, 400), new('Transform', -1900, 400, transform_source_type=u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=u.MaterialVectorCoordTransform.TRANSFORM_VIEW), new('ComponentMask', -1700, 400, r=True, g=True, b=False, a=False), new('Multiply', -1500, 400, const_b=-.012)
     scene = new('SceneColor', -1100, 400, input_mode=u.MaterialSceneAttributeInputMode.OFFSET_FRACTION)
     for e, x, to in ((way, seen, ''), (seen, bent, ''), (bent, behind, 'A'), (behind, scene, '')): assert lib.connect_material_expressions(e, '', x, to), to
-    c = new('Custom', -600, 200, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, description='through it', code='return Scene.rgb * exp(-float3(.09, .40, 1.10) * Thick * (1 - Edge)) * 1.25;'); ins = []
+    c = new('Custom', -600, 200, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, description='through it', code='return Scene.rgb * exp(-float3(.12, .52, 1.45) * Thick * (1 - Edge)) * 1.15;'); ins = []
     for n in ('Scene', 'Edge', 'Thick'): i = u.CustomInput(); i.set_editor_property('input_name', n); ins.append(i)
     c.set_editor_property('inputs', ins)
     for e, n in ((scene, 'Scene'), (edge, 'Edge'), (thick, 'Thick')): assert lib.connect_material_expressions(e, '', c, n), n
-    pin(c, '', P.MP_EMISSIVE_COLOR); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); pin(new('Constant3Vector', -400, -250, constant=u.LinearColor(.085, .021, .003, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 450, r=.04), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 520, r=.4), '', P.MP_SPECULAR); return done(m)
+    pin(c, '', P.MP_EMISSIVE_COLOR); pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); pin(new('Constant3Vector', -400, -250, constant=u.LinearColor(.19, .043, .006, 1)), '', P.MP_BASE_COLOR); pin(new('Constant', -400, 450, r=.04), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 520, r=.4), '', P.MP_SPECULAR); return done(m)
 def custom(new, x, y, code, **ins):   # a few lines of its own; ins: what goes in, a node or (node, its pin)
     c = new('Custom', x, y, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, description='of its own', code=code); names = []
     for n in ins: i = u.CustomInput(); i.set_editor_property('input_name', n); names.append(i)
@@ -118,7 +118,7 @@ s *= smoothstep(0, .05, h) * pow(saturate(1 - h), 1.4) * smoothstep(.5, .38, abs
 return s.xxx;'''   # four threads of warm air over a glass, thinner and wider the higher they come
 mothers = {}
 def mother(k):
-    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.9, .95, .95), .05, .04), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
+    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
     return mothers[k]
 
 def read(f):   # which pictures each slot has: the importer names them after themselves, so the file is asked

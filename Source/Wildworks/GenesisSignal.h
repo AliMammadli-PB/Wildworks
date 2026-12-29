@@ -139,7 +139,7 @@ private:
 	TWeakObjectPtr<class UAudioComponent> Hiss,Ratchet;
 	TWeakObjectPtr<class UStaticMeshComponent> Body,Lever;
 	bool bGrip=false;    // the one in his hand has a grip on its left and a clock on it (GX_HandRadio); without that model the old one stands on his palm
-	TWeakObjectPtr<class UStaticMeshComponent> Digit[4];int32 Shows[4]={-1,-1,-1,-1};
+	TWeakObjectPtr<class UStaticMeshComponent> Digit[4];int32 DigitNow[4]={-1,-1,-1,-1};
 	void ClockFace();    // of the one in his hand
 	void Reels(float Dt);
 	TWeakObjectPtr<class UStaticMeshComponent> Reel[4]; // of the tape reader: left and right, the tape between them, and the right one of the reader that stands in the filter house

@@ -62,8 +62,8 @@ void FGXScene::Close()
 }
 void FGXScene::Picture(const FString& Id)
 {
-	// The second of a pair that is not drawn yet leaves the first one standing: that is better than black in the middle of it.
-	if (Id.EndsWith(TEXT("_2"))&&Last==Id.LeftChop(1)+TEXT("1")&&!FPackageName::DoesPackageExist(TEXT("/Game/Genesis/Film/Still_")+Id)
+	// What is not drawn yet leaves the picture before it standing: that is better than black in the middle of it. (H07x2: what a film goes on with after a key.)
+	if (!Last.IsEmpty()&&(Now||Player)&&!FPackageName::DoesPackageExist(TEXT("/Game/Genesis/Film/Still_")+Id)
 		&&!IFileManager::Get().FileExists(*(FPaths::ProjectContentDir()/TEXT("Movies")/Id+TEXT(".mp4"))))
 	{
 		UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s: no picture %s, the one before it stays"),*Name1,*Id);
@@ -125,6 +125,12 @@ void FGXScene::Leave()
 	UGameplayStatics::SetGamePaused(C,true);
 	bRaised=false;
 }
+float FGXScene::FilmLeft(float Till) const // seconds until the film is so far; 0: it is there, or there is none and the still tells it
+{
+	if (Room.IsOpen()||!Player||!Film||(!bRan&&ShotFor>=2)) return 0;
+	const float Is=bRan?float(Player->GetTime().GetTotalSeconds()):0;
+	return Player->IsPlaying()||!bRan?FMath::Max(0.f,Till-Is):0;
+}
 void FGXScene::Silent() {if (Voice.IsValid()) Voice->FadeOut(.08f,0);Voice.Reset();Room.Say(FString(),FString());}
 float FGXScene::Speak(const TCHAR* Id,const TCHAR* Who,bool bRadio)
 {
@@ -152,9 +158,11 @@ void FGXScene::Next()
 		const auto& B=Beats[At];
 		const float Read=FMath::Max(1.9f,1.f+.062f*GXBeatWords(B).Len());
 		const bool bMeets=Room.IsOpen()&&At+1<Many&&Is(Beats[At+1].Kind,TEXT("Act"))&&Is(Beats[At+1].Who,TEXT("@")); // what is played goes on: these words end where its next moment comes
-		const float Meets=bMeets?FMath::Max(1.2f,Room.Left(Beats[At+1].Secs)):1000;
+		const bool bCutIn=At+1<Many&&Is(Beats[At+1].Who,TEXT("@film"))&&FilmLeft(Beats[At+1].Secs)>0;
+		const float Meets=bMeets?FMath::Max(1.2f,Room.Left(Beats[At+1].Secs)):bCutIn?FMath::Max(1.2f,FilmLeft(Beats[At+1].Secs)):1000;
 		if (Is(B.Kind,TEXT("Act"))) // Of: what they do now, Who: what goes round after it
 		{
+			if (Is(B.Who,TEXT("@film"))) {if (FilmLeft(B.Secs)<=0) continue;Long=FilmLeft(B.Secs);return;}
 			if (!Room.IsOpen()) continue;
 			if (Is(B.Who,TEXT("@"))) {Long=Room.Left(B.Secs);if (Long<=0) continue;return;} // until the act is so far
 			const FString Its=FPaths::GetCleanFilename(B.Of);
@@ -350,7 +358,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	FGXPaint P(H,W,K);
 	if (bHeld) {}
 	else if (Waits(B)) PressTick(Dt,PC);
-	else if (Since>=Long)
+	else if (Since>=(WWScene::Is(B.Who,TEXT("@film"))?Since+FilmLeft(B.Secs)-.01f:Long))
 	{
 		// The next picture waits until this one has been seen.
 		const int32 N=At+1;

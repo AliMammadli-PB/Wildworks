@@ -22,6 +22,9 @@ did Cable 5
 await 5 goal = Burner
 wait 6
 expect screen has Odun generatoru
+# without a house nothing else may be built
+put PlayerHouse 25
+wait 1
 stand 700 210 0
 give Stone 8
 give Clay 4
@@ -32,9 +35,12 @@ face 0 -25
 tap B
 # the shelf of the generators
 tap Down 3
+wait .5
+read
+shot goals-shelf
 tap One
 wait 1.5
-say
+read
 expect valid = 1
 tap LMB
 wait 2

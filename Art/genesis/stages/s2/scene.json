@@ -1,0 +1,253 @@
+{
+ "cast": [
+  "NigarHere",
+  "EliHere",
+  "EliShade",
+  "RaufHere",
+  "RaufCap",
+  "RaufHair"
+ ],
+ "set": "/otaq",
+ "without": [
+  "GX_RoomChair",
+  "GX_RoomBook",
+  "GX_RoomPen",
+  "GX_RoomBasin",
+  "GX_Radio",
+  "GX_RadioCrank"
+ ],
+ "puts": [
+  [
+   "GX_RoomChair",
+   -0.88,
+   1.34,
+   0,
+   -4
+  ],
+  [
+   "GX_RoomChair",
+   0.06,
+   1.42,
+   0,
+   8
+  ],
+  [
+   "GX_RoomBook",
+   -0.9,
+   0.47,
+   0.76,
+   14
+  ],
+  [
+   "GX_RoomPen",
+   -0.6,
+   0.6,
+   0.76,
+   62
+  ],
+  [
+   "GX_RoomBasin",
+   0.95,
+   -0.72,
+   0,
+   0
+  ],
+  [
+   "GX_RoomKettle",
+   0.12,
+   0.86,
+   0.76,
+   60
+  ],
+  [
+   "GX_RoomGlass",
+   -0.4,
+   0.56,
+   0.762,
+   20
+  ],
+  [
+   "GX_RoomGlass",
+   -0.74,
+   0.7,
+   0.762,
+   140
+  ]
+ ],
+ "own": [
+  "radio",
+  "papaq"
+ ],
+ "acts": {
+  "Call": {
+   "from": 0,
+   "to": 6.45
+  },
+  "Wait_Loop": {
+   "sway": [
+    6.5,
+    9.8,
+    6
+   ]
+  },
+  "Answer": {
+   "from": 9.9,
+   "to": 24.17
+  },
+  "Door_Loop": {
+   "sway": [
+    24.3,
+    27.9,
+    7
+   ]
+  },
+  "Comes": {
+   "from": 27.97,
+   "to": 37.72
+  },
+  "Here_Loop": {
+   "sway": [
+    37.0,
+    37.7,
+    5
+   ]
+  }
+ },
+ "steps": [
+  "step_wetwood",
+  {
+   "Eli": 0.3,
+   "Rauf": 0.7
+  }
+ ],
+ "sounds": [
+  [
+   "Signal_relay",
+   1.12,
+   0.2,
+   "radio"
+  ],
+  [
+   "click",
+   5.55,
+   0.18,
+   "radio"
+  ],
+  [
+   "cloth_move",
+   5.8,
+   0.18,
+   "eye"
+  ],
+  [
+   "click",
+   9.9,
+   0.5,
+   "radio"
+  ],
+  [
+   "Signal_relay",
+   9.93,
+   0.18,
+   "radio"
+  ],
+  [
+   "click",
+   12.75,
+   0.32,
+   "radio"
+  ],
+  [
+   "cloth_move",
+   13.2,
+   0.14,
+   "eye"
+  ],
+  [
+   "Signal_knock",
+   17.95,
+   0.63,
+   "leaf"
+  ],
+  [
+   "Signal_knock",
+   18.27,
+   0.5,
+   "leaf"
+  ],
+  [
+   "Signal_knock",
+   18.97,
+   0.71,
+   "leaf"
+  ],
+  [
+   "cloth_move",
+   20.17,
+   0.25,
+   "eye"
+  ],
+  [
+   "door_plank",
+   20.32,
+   0.18,
+   "stul_eli"
+  ],
+  [
+   "ship_creak",
+   20.57,
+   0.1,
+   "stul_eli"
+  ],
+  [
+   "tool_touch",
+   24.09,
+   0.25,
+   "leaf"
+  ],
+  [
+   "door_latch",
+   28.02,
+   0.63,
+   "leaf"
+  ],
+  [
+   "door_creak",
+   28.32,
+   0.45,
+   "leaf"
+  ],
+  [
+   "door_creak",
+   29.87,
+   0.22,
+   "leaf"
+  ],
+  [
+   "cloth_move",
+   33.12,
+   0.25,
+   "papaq"
+  ],
+  [
+   "cloth_move",
+   34.57,
+   0.25,
+   "papaq"
+  ],
+  [
+   "cloth",
+   35.12,
+   0.45,
+   "papaq"
+  ],
+  [
+   "Signal_drop",
+   35.12,
+   0.1,
+   "papaq"
+  ]
+ ],
+ "lit": 20,
+ "night": true
+}

@@ -254,7 +254,7 @@ void FGXSignal::ClockFace()
 	static const double At[]={3.18,1.42,-1.42,-3.18}; // its face looks to +X, so the first stands at +Y
 	for (int32 I=0;I<4;I++)
 	{
-		if (Digit[I].IsValid()&&Digit[I]->GetAttachParent()==Body.Get()&&Shows[I]==Wants[I]) continue;
+		if (Digit[I].IsValid()&&Digit[I]->GetAttachParent()==Body.Get()&&DigitNow[I]==Wants[I]) continue;
 		auto* Its=Home.Model(FName(*FString::Printf(TEXT("RadioDigit%d"),Wants[I])));
 		if (!Its) return;
 		if (!Digit[I].IsValid()||Digit[I]->GetAttachParent()!=Body.Get())
@@ -267,7 +267,7 @@ void FGXSignal::ClockFace()
 			Digit[I]=M;
 		}
 		Digit[I]->EmptyOverrideMaterials();
-		Digit[I]->SetStaticMesh(Its);Shows[I]=Wants[I];
+		Digit[I]->SetStaticMesh(Its);DigitNow[I]=Wants[I];
 		SlotLight(Digit[I].Get(),0,4);
 	}
 }

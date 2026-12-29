@@ -56,6 +56,9 @@ for o, whom, _ in lamps:   # one that lights nobody else
 for m in D.materials:   # glass, as the game will have it: nearly nothing to see
     if m.name.split('.')[0].split('_')[-1] in ('Pane', 'Glass', 'KettleGlass', 'Frost') and m.node_tree:
         t = m.node_tree; t.nodes.clear(); o, a, b, c, f = (t.nodes.new(f'ShaderNode{k}') for k in ('OutputMaterial', 'MixShader', 'BsdfTransparent', 'BsdfGlossy', 'Fresnel')); c.inputs['Roughness'].default_value = .03; t.links.new(f.outputs[0], a.inputs[0]); t.links.new(b.outputs[0], a.inputs[1]); t.links.new(c.outputs[0], a.inputs[2]); t.links.new(a.outputs[0], o.inputs[0])
+for m in D.materials:   # steam: only light in the air
+    if m.name.split('.')[0].endswith('_Steam') and m.node_tree:
+        t = m.node_tree; o, p, a, e = t.nodes['Material Output'], next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'), t.nodes.new('ShaderNodeAddShader'), t.nodes.new('ShaderNodeBsdfTransparent'); p.inputs['Alpha'].default_value = 1; l = o.inputs[0].links[0].from_socket; t.links.new(l, a.inputs[0]); t.links.new(e.outputs[0], a.inputs[1]); t.links.new(a.outputs[0], o.inputs[0]); p.inputs['Specular IOR Level'].default_value = 0
 glow = {}   # what shines by itself, at its brightest
 for m in D.materials:
     n = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None) if m.node_tree else None
@@ -71,5 +74,8 @@ def shine(act, sec):   # the lamps and what shines, as the things' shapes say
 cam = D.cameras.new('eye'); eye = D.objects.new('eye', cam); S.collection.objects.link(eye); S.camera = eye; cam.sensor_width = 36; cam.lens = 18 / math.tan(math.radians(J['lens'] / 2)); cam.clip_start = .02; eye.rotation_mode = 'QUATERNION'
 r = S.render; r.engine = 'CYCLES'; S.cycles.samples, S.cycles.use_denoising = opt('s', 16), True; r.resolution_x, r.resolution_y = opt('w', 640), opt('w', 640) * 9 // 16; r.image_settings.file_format = 'JPEG'; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = J['ev'] + 5.9 + .75; S.view_settings.use_white_balance = True; S.view_settings.white_balance_temperature = J['white']; r.use_persistent_data = True
 for act, sec in shots:
-    [b.pose(act, float(sec)) for b in bodies]; shine(act, float(sec)); T = next(b.now for b in bodies if b.name == 'Things'); e, to, up = (T[k][:3, 3] for k in ('eye', 'eyeto', 'eyeup')); z = Vector(e - to).normalized(); x = Vector(up - e).cross(z).normalized(); eye.rotation_quaternion = Matrix((x, z.cross(x), z)).transposed().to_quaternion(); eye.location = e
+    [b.pose(act, float(sec)) for b in bodies]; shine(act, float(sec)); x = (A['Things'][2].get(act, (0, 0, 0, {}))[3] if 'Things' in A else {}).get('_lens'); cam.lens = 18 / math.tan(math.radians(float(x[min(round(float(sec) * 30), len(x) - 1)]) if x is not None else J['lens']) / 2);
+    for b in bodies:   # seen from beside he has a face, and that throws its own shadow
+        if b.name.endswith('Shade') and act in J.get('outside', ()): [setattr(o, 'hide_render', True) for o in b.mesh]
+    T = next(b.now for b in bodies if b.name == 'Things'); e, to, up = (T[k][:3, 3] for k in ('eye', 'eyeto', 'eyeup')); z = Vector(e - to).normalized(); x = Vector(up - e).cross(z).normalized(); eye.rotation_quaternion = Matrix((x, z.cross(x), z)).transposed().to_quaternion(); eye.location = e
     r.filepath = str(Path(out).resolve() / f'{stage}_{act}_{sec}.jpg'); bpy.ops.render.render(write_still=True); print(r.filepath, [b.name for b in bodies if b.now], flush=True)

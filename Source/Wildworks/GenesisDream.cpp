@@ -134,7 +134,7 @@ void FGXSignal::DreamTick(float Dt)
 		if (Home.Voice<=0&&DreamFor>.5f) Next(Fades);
 		return;
 	default:
-		if (DreamFor>=Stays+Closes+.25f) Wake();
+		if (DreamFor>=Stays+WWNight::Closes+.25f) Wake();
 	}
 }
 // The black before his eyes is that of the night again, and it passes to its end.
@@ -162,7 +162,7 @@ void FGXSignal::DreamDraw(AWWHUD& H,float W,float K) const
 	using namespace GXC;
 	using namespace WWNight;
 	FGXPaint P(H,W,K);
-	const float Black=DreamPart==WWNight::Opens?1-FMath::Clamp((DreamFor-Dark)/Clears,0.f,1.f):DreamPart==Fades?FMath::Clamp((DreamFor-Stays)/Closes,0.f,1.f):0.f;
+	const float Black=DreamPart==WWNight::Opens?1-FMath::Clamp((DreamFor-Dark)/Clears,0.f,1.f):DreamPart==Fades?FMath::Clamp((DreamFor-Stays)/WWNight::Closes,0.f,1.f):0.f;
 	if (Black>0) P.Box(0,0,W,1080,FLinearColor(0,0,0,Black));
 	if (DreamPart!=Asks) return;
 	for (int32 I=0;I<2;I++)

@@ -1,0 +1,292 @@
+{
+ "cast": [
+  "EliHere",
+  "EliShade",
+  "EliFace"
+ ],
+ "set": "/otaq",
+ "without": [
+  "GX_RoomClock",
+  "GX_RoomBook",
+  "GX_RoomPen",
+  "GX_Radio",
+  "GX_RadioCrank",
+  "GX_RoomChair"
+ ],
+ "puts": [
+  [
+   "GX_RoomChair",
+   -0.85,
+   1.42,
+   0,
+   -5
+  ],
+  [
+   "GX_RoomChair",
+   0.02,
+   1.42,
+   0,
+   8
+  ],
+  [
+   "GX_RoomDoor",
+   2.33,
+   -0.425,
+   0.005,
+   0
+  ]
+ ],
+ "own": [
+  "radio"
+ ],
+ "acts": {
+  "Tea": {
+   "from": 0.04,
+   "to": 15.55
+  },
+  "Tea_Loop": {
+   "sway": [
+    14.7,
+    15.5,
+    5
+   ]
+  },
+  "Notes": {
+   "from": 15.72,
+   "to": 20.03,
+   "cut": true
+  },
+  "Notes_Loop": {
+   "sway": [
+    19.4,
+    20.0,
+    5
+   ]
+  },
+  "Laughs": {
+   "from": 20.19,
+   "to": 27.9,
+   "cut": true,
+   "out": true
+  },
+  "Off_Loop": {
+   "sway": [
+    28.1,
+    32.1,
+    9
+   ],
+   "cut": true
+  },
+  "Off": {
+   "from": 32.15,
+   "to": 34.95
+  },
+  "Last": {
+   "from": 35.12,
+   "to": 38.44,
+   "cut": true
+  },
+  "Cover": {
+   "from": 38.6,
+   "to": 43.9,
+   "cut": true
+  },
+  "Table_Loop": {
+   "sway": [
+    44.05,
+    44.9,
+    5
+   ],
+   "cut": true
+  },
+  "Knock": {
+   "from": 44.93,
+   "to": 47.0
+  },
+  "Silent": {
+   "from": 47.0,
+   "to": 57.6
+  },
+  "Wakes": {
+   "from": 60.3,
+   "to": 67.85,
+   "cut": true
+  },
+  "Far": {
+   "from": 68.0,
+   "to": 76.9,
+   "cut": true
+  },
+  "Back": {
+   "from": 77.05,
+   "to": 84.77,
+   "cut": true
+  },
+  "Runs": {
+   "from": 84.92,
+   "to": 90.2,
+   "cut": true,
+   "out": true
+  }
+ },
+ "sounds": [
+  [
+   "Signal_metal",
+   3.78,
+   0.16,
+   "caynik"
+  ],
+  [
+   "tea_pour",
+   5.1,
+   0.6,
+   "stekan_0"
+  ],
+  [
+   "tea_pour",
+   7.1,
+   0.6,
+   "stekan_1"
+  ],
+  [
+   "tea_pour",
+   9.1,
+   0.6,
+   "stekan_2"
+  ],
+  [
+   "glass_put",
+   11.18,
+   0.5,
+   "caynik"
+  ],
+  [
+   "Signal_knock",
+   19.04,
+   0.16,
+   "EliHere.hand_r"
+  ],
+  [
+   "Signal_knock",
+   19.34,
+   0.13,
+   "EliHere.hand_r"
+  ],
+  [
+   "click",
+   24.36,
+   0.4,
+   "radio"
+  ],
+  [
+   "click",
+   26.52,
+   0.35,
+   "radio"
+  ],
+  [
+   "click",
+   32.58,
+   0.9,
+   "knob"
+  ],
+  [
+   "glass_put",
+   40.12,
+   0.5,
+   "bosqab"
+  ],
+  [
+   "glass_tap",
+   42.3,
+   0.4,
+   "qapaq_0"
+  ],
+  [
+   "Signal_knock",
+   45.78,
+   0.9,
+   "EliHere.hand_r"
+  ],
+  [
+   "Signal_knock",
+   46.1,
+   0.8,
+   "EliHere.hand_r"
+  ],
+  [
+   "cloth_move",
+   60.45,
+   0.4,
+   "eye"
+  ],
+  [
+   "click",
+   64.25,
+   0.9,
+   "knob"
+  ],
+  [
+   "Signal_hiss",
+   64.3,
+   0.22,
+   "radio"
+  ],
+  [
+   "glass_tap",
+   69.96,
+   0.15,
+   "EliHere.hand_r"
+  ],
+  [
+   "cloth",
+   79.33,
+   0.25,
+   "yazi_nigar"
+  ],
+  [
+   "Signal_glass",
+   82.86,
+   1.0,
+   "golmece"
+  ],
+  [
+   "step_wetwood",
+   88.29,
+   0.3,
+   "EliHere.ball_l"
+  ],
+  [
+   "step_wetwood",
+   88.56,
+   0.27,
+   "EliHere.ball_l"
+  ],
+  [
+   "step_wetwood",
+   88.83,
+   0.24,
+   "EliHere.ball_l"
+  ],
+  [
+   "step_wetwood",
+   89.1,
+   0.21,
+   "EliHere.ball_l"
+  ],
+  [
+   "step_wetwood",
+   89.37,
+   0.18,
+   "EliHere.ball_l"
+  ]
+ ],
+ "steps": [
+  "step_wetwood",
+  {
+   "Eli": 1.0
+  }
+ ],
+ "lit": 24.0,
+ "night": true
+}

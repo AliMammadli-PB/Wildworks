@@ -4,6 +4,7 @@
 "clock": 0,
 "night": false,
 "worn": [["EliShade", "EliHere", ["Clean", "Clean_Loop", "Genesis", "Genesis_Loop", "Palm", "Palm_Loop", "Tape", "Tape_Loop", "Wait_Loop", "Walk", "Walk_Loop"]]],
+"cuts": ["Walk", "Genesis"],
 "puts": [
   ["GX_s19_Sheet0", 0.0, 0.0, 0.0, 0],
   ["GX_s19_Sheet1", 0.0, 0.0, 0.0, 0],

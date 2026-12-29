@@ -56,9 +56,13 @@
   ["GX_RoomPen", -0.6, 0.42, 0.76, 62],
   ["GX_RoomBasin", 0.27, -0.175, 0, 0]],
 "lights": [
-  {"name": "Fire", "pos": [-0.9457, 5.2397, 0.6661], "to": null, "watt": 164.99, "kelvin": 0, "size": 0.11, "shines": true, "stays": true, "reach": 9, "changes": true, "colour": [1.0, 0.4, 0.13], "turns": true},
-  {"name": "Fire.001", "pos": [-0.8954, 5.2071, 0.9184], "to": null, "watt": 173.192, "kelvin": 0, "size": 0.11, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.4, 0.13], "turns": true},
-  {"name": "Fire.002", "pos": [-1.0227, 5.309, 0.4975], "to": null, "watt": 24.367, "kelvin": 0, "size": 0.11, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.4, 0.13], "turns": true},
+  {"name": "Adam_Fire", "pos": [-0.9457, 5.2397, 0.6661], "to": null, "watt": 164.99, "kelvin": 0, "size": 0.42, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.4, 0.13], "whom": "Rauf", "turns": true},
+  {"name": "Adam_Fire.001", "pos": [-0.8954, 5.2071, 0.9184], "to": null, "watt": 173.192, "kelvin": 0, "size": 0.42, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.4, 0.13], "whom": "Rauf", "turns": true},
+  {"name": "Adam_Fire.002", "pos": [-1.0227, 5.309, 0.4975], "to": null, "watt": 24.367, "kelvin": 0, "size": 0.42, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.4, 0.13], "whom": "Rauf", "turns": true},
+  {"name": "Fire", "pos": [-0.9457, 5.2397, 0.6661], "to": null, "watt": 164.99, "kelvin": 0, "size": 0.17, "shines": true, "stays": true, "reach": 9, "changes": true, "colour": [1.0, 0.4, 0.13], "whom": "Rauf", "turns": true},
+  {"name": "Fire.001", "pos": [-0.8954, 5.2071, 0.9184], "to": null, "watt": 173.192, "kelvin": 0, "size": 0.17, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.4, 0.13], "whom": "Rauf", "turns": true},
+  {"name": "Fire.002", "pos": [-1.0227, 5.309, 0.4975], "to": null, "watt": 24.367, "kelvin": 0, "size": 0.17, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.4, 0.13], "whom": "Rauf", "turns": true},
   {"name": "Lens", "pos": [-22.0, 97.0, 23.9], "to": null, "watt": 5200.0, "kelvin": 0, "size": 0.5, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.82, 0.55]},
   {"name": "Moon", "pos": [82.4, -100.75, 74.35], "to": null, "watt": 9896.0, "kelvin": 0, "size": 1.5, "shines": true, "stays": false, "reach": 450, "changes": false, "colour": [0.955, 0.924, 1.0]},
-  {"name": "Sweep", "pos": [-32.2, 143.45, 36.7], "to": null, "watt": 14125.0, "kelvin": 0, "size": 2.25, "shines": true, "stays": false, "reach": 450, "changes": true, "colour": [1.0, 0.86, 0.62]}]}
+  {"name": "Sweep", "pos": [-32.2, 143.45, 36.7], "to": null, "watt": 14125.0, "kelvin": 0, "size": 2.25, "shines": true, "stays": false, "reach": 450, "changes": true, "colour": [1.0, 0.86, 0.62]},
+  {"name": "k\u00f6m\u0259k_gec\u0259", "pos": [-3.9478, 4.0744, 2.6103], "to": [0.675, 0.38, -0.633], "watt": 5.0, "kelvin": 0, "size": 1.2, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [0.642, 0.737, 1.0], "whom": "Rauf"}]}

@@ -18,23 +18,23 @@
  "acts": {
   "Table": {
    "from": 0,
-   "to": 26.55
+   "to": 27.95
   },
   "Empty_Loop": {
    "sway": [
-    25.75,
-    26.5,
+    27.15,
+    27.9,
     5
    ]
   },
   "Boat": {
-   "from": 26.6,
-   "to": 37.45
+   "from": 28.0,
+   "to": 38.9
   },
   "Sea_Loop": {
    "sway": [
-    36.65,
-    37.55,
+    38.2,
+    39.0,
     5
    ]
   }
@@ -42,105 +42,111 @@
  "sounds": [
   [
    "cloth_move",
-   5.0,
+   1.0,
    0.12,
    "NigarHere.spine_03"
   ],
   [
+   "glass_put",
+   2.0,
+   0.25,
+   "stekan_nigar"
+  ],
+  [
    "cloth_move",
-   5.6,
+   6.5,
    0.16,
    "RaufHere.spine_03"
   ],
   [
    "cloth_move",
-   8.75,
+   9.65,
    0.31,
    "RaufHere.spine_03"
   ],
   [
    "door_plank",
-   9.05,
+   9.95,
    0.2,
    "RaufHere.pelvis"
   ],
   [
    "chair_creak",
-   9.25,
+   10.15,
    0.5,
    "RaufHere.pelvis"
   ],
   [
    "cloth",
-   12.4,
+   13.3,
    0.31,
    "papaq"
   ],
   [
    "cloth_move",
-   13.9,
+   14.95,
    0.28,
    "papaq"
   ],
   [
    "tool_touch",
-   16.57,
+   17.97,
    0.28,
    "leaf"
   ],
   [
    "door_rain",
-   17.0,
+   18.4,
    0.8,
    "leaf"
   ],
   [
    "door_latch",
-   17.03,
+   18.43,
    0.7,
    "leaf"
   ],
   [
    "door_creak",
-   17.3,
+   18.7,
    0.44,
    "leaf"
   ],
   [
    "door_creak",
-   20.2,
+   21.6,
    0.28,
    "leaf"
   ],
   [
    "door_shut2",
-   22.25,
+   23.65,
    0.99,
    "leaf"
   ],
   [
    "door_plank",
-   22.26,
+   23.66,
    0.31,
    "leaf"
   ],
   [
    "boat_leaves",
-   26.8,
+   28.2,
    0.7,
    "qayiq_cavidan"
   ],
   [
    "cloth_move",
-   26.9,
+   28.3,
    0.28,
    "eye"
   ],
   [
    "door_plank",
-   27.05,
+   28.45,
    0.14,
-   "RaufHere.pelvis"
+   "eye"
   ]
  ],
  "steps": [

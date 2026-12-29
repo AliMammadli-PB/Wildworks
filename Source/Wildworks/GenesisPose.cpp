@@ -862,7 +862,7 @@ void UGenesisSession::Anim(float Dt)
 		const bool Dines=Side&&bDine;
 		const bool OnRung=RungUp[Side]>.5f&&!OnShaft;
 		const float Tuned=OnShaft||Dines?0.f:Side?Dial:DialR; // this hand is at the radio
-		const float TargetCurl=Dines&&EatUp>.3f?1.f:Tuned>.4f?(Side?.34f:.95f):OnRung?1-.8f*RungLift[Side]:Busy>.3f?Close2:Struck&&!Punch?.1f:Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.27f+.2f*Run+.4f*FMath::Min(1.f,FistsUp)-.16f*Reach*Hoisted-.13f*Warming-.17f*Swum+(.045f*FMath::Sin(T*1.9f+Side)+LollNow[Side].Y*(1-Warming))*(1-Swum),0.f,1.f);
+		const float TargetCurl=Dines&&EatUp>.3f?1.f:Tuned>.4f?Signal->Closes(Side):OnRung?1-.8f*RungLift[Side]:Busy>.3f?Close2:Struck&&!Punch?.1f:Grab?.88f*FMath::SmoothStep(.35f,.6f,Progress)*(1-FMath::SmoothStep(.8f,1.f,Progress)):(Punch||Holding)?1.f:FMath::Clamp(.27f+.2f*Run+.4f*FMath::Min(1.f,FistsUp)-.16f*Reach*Hoisted-.13f*Warming-.17f*Swum+(.045f*FMath::Sin(T*1.9f+Side)+LollNow[Side].Y*(1-Warming))*(1-Swum),0.f,1.f);
 		Curl[Side]=Punch?FMath::Max(Curl[Side],FMath::SmoothStep(0.f,.24f,Progress)):FMath::FInterpTo(Curl[Side],TargetCurl,Dt,Holding||OnRung?20:11);
 		if(auto* F=Fingers[Side].Get())
 		{

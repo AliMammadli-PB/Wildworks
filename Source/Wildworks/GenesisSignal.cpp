@@ -40,6 +40,8 @@ namespace WWSignal
 	constexpr double Near=380,Fireside=360; // cm: from the radio to the hand on its crank; from the fire
 	const FVector Held(42,-3,-21); // the radio on the palm of his left hand, before the eye: the middle of its foot
 	constexpr double Small=.62;
+	const FVector HeldBy(47,3.5,-22.5),GripAt(-3.05,16.55,9.15); // the one with a grip: where it hangs before the eye, and the middle of the grip in its own measure
+	constexpr double SmallBy=.9;
 	constexpr float Tap=.24f,Between=6; // a shorter press is a tap; hours from one talk to the next
 }
 // What Rauf and he talk about over the radio by day, one after the other. Tools/story_lines.py writes them; After, Until: steps of the story ("S.whole"); Era: the least one;
@@ -211,6 +213,11 @@ bool FGXSignal::Grip(int32 Side,FTransform& Out) const
 {
 	if (!Body.IsValid()||Up<=0) return false;
 	const FTransform Its=Body->GetRelativeTransform();
+	if (Side&&bGrip) // a fist round the grip, the thumb up
+	{
+		Out=FTransform(FRotationMatrix::MakeFromXZ(FVector(.93,.25,.25),Its.TransformVectorNoScale(FVector::UpVector)).ToQuat(),Its.TransformPosition(WWSignal::GripAt));
+		return true;
+	}
 	if (Side) // it stands on his palm, the fingers forward under it, the thumb outside
 	{
 		Out=FTransform(FRotationMatrix::MakeFromXZ(FVector(1,.22,.10),FVector(-.10,-1,.12)).ToQuat(),Its.GetLocation()+FVector(-1.2,-.6,-.4));
@@ -228,16 +235,46 @@ double FGXSignal::Sees() const
 	const FVector From=Has(TEXT("S.antenna"))&&!Has(TEXT("S.vest"))&&Spots.Contains("Vest")?Spot(TEXT("Vest")):N<0?C->GetActorLocation()+C->GetActorForwardVector()*1000:Isle->PlaceAt[N];
 	return (From-C->GetActorLocation()).GetSafeNormal2D()|C->GetControlRotation().Vector().GetSafeNormal2D();
 }
+// How bright a slot shines that came with a light of its own.
+static void SlotLight(UStaticMeshComponent* M,int32 Slot,float To)
+{
+	auto* Bulb=M->CreateDynamicMaterialInstance(Slot);
+	if (!Bulb) return;
+	TArray<FMaterialParameterInfo> Names;TArray<FGuid> Ids;
+	Bulb->GetAllScalarParameterInfo(Names,Ids);
+	for (const auto& N:Names) if (N.Name.ToString().Contains(TEXT("EmissiveStrength"))) Bulb->SetScalarParameterValueByInfo(N,To);
+}
+// The hour, on the four digits over its scale. At 23:16 it stops, and goes on at 23:26: nobody has ever seen 23:17 on it.
+void FGXSignal::ClockFace()
+{
+	int32 Now=FMath::FloorToInt32(FMath::Fmod(Hours(),24.)*60);
+	if (CutFor>=0||(Now>=23*60+16&&Now<23*60+26)) Now=23*60+16;
+	const int32 Wants[]={Now/600,Now/60%10,Now%60/10,Now%10};
+	static const double At[]={3.18,1.42,-1.42,-3.18}; // its face looks to +X, so the first stands at +Y
+	for (int32 I=0;I<4;I++)
+	{
+		if (Digit[I].IsValid()&&Digit[I]->GetAttachParent()==Body.Get()&&Shows[I]==Wants[I]) continue;
+		auto* Its=Home.Model(FName(*FString::Printf(TEXT("RadioDigit%d"),Wants[I])));
+		if (!Its) return;
+		if (!Digit[I].IsValid()||Digit[I]->GetAttachParent()!=Body.Get())
+		{
+			auto* M=NewObject<UStaticMeshComponent>(Body->GetOwner());
+			M->SetMobility(EComponentMobility::Movable);M->SetupAttachment(Body.Get());
+			M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->SetCastShadow(false);
+			M->SetRelativeLocation(FVector(4.72,At[I],20.33));
+			M->RegisterComponent();
+			Digit[I]=M;
+		}
+		Digit[I]->EmptyOverrideMaterials();
+		Digit[I]->SetStaticMesh(Its);Shows[I]=Wants[I];
+		SlotLight(Digit[I].Get(),0,4);
+	}
+}
 // Its lamp beats evenly while there is current in it.
 void FGXSignal::Glow(UStaticMeshComponent* M,bool bLit)
 {
 	const int32 I=M?M->GetMaterialIndex("GX_FieldRadio_Lamp"):INDEX_NONE;
-	auto* Bulb=I<0?nullptr:M->CreateDynamicMaterialInstance(I);
-	if (!Bulb) return;
-	const float Beat=bLit?1.5f+9*FMath::Square(.5f+.5f*FMath::Sin(C->GetWorld()->GetTimeSeconds()*5.2f)):0.f;
-	TArray<FMaterialParameterInfo> Names;TArray<FGuid> Ids;
-	Bulb->GetAllScalarParameterInfo(Names,Ids);
-	for (const auto& N:Names) if (N.Name.ToString().Contains(TEXT("EmissiveStrength"))) Bulb->SetScalarParameterValueByInfo(N,Beat);
+	if (I>=0) SlotLight(M,I,bLit?1.5f+9*FMath::Square(.5f+.5f*FMath::Sin(C->GetWorld()->GetTimeSeconds()*5.2f)):0.f);
 }
 // In the hand while the key is held, or on the crank of the one that stands there.
 void FGXSignal::Hand(float Dt)
@@ -250,7 +287,9 @@ void FGXSignal::Hand(float Dt)
 	AActor* On1=nullptr;
 	if (R) if (const int32* I=S->Index.Find(R->Id);I&&Home.Bodies.IsValidIndex(*I)) On1=Home.Bodies[*I].Body.Get();
 	USceneComponent* Wants=R?(On1?On1->GetRootComponent():nullptr):Up>0?static_cast<USceneComponent*>(C->Camera):nullptr;
-	auto* Case=Home.Model("Radio");
+	auto* Case=Home.Model("HandRadio");
+	bGrip=Case!=nullptr;
+	if (!Case) Case=Home.Model("Radio");
 	auto* Turns=Home.Model("RadioCrank");
 	auto Drop=[](TWeakObjectPtr<UStaticMeshComponent>& M){if (M.IsValid()) M->DestroyComponent();M.Reset();};
 	if (Lever.IsValid()&&Lever->GetAttachParent()!=Wants&&(!Body.IsValid()||Lever->GetAttachParent()!=Body.Get())) Drop(Lever);
@@ -273,8 +312,9 @@ void FGXSignal::Hand(float Dt)
 	{
 		const float T=FMath::SmoothStep(0.f,1.f,Up);
 		const float Shakes=Crank1*FMath::Sin(FMath::DegreesToRadians(Spin)),Still=float(C->GetWorld()->GetTimeSeconds());
-		Body->SetRelativeLocationAndRotation(WWSignal::Held+FVector(0,-C->Sway.X*.35f,C->Sway.Y*.3f-30*(1-T)+.25f*Shakes+.35f*FMath::Sin(Still*1.7f)),FRotator(6-14*(1-T),170+.8f*FMath::Sin(Still*.9f),2*Shakes+.7f*FMath::Sin(Still*1.3f)));
-		Body->SetRelativeScale3D(FVector(WWSignal::Small));
+		Body->SetRelativeLocationAndRotation((bGrip?WWSignal::HeldBy:WWSignal::Held)+FVector(0,-C->Sway.X*.35f,C->Sway.Y*.3f-30*(1-T)+.25f*Shakes+.35f*FMath::Sin(Still*1.7f)),FRotator(6-14*(1-T),170+.8f*FMath::Sin(Still*.9f),2*Shakes+.7f*FMath::Sin(Still*1.3f)));
+		Body->SetRelativeScale3D(FVector(bGrip?WWSignal::SmallBy:WWSignal::Small));
+		if (bGrip) ClockFace();
 	}
 	if (Lever.IsValid()) Lever->SetRelativeLocationAndRotation(Home.CrankPin(),FRotator(Spin,0,0));
 	if (!R) Glow(Body.Get(),bCranks||bOpen);

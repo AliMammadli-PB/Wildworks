@@ -130,7 +130,7 @@ UStaticMesh* UGenesisSession::Model(FName K)
 		"OutcropStone","OutcropIronOre","OutcropCopperOre","OutcropCoal","OutcropClay","OutcropQuartz","OutcropTitanium","Quartz","Titanium","Bench","Chest","Solar","Hide","Coat","Bag","Note","NoteOrange","RigNet","WageTable","Plate","Gear","Motor","Filter","Column","Lantern",
 		"Base","Wall","Window","Door","DoorFrame","Floor","Roof","RoofSlope","RoofPeak","RoofRidge","RoofBack","Footing","GableSlope","GablePeak","Stairs","Pole","Socket","Battery","LiftSeg","PipeSeg","PipeLeg","PipeRise","Splitter","Merger","PlayerHouse","PlayerHouseDoor","PlayerHousePanes"};
 	// The belts (Tools/works_import.py). Where they have not been brought in, the old piece does it all: legs of one height, no drive.
-	if (K=="BeltTray"||K=="Container"||K.ToString().StartsWith(TEXT("Heap"))) // a crate stands for the container until it has been brought in; without the tray, ore lies on the belt itself
+	if (K=="BeltTray"||K=="Container"||K=="HandRadio"||K.ToString().StartsWith(TEXT("Heap"))||K.ToString().StartsWith(TEXT("RadioDigit"))) // a crate stands for the container until it has been brought in; without the tray, ore lies on the belt itself
 	{
 		auto* Mesh=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Genesis/Found/GX_%s/StaticMeshes/GX_%s.GX_%s"),*K.ToString(),*K.ToString(),*K.ToString()),nullptr,LOAD_NoWarn|LOAD_Quiet);
 		if (!Mesh&&K=="Container") Mesh=Model("Chest");

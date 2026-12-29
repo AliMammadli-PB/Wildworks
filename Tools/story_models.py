@@ -10,6 +10,8 @@ OUT = Path(__file__).resolve().parents[1] / 'Art/genesis/found'
 MODELS = {
     'Radio': ('GX_FieldRadio.glb', None, ('GX_FieldRadio_Crank',), 90, None),
     'RadioCrank': ('GX_FieldRadio.glb', ('GX_FieldRadio_Crank',), (), 90, 'GX_FieldRadio_Crank'),
+    'HandRadio': ('GX_HandRadio.glb', None, ('GX_FieldRadio_Crank', 'GX_FieldRadio_Clock'), 90, None),   # the one he holds: a grip on its left, a clock on it; the crank is the same
+    **{f'RadioDigit{n}': ('GX_HandRadio.glb', ('GX_FieldRadio_Clock',), (), 90, None) for n in range(10)},   # one digit of that clock, its middle at zero
     'OldBox': ('GX_ShoreJunction.glb', None, (), 90, None),
     'OldBedA': ('GX_OldBedA.glb', None, (), 90, None), 'OldBedB': ('GX_OldBedB.glb', None, (), 90, None), 'OldBedC': ('GX_OldBedC.glb', None, (), 90, None),   # the foot, with its plate, to +X
     'ScratchWall': ('GX_ScratchWall.glb', None, (), 90, None),
@@ -56,19 +58,21 @@ def make(name, folder):
     def add(x, kind, target):
         x = np.ascontiguousarray(x); word = {np.dtype('f4'): 5126, np.dtype('u4'): 5125, np.dtype('u2'): 5123, np.dtype('u1'): 5121}[x.dtype]
         accs.append({'bufferView': keep(x.tobytes(), target), 'componentType': word, 'count': len(x), 'type': kind} | ({'min': x.min(0).tolist(), 'max': x.max(0).tolist()} if kind == 'VEC3' and target == 34962 else {})); return len(accs) - 1
+    digit = int(name[-1]) if name.startswith('RadioDigit') else None
     lo, hi, tris, used = np.full(3, 9e9), np.full(3, -9e9), 0, []
     for i, m in where.items():
         n = j['nodes'][i]
         if 'mesh' not in n or n.get('name') in but or (only and n.get('name') not in only): continue
         turn1 = round1 @ m[:3, :3]
-        for p in j['meshes'][n['mesh']]['primitives']:
+        for p in j['meshes'][n['mesh']]['primitives'][:None if digit is None else 1]:
             at = p['attributes']; new = {}
+            if digit is not None: q = points(j, blob, at['POSITION']); m = m.copy(); m[:3, 3] = -m[:3, :3] @ ((q.min(0) + q.max(0)) / 2)
             v = ((points(j, blob, at['POSITION']) @ m[:3, :3].T + m[:3, 3] - zero) @ round1.T).astype('f4'); lo, hi = np.minimum(lo, v.min(0)), np.maximum(hi, v.max(0)); new['POSITION'] = add(v, 'VEC3', 34962)
             stand = np.linalg.inv(turn1).T
             for k in at:
                 if k == 'NORMAL': q = points(j, blob, at[k]) @ stand.T; new[k] = add((q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)).astype('f4'), 'VEC3', 34962)
                 elif k == 'TANGENT': q = points(j, blob, at[k]); t = q[:, :3] @ turn1.T; new[k] = add(np.hstack([t / np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9), q[:, 3:]]).astype('f4'), 'VEC4', 34962)
-                elif k.startswith('TEXCOORD'): new[k] = add(points(j, blob, at[k]).astype('f4'), 'VEC2', 34962)
+                elif k.startswith('TEXCOORD'): q = points(j, blob, at[k]).astype('f4'); new[k] = add(q if digit is None else (q + [digit / 10 - q[:, 0].min(), 0]).astype('f4'), 'VEC2', 34962)   # ten digits side by side in one picture
             ix = points(j, blob, p['indices']); tris += len(ix) // 3
             if p['material'] not in used: used.append(p['material'])
             prims.append({'attributes': new, 'indices': add(ix.reshape(-1, 1).astype('u4'), 'SCALAR', 34963), 'material': used.index(p['material'])})

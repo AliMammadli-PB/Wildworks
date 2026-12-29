@@ -39,6 +39,7 @@ public:
 	float HandUp() const {return Up;}
 	float Cranks() const {return Crank1;}     // 1: the right hand is on the crank
 	bool Grip(int32 Side,FTransform& Out) const; // where that hand holds it, before the eye
+	float Closes(int32 Side) const {return Side&&!bGrip?.34f:.95f;} // how far its fingers are bent there
 	void PutAway() {bOpen=false;}
 	bool Presses() const; // what it asks for cannot wait: it stands large in the corner, in the place of the goal
 	bool Cuts() const;    // the box of the cut stands under the crosshair
@@ -136,6 +137,9 @@ private:
 	float Up=0,Spin=0,Think=0;
 	TWeakObjectPtr<class UAudioComponent> Hiss,Ratchet;
 	TWeakObjectPtr<class UStaticMeshComponent> Body,Lever;
+	bool bGrip=false;    // the one in his hand has a grip on its left and a clock on it (GX_HandRadio); without that model the old one stands on his palm
+	TWeakObjectPtr<class UStaticMeshComponent> Digit[4];int32 Shows[4]={-1,-1,-1,-1};
+	void ClockFace();    // of the one in his hand
 	void Reels(float Dt);
 	TWeakObjectPtr<class UStaticMeshComponent> Reel[4]; // of the tape reader: left and right, the tape between them, and the right one of the reader that stands in the filter house
 	float Wound=0;

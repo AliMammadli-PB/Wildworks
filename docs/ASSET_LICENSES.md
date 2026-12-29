@@ -489,6 +489,8 @@ Poly Haven, all CC0 1.0: `rusty_metal_04`, `rusty_metal_05`, `rust_coarse_01`, `
 `rusty_metal_04`, `coast_sand_01`; ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `SurfaceImperfections013`. The letters are drawn with Liberation Sans (SIL OFL 1.1). No real maker's name or mark.
 Since 28 December the lettering of the radio is Azerbaijani, painted by our own script in Liberation Sans Bold (SIL OFL 1.1); nothing else was added.
 
+`Art/genesis/found/GX_HandRadio.glb`, `GX_RadioDigit0.glb` to `GX_RadioDigit9.glb`: the same radio with a grip, a clock and a green lamp, modelled by a script of our own; the new materials are painted by formula, the old body as above (CC0). The digits are drawn with Liberation Sans (SIL OFL). No brand, no picture made by an AI.
+
 ## The tape reader of 23:16 (2026-12-27)
 `Art/genesis/found/GX_Reader.glb`, `GX_ReaderReelL.glb`, `GX_ReaderReelR.glb`, `GX_ReaderTape.glb`, `Icon_Reader.png`: modelled and painted by scripts of our own, no real maker's name or model. Photographs under the paint, all CC0 1.0: Poly Haven `rust_coarse_01`;
 ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `SurfaceImperfections013`. The letters are drawn with Liberation Sans (SIL OFL 1.1).

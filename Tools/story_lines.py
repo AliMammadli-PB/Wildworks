@@ -179,7 +179,7 @@ SCENES = {
   shot('H24', 'Eyni panel: “Müstəqil qidalanma” lampası yaşıl yanır, saat 23:16. Yanında Cavidan, sakit üz. Əlinin əli düymənin üstündə.', 5), on(22.6),
   line(R, 'Əli, əlini çək.', 'Ali, take your hand away.', 'Ali, elini çek.'), on(25.), line(A, 'Çəksəm, yenə sönəcək.', 'If I do, it will go dark again.', 'Çekersem yine sönecek.'), wait(1.5), on(29.6), line(R, 'Çək.', 'Let go.', 'Çek.'),
   press('Letgo', 0, 'Əlini çək', 'Let go', 'Elini çek'), act('s23/Open'), wait(5), title(3, '23:17', '23:17', '23:17'), on(44.),
-  shot('H24b', 'Mayakın işığı gecə dənizini süpürüb uzaq sahildəki kiçik pəncərəyə düşür. Pəncərədə bir kölgə ovcunu şüşəyə qoyub.', 6), wait(3), black(2),
+  shot('H24b', 'Mayakın işığı gecə dənizini süpürüb uzaq sahildəki kiçik pəncərəyə düşür. Pəncərədə bir kölgə ovcunu şüşəyə qoyub.', 6), wait(3), at(7.9), black(2),
   around('Audio/rain_heavy', .35), shot('H25a', 'Sahil 4, gerçək gecə, fırtına. Eyni masa, üç stəkandan BUĞ QALXIR (oyunda ilk dəfə). Əli tək, radio masada, yanında kağız: “Tez qayıdıram. Çayı soyutma. 28!”', 5), act('s25/Tea', 'Tea_Loop', 1.2), CALLS, cap('(kağız: “Tez qayıdıram. Çayı soyutma. 28!”)', '(the note: “Back soon. Keep the tea warm. 28!”)', '(kâğıt: “Çabuk dönerim. Çayı soğutma. 28!”)'),
   on(11.5), radio(R, 'Çay qoy, gəlirəm!', 'Put the tea on, I am coming!', 'Çay koy, geliyorum!'), on(15.5),
   shot('H25b', 'Açıq növbə dəftəri yaxından, əl yazısı, üç sətir: “Cavidan: batırıq. Zarafat. Radionu 1 dəqiqə söndürdüm.”', 4), act('s25/Notes', 'Notes_Loop', .6), read(4, 'Three times in the log: “Cavidan: we are sinking. A joke. Switched the radio off for a minute.”', 'Defterde üç kez: “Cavidan: batıyoruz. Şaka. Telsizi 1 dakika kapattım.”'),

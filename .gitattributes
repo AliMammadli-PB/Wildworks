@@ -35,3 +35,5 @@ Art/genesis/found/GX_RadioDigit*.glb -filter -diff -merge -text
 Art/film/cut/Still_H25g.jpg -filter -diff -merge -text
 Art/film/cut/Still_H25b.jpg -filter -diff -merge -text
 Art/film/cut/Still_H26d_2.jpg -filter -diff -merge -text
+Content/Movies/H07*.mp4 -filter -diff -merge -text
+Content/Movies/H08*.mp4 -filter -diff -merge -text

@@ -1,0 +1,33 @@
+{
+ "cast": [
+  "RaufHere",
+  "RaufHair",
+  "RaufNape",
+  "RaufWet"
+ ],
+ "acts": {
+  "Looks_Loop": {
+   "sway": [
+    16.6,
+    19.9,
+    7
+   ]
+  },
+  "Fire_Loop": {
+   "sway": [
+    24.6,
+    29.9,
+    10
+   ]
+  }
+ },
+ "sounds": [],
+ "lit": 25,
+ "night": false,
+ "seat": [
+  0,
+  0,
+  0,
+  0
+ ]
+}

@@ -73,7 +73,8 @@ void FGXScene::Picture(const FString& Id)
 	// The second half of a pair takes the place of the first in the same frame: it draws nearer from where that one was.
 	if (Id.EndsWith(TEXT("_2"))&&Last==Id.LeftChop(1)+TEXT("1")) NowFor=WasFor;
 	if (Id.Contains(TEXT("_d"))&&Last.LeftChop(1)==Id.LeftChop(1)) NowFor=WasFor; // and so does the same desk a day later
-	const bool bPair=Id.EndsWith(TEXT("_2"))&&Last==Id.LeftChop(1)+TEXT("1");
+	const bool bRound=Id.EndsWith(TEXT("_loop")); // H27_loop: what goes round and round after H27, while he makes up his mind
+	const bool bPair=(Id.EndsWith(TEXT("_2"))&&Last==Id.LeftChop(1)+TEXT("1"))||(bRound&&Last==Id.LeftChop(5));
 	Last=Id;
 	if (OldPlayer) OldPlayer->Close();
 	OldPlayer=Player;OldFilm=Film;
@@ -87,6 +88,7 @@ void FGXScene::Picture(const FString& Id)
 	{
 		Player.Reset(NewObject<UMediaPlayer>(GetTransientPackage()));
 		Player->PlayOnOpen=true;
+		if (bRound) Player->SetLooping(true);
 		Film.Reset(NewObject<UMediaTexture>(GetTransientPackage()));
 		Film->SetMediaPlayer(Player.Get());Film->UpdateResource();
 		if (!Player->OpenFile(File)) {Player.Reset();Film.Reset();}
@@ -174,7 +176,7 @@ void FGXScene::Next()
 		}
 		if (Is(B.Kind,TEXT("Shot")))
 		{
-			if (At+1<Many&&Is(Beats[At+1].Kind,TEXT("Act"))&&(FCString::Strlen(Beats[At+1].Of)?Enter(Beats[At+1].Of):Room.IsOpen())) continue; // it is played instead
+			if (At+1<Many&&Is(Beats[At+1].Kind,TEXT("Act"))&&!Is(Beats[At+1].Who,TEXT("@film"))&&(FCString::Strlen(Beats[At+1].Of)?Enter(Beats[At+1].Of):Room.IsOpen())) continue; // it is played instead
 			bWhite=Room.IsOpen()&&bToWhite;
 			Leave();
 		}

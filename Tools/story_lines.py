@@ -139,11 +139,12 @@ SCENES = {
   line(A, 'Motor söndü! Tullan, Nigar, tullan!', 'The engine is out! Jump, Nigar, jump!', 'Motor durdu! Atla, Nigar, atla!'), line(N, 'Səni qoyub getmirəm!', 'I am not leaving you!', 'Seni bırakıp gitmem!'), line(A, 'Arxanca gəlirəm! Tullan!', 'I am right behind you! Jump!', 'Arkandan geliyorum! Atla!'),
   press('Jump', 8, 'Tullan', 'Jump', 'Atla'),
   around('Genesis/Wind', .6), shot('H09', 'Havada, Əlinin gözü ilə: yuxarıda yaşıl paraşüt, aşağıda ada və sahil, solda uzaqda narıncı paraşüt küləklə sönük mayaka tərəf gedir.', 6),
-  hold('Jump', 1.5, 'paraşütü aç', 'open the parachute', 'paraşütü aç'), line(N, 'Əli!', 'Ali!', 'Ali!'), line(A, 'Nigar!', 'Nigar!', 'Nigar!'), wait(1.5), black(2.5),
-  cap('(külək, uzaqda dəniz)', '(wind, and the sea far off)', '(rüzgâr, uzakta deniz)'),
-  line(A, 'Nigar, eşidirsən məni?', 'Nigar, can you hear me?', 'Nigar, beni duyuyor musun?'), radio(N, *HERE), radio(R, '...eşidirsənsə, biz hələ...', '...if you can hear me, we are still...', '...duyuyorsan, biz hâlâ...'),
-  cap('(radio sönür. Yaşıl lampa zəif-zəif döyünür)', '(the radio dies. Its green lamp beats faintly)', '(telsiz sönüyor. Yeşil lambası hafif hafif atıyor)'),
-  title(3.2, 'Nigar mayaka düşüb. Cavidan səkkiz gündür itib.', 'Nigar came down at the lighthouse. Javidan has been missing for eight days.', 'Nigar fenere düştü. Cavidan sekiz gündür kayıp.'),
+  # as a film in three: H09 falls until he pulls (H09_loop goes round while he waits), H09x2 from the pull to the sand, H09x3 the shore. Without them the picture stands
+  at(6.9), shot('H09_loop', 'H09: sərbəst düşmə, düyməni gözləyir', 0), hold('Jump', 1.5, 'paraşütü aç', 'open the parachute', 'paraşütü aç'), shot('H09x2', 'H09: dəstəyi çəkir, paraşüt açılır, Nigarı külək mayaka aparır, o sahilə düşür', 0), at(6.2), line(N, 'Əli!', 'Ali!', 'Ali!'), at(8.), line(A, 'Nigar!', 'Nigar!', 'Nigar!'), wait(1.5), at(25.7), black(2.3),
+  shot('H09x3', 'H09: sahildə gözünü açır, əli quma batır, radionu özünə çəkir', 0), cap('(külək, uzaqda dəniz)', '(wind, and the sea far off)', '(rüzgâr, uzakta deniz)'), at(14.9),
+  line(A, 'Nigar, eşidirsən məni?', 'Nigar, can you hear me?', 'Nigar, beni duyuyor musun?'), at(17.6), radio(N, *HERE), at(21.), radio(R, '...eşidirsənsə, biz hələ...', '...if you can hear me, we are still...', '...duyuyorsan, biz hâlâ...'), at(22.8),
+  cap('(radio sönür. Yaşıl lampa zəif-zəif döyünür)', '(the radio dies. Its green lamp beats faintly)', '(telsiz sönüyor. Yeşil lambası hafif hafif atıyor)'), at(24.),
+  title(3.2, 'Nigar mayaka düşüb. Cavidan səkkiz gündür itib.', 'Nigar came down at the lighthouse. Javidan has been missing for eight days.', 'Nigar fenere düştü. Cavidan sekiz gündür kayıp.'), at(27.4),
   title(2.2, 'Radioya enerji ver.', 'Give the radio power.', 'Telsize enerji ver.'),
  ],
  'yuxu': [

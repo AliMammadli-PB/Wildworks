@@ -415,16 +415,19 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	{
 		FString One,Two;
 		Words.Split(TEXT("|"),&One,&Two);
+		// The left one by the fire's left, the right one before the boat: between them the fire burns and Cavidan sits (scene 27's own list of places).
+		const TArray<FString> Rows[]={P.Lines(One,26,300),P.Lines(Two,26,300)};
+		const float High=FMath::Max(Rows[0].Num(),Rows[1].Num())*34+34;
 		for (int32 I=0;I<2;I++)
 		{
-			const float Y=800+I*84;
+			const float Left=(I?1400:230)*W/1920-200,Mid=1036-High/2;
 			const bool bThis=Pick==I+1;
-			P.Box(W/2-420,Y-34,840,68,bThis?Hex(0x182126,.96f):Panel);P.Box(W/2-420,Y-34,bThis?6:3,68,bThis?Copper:Hex(0x6D8085));
-			P.Cap(FString::FromInt(I+1),W/2-394,Y);
-			P.Write(I?Two:One,W/2-330,Y,26,Text,bThis?TEXT("SemiBold"):nullptr);
+			P.Box(Left,Mid-High/2,400,High,bThis?Hex(0x182126,.9f):FLinearColor(0,0,0,.62f));P.Box(Left,Mid-High/2,bThis?6:3,High,bThis?Copper:Hex(0x6D8085));
+			P.Cap(FString::FromInt(I+1),Left+20,Mid);
+			for (int32 R=0;R<Rows[I].Num();R++) P.Write(Rows[I][R],Left+76,Mid+(R-.5f*(Rows[I].Num()-1))*34,26,Text,bThis?TEXT("SemiBold"):nullptr);
 		}
-		if (Pick) P.Write(WWKeySays("Take")+UGenesisSession::Written(TEXT("   seç"),TEXT("   choose"),TEXT("   seç")),W/2,968,18,Text,nullptr,1);
-		else P.Write(TEXT("1  /  2")+UGenesisSession::Written(TEXT("   birini işarələ"),TEXT("   mark one of them"),TEXT("   birini işaretle")),W/2,968,18,Smoky,nullptr,1); // E did nothing before that, and no word said why
+		if (Pick) P.Write(WWKeySays("Take")+UGenesisSession::Written(TEXT("   seç"),TEXT("   choose"),TEXT("   seç")),W/2+20,1014,18,Text,nullptr,1);
+		else P.Write(TEXT("1  /  2")+UGenesisSession::Written(TEXT("   birini işarələ"),TEXT("   mark one of them"),TEXT("   birini işaretle")),W/2+20,1014,18,Smoky,nullptr,1); // E did nothing before that, and no word said why
 	}
 
 	// Nothing leads past it (Ali, 28 December): the whole story is to be understood. Only a test may, -gxsceneskip: Escape held.

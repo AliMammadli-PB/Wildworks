@@ -7,6 +7,7 @@
 //   Content/Genesis/Stages/<Stage>.reel  how they all move, act by act (Tools/reel.py): bones, and the shapes of the face, of a sleeve, of the tea. <Act>_Loop goes round
 //   Content/Genesis/Stages/<Stage>.json  what stands where, the lamps, what sounds when, how bright it is
 // His eyes are a bone of the things (eye, eyeto, eyeup): they go where they went in the film, and the mouse turns them from there.
+// In an act the player is free in ("free": the opening) the eyes only rest where the act has them: he looks where he likes for as long as he likes, and his body turns after his eyes (<Act>_Side, Tools/live_acts.py).
 // A mouth goes by the recording (GenesisMouths.inl, Tools/story_mouths.py), unless the act was moved with its words in it (Ask, or <Act>_Said).
 #pragma once
 #include "CoreMinimal.h"
@@ -41,7 +42,8 @@ class UGXActs : public UAnimInstance
 	GENERATED_BODY()
 public:
 	TSharedPtr<const FGXReelClip> Now,Was;
-	float NowAt=0,WasAt=0,In=1;
+	TSharedPtr<const FGXReelClip> NowSide,WasSide; // the same moments with his body turned to the side he looks to, and how far it has turned (FGXRoom::Turned)
+	float NowAt=0,WasAt=0,In=1,Round=0;
 	float Is(FName Shape) const;
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;
@@ -90,6 +92,8 @@ private:
 	FString Mouth,Speaks;             // the digits of the recording, and who says it
 	float SaidFor=0,Jaw=0,Lips=0;
 	FVector2D Look=FVector2D::ZeroVector; // degrees right and up of where the film looks
+	float Turned=0;                   // how far his body has gone round after his eyes, to the door
+	TArray<TWeakObjectPtr<class UAudioComponent>> Hums; // what goes on sounding for as long as an act lasts: the radio, from where it stands
 	float Rests=0;                    // how long his hand has been off the mouse
 };
 

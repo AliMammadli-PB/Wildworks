@@ -10,6 +10,7 @@
 #include "BoneContainer.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/RectLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -30,6 +31,8 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Sound/SoundBase.h"
+#include "Sound/SoundWave.h"
+#include "Kismet/GameplayStatics.h"
 
 TArray<TObjectPtr<USoundBase>> WWLoadSounds(const TCHAR* Prefix,int32 Count); // WWCharacter.cpp
 
@@ -60,8 +63,13 @@ float FGXReelClip::Is(FName Which,float At) const
 }
 float UGXActs::Is(FName Shape) const
 {
-	const float New=Now.IsValid()?Now->Is(Shape,NowAt):0;
-	return Was.IsValid()&&In<1?FMath::Lerp(Was->Is(Shape,WasAt),New,In):New;
+	auto Of=[&](const TSharedPtr<const FGXReelClip>& Clip,const TSharedPtr<const FGXReelClip>& Side,float At)
+	{
+		const float Is1=Clip.IsValid()?Clip->Is(Shape,At):0;
+		return Side.IsValid()&&Round>0?FMath::Lerp(Is1,Side->Is(Shape,At),Round):Is1;
+	};
+	const float New=Of(Now,NowSide,NowAt);
+	return Was.IsValid()&&In<1?FMath::Lerp(Of(Was,WasSide,WasAt),New,In):New;
 }
 // Who looks down has let the lids down with it (lookD moves them 1.25 times as far as a blink): a blink on top drew them over the cheek, and a dark hollow stood where the eye was. So a blink only goes the rest of the way,
 // and who only looks down keeps a slit open, through which one sees where to.
@@ -77,16 +85,16 @@ struct FGXActsProxy : public FAnimInstanceProxy
 	virtual void PreUpdate(UAnimInstance* Its,float Dt) override
 	{
 		FAnimInstanceProxy::PreUpdate(Its,Dt);
-		if (const auto* A=Cast<UGXActs>(Its)) {Now=A->Now;Was=A->Was;NowAt=A->NowAt;WasAt=A->WasAt;In=A->In;}
+		if (const auto* A=Cast<UGXActs>(Its)) {Now=A->Now;Was=A->Was;NowSide=A->NowSide;WasSide=A->WasSide;NowAt=A->NowAt;WasAt=A->WasAt;In=A->In;Round=A->Round;}
 	}
 	virtual bool Evaluate(FPoseContext& Out) override
 	{
 		Out.ResetToRefPose();
 		if (!Now.IsValid()) return true;
-		Now->Take(NowAt,New);
+		Take(Now,NowSide,NowAt,New);
 		if (Was.IsValid()&&In<1&&Was->First.Num()==New.Num())
 		{
-			Was->Take(WasAt,Old);
+			Take(Was,WasSide,WasAt,Old);
 			for (int32 I=0;I<New.Num();I++) New[I].BlendWith(Old[I],1-In);
 		}
 		const FBoneContainer& Kept=Out.Pose.GetBoneContainer();
@@ -100,9 +108,16 @@ struct FGXActsProxy : public FAnimInstanceProxy
 		return true;
 	}
 private:
-	TSharedPtr<const FGXReelClip> Now,Was;
-	TArray<FTransform> New,Old;
-	float NowAt=0,WasAt=0,In=1;
+	void Take(const TSharedPtr<const FGXReelClip>& Clip,const TSharedPtr<const FGXReelClip>& Side,float At,TArray<FTransform>& Out1)
+	{
+		Clip->Take(At,Out1);
+		if (!Side.IsValid()||Round<=0||Side->First.Num()!=Out1.Num()) return;
+		Side->Take(At,There);
+		for (int32 I=0;I<Out1.Num();I++) Out1[I].BlendWith(There[I],Round);
+	}
+	TSharedPtr<const FGXReelClip> Now,Was,NowSide,WasSide;
+	TArray<FTransform> New,Old,There;
+	float NowAt=0,WasAt=0,In=1,Round=0;
 };
 FAnimInstanceProxy* UGXActs::CreateAnimInstanceProxy() {return new FGXActsProxy(this);}
 
@@ -115,6 +130,7 @@ namespace WWRoomKit
 	};
 	struct FPut {FString Piece;float X=0,Y=0,Z=0,Yaw=0;};
 	struct FCue {FString Act;float At=0;FString Sound;float Loud=0;FString Bone;}; // Bone: of the things, or of a body (NigarHere.ball_l)
+	struct FHum {FString Sound;float Loud=0,X=0,Y=0,Z=0;TSet<FString> Acts;}; // goes round in these acts, from that place
 	struct FGlow {float X=0,Y=0,Z=0,Watt=0,Kelvin=0,Size=0,ToX=0,ToY=0,ToZ=0,Reach=9;bool bStays=false,bShines=true;float Cone=0,Soft=0;FString Whom;FLinearColor Tint=FLinearColor::White;}; // as the film's lamps: watts of Blender's point light, or of its square one, which looks somewhere; bShines: things mirror it; Reach: how many metres it lights; Cone: degrees, of one that throws a cone; Whom: it lights this one alone; Tint: its colour, where Kelvin says none
 	struct FActor1 {FString Name,Of;TArray<FString> In;TMap<FString,TSharedPtr<const FGXReelClip>> Clips;}; // Of: he wears it and it moves with him; In: the acts it is worn in, none: all
 	struct FStage // Began: what the clock on its wall shows first, in minutes; bNight: the storm outside Coast 4
@@ -125,6 +141,8 @@ namespace WWRoomKit
 		TArray<float> Chair; // where he sat in the film and which way he looked: for one who comes to the island (AGXGuest)
 		TMap<FString,int32> Times; // what the clock shows from an act on; with it the clock does not go on by itself
 		TSet<FString> Outside,Cuts; // acts looked at from beside him, where he has a head; acts that begin somewhere else, not where the last one left off
+		TSet<FString> Free,Leads;   // acts in which the eyes are the player's; acts that take them back at once, for what his hand does
+		TArray<FHum> Hums;
 	};
 	const TCHAR* const Folder=TEXT("/Game/Genesis/Room/");
 	constexpr float Seat[3]={-.30f,-.08f,1.28f}; // his eyes at the table, as long as no clip says it
@@ -225,7 +243,12 @@ namespace WWRoomKit
 		J->TryGetBoolField(TEXT("night"),Out.bNight);
 		if (const FRow* Sat=nullptr;J->TryGetArrayField(TEXT("seat"),Sat)) for (const auto& V:*Sat) Out.Chair.Add(float(V->AsNumber()));
 		auto Named=[&](const TCHAR* Field,TSet<FString>& To){const FRow* List=nullptr;if (J->TryGetArrayField(Field,List)) for (const auto& V:*List) To.Add(V->AsString());};
-		Named(TEXT("outside"),Out.Outside);Named(TEXT("cuts"),Out.Cuts);
+		Named(TEXT("outside"),Out.Outside);Named(TEXT("cuts"),Out.Cuts);Named(TEXT("free"),Out.Free);Named(TEXT("leads"),Out.Leads);
+		Rows(TEXT("hums"),6,[&](const FRow& R)
+		{
+			auto& H=Out.Hums.Add_GetRef({R[0]->AsString(),Is(R,1),Is(R,2),Is(R,3),Is(R,4),{}});
+			for (const auto& V:R[5]->AsArray()) H.Acts.Add(V->AsString());
+		});
 		for (FActor1& One:Out.Whom)
 		{
 			if (One.Of.IsEmpty()) continue;
@@ -405,7 +428,7 @@ bool FGXRoom::Open(const FString& Stage)
 	View.bOverride_DepthOfFieldFstop=true;View.DepthOfFieldFstop=22; // the eye has no soft background here: he looks where he likes
 	PC->SetViewTarget(E);
 	Home.C->SetActorHiddenInGame(true);
-	Look=FVector2D::ZeroVector;Rests=0;Clock=0;Lit=0;LitTo=1;Rise=.4f;Name1.Reset();Then1.Reset();Shown=On.IsValid()?On->Began:0;ActAt=ActLong=0;Mix=1;Mouth.Reset();Jaw=Lips=0;
+	Look=FVector2D::ZeroVector;Rests=0;Turned=0;Hums.Reset();Clock=0;Lit=0;LitTo=1;Rise=.4f;Name1.Reset();Then1.Reset();Shown=On.IsValid()?On->Began:0;ActAt=ActLong=0;Mix=1;Mouth.Reset();Jaw=Lips=0;
 	UE_LOG(LogTemp,Display,TEXT("GENESIS room %s: %d pieces, %d lamps, %d bodies"),*On->Name,On->Puts.Num(),Lamps.Num(),Bodies.Num());
 	return true;
 }
@@ -423,7 +446,8 @@ float FGXRoom::Act(const FString& Name,const FString& Then)
 	float Long1=0;
 	if (!Has(Name)) {UE_LOG(LogTemp,Warning,TEXT("GENESIS room: nobody plays %s"),*Name);return 0;}
 	const bool bAside=On.IsValid()&&On->Outside.Contains(Name),bJumps=On.IsValid()&&(On->Cuts.Contains(Name)||bAside!=On->Outside.Contains(Name1));
-	if (bJumps) {bCuts=true;Look=FVector2D::ZeroVector;}
+	if (bJumps) {bCuts=true;Look=FVector2D::ZeroVector;Turned=0;}
+	const FString Side1=Name+TEXT("_Side");
 	for (FBody& B:Bodies)
 	{
 		auto* M=B.Mesh.Get();
@@ -435,10 +459,27 @@ float FGXRoom::Act(const FString& Name,const FString& Then)
 		const bool bWasThere=M->GetVisibleFlag();
 		M->SetVisibility(Next.IsValid(),true);
 		if (B.Name.EndsWith(TEXT("Shade"))) M->SetCastHiddenShadow(!bAside); // seen from beside he has his face on (EliFace), and that throws its own
-		Its->Was=bWasThere&&Next.IsValid()&&!bJumps?Its->Now:nullptr;Its->WasAt=Its->NowAt;
-		Its->Now=Next;Its->NowAt=0;Its->In=Its->Was.IsValid()?0:1;
+		Its->Was=bWasThere&&Next.IsValid()&&!bJumps?Its->Now:nullptr;Its->WasSide=Its->Was.IsValid()?Its->NowSide:nullptr;Its->WasAt=Its->NowAt;
+		Its->Now=Next;Its->NowSide=B.Clips.FindRef(Side1);Its->NowAt=0;Its->In=Its->Was.IsValid()?0:1;
 	}
 	if (const int32* At=On.IsValid()?On->Times.Find(Name):nullptr) Shown=*At;
+	if (On.IsValid()&&Set.IsValid()&&On->Hums.Num())
+	{
+		Hums.SetNum(On->Hums.Num());
+		for (int32 I=0;I<Hums.Num();I++)
+		{
+			const auto& H=On->Hums[I];
+			auto* Its=Hums[I].Get();
+			const bool bOn=H.Acts.Contains(Name);
+			if (!bOn) {if (Its) Its->FadeOut(.25f,0);Hums[I].Reset();continue;}
+			if (Its) continue;
+			auto* Wave=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/%s.%s"),*H.Sound,*FPaths::GetCleanFilename(H.Sound)),nullptr,LOAD_NoWarn|LOAD_Quiet);
+			if (!Wave) {UE_LOG(LogTemp,Warning,TEXT("GENESIS room: no sound %s"),*H.Sound);continue;}
+			Wave->bLooping=true;
+			Its=UGameplayStatics::SpawnSoundAttached(Wave,Set->GetRootComponent(),NAME_None,Set->GetActorLocation()+WWRoomKit::Ue(H.X,H.Y,H.Z),EAttachLocation::KeepWorldPosition,true,H.Loud*WWFx,1,0,WWReach(EWWReach::Step));
+			if (Its) {Its->FadeIn(.2f,1);Hums[I]=Its;}
+		}
+	}
 	Name1=Name;Then1=Then;ActAt=0;ActLong=Long1;Mix=0;Loops=Then.IsEmpty()&&Name.EndsWith(TEXT("_Loop"));
 	return Long1;
 }
@@ -471,8 +512,8 @@ void FGXRoom::Pose(FBody& B,float Dt)
 	auto* Its=M?Cast<UGXActs>(M->GetAnimInstance()):nullptr;
 	if (!Its||!M->GetVisibleFlag()) return; // IsVisible would say no of the one that is only a shadow
 	Its->NowAt=Its->Now.IsValid()?FMath::Min(ActAt,Its->Now->Long()):0;
-	Its->In=FMath::SmoothStep(0.f,1.f,Mix);
-	if (Mix>=1) Its->Was.Reset();
+	Its->In=FMath::SmoothStep(0.f,1.f,Mix);Its->Round=FMath::SmoothStep(0.f,1.f,Turned);
+	if (Mix>=1) {Its->Was.Reset();Its->WasSide.Reset();}
 	const bool bHis=!Speaks.IsEmpty()&&B.Name.StartsWith(Speaks)&&Name1!=TEXT("Ask")&&!Name1.EndsWith(TEXT("_Said"));
 	const float Open=bHis?FMath::Min(1.f,Jaw*3):0;
 	for (const FName Shape:B.Shapes)
@@ -584,9 +625,12 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 		Here=M->GetSocketLocation("eye");
 		Way=FRotationMatrix::MakeFromXZ(M->GetSocketLocation("eyeto")-Here,M->GetSocketLocation("eyeup")-Here).Rotator();
 	}
-	Look.X=FMath::Clamp(Look.X+By.X,-100.,100.);
+	const bool bFree=On->Free.Contains(Name1);
+	Look.X=FMath::Clamp(Look.X+By.X,-100.,bFree?118.:FMath::Clamp(Look.X,100.,118.));
 	Look.Y=FMath::Clamp(Look.Y+By.Y,-70.-Way.Pitch,60.-Way.Pitch);
-	if (Rests>6) Look=FMath::Vector2DInterpTo(Look,FVector2D::ZeroVector,Dt,1.4f);
+	Turned=FMath::FInterpTo(Turned,FMath::Clamp((float(Look.X)-10)/40,0.f,1.f),Dt,7);
+	if (On->Leads.Contains(Name1)) Look=FMath::Vector2DInterpTo(Look,FVector2D::ZeroVector,Dt,3.2f);
+	else if (Rests>6&&!bFree) Look=FMath::Vector2DInterpTo(Look,FVector2D::ZeroVector,Dt,1.4f);
 	if (On->Outside.Contains(Name1)) Look=Look.ClampAxes(-14.,14.); // a picture of him, not his own eyes
 	if (bCuts&&PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame(); // nothing of the last picture is drawn into this one
 	bCuts=false;

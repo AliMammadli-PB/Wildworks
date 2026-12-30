@@ -17,7 +17,7 @@ def sampled(tr,n=60000):
     a=np.cross(tr[:,1]-tr[:,0],tr[:,2]-tr[:,0]); s=np.linalg.norm(a,axis=1); ok=s>1e-12; tr,a,s=tr[ok],a[ok],s[ok]; r=np.random.default_rng(1); i=r.choice(len(tr),n,p=s/s.sum()); u,v=r.random((2,n)); q=u+v>1; u[q],v[q]=1-u[q],1-v[q]; return tr[i,0]+u[:,None]*(tr[i,1]-tr[i,0])+v[:,None]*(tr[i,2]-tr[i,0]),a[i]/s[i][:,None]
 if __name__=='__main__':
  for f in sys.argv[1:]:
-     st=os.path.basename(f)[2:-5]; pf=f'/dev/shm/w/p_{st}.glb'; R=reel.read(f)
+     st=os.path.basename(f)[:-5].split('.')[0]; pf=str(__import__('pathlib').Path(__file__).resolve().parents[2]/'Art/genesis'/('room/RoomProps.glb' if st=='otaq' else f'stages/{st}/Props.glb')); R=reel.read(f)
      if not os.path.exists(pf) or 'Things' not in R: continue
      pn,pu,pr,O=props(pf); rn=list(R['Things'][0]); H={}; PF={}
      for n,tr in O.items():

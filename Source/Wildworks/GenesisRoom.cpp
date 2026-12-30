@@ -124,6 +124,13 @@ private:
 	float NowAt=0,WasAt=0,In=1,Round=0;
 };
 FAnimInstanceProxy* UGXActs::CreateAnimInstanceProxy() {return new FGXActsProxy(this);}
+FBoxSphereBounds UGXPlayedMesh::CalcBounds(const FTransform& LocalToWorld) const
+{
+	const TArray<FTransform>& Bones1=GetComponentSpaceTransforms();
+	FBox Box(ForceInit);
+	for (int32 I=1;I<Bones1.Num();I++) if (Bones1[I].GetScale3D().GetAbsMax()>.01) Box+=Bones1[I].GetTranslation(); // the first is the room's zero
+	return Box.IsValid?FBoxSphereBounds(Box.ExpandBy(Round1)).TransformBy(LocalToWorld):Super::CalcBounds(LocalToWorld);
+}
 
 // ---- what stands where, in metres and degrees as Blender has them: X to the door, Y to the window, Z up
 namespace WWRoomKit
@@ -213,7 +220,7 @@ namespace WWRoomKit
 	{
 		for (const FActor1& One:Of.Whom)
 		{
-			const auto* Mesh=One.Bones.IsValid()?Get<USkeletalMesh>(One.Name==TEXT("Things")?Props(Of.Name):FString(Folder)+One.Name):nullptr;
+			const auto* Mesh=One.Bones.IsValid()?Get<USkeletalMesh>(Mesh1(One.Name,Of.Name)):nullptr;
 			if (!Mesh) continue;
 			const FReferenceSkeleton& Its1=Mesh->GetRefSkeleton();
 			int32 Off=0,Gone=0;float Far=0,Bent=0;FName Worst;
@@ -469,13 +476,13 @@ bool FGXRoom::Open(const FString& Stage)
 		auto* Look1=Get<USkeletalMesh>(Mesh1(Name,Stage));
 		if (!Look1) Look1=Get<USkeletalMesh>(FString(Folder)+Name);
 		if (!Look1) {UE_LOG(LogTemp,Warning,TEXT("GENESIS room: no body %s"),*Name);continue;}
-		auto* M=NewObject<USkeletalMeshComponent>(A);
+		auto* M=NewObject<UGXPlayedMesh>(A);
 		M->SetSkeletalMesh(Look1);
 		M->SetAnimationMode(EAnimationMode::AnimationBlueprint);
 		M->SetAnimInstanceClass(UGXActs::StaticClass());
 		M->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->SetGenerateOverlapEvents(false);
-		M->SetBoundsScale(3); // the clip walks away from where the bones rest
+		if (Name==TEXT("Things")) M->Round1=160; // a door is long, and hangs on one bone
 		M->SetupAttachment(Root); // the clips are in the room's own measures: nobody is turned or moved here
 		if (Name.EndsWith(TEXT("Shade"))) {M->bCastHiddenShadow=true;M->SetHiddenInGame(true);} // he does not see his own head, and the wall does
 		for (const FGlow& G:On->Glows) if (G.Whom.Len()&&Name.StartsWith(G.Whom)) M->SetLightingChannels(true,true,false);
@@ -513,7 +520,7 @@ bool FGXRoom::Open(const FString& Stage)
 	Home.C->SetActorHiddenInGame(true);
 	Look=FVector2D::ZeroVector;Rests=0;Turned=0;Hums.Reset();Clock=0;Lit=0;LitTo=1;Rise=.4f;Name1.Reset();Then1.Reset();Shown=On.IsValid()?On->Began:0;ActAt=ActLong=0;Mix=1;Mouth.Reset();Jaw=Lips=0;
 	ClockTo=FVector2f(-1,0);
-	Wants.Reset();Near.Reset();Comes.Reset(); // the room holds what it needs of it
+	Wants.Reset();Near.Reset();Keeps=MoveTemp(Comes);Comes.Reset(); // what is said later is wanted too: it stays as long as the room
 	UE_LOG(LogTemp,Display,TEXT("GENESIS room %s: %d pieces, %d lamps, %d bodies, set up in %.0f ms%s"),*On->Name,On->Puts.Num(),Lamps.Num(),Bodies.Num(),(FPlatformTime::Seconds()-Began)*1000,bHere?TEXT(""):TEXT("; not all of it was there before"));
 	return true;
 }
@@ -524,7 +531,7 @@ void FGXRoom::Shut()
 	if (Home.C) Home.C->SetActorHiddenInGame(false);
 	if (Eye.IsValid()) Eye->Destroy();
 	if (Set.IsValid()) Set->Destroy();
-	Eye.Reset();Set.Reset();Bodies.Reset();Lamps.Reset();Shines.Reset();Rains.Reset();Drop.Reset();Water.Reset();Green.Reset();On.Reset();
+	Keeps.Reset();Eye.Reset();Set.Reset();Bodies.Reset();Lamps.Reset();Shines.Reset();Rains.Reset();Drop.Reset();Water.Reset();Green.Reset();On.Reset();
 }
 float FGXRoom::Act(const FString& Name,const FString& Then)
 {
@@ -742,13 +749,13 @@ bool AGXGuest::Sit(const FString& Stage)
 	{
 		auto* Look1=Get<USkeletalMesh>(One.Name==TEXT("Things")?Props(Stage):FString(Folder)+One.Name);
 		if (!Look1) continue;
-		auto* M=NewObject<USkeletalMeshComponent>(this);
+		auto* M=NewObject<UGXPlayedMesh>(this);
 		M->SetSkeletalMesh(Look1);
 		M->SetAnimationMode(EAnimationMode::AnimationBlueprint);
 		M->SetAnimInstanceClass(UGXActs::StaticClass());
 		M->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->SetGenerateOverlapEvents(false);
-		M->SetBoundsScale(3);
+		if (One.Name==TEXT("Things")) M->Round1=160;
 		M->SetupAttachment(GetRootComponent());
 		M->SetRelativeTransform(There);
 		M->RegisterComponent();

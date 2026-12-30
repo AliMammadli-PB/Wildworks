@@ -13,6 +13,7 @@
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
 #include "Async/Future.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Actor.h"
 #include "Templates/SharedPointer.h"
 #include "UObject/SoftObjectPath.h"
@@ -22,7 +23,6 @@
 class UGenesisSession;
 namespace WWRoomKit {struct FStage;}
 struct FStreamableHandle;
-class USkeletalMeshComponent;
 
 // One body in one act: 30 pictures a second.
 struct FGXReelClip
@@ -50,6 +50,16 @@ public:
 	float Is(FName Shape) const;
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;
+};
+
+// A body of a room or a part of one. Its clips walk away from where its bones rest, and the camera keeps what is where they are now: her scarf, small and at rest by the table, was not there at the door.
+UCLASS(Transient,NotBlueprintable)
+class UGXPlayedMesh : public USkeletalMeshComponent
+{
+	GENERATED_BODY()
+public:
+	float Round1=45;                          // how far flesh and cloth reach round the bones, in centimetres
+	virtual FBoxSphereBounds CalcBounds(const FTransform& LocalToWorld) const override;
 };
 
 class FGXRoom
@@ -86,7 +96,7 @@ private:
 	FString Wants;                            // the stage that comes next: first its file is read, by another thread, then the pieces it names
 	TFuture<TSharedPtr<const WWRoomKit::FStage>> Reads;
 	TSharedPtr<const WWRoomKit::FStage> Near;
-	TSharedPtr<FStreamableHandle> Comes;
+	TSharedPtr<FStreamableHandle> Comes,Keeps; // on their way, and here for as long as the room stands
 	TWeakObjectPtr<AActor> Set;       // everything in it hangs on this one
 	TWeakObjectPtr<class ACameraActor> Eye;
 	TArray<FBody> Bodies;

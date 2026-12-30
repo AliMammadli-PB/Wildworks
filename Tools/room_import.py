@@ -95,7 +95,7 @@ def picture(f, normal=False, colour=False):   # one that lies beside the bodies 
     if normal: p.set_editor_property('flip_green_channel', True)
     p.set_editor_property('virtual_texture_streaming', False); eal.save_loaded_asset(p, False); return p
 # the engine's own numbers glowed: lids, nostrils, the chin's underside and the skin between the fingers were red as if lit from within (seen on the computer, 30 December). How far light goes in, how soon it is lost on its way through, and what is left of it
-FLESH = [float(x) for x in (re.search(r'-wwskin=([\d.,]+)', u.SystemLibrary.get_command_line()) or [0, '.45,3,.62,.42,.36,.7,.05'])[1].split(',')]   # share of the engine's way, times its loss, tint of what comes through (3), share of the painted softness, added roughness
+FLESH = [float(x) for x in (re.search(r'-wwskin=([\d.,]+)', u.SystemLibrary.get_command_line()) or [0, '.1,8,.3,.3,.3,.25,.06'])[1].split(',')]   # share of the engine's way, times its loss, tint of what comes through (3), share of the painted softness, added roughness
 def flesh(p):
     s = p.get_editor_property('settings'); born = type(s)()   # always from the engine's own, however often this runs
     for k, f in (('mean_free_path_distance', lambda v: v * FLESH[0]), ('scatter_radius', lambda v: v * FLESH[0]), ('extinction_scale', lambda v: v * FLESH[1]), ('transmission_tint_color', lambda v: u.LinearColor(*FLESH[2:5], 1))):
@@ -158,7 +158,8 @@ for (int i = 0; i < 4; i++)
 s *= smoothstep(0, .05, h) * pow(saturate(1 - h), 1.4) * smoothstep(.5, .38, abs(x)) * .8;
 return s.xxx;'''   # four threads of warm air over a glass, thinner and wider the higher they come
 RAIN = '''float lit = floor(UV.x) / 15, across = frac(UV.x), y = UV.y;
-return (lit * lit * sin(across * 3.14159) * smoothstep(0, .25, y) * smoothstep(1, .55, y)).xxx;'''   # a streak: soft at its edges and its ends, as bright as the light of the room makes it there (Tools/room_night.py)
+float s = sin(across * 3.14159);
+return (lit * lit * s * s * smoothstep(0, .45, y) * smoothstep(1, .5, y)).xxx;'''   # a streak: soft at its edges and its ends, as bright as the light of the room makes it there (Tools/room_night.py)
 mothers = {}
 def mother(k):
     if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), skin=lambda: skin('M_RoomSkin'), lock=lambda: lock('M_RoomLock'), shade=lambda: shade('M_RoomShade'), tear=lambda: clear('M_RoomTear', (.01, .01, .01), .02, .05, True), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), tumbler=lambda: clear('M_RoomTumbler', (.16, .18, .18), .05, .04, True), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), beam=lambda: bright('M_RoomBeam', BEAM, N='VertexNormalWS', V='CameraVectorWS'), layer=lambda: layer('M_RoomLayer'), swell=lambda: swell('M_RoomSwell'), rain=lambda: bright('M_RoomRain', RAIN))[k]()
@@ -198,7 +199,7 @@ def dress(short, slots, info, pics):   # an instance for every slot
             if kin in ('strand', 'lock'): lib.set_material_instance_scalar_parameter_value(x, 'Rough', i['rough'])
             if kin == 'solid':
                 for k, v in (('Rough', i['rough']), ('Metal', i['metal'] if i['Shine'] or i['metal'] < 1 else 0.)): lib.set_material_instance_scalar_parameter_value(x, k, v)
-        if kin == 'rain': lib.set_material_instance_vector_parameter_value(x, 'Light', u.LinearColor(.80, .88, 1, 1)); lib.set_material_instance_scalar_parameter_value(x, 'Glow', 26.)   # 60 is white here (ev -5.9)
+        if kin == 'rain': lib.set_material_instance_vector_parameter_value(x, 'Light', u.LinearColor(1, .93, .84, 1)); lib.set_material_instance_scalar_parameter_value(x, 'Glow', 11.)   # 60 is white here (ev -5.9)
         for k, v in dict(Glass=(('Rim', .85), ('Body', .07)), Stream=(('Thick', .7),), yas=(('Rim', .12),)).get(plain, ()): lib.set_material_instance_scalar_parameter_value(x, k, v)   # a drinking glass is looked at from near; a stream is thin
         lib.update_material_instance(x); eal.save_loaded_asset(x, False); s.set_editor_property('material_interface', x)
     return slots

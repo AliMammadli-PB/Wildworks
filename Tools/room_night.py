@@ -70,7 +70,7 @@ def rain():   # before the window and before the door, each blown along its wall
     for side, lo, hi, sx, sy, wall in (('A', (-3.5, 2.45), (4.5, 6.5), .3, 0, 1), ('B', (3.85, -2.8), (7.2, 2.8), 0, .3, 0)):
         new(); q = D.materials.new('Rain'); q.use_nodes = True; q.surface_render_method = 'BLENDED'; b = q.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.75, .85, 1, 1); b.inputs['Alpha'].default_value = .25; r, v, f, uv = random.Random(ord(side)), [], [], []
         for _ in range(5200):
-            far = r.random() ** 1.6; at = [r.uniform(lo[k], hi[k]) for k in (0, 1)]; at[wall] = lo[wall] + far * (hi[wall] - lo[wall]); x, y = at; z, long, a, wide = r.uniform(0, 3.5), r.uniform(.16, .34), r.uniform(-.6, .6) + (0 if wall else math.pi / 2), r.uniform(.0007, .0015) * (1 + far)   # turned to the room, more or less
+            far = r.random() ** 1.6; at = [r.uniform(lo[k], hi[k]) for k in (0, 1)]; at[wall] = lo[wall] + far * (hi[wall] - lo[wall]); x, y = at; z, long, a, wide = r.uniform(0, 3.5), r.uniform(.16, .34), r.uniform(-.6, .6) + (0 if wall else math.pi / 2), r.uniform(.0022, .0042) * (1 + far)   # turned to the room, more or less
             dx, dy, n = wide * math.cos(a), wide * math.sin(a), len(v); lit = max(1, min(15, round(15 * r.uniform(.35, 1) / (1 + (far * (hi[wall] - lo[wall]) / 1.9) ** 2))))
             v += [(x - dx, y - dy, z), (x + dx, y + dy, z), (x + dx + sx * long, y + dy + sy * long, z - long), (x - dx + sx * long, y - dy + sy * long, z - long)]; f.append((n, n + 1, n + 2, n + 3)); uv.append(((lit + .02, 1), (lit + .98, 1), (lit + .98, 0), (lit + .02, 0)))
         save(mesh(f'GX_RoomRain{side}', v, f, q, uv))

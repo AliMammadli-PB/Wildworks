@@ -295,7 +295,7 @@ bool FGXRoom::Settled() const
 	TInlineComponentArray<UPrimitiveComponent*> All;
 	Set->GetComponents(All);
 	for (const auto* One:All) if (One->IsPSOPrecaching()) return false;
-	return true;
+	return IStreamingManager::Get().StreamAllResources(.002f)==0; // their clothes, a little in every frame: all at once held the picture for .4 s
 }
 bool FGXRoom::Has(const FString& Name)
 {
@@ -487,7 +487,7 @@ bool FGXRoom::Open(const FString& Stage)
 		for (const auto& Shape:Look1->GetMorphTargets()) if (Shape) B.Shapes.Add(Shape->GetFName());
 	}
 	if (const FBody* Moved=Things()) for (int32 I=0;I<Lamps.Num();I++) Lamps[I].bTurns=Moved->Mesh->GetBoneIndex(FName(*FString::Printf(TEXT("lamp%d"),I)))!=INDEX_NONE;
-	A->PrestreamTextures(120,true);IStreamingManager::Get().StreamAllResources(.6f); // behind the dark, or their clothes come in while one looks at them
+	A->PrestreamTextures(120,true); // they come behind the dark: Settled waits for them
 	auto* E=World->SpawnActor<ACameraActor>(Zero+Ue(Seat[0],Seat[1],Seat[2]),FRotator(-14,-90,0));
 	if (!E) {Shut();return false;}
 	Eye=E;

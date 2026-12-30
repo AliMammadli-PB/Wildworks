@@ -366,8 +366,9 @@ bool FGXScene::Beside(AWWHUD& H,float W,float K,float Wide,float Dt,FVector2D& O
 		const FVector At1=H.Project(One),By=H.Project(One+Right*17);
 		if (At1.Z>0) Them.Add(FVector(At1.X/K,At1.Y/K,FMath::Abs(By.X-At1.X)/K));
 	}
-	FVector2D Spots[]={Foot,Foot,FVector2D(W*.25f-Wide/2,934),FVector2D(W*.75f-Wide/2,934)};
-	bool bHere[]={false,true,true,true};
+	FVector2D Spots[]={Foot,Foot,FVector2D(W*.25f-Wide/2,934),FVector2D(W*.75f-Wide/2,934),FVector2D(FMath::Max(60.f,W*.12f-Wide/2),934),FVector2D(FMath::Min(W-60-Wide,W*.88f-Wide/2),934)}; // the last two: when her elbows reach the quarters
+	bool bHere[]={false,true,true,true,true,true};
+	constexpr int32 Places=UE_ARRAY_COUNT(Spots);
 	if (FVector Thing;Room.Asked(Thing))
 	{
 		const FVector At1=H.Project(Thing);
@@ -375,7 +376,7 @@ bool FGXScene::Beside(AWWHUD& H,float W,float K,float Wide,float Dt,FVector2D& O
 		bHere[0]=At1.Z>0&&Spots[0].X>80&&Spots[0].X+Wide<W-80&&Spots[0].Y>140&&Spots[0].Y<930;
 	}
 	int32 Best=-1;
-	for (int32 I=0;I<4;I++)
+	for (int32 I=0;I<Places;I++)
 	{
 		if (bHere[I]) for (const FVector& One:Them)
 		{

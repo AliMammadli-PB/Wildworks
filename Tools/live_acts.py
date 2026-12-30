@@ -36,7 +36,7 @@ breath = lambda t, long: (.22 * np.sin(2 * np.pi * t / long), .16 * np.sin(4 * n
 
 # ---- the lamps: all that burns by the generator goes with these (their numbers: otaq.json)
 CURRENT = [f'_lamp{i}' for i in (0, 1, 6, 8, 9, 10)] + ['_glow_bulb', '_glow_hanging_industrial_lamp', '_glow_industrial_wall_lamp', '_glow_led', '_lamp3']; DIAL, GREEN = '_lamp4', ('_lamp7', '_glow_rlamp')   # its green lamp only glimmers until somebody calls: he switches on what waits, not what is on already
-def lit(clip, power, dial): T, Q, S, c = clip; n = len(T); d = np.broadcast_to(np.asarray(dial, float), (n,)); return T, Q, S, {**c, **{k: np.broadcast_to(np.asarray(power, float), (n,)).copy() for k in CURRENT}, DIAL: d.copy(), **{k: .1 + .9 * d for k in GREEN}}
+def lit(clip, power, dial): T, Q, S, c = clip; n = len(T); d = np.broadcast_to(np.asarray(dial, float), (n,)); return T, Q, S, {**c, **{k: np.broadcast_to(np.asarray(power, float), (n,)).copy() for k in CURRENT}, DIAL: d.copy(), GREEN[0]: .05 + .95 * d, GREEN[1]: .012 + .988 * d}   # the bulb itself shows long before it lights anything
 
 # ---- her head goes to what hisses, and back to him: the reel's own space (centimetres, Y the other way), the turn shared by neck, head and eyes
 NAMES, UP = A['NigarHere'][0], reel.bones(ROOT / 'Art/genesis/room/NigarHere.glb')[1]; NECK, HEAD = NAMES.index('neck_01'), NAMES.index('Head')
@@ -92,7 +92,7 @@ out['NigarHere']['Back'] = turns(film['NigarHere']['Here_Loop'], t + LONG); e = 
 said = json.loads((ROOT / 'Art/genesis/room/acts.json').read_text(encoding='utf-8'))['acts']
 cues = [['Come', at, name, loud, bone] for name, at, loud, bone in said['Enter']['sounds'] if at < 9] + [['Come', 8.74, 'Signal_relay', .25, 'kettle'], ['Hour', .27, 'Signal_relay', .3, 'kettle'], ['Reach', .1, 'cloth_move', .2, 'eye'], ['Reach', ON, 'click', .5, 'kettle'], ['Reach', ON + .05, 'radio_hiss', .9, 'kettle'], ['Reach', OFF, 'click', .32, 'kettle'], ['Back', .29, 'Signal_relay', .3, 'kettle'], ['Back', .58, 'Signal_relay', .2, 'kettle'], ['Back', .8, 'cloth_move', .14, 'eye']]
 live = dict(free=FREE, leads=LEADS, clocks=dict(Sit_Loop=22 * 60 + 9, Hour=23 * 60 + 16, Back=[22 * 60 + 9, .45]), hums=[['Genesis/Signal_hiss', .5, *RADIO[:2], RADIO[2] + .12, ['Hour', 'Calls_Loop', 'Reach']]], cues=cues, radio=[*RADIO, -20],
-            asks=[['Calls_Loop', '', RADIO[0], RADIO[1], RADIO[2] + .30], ['Ask_Loop', 'glass', 0, 0, .17]])   # over what his hand is asked for: the word for the key stands there
+            asks=[*([w, '', RADIO[0], RADIO[1], RADIO[2] + .30] for w in ('Hour', 'Calls_Loop')), ['Ask_Loop', 'glass', 0, 0, .17]])   # over what his hand is asked for: the word for the key stands there
 (ROOT / 'Art/genesis/room/live.json').write_text(json.dumps(live, separators=(',', ':')) + '\n', encoding='utf-8')
 for b in A: A[b][2].update(out[b])
 size = reel.write(AT / 'otaq.reel', {b: (n, (np.array(r)[:, :3], np.array(r)[:, 3:]), acts) for b, (n, r, acts) in A.items()}); print('otaq.reel', size, 'bytes', {a: round((len(c[0]) - 1) / FPS, 2) for a, c in out['Things'].items()})

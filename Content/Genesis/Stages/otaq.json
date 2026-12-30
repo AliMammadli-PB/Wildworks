@@ -7,7 +7,7 @@
 "free": ["Sit_Loop", "Come", "Hour", "Calls_Loop"],
 "leads": ["Reach", "Back"],
 "hums": [["Genesis/Signal_hiss", 0.5, -0.1, 0.56, 0.88, ["Hour", "Calls_Loop", "Reach"]]],
-"asks": [["Calls_Loop", "", -0.1, 0.56, 1.06], ["Ask_Loop", "glass", 0, 0, 0.17]],
+"asks": [["Hour", "", -0.1, 0.56, 1.06], ["Calls_Loop", "", -0.1, 0.56, 1.06], ["Ask_Loop", "glass", 0, 0, 0.17]],
 "puts": [
   ["GX_RoomShell_Ceil1", 0.0, 0.0, 0.0, 0],
   ["GX_RoomShell_Chart1", 0.0, 0.0, 0.0, 0],

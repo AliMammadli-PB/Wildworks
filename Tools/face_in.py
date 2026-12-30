@@ -63,6 +63,7 @@ if __name__ == '__main__':
     (AT / f'{hair}.glb').write_bytes(b)
     X = src / 'xeriteler'; o = small(inside(*new, f'{name}_head_O'), 2048)[..., 1]; s = small(cv2.imread(str(X / f'{name}_head_S.png'), 0), 2048); v, u = np.mgrid[0:2048, 0:2048] / 2048; mouth = cv2.GaussianBlur(((u < .215) & (v > .61)).astype(np.float32), (0, 0), 2)
     l = small(cv2.imread(str(X / f'{name}_head_C.png')), 2048).max(2); brow = step(.92, .66, l / np.maximum(cv2.GaussianBlur(l, (0, 0), 60), .02)); s = s * (1 - .85 * cv2.GaussianBlur(brow.astype(np.float32), (0, 0), 1.5))   # hair on the skin lets no light in, or the brows glow red
+    s = np.maximum(s, .42 * step(.40, .62, cv2.GaussianBlur(l, (0, 0), 3)) * ((v > .6) & (u > .22)))   # the design's map ends at the throat, the skin does not
     save(f'{body}_{name}_head', np.clip(s * 1.4, 0, 1) * (1 - mouth) + .6 * mouth, o * (1 - mouth) + .28 * mouth, .42 * (1 - mouth) + .5 * mouth)
     s = small(cv2.imread(str(X / f'{name}_el_S.png'), 0), 1024); o = small(inside(*new, f'{name}_el_O'), 1024)[..., 1]; save(f'{body}_{name}_el', np.clip(s * 1.4, 0, 1), o, 0 * s + .42)
     v, u = np.mgrid[0:512, 0:512] / 511; white = step(.128, .150, np.hypot(u - .5, v - .5)); save(f'{body}_{name}_goz', .30 * white, .045 + .06 * white, .33 + 0 * white)   # the iris ends at .137 (goz2.py of the design); the white is wet too, not quite so smooth

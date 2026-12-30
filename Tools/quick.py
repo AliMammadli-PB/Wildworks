@@ -13,6 +13,7 @@ OUT = Path(tempfile.mkdtemp(prefix='ww-quick-'))
 PROGRAMS = {   # name: what it is built from, what it is started with, what it must say (its exit code must be 0 as well)
     'chess rules': (['Tools/chess/chess_test.cpp', 'ChessBrain.cpp', 'ChessMaster.cpp'], ['rules'], ''),
     'chess table': (['Tools/chess/table_test.cpp', 'ChessTable.cpp', 'ChessBrain.cpp'], [], ''),
+    'chess pair': (['Tools/chess/pair_test.cpp', 'ChessTable.cpp', 'ChessBrain.cpp'], [], 'PAIR: PASS'),
     'chess arm': (['Tools/chess/arm_test.cpp'], [], ''),
     'domino rules': (['Tools/domino/domino_test.cpp', 'DominoGame.cpp'], ['200', 'x'], ''),
     'domino table': (['Tools/domino/table_test.cpp', 'DominoTable.cpp', 'DominoGame.cpp'], [], ''),

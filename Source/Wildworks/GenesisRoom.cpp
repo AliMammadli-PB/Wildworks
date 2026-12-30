@@ -720,6 +720,7 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	if (On->Outside.Contains(Name1)) Look=Look.ClampAxes(-14.,14.); // a picture of him, not his own eyes
 	if (bCuts&&PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame(); // nothing of the last picture is drawn into this one
 	bCuts=false;
+	if (Aside.Num()>4) {E->SetActorLocationAndRotation(Set->GetActorLocation()+WWRoomKit::Ue(Aside[0],Aside[1],Aside[2]),FRotator(Aside[4],-Aside[3],0));return;}
 	E->SetActorLocationAndRotation(Here,FRotator(Way.Pitch+Look.Y,Way.Yaw+Look.X,Way.Roll*FMath::Max(0.,1-Look.Size()/30)));
 }
 FString FGXRoom::Where() const {return IsOpen()?FString::Printf(TEXT("room %s: %s at %.1f of %.1f s, looks %.0f %.0f"),On.IsValid()?*On->Name:TEXT(""),*Name1,ActAt,ActLong,Look.X,Look.Y):FString();}

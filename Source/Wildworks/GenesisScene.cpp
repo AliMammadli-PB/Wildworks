@@ -357,7 +357,7 @@ bool FGXScene::Beside(AWWHUD& H,float W,float K,float Wide,float Dt,FVector2D& O
 	auto* PC=Cast<APlayerController>(C->GetController());
 	const FVector2D Foot(W/2-Wide/2,934);
 	Out=Foot;
-	if (!Live()||!PC||!PC->PlayerCameraManager) return false;
+	if (!Live()||!PC||!PC->PlayerCameraManager) {Spot=SpotOf=-1;return false;}
 	const FVector Right=PC->PlayerCameraManager->GetCameraRotation().RotateVector(FVector::RightVector);
 	TArray<FVector> Its,Them; // Them: X and Y on the screen, Z how far around it they reach
 	Room.Around(Its);

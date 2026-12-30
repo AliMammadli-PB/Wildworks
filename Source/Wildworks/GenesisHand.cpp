@@ -18,6 +18,7 @@
 //   place 12.5 -40 3.1 [90]     set down just there, as say tells it: under the ground, in a house      in PlayerHouse 1 2 .5 [90]   the same, from the middle of the nearest one and turned with it
 //   on Belt [.5]      set down on top of the nearest one, half the way along it, looking the way it runs
 //   story beds        as if all of the story of 23:16 up to that step were done (GenesisTrail.cpp, Jump)      scene yuxu    shows one of its scenes      answers 1   and presses the keys in them
+//   eye .9 -.4 1.4 150 -5       a played scene is looked at from there (metres of its room; to the side, 0 the door and 90 the window, and up); eye: out of his own eyes again
 //   craft Plank 10    the hands (or the bench he stands at) make so many               era 4       did Burner [3]      what the goals count
 //   chase Stag 30     runs after the nearest one, at most so many seconds (down LeftShift before it)      slow 40    every frame takes so many ms longer; slow 0: no more
 // near knows: Tree, Log (a felled trunk: beside it, square to it), Sapling, Rock, Animal or a kind of them (Stag, Wolf, ...), what a node gives (CopperOre, Clay), what lies about (Branch, Berry),
@@ -473,6 +474,7 @@ struct FGXHand
 			if (Order==TEXT("dream")) {if (!G->Signal->Dream(Word(1)==TEXT("bed"))) What+=TEXT(" ?? none is due, or no fire near");return true;} // he falls asleep now: dream, or dream bed
 			if (Order==TEXT("scene")) {if (!G->Story->Play(*Word(1))) What+=TEXT(" ?? no such scene");return true;} // scene yuxu
 			if (Order==TEXT("answers")) {G->Story->bAuto=Number(1,1)>0;G->Story->Helped=Number(2,2)<2?1:2;return true;} // answers 1: its keys are pressed for the player; answers 1 1: and at the choice he stays
+			if (Order==TEXT("eye")) {FGXRoom::Aside.Reset();for (int32 I=1;I<6&&!Word(I).IsEmpty();I++) FGXRoom::Aside.Add(Number(I));return true;} // eye .9 -.4 1.4 150 -5; eye: his own again
 			if (Order==TEXT("did")) {G->S->Did(*Word(1),int32(Number(2,1)));G->S->Milestones.AddUnique(*Word(1));return true;}
 			// Set down at once, and again after a second and two: far from here the ground arrives a little later.
 			if (Order==TEXT("stand")||Order==TEXT("near")||Order==TEXT("place")||Order==TEXT("in")||Order==TEXT("on"))

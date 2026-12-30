@@ -74,6 +74,7 @@ public:
 	void Around(TArray<FVector>& Out) const;    // where the others who are seen here have their bodies: no word is to lie on them
 	void Dark(bool bOut);             // the lamp, the clock and the radio's dial go out; only its green lamp stays
 	FString Where() const;            // dev
+	inline static TArray<float> Aside; // dev: looked at from here instead of out of his eyes: metres as in Blender, and the ways to the side (0: the door, 90: the window) and up
 private:
 	struct FBody {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TSharedPtr<const FGXReelClip>> Clips;FString Name;TArray<FName> Shapes;};
 	struct FLamp {TWeakObjectPtr<class ULocalLightComponent> Light;float Full=0;bool bStays=false,bTurns=false;float By=1;}; // By: how much of it the film has now; bTurns: it goes with two bones of the things

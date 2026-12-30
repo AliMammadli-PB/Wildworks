@@ -12,7 +12,8 @@ Unreal Engine 5.9, C++. İstifadəçiyə Azərbaycanca cavab ver.
 - Ekrandakı hər mətn üç dildə yazılır: `GX("az","en","tr")` və ya `WWText.cpp`-də bir sətir.
 
 ## Yoxlama
-- `python Tools/quick.py`: Unreal-sız, təxminən on saniyə. Hər dəyişiklikdən sonra.
+- `python Tools/quick.py`: Unreal-sız, bir-iki dəqiqə. Hər dəyişiklikdən sonra.
+- `python Tools/check_text.py`: ekrandakı mətnlər (üç dil), bir neçə saniyə.
 - `Tools\check.ps1`: kodu yığır və qayda sınaqlarını pəncərəsiz oynayır. Uzun çəkir.
 - `Tools\walks.ps1`: gizli gəzintilər.
 

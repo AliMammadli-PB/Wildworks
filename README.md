@@ -31,7 +31,7 @@ təmizləyirsən. Tək və ya iki nəfər oynanır. Dillər: Azərbaycan, ingili
 
 | Əmr | Nə edir |
 |---|---|
-| `python Tools/quick.py` | Unreal-sız bütün yoxlamalar, təxminən on saniyə: şahmat, domino, mətnlər, server. GitHub hər push-da eynisini işə salır |
+| `python Tools/quick.py` | Unreal-sız bütün yoxlamalar, bir-iki dəqiqə: şahmat, domino, mətnlər, server. GitHub hər push-da eynisini işə salır |
 | `Tools\check.ps1` | Kodu yığır və oyunun öz qayda sınaqlarını adada pəncərəsiz oynayır. Uzun çəkir, çox yaddaş istəyir |
 | `Tools\coop.ps1` | İki oyunu bir kompüterdə birləşdirir |
 

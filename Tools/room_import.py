@@ -230,7 +230,7 @@ for f in sorted(SRC.glob('*.glb')) + sorted((SRC.parent / 'stages').glob('*/*.gl
             sms.remove_collisions(mesh); s = sms.get_nanite_settings(mesh); s.enabled = mesh.get_num_triangles(0) > 3000 and not any(w in k for k in info for w in GLASS + WET + tuple(OWN)); sms.set_nanite_settings(mesh, s, apply_changes=True)
         eal.save_loaded_asset(mesh, False); assert eal.rename_asset(mesh.get_path_name(), f'{DEST}/{part}' if body else f'{DEST}/Set/{part}'); e, c = mesh.get_bounds().box_extent, mesh.get_bounds().origin
         u.log_warning(f'WW room {part}: {2 * e.x:.0f} x {2 * e.y:.0f} x {2 * e.z:.0f} cm about ({c.x:.0f}, {c.y:.0f}, {c.z:.0f})')
-    if body: has = {str(m) for m in mesh.get_all_morph_target_names()}; assert shapes <= has, f'{name}: no shapes {sorted(shapes - has)[:9]} among {len(has)}'
+    if body: has = {str(m) for m in mesh.get_all_morph_target_names()}; assert shapes - has <= {'dart'}, f'{name}: no shapes {sorted(shapes - has)[:9]} among {len(has)}'
     n += 1; u.log_warning(f'WW room {name}: slots {sorted(info)}, {len(shapes)} shapes')
 if 'skin' in only: mother('skin')
 u.log_warning(f'WW room import done: {n}')

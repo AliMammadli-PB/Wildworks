@@ -2,7 +2,7 @@
   <Body>.glb goes in as it is. <Body, with Hair for Here>.glb: every hair's normals become its way from root to tip, for that is what light asks of a hair (M_RoomLock in Tools/room_import.py)
   skin/<Body>_<Slot>.png                              as Tools/skin_maps.py makes them (red: how much light goes in, green: how rough, blue: how much it mirrors), put together from the design's own maps
   skin/<Body>_<Slot>_C.png, _N.png                    the colours and the forms of the head and the hands as they were painted: in the .glb they are pressed
-  python3 Tools/face_in.py <the design's folder> <Body> <GX_Name>     python3 Tools/face_in.py /mnt/project-files/design/personajlar/nigar-v2d NigarHere GX_Nigar     (without a head among its maps only the hands are new: .../eli-eller-v2 EliHere GX_Mate)"""
+  python3 Tools/face_in.py <the design's folder> <Body> <GX_Name>     python3 Tools/face_in.py /mnt/project-files/design/personajlar/nigar-v2e NigarHere GX_Nigar     (without a head among its maps only the hands are new: .../eli-v4b EliHere GX_Mate)"""
 import json, struct, sys
 from pathlib import Path
 import cv2, numpy as np
@@ -56,14 +56,16 @@ if __name__ == '__main__':
     X = src / 'xeriteler'; face = (X / f'{name}_head_S.png').exists()   # or only hands
     if face:
         drawn = lids(*new, name)
-        b, j, at = opened(src / f'{hair}.glb')
-        for p in (p for m in j['meshes'] for p in m['primitives']):
-            P, U, N, I = (view(b, j, at, i) for i in (p['attributes']['POSITION'], p['attributes']['TEXCOORD_0'], p['attributes']['NORMAL'], p['indices'])); T = I.reshape(-1, 3).astype(int); way = np.zeros_like(P, float)
-            for i, k in ((0, 1), (1, 2), (2, 0)):   # along an edge that goes down the hair: the root has 1, the tip 0
-                down = (U[T[:, i], 1] - U[T[:, k], 1])[:, None]; d = (P[T[:, k]] - P[T[:, i]]) * np.sign(down) / np.maximum(np.linalg.norm(P[T[:, k]] - P[T[:, i]], axis=1, keepdims=True), 1e-9)
-                for q in range(3): np.add.at(way, T[:, q], d)
-            L = np.linalg.norm(way, axis=1, keepdims=True); print(hair, len(P), 'corners,', int((L < 1e-6).sum()), 'without a way; to the old normal', np.abs((way / np.maximum(L, 1e-9) * N).sum(1)).mean().round(3)); N.flags.writeable or None; N[:] = np.where(L > 1e-6, way / np.maximum(L, 1e-9), N)
-        (AT / f'{hair}.glb').write_bytes(b)
+        for f, to in ((f'{hair}.glb', hair), (f'{hair}_LOD1.glb', f'{hair}Light')):   # the light one has fewer and broader hairs, for a weaker computer
+            if not (src / f).exists(): continue
+            b, j, at = opened(src / f)
+            for p in (p for m in j['meshes'] for p in m['primitives']):
+                P, U, N, I = (view(b, j, at, i) for i in (p['attributes']['POSITION'], p['attributes']['TEXCOORD_0'], p['attributes']['NORMAL'], p['indices'])); T = I.reshape(-1, 3).astype(int); way = np.zeros_like(P, float)
+                for i, k in ((0, 1), (1, 2), (2, 0)):   # along an edge that goes down the hair: the root has 1, the tip 0
+                    down = (U[T[:, i], 1] - U[T[:, k], 1])[:, None]; d = (P[T[:, k]] - P[T[:, i]]) * np.sign(down) / np.maximum(np.linalg.norm(P[T[:, k]] - P[T[:, i]], axis=1, keepdims=True), 1e-9)
+                    for q in range(3): np.add.at(way, T[:, q], d)
+                L = np.linalg.norm(way, axis=1, keepdims=True); print(to, len(P), 'corners,', int((L < 1e-6).sum()), 'without a way; to the old normal', np.abs((way / np.maximum(L, 1e-9) * N).sum(1)).mean().round(3)); N.flags.writeable or None; N[:] = np.where(L > 1e-6, way / np.maximum(L, 1e-9), N)
+            (AT / f'{to}.glb').write_bytes(b)
         o = small(inside(*new, f'{name}_head_O'), 2048)[..., 1]; s = small(cv2.imread(str(X / f'{name}_head_S.png'), 0), 2048); v, u = np.mgrid[0:2048, 0:2048] / 2048; mouth = cv2.GaussianBlur(((u < .215) & (v > .61)).astype(np.float32), (0, 0), 2)
         l = small(cv2.imread(str(X / f'{name}_head_C.png')), 2048).max(2); brow = step(.92, .66, l / np.maximum(cv2.GaussianBlur(l, (0, 0), 60), .02)); s = s * (1 - .85 * cv2.GaussianBlur(brow.astype(np.float32), (0, 0), 1.5))   # hair on the skin lets no light in, or the brows glow red
         s = np.maximum(s, .42 * step(.40, .62, cv2.GaussianBlur(l, (0, 0), 3)) * ((v > .6) & (u > .22)))   # the design's map ends at the throat, the skin does not

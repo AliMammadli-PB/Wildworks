@@ -54,7 +54,7 @@ class Body:
             K = o.data.shape_keys.key_blocks if o.data.shape_keys else {}
             if 'lookD' in K and 'blinkL' in K:   # WWLid in Source/Wildworks/GenesisRoom.cpp
                 for k in ('blinkL', 'blinkR'): down = min(max(K['lookD'].value, 0), 1); low = .75 * math.tanh(1.25 * down / .75); K[k].value = low + (1 + .2 * down - low) * K[k].value - 1.25 * down
-bodies = [Body(n, n, None) for n in A] + [Body(n, of, acts) for n, of, *rest in J.get('worn', []) for acts in [rest[0] if rest else None]] + [Body('NigarHair', 'NigarHere', None) for _ in [0] if 'NigarHere' in A and (ROOM / 'NigarHair.glb').exists()]   # her hair goes with her everywhere (FGXRoom)
+bodies = [Body(n, n, None) for n in A] + [Body(n, of, acts) for n, of, *rest in J.get('worn', []) for acts in [rest[0] if rest else None]] + [Body('NigarHair', 'NigarHere', None) for _ in [0] if 'NigarHere' in A and 'NigarHair' not in A]   # a reel that Tools/drape.py has not seen yet
 for o in (o for b in bodies if b.name == 'NigarHair' for o in b.mesh): o.data.attributes.remove(o.data.attributes['custom_normal'])   # there they are the way of each hair
 for o in (o for b in bodies for o in b.mesh):   # as LIKE in Tools/room_import.py
     for g in o.material_slots:

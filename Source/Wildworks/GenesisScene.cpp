@@ -492,7 +492,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	}
 	// A soft dark foot under the words, so that they are read over any picture.
 	const bool bFoot=Is(B.Kind,TEXT("Line"))||(Live()&&Is(B.Kind,TEXT("Title")))||Is(B.Kind,TEXT("Radio"))||Is(B.Kind,TEXT("Cap"))||((Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold")))&&!bThere)||(Is(B.Kind,TEXT("Read"))&&!Words.IsEmpty());
-	if (bFoot&&(Now||Player||Live())) for (int32 I=0;I<18;I++) P.Box(0,800+I*16,W,16,FLinearColor(0,0,0,.034f*(I+1)));
+	if (bFoot&&(Now||Player||Live())) for (int32 I=0;I<144;I++) P.Box(0,800+I*2,W,2,FLinearColor(0,0,0,.612f*(I+1)/144));   // thin, or their edges are seen on a white plate
 	if (Since<Long||Long<0)
 	{
 		if (Is(B.Kind,TEXT("Line"))) Say(H,W,Home.Called(B.Who),Words);

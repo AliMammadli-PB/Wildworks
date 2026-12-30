@@ -733,7 +733,7 @@ void FGXRoom::Tick(float Dt,APlayerController* PC,bool bLook)
 	else if (Rests>6&&!bFree) Look=FMath::Vector2DInterpTo(Look,FVector2D::ZeroVector,Dt,1.4f);
 	else if (Rests>2.5f&&bFree) // he waits and lets it come: the eyes go where any would, no quicker than a head turns
 	{
-		const auto* Drawn=On->Draws.FindByPredicate([&](const FDraw& One){return One.Act==Name1&&ActAt>=One.From&&ActAt<One.To;});
+		const auto* Drawn=On->Draws.FindByPredicate([&](const auto& One){return One.Act==Name1&&ActAt>=One.From&&ActAt<One.To;});
 		if (Drawn)
 		{
 			FVector2D Goal=FVector2D::ZeroVector;

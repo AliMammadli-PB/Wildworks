@@ -11,4 +11,6 @@ for f in sorted(ART.glob('stages/*/Props.glb')):
     if not any(m['name'] == SLOT for m in g.j['materials']): continue
     for k, i in pictures(g).items():
         x = cap.j['images'][new[k]]; b = cap.raw(x['bufferView']); g.b = g.b + b'\0' * (-len(g.b) % 4); g.j['bufferViews'].append(dict(buffer=0, byteOffset=len(g.b), byteLength=len(b))); g.b += b; g.j['images'][i] = dict(name=x['name'], mimeType=x['mimeType'], bufferView=len(g.j['bufferViews']) - 1)
+    for m in g.j['materials']:
+        if m['name'] == SLOT: m.pop('extensions', None)   # no sheen the one on his head has not
     print(f.parent.name, g.save(f), 'bytes')

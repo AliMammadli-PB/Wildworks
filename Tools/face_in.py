@@ -1,7 +1,7 @@
 """Takes a person made anew by the design (design/personajlar/<who>-v2) into the rooms: the same bones and shapes, a finer head, eyes of their own (ball, cornea, tear, the shade of the lids) and the hair as a body beside it.
   <Body>.glb goes in as it is. <Body, with Hair for Here>.glb: every hair's normals become its way from root to tip, for that is what light asks of a hair (M_RoomLock in Tools/room_import.py)
   skin/<Body>_<Slot>.png                              as Tools/skin_maps.py makes them (red: how much light goes in, green: how rough, blue: how much it mirrors), put together from the design's own maps
-  skin/<Body>_<Slot>_C.png, _N.png                    the colours and the forms of the head as they were painted: in the .glb they are pressed
+  skin/<Body>_<Slot>_C.png, _N.png                    the colours and the forms of the head and the hands as they were painted: in the .glb they are pressed
   python3 Tools/face_in.py <the design's folder> <Body> <GX_Name>     python3 Tools/face_in.py /mnt/project-files/design/personajlar/nigar-v2 NigarHere GX_Nigar"""
 import json, struct, sys
 from pathlib import Path
@@ -66,4 +66,6 @@ if __name__ == '__main__':
     save(f'{body}_{name}_head', np.clip(s * 1.4, 0, 1) * (1 - mouth) + .6 * mouth, o * (1 - mouth) + .28 * mouth, .42 * (1 - mouth) + .5 * mouth)
     s = small(cv2.imread(str(X / f'{name}_el_S.png'), 0), 1024); o = small(inside(*new, f'{name}_el_O'), 1024)[..., 1]; save(f'{body}_{name}_el', np.clip(s * 1.4, 0, 1), o, 0 * s + .42)
     v, u = np.mgrid[0:512, 0:512] / 511; white = step(.128, .150, np.hypot(u - .5, v - .5)); save(f'{body}_{name}_goz', .30 * white, .045 + .06 * white, .33 + 0 * white)   # the iris ends at .137 (goz2.py of the design); the white is wet too, not quite so smooth
-    for k in 'CN': cv2.imwrite(str(OUT / f'{body}_{name}_head_{k}.png'), even(cv2.imread(str(X / f'{name}_head_{k}.png')), drawn), [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    for k in 'CN':
+        cv2.imwrite(str(OUT / f'{body}_{name}_head_{k}.png'), even(cv2.imread(str(X / f'{name}_head_{k}.png')), drawn), [cv2.IMWRITE_PNG_COMPRESSION, 9]); f = X / f'{name}_el_{k}.png'
+        if f.exists(): cv2.imwrite(str(OUT / f'{body}_{name}_el_{k}.png'), cv2.resize(cv2.imread(str(f)), (2048, 2048), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_PNG_COMPRESSION, 9])   # the hands: half as big is as fine as one sees them

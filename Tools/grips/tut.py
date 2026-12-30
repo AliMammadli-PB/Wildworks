@@ -19,10 +19,22 @@ class Round:   # a turned thing (glass): how far a point is from its skin, less 
         a, b = np.linspace(0, .16, 161), np.linspace(-.1, .2, 301); A, B = np.meshgrid(a, b, indexing='ij'); d = np.sqrt(((np.stack([A, B], -1)[:, :, None] - edge) ** 2).sum(-1)).min(-1); ins = (B > 0) & (B < s.h) & (A < np.interp(B, hh, rr)); s.g = RegularGridInterpolator((a, b), np.where(ins, -d, d), bounds_error=False, fill_value=None)
     def far(s, x): return s.g(np.stack([np.clip(np.hypot(x[..., 0] - s.c[0], x[..., 2] - s.c[1]), 0, .16), np.clip(x[..., 1] - s.y0, -.1, .2)], -1))
 def world(names, up, T, Q): return np.stack(tutma.world(names, up, T, Q, np.ones(T.shape[:2])), 1)
+class Solid:   # any other thing (the handle of a kettle): how far a point is from its skin, less than nothing inside
+    def __init__(s, tr): from scipy.spatial import cKDTree; P, s.N = tutma.sampled(tr, 250000); s.t = cKDTree(P); s.c = P.mean(0)[[0, 2]]; s.y0 = P[:, 1].min(); s.h = 9.
+    def far(s, x): d, j = s.t.query(x); v = ((x - s.t.data[j]) * s.N[j]).sum(-1); return np.where(v < -.6 * d, -d, d)
+def arm(names, up, B, sd, goal, pole=None):   # the bones of an arm (matrices of one moment) whose hand gets to <goal>: the elbow keeps its side or goes where <pole> shows, the shoulder gives up to 5 cm; and how much is missing
+    i = lambda x: names.index(f'{x}_{sd}'); u, l, hand, cv = i('upperarm'), i('lowerarm'), i('hand'), i('clavicle'); s_, e, w = (B[j, :3, 3] for j in (u, l, hand)); a, c_ = np.linalg.norm(e - s_), np.linalg.norm(w - e); g = goal[:3, 3]; r = np.linalg.norm(g - s_); o = B[cv, :3, 3]; now = {}; miss = min(.05, r - .985 * (a + c_)); long = 0
+    if miss > 0:   # the shoulder goes after the hand
+        C = B[cv].copy()
+        for _ in range(3): to = s_ + (g - s_) / np.linalg.norm(g - s_) * miss; m = turn(s_ - o, to - o); C[:3, :3] = m @ C[:3, :3]; s_ = o + m @ (s_ - o); miss = max(0, np.linalg.norm(g - s_) - .985 * (a + c_))
+        now[cv] = C; e = e + s_ - B[u, :3, 3]; w = w + s_ - B[u, :3, 3]; r = np.linalg.norm(g - s_)
+    if r > .995 * (a + c_): long = r - .995 * (a + c_); g = s_ + (g - s_) / r * .995 * (a + c_); r = .995 * (a + c_)
+    z = (g - s_) / r; p = e - s_ if pole is None else pole; p = p - z * (p @ z); p = p / np.linalg.norm(p); t = (a * a - c_ * c_ + r * r) / (2 * r); e2 = s_ + z * t + p * np.sqrt(max(0, a * a - t * t)); goal = goal.copy(); goal[:3, 3] = g
+    U, L = B[u].copy(), B[l].copy(); U[:3, 3] = s_; U[:3, :3] = turn(e - s_, e2 - s_) @ B[u, :3, :3]; L[:3, :3] = turn(w - e, g - e2) @ B[l, :3, :3]; L[:3, 3] = e2; now.update({u: U, l: L, hand: goal}); return now, long
 def job(R, pf, spec, low=0., floor=0., firm=1.):
     b, act, sd, thing, t0, t1, *more = spec.split(':'); fin, fout = [float(x) for x in more] + [.6, .5][len(more):]; names, up, ib, V, W, K, S, E = yoxla.load(b); names = list(names); T, Q, Sc, sh = R[b][2][act]; Q = np.array(Q, float); T = np.array(T, float)
     pn, pu, pr, O = pf; rn = list(R['Things'][0]); tT, tQ, tS, _ = R['Things'][2][act]; n = min(len(T), len(tT)); PW = tutma.world(rn, [rn.index(pn[pu[pn.index(x)]]) if x in pn and pu[pn.index(x)] >= 0 else -1 for x in rn], tT[:n], tQ[:n], tS[:n])
-    P = PW[rn.index(thing)] @ np.linalg.inv(pr[pn.index(thing)]); G = Round(O[thing]); BW = world(names, up, T[:n], Q[:n]); f0, f1 = int(round(float(t0) * FPS)), min(n - 1, int(round(float(t1) * FPS))); hold = np.arange(f0, f1 + 1); i = lambda x: names.index(f'{x}_{sd}'); hand = i('hand')
+    P = PW[rn.index(thing)] @ np.linalg.inv(pr[pn.index(thing)]); G = (Round if re.match('glass|stekan|cay_stekani', thing) else Solid)(O[thing]); cup = isinstance(G, Round); BW = world(names, up, T[:n], Q[:n]); f0, f1 = int(round(float(t0) * FPS)), min(n - 1, int(round(float(t1) * FPS))); hold = np.arange(f0, f1 + 1); i = lambda x: names.index(f'{x}_{sd}'); hand = i('hand')
     rel = np.linalg.inv(P[hold]) @ BW[hold, hand]; mid = hold[np.abs(rel[:, :3, 3] - np.median(rel[:, :3, 3], 0)).sum(1).argmin()]; M0 = np.linalg.inv(P[mid]) @ BW[mid]; HW = M0[hand]; HI = np.linalg.inv(HW)   # everything in the frame of the standing thing
     ch = {f: [i(f'{f}_0{k}') for k in (1, 2, 3)] for f in FI}; dm = K[np.arange(len(V)), W.argmax(1)]; mine = [hand, *[x for f in FI for x in ch[f]]]; extra = [k for k, x in enumerate(names) if x.endswith('_' + sd) and 'metacarpal' in x]; rng = np.random.default_rng(0)
     vi = np.concatenate([rng.permutation(np.flatnonzero(dm == j))[:90 if j != hand else 260] for j in mine + extra]); seg = dm[vi]; Vh = np.c_[V[vi], np.ones(len(vi))]; use = np.unique(K[vi][W[vi] > 0]); wt = {j: (W[vi] * (K[vi] == j)).sum(1) for j in use}
@@ -44,7 +56,7 @@ def job(R, pf, spec, low=0., floor=0., firm=1.):
         return {j: D @ m for j, m in X.items()}
     def skin(x): X = put(x); return sum(wt[j][:, None] * np.einsum('ij,nj->ni', (X[j] @ ib[j])[:3], Vh) for j in use)
     N = 6 + 4 + 8; stiff = np.r_[[.6] * 3, [.35 * firm] * 3, np.full(12, .12)]; scale = np.r_[[.03] * 3, [.3] * 3, [.6, .6, .6, .5], [.8] * 8]; aim = np.zeros(N); aim[1] = -low / 100; wide = np.r_[[.06] * 3, [.6] * 3, [.9] * 4, [1.2] * 8]
-    pads = [(seg == ch[f][k], w) for f in FI for k, w in ((2, 1.), (1, .7), (0, .25)) if not (f == 'thumb' and k == 0)] + [(seg == hand, .5)]
+    pads = [(seg == ch[f][k], w) for f in FI for k, w in (((2, 1.), (1, .7), (0, .25)) if cup else ((2, .7), (1, 1.), (0, .8))) if not (f == 'thumb' and k == 0)] + [(seg == hand, .5 if cup else .9)]
     ks = hold[np.linspace(0, len(hold) - 1, 12).astype(int)]; sh_ = BW[ks, i('upperarm'), :3, 3]; full = .99 * (np.linalg.norm(BW[mid, i('lowerarm'), :3, 3] - BW[mid, i('upperarm'), :3, 3]) + np.linalg.norm(BW[mid, hand, :3, 3] - BW[mid, i('lowerarm'), :3, 3]))
     def cost(x):
         X = skin(x); d = G.far(X); r = [(x - aim) / scale * stiff]
@@ -55,7 +67,7 @@ def job(R, pf, spec, low=0., floor=0., firm=1.):
     best = None; old = KEPT.get((b, sd, thing))
     if old is not None: new = old; print(f'{spec}: the grip of the act before; the hand moved {np.linalg.norm(new[hand][:3, 3] - HW[:3, 3]) * 100:.1f} cm', flush=True)
     for start in () if old is not None else (np.zeros(N), np.r_[0, -.02 - low / 100, 0, np.zeros(N - 3)], np.r_[0, -.01, 0, 0, 0, 0, .2, .2, .2, .3, np.full(8, .25)], np.r_[0, -.01, 0, 0, 0, 0, .2, .2, .2, -.3, np.full(8, .25)]):
-        s = least_squares(cost, np.clip(start, -wide * .99, wide * .99), bounds=(-wide, wide), x_scale=scale, max_nfev=60)
+        s = least_squares(cost, np.clip(start, -wide * .99, wide * .99), bounds=(-wide, wide), x_scale=scale, max_nfev=60 if cup else 40)
         if best is None or s.cost < best.cost: best = s
     if old is None:
         x = best.x; X = skin(x); d = G.far(X); d0 = G.far(skin(np.zeros(N))); say = lambda d: ' '.join(f'{f} {np.sort(d[(seg == ch[f][2])])[:6].mean() * 1000:.0f}' for f in FI) + f' palm {d[seg == hand].min() * 1000:.0f} deepest {-d.min() * 1000:.0f}'
@@ -68,15 +80,7 @@ def job(R, pf, spec, low=0., floor=0., firm=1.):
         if hw[k] > 0:
             goal = aimed[k] if f0 <= k <= f1 else None
             if goal is None: D = first if k < f0 else last; goal = np.eye(4); goal[:3, :3] = B[hand, :3, :3] @ Ro.from_rotvec(Ro.from_matrix(D[:3, :3]).as_rotvec() * hw[k]).as_matrix(); goal[:3, 3] = B[hand, :3, 3] + hw[k] * (aimed[f0 if k < f0 else f1][:3, 3] - BW[f0 if k < f0 else f1, hand, :3, 3])
-            u, l = i('upperarm'), i('lowerarm'); s_, e, w = (B[j, :3, 3] for j in (u, l, hand)); a, c_ = np.linalg.norm(e - s_), np.linalg.norm(w - e); g = goal[:3, 3]; r = np.linalg.norm(g - s_)
-            cv = i('clavicle'); o = B[cv, :3, 3]; now = {}; miss = min(.05, r - .985 * (a + c_))
-            if miss > 0:   # the shoulder goes after the hand
-                C = B[cv].copy()
-                for _ in range(3): to = s_ + (g - s_) / np.linalg.norm(g - s_) * miss; m = turn(s_ - o, to - o); C[:3, :3] = m @ C[:3, :3]; s_ = o + m @ (s_ - o); miss = max(0, np.linalg.norm(g - s_) - .985 * (a + c_))
-                now[cv] = C; e = e + s_ - B[u, :3, 3]; w = w + s_ - B[u, :3, 3]; r = np.linalg.norm(g - s_)
-            if r > .995 * (a + c_): long = max(long, r - .995 * (a + c_)); g = s_ + (g - s_) / r * .995 * (a + c_); r = .995 * (a + c_)
-            z = (g - s_) / r; pole = e - s_ - z * ((e - s_) @ z); pole /= np.linalg.norm(pole); t = (a * a - c_ * c_ + r * r) / (2 * r); e2 = s_ + z * t + pole * np.sqrt(max(0, a * a - t * t)); goal = goal.copy(); goal[:3, 3] = g
-            U, L = B[u].copy(), B[l].copy(); U[:3, 3] = s_; U[:3, :3] = turn(e - s_, e2 - s_) @ B[u, :3, :3]; L[:3, :3] = turn(w - e, g - e2) @ B[l, :3, :3]; L[:3, 3] = e2; now.update({u: U, l: L, hand: goal})
+            now, much = arm(names, up, B, sd, goal); long = max(long, much)
         else: now = {hand: B[hand]}
         for j, m in now.items(): par = now.get(up[j], B[up[j]]); Q[k, j] = Ro.from_matrix((SW @ np.linalg.inv(par) @ m @ SW)[:3, :3]).as_quat()
         for fi in FI:

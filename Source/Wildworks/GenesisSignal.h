@@ -46,6 +46,7 @@ public:
 	bool Presses() const; // what it asks for cannot wait: it stands large in the corner, in the place of the goal
 	bool Cuts() const;    // the box of the cut stands under the crosshair
 	bool Shows(FVector& At,FString& What) const; // where the next step is, or what he lacks once he has failed twice
+	bool Stuck() const; // what any clock shows is 23:16, from the cut until the current is back: 23:17 is seen for the first time in the lighthouse
 	FString UnitSays(const FGXUnit& U) const; // the line under the crosshair at the radio
 	// ---- GenesisTrail.cpp: what stands on the island for it, and the order of its steps after the first night
 	void SceneOver(const FString& Name,int32 Pick); // a scene has been watched to its end; Pick: which of two was chosen
@@ -79,6 +80,7 @@ private:
 	void SetClock(double To) {S->Time=float((To-8)*180);}
 	const FGXUnit* Radio() const;
 	EWhy Lacks() const;
+	FString Keeps(const FGXUnit& R) const; // how long the batteries on its line would carry all that hangs there through the cut
 	double WoodLasts() const; // until which hour the generators beside the radio run, in Hours
 	bool MayHold() const;
 	bool MayCrank() const;
@@ -117,7 +119,7 @@ private:
 	float Stored() const; // of the fullest line, kW seconds
 	bool Reads(bool bStation) const; // the reader runs, on enough
 
-	bool bOpen=false,bKey=false; // it is out; the key is down
+	bool bOpen=false,bKey=false,bTurned=false; // it is out; the key is down; it went down to turn what he builds, and is not up again yet
 	float KeyFor=0,OpenFor=0,Crank1=0,Calls=0; // seconds the key is held, and it has been out; Calls: until it crackles in the pocket again
 	bool bCranks=false,bFed=false,bWaits=false,bWarned=false,bFell=false;
 	float Cranked=0;     // seconds in this pull

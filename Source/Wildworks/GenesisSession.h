@@ -337,6 +337,8 @@ public:
 	static constexpr double ValeX=6000,ValeY=12000,ValeNear=10000,ValeHalf=26000; // Fir Vale is played on a square of 520 m; the inner 200 m are the first wood and its beds, the middle 100 m were furnished by hand
 	static constexpr float CorePowerNeed=200; // kW to spare at the observatory, and not from the wind
 	float Hour() const; // of the day, 0..24: the one clock the sun, the screen and the bed go by
+	double TimeRest=0; // seconds of the world's clock that were too few for S->Time to hold (WorkTick)
+	float ClockHour() const; // and what a clock shows of it: it stands at 23:16 as long as the current is cut (GenesisSignal.cpp)
 	bool Night() const {const float H=Hour();return H>=19||H<5.5f;}
 	bool BedTime() const {const float H=Hour();return H>=18||H<5.5f;} // it is dark in the wood an hour before the cold of the night
 	bool bDreams=false; // he sits by the fire and sleeps: he can look round, nothing else (GenesisDream.cpp)

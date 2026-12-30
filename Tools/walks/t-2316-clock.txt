@@ -1,0 +1,37 @@
+# 23:16 on every clock: the corner of the screen stands at 23:16 for the whole cut and goes on at 23:26; the key that turned the radio while it was built does not take it out; the radio tells how long its battery would last.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 5
+story power
+near OldBox 3.4
+put Radio 1.6
+turn 90 0
+put Burner 4
+load Burner Wood 60
+turn 60 0
+put BatteryH 4
+link Wire Burner OldBox
+link Wire OldBox Radio
+link Wire Burner BatteryH
+await 20 live:Radio = 1
+# six kilowatts less one for the radio: thirty seconds of it are there after a few
+wait 15
+near Radio 1
+wait 2
+expect screen has 30 / 30 san
+shot 2316-clock-1-radio
+hour 23.25
+await 20 story:whole = 0
+await 20 hour >= 23.27
+wait 4
+expect screen has 23:16
+expect screen lacks 23:17
+shot 2316-clock-2-cut
+wait 18
+expect screen has 23:16
+expect screen lacks 23:2
+await 20 hour >= 23.44
+expect screen has 23:26
+expect story:whole = 1
+expect story:auto = 1
+quit

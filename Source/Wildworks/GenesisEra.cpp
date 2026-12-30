@@ -29,7 +29,7 @@ const TArray<UGenesisSession::FGXEra>& UGenesisSession::Eras()
 			{"Kiln",1,false,SAY("Daş və gildən soba tik (B). Gili dərənin qırağında külünglə qaz","Build a kiln of stone and clay (B). Dig the clay by the stream with a pickaxe","Taş ve kilden ocak kur (B). Kili dere kenarında kazmayla kaz")}}},
 		{SAY("Mis dövrü","Copper Age","Bakır Çağı"),{
 			{"CopperOre",12,false,SAY("Mis yatağına get, kompas göstərir. Kənardakı kiçik yaşıl daşları külünglə sındır, böyüklər sınmır","Go to the copper bed, the compass shows it. Break the small green stones at its edge with the pickaxe, the big ones do not break","Bakır yatağına git, pusula gösterir. Kenardaki küçük yeşil taşları kazmayla kır, büyükler kırılmaz")},
-			{"Copper",18,false,SAY("Filizi sobada əllə ərit: E ilə filiz və odun qoy. Generator, kabel və mədən üçün","Melt the ore by hand in the kiln: ore and wood with E. For the generator, cable and miner","Cevheri ocakta elle erit: E ile cevher ve odun koy. Jeneratör, kablo ve maden için")},
+			{"Copper",18,false,SAY("Filizi sobada ərit (E): 2 filiz və 1 odundan 1 külçə çıxır. Generator, kabel və mədən üçün","Melt the ore in the kiln (E): 2 ore and 1 log make 1 ingot. For the generator, cable and miner","Cevheri ocakta erit (E): 2 cevher ve 1 odundan 1 külçe çıkar. Jeneratör, kablo ve maden için")},
 			{"Cable",5,false,SAY("İş masasında E ilə misdən kabel düzəlt: ikisi generatora, ikisi mədənə, biri xəttə","Make copper cable at the workbench with E: two for the generator, two for the miner, one for the line","Tezgahta E ile bakırdan kablo yap: ikisi jeneratöre, ikisi madene, biri hatta")},
 			{"Burner",1,false,SAY("Odun generatoru qur, içinə E ilə odun at: ilk elektrik","Build a wood generator and feed it logs with E: the first electricity","Odun jeneratörü kur, içine E ile odun at: ilk elektrik")},
 			{"Miner",1,false,SAY("Mədəni mis yatağının üstündə qur, xətlə generatora qoş","Place a miner on the copper bed and wire it to the generator","Madeni bakır yatağına kur, hatla jeneratöre bağla")},
@@ -221,7 +221,7 @@ void UGenesisSession::DrawGoals(AWWHUD& H,float W,float K)
 	const bool bTalks=Voice>0; // one listens or reads: a hint waits until it is quiet
 	if (bAllGoals||(S->Ample()&&HintFor<HintLong)) {if (!bAllGoals&&!bTalks) HintFor+=Dt;DrawAllGoals(H,W,K,bAllGoals?150:0);return;}
 	FGXPaint P(H,W,K);
-	const float L=W-396,R=W-36,HourNow=Hour();
+	const float L=W-396,R=W-36,HourNow=ClockHour();
 	const FLinearColor Soft1=Hex(0xD3DCDA);
 	GXShade(P,W,FMath::Max(70.f,GoalsLow),S->Ample()?200:560);
 	P.Write(FString::Printf(TEXT("%02d:%02d"),int32(HourNow),int32(HourNow*60)%60),R,47,22,Text,TEXT("SemiBold"),2);
@@ -311,7 +311,7 @@ void UGenesisSession::DrawAllGoals(AWWHUD& H,float W,float K,float Top)
 	using namespace GXC;
 	FGXPaint P(H,W,K);
 	const auto& E=Eras()[S->Era];
-	const float L=W-456,R=W-36,HourNow=Hour();
+	const float L=W-456,R=W-36,HourNow=ClockHour();
 	const auto* Now=NextGoal();
 	const auto* Beside=NextSide();
 	const bool Ended=S->Milestones.Contains("Genesis");

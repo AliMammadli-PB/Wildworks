@@ -372,7 +372,7 @@ void UGenesisSession::DrawPause(AWWHUD& H,float W,float K)
 	const float Wide=528,X=W-96-Wide,In=X+34,Right=X+Wide-34;
 	P.Box(X,150,Wide,214+42*Goals,Panel);
 	P.Squeeze(FString::Printf(TEXT("%s %d, %s %d"),*GX("Dövr","Era","Çağ"),S->Era+1,*GX("gün","day","gün"),FMath::FloorToInt32((S->Time/180+8)/24)+1),In,202,36,Wide-68,Text,TEXT("SemiBold"));
-	const float Now=Hour();
+	const float Now=ClockHour();
 	P.Write(FString::Printf(TEXT("%s %02d:%02d,  %s"),*GX("Saat","Time","Saat"),int32(Now),int32(Now*60)%60,*Played(FMath::Max(0.f,S->Played))),In,238,19,Smoky);
 	P.Write(GX("İndi nə etməli","What to do now","Şimdi ne yapmalı"),In,286,24,Text,TEXT("SemiBold"));
 	double Y=306;

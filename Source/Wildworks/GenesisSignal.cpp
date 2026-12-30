@@ -245,11 +245,17 @@ static void SlotLight(UStaticMeshComponent* M,int32 Slot,float To)
 	Bulb->GetAllScalarParameterInfo(Names,Ids);
 	for (const auto& N:Names) if (N.Name.ToString().Contains(TEXT("EmissiveStrength"))) Bulb->SetScalarParameterValueByInfo(N,To);
 }
-// The hour, on the four digits over its scale. At 23:16 it stops, and goes on at 23:26: nobody has ever seen 23:17 on it.
+// At 23:16 every clock stops, and goes on at 23:26: nobody has ever seen 23:17 on one.
+bool FGXSignal::Stuck() const
+{
+	const double Of=FMath::Fmod(Hours(),24.);
+	return S->bCut||(Of>=CallAt&&Of<CallAt+CutLong/180&&Tells()&&!Has(TEXT("S.tower")));
+}
+float UGenesisSession::ClockHour() const {return Signal.IsValid()&&Signal->Stuck()?float(FGXSignal::CallAt)+.002f:Hour();}
+// The hour, on the four digits over its scale.
 void FGXSignal::ClockFace()
 {
-	int32 Now=FMath::FloorToInt32(FMath::Fmod(Hours(),24.)*60);
-	if (CutFor>=0||(Now>=23*60+16&&Now<23*60+26)) Now=23*60+16;
+	const int32 Now=Stuck()?23*60+16:FMath::FloorToInt32(FMath::Fmod(Hours(),24.)*60);
 	const int32 Wants[]={Now/600,Now/60%10,Now%60/10,Now%10};
 	static const double At[]={3.18,1.42,-1.42,-3.18}; // its face looks to +X, so the first stands at +Y
 	for (int32 I=0;I<4;I++)
@@ -356,7 +362,9 @@ void FGXSignal::CrankTick(float Dt)
 	auto* PC=Cast<APlayerController>(C->GetController());
 	const bool bWas=bCranks;
 	const bool bWasKey=bKey;
-	bKey=PC&&PC->IsInputKeyDown(WWKey("Radio"))&&MayHold();
+	const bool bDown=PC&&PC->IsInputKeyDown(WWKey("Radio"));
+	bTurned=bDown&&(bTurned||C->bBuild); // set down with the key still held: it does not take the radio out or pull its crank as well
+	bKey=bDown&&!bTurned&&MayHold();
 	KeyFor=bKey?KeyFor+Dt:bWasKey?KeyFor:0;
 	const bool bTapped=bWasKey&&!bKey&&KeyFor<WWSignal::Tap&&MayHold();
 	if (bTapped) {bOpen=!bOpen;C->Sound(C->PickSounds,.3f);if (bOpen) Beep(TEXT("Signal_relay"),.3f,1.3f);}
@@ -418,6 +426,7 @@ void FGXSignal::Begin()
 {
 	Why=Lacks();bFed=Why==EWhy::None;
 	Tonight=Due();
+	SetClock(HourAt(CallAt)); // one that was broken off (a saved game opened again, a fall) has its whole half minute, and ends at 23:26 like every other
 	CutFor=0;Clicks=0;SelfRan=ReadRan=0;Think=0;
 	if (!bFed) Left=Reserve*.5f;
 	S->bCut=true;
@@ -478,7 +487,7 @@ void FGXSignal::CallTick(float Dt)
 		if (S->CallNight>=N) return;
 		if (Now>=HourAt(WarnAt)&&Now<HourAt(CallAt)&&WarnNight!=N) {WarnNight=N;bWarned=true;Beep(TEXT("Signal_alarm"),.6f);if (!Due().IsNone()) {Once(TEXT("S.warned"),TEXT("s13.warn"));Home.Feedback(!Has(TEXT("S.auto"))?GX("22:55. 23:16-da şəbəkə 30 saniyəlik kəsilir, radio öz ehtiyatı ilə qalır. Onun yanında ol","22:55. At 23:16 the grid is cut for 30 seconds, and the radio is left with its own reserve. Be there","22:55. 23:16'da şebeke 30 saniye kesilir, radyo kendi yedeğiyle kalır. Yanında ol")
 			:GX("22:55. 23:16-da yalnız batareyadakı güc qalır","22:55. At 23:16 only what is in the batteries is left","22:55. 23:16'da yalnızca bataryadaki güç kalır"));Home.ToastTime=9;}}
-		if (Now>HourAt(CallAt)+.15) {S->CallNight=N;return;} // the hour went by while the clock was turned on
+		if (Now>HourAt(CallAt)+CutLong/180+.002) {S->CallNight=N;return;} // the hour went by while the clock was turned on
 		if (S->Missed>=2&&!Has(TEXT("S.whole"))&&Now>=HourAt(WaitAt)&&Lacks()!=EWhy::None) {SetClock(HourAt(WaitAt)+.0005);bWaits=true;return;}
 		// By the last fire the night does not end: 23:16 comes, and it is evening again, until he gets up.
 		if (Now>=HourAt(CallAt)&&Shade&&Has(TEXT("S.reserve"))&&!Has(TEXT("S.lastfire")))
@@ -800,12 +809,21 @@ bool FGXSignal::Shows(FVector& Spot1,FString& What) const
 	if (Now==EWhy::None&&R&&FVector::DistSquared(R->Pos,C->GetActorLocation())>600.*600) {Spot1=R->Pos;What=GX("Radio","The radio","Radyo");return true;}
 	return false;
 }
+FString FGXSignal::Keeps(const FGXUnit& R) const
+{
+	if (!On()||!Has(TEXT("S.power"))||CutFor>=0||!S->Grids.IsValidIndex(R.Circuit)) return FString();
+	const auto& G=S->Grids[R.Circuit];
+	if (G.Cells<=0) return FString();
+	const float Asks=FMath::Max(1.f,G.Demand),Gives=G.Cells*UGenesisSave::BatteryRate; // as Simulate has it when no generator gives anything
+	if (Asks>Gives) return FString::Printf(TEXT("   %s %.0f / %.0f kW"),*GX("23:16: batareyaya yük çoxdur","23:16: too much for the battery","23:16: bataryaya yük fazla"),Asks,Gives);
+	return FString::Printf(TEXT("   %s %d / %.0f %s"),*GX("23:16: batareya","23:16: battery","23:16: batarya"),FMath::FloorToInt32(FMath::Min(CutLong,G.Stored/Asks)),CutLong,*GX("san","s","sn"));
+}
 FString FGXSignal::UnitSays(const FGXUnit& U) const
 {
 	const FString Runs=U.Live?GX("   işləyir","   running","   çalışıyor"):GX("   cərəyan yoxdur","   no power","   akım yok");
 	if (U.Kind=="OldBox") return Home.Name(U.Kind)+TEXT("     ")+WWKeySays("Take")+GX("   Sxemə bax","   Look at the diagram","   Şemaya bak");
 	if (U.Kind=="OilRig") return Burning()?Home.Name(U.Kind)+TEXT("     ")+WWKeySays("Take")+GX("   Filtrləri tax: ","   Fit the filters: ","   Filtreleri tak: ")+FString::Printf(TEXT("%d/%d"),FMath::Min(NeedFilters,C->Inventory->CountOf("Filter")),NeedFilters):FString();
-	if (U.Kind=="Radio") return Home.Name(U.Kind)+Runs+TEXT("     ")+WWKeySays("Radio")+GX("   Dəstəyi fırlat","   Turn the crank","   Kolu çevir")+TEXT("     ")+WWKeySays("Undo")+GX("   Götür","   Take it","   Al");
+	if (U.Kind=="Radio") return Home.Name(U.Kind)+Runs+Keeps(U)+TEXT("     ")+WWKeySays("Radio")+GX("   Dəstəyi fırlat","   Turn the crank","   Kolu çevir")+TEXT("     ")+WWKeySays("Undo")+GX("   Götür","   Take it","   Al");
 	if (U.Kind=="Antenna"||U.Kind=="Reader") return Home.Name(U.Kind)+Runs+TEXT("     ")+WWKeySays("Undo")+GX("   Götür","   Take it","   Al");
 	return FString();
 }

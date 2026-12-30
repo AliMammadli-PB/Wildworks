@@ -2,12 +2,13 @@
   <Body>.glb goes in as it is. <Body, with Hair for Here>.glb: every hair's normals become its way from root to tip, for that is what light asks of a hair (M_RoomLock in Tools/room_import.py)
   skin/<Body>_<Slot>.png                              as Tools/skin_maps.py makes them (red: how much light goes in, green: how rough, blue: how much it mirrors), put together from the design's own maps
   skin/<Body>_<Slot>_C.png, _N.png                    the colours and the forms of the head and the hands as they were painted: in the .glb they are pressed
-  python3 Tools/face_in.py <the design's folder> <Body> <GX_Name>     python3 Tools/face_in.py /mnt/project-files/design/personajlar/nigar-v2 NigarHere GX_Nigar"""
+  python3 Tools/face_in.py <the design's folder> <Body> <GX_Name>     python3 Tools/face_in.py /mnt/project-files/design/personajlar/nigar-v2d NigarHere GX_Nigar     (without a head among its maps only the hands are new: .../eli-eller-v2 EliHere GX_Mate)"""
 import json, struct, sys
 from pathlib import Path
 import cv2, numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent)); import reel
 from skin_maps import AT, OUT, step
+LASH = 34   # so many degrees down the upper lashes of a shut eye point, taken all together
 KIND = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
 def opened(f): b = bytearray(Path(f).read_bytes()); z = struct.unpack('<I', b[12:16])[0]; return b, json.loads(b[20:20 + z]), 28 + z
 def view(b, j, at, i): a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; assert 'byteStride' not in v or v['byteStride'] == a['count']; n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]; return np.frombuffer(b, KIND[a['componentType']], a['count'] * n, at + v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, n)
@@ -30,7 +31,7 @@ def lids(b, j, at, name):   # an upper lid turns about the eye when it goes down
         lash = np.flatnonzero((np.linalg.norm(X - c, axis=1) < .027) & (X[:, 1] > c[1] + .001) & (X[:, 0] * side > 0) & (U[:, 1] > .335) & (U[:, 1] < .385)); r = np.linalg.norm(X[lash] - c, axis=1); root, tip = lash[r < .0197], lash[r >= .0197]; near = np.array([root[np.abs(U[root, 0] - U[t, 0]).argmin()] for t in tip])
         assert len(tip) and np.linalg.norm(X[near] - X[tip], axis=1).max() < .011, 'other lashes than Rocketbox has'
         for k in (('blinkL', 'blinkR')[side < 0], 'lookD'):
-            d = moved(b, j, at, shape(p, k)); a, z = X[near] - c, X[near] + d[near] - c; up = lambda v: np.arctan2(v[:, 1], v[:, 2]); by = up(a) - up(z) + np.radians(26) * np.clip(np.linalg.norm(d[near], axis=1) / .008, 0, 1); w = X[tip] - X[near]; n = np.stack([w[:, 0], w[:, 1] * np.cos(by) - w[:, 2] * np.sin(by), w[:, 1] * np.sin(by) + w[:, 2] * np.cos(by)], 1); d[tip] = X[near] + d[near] + n - X[tip]
+            d = moved(b, j, at, shape(p, k)); a, z = X[near] - c, X[near] + d[near] - c; up = lambda v: np.arctan2(v[:, 1], v[:, 2]); by = up(a) - up(z) + np.radians(26) * np.clip(np.linalg.norm(d[near], axis=1) / .008, 0, 1); w = X[tip] - X[near]; far = np.clip(np.linalg.norm(d[near], axis=1) / .008, 0, 1); about = lambda by: np.stack([w[:, 0], w[:, 1] * np.cos(by) - w[:, 2] * np.sin(by), w[:, 1] * np.sin(by) + w[:, 2] * np.cos(by)], 1); n = about(by + np.radians(np.degrees(up(about(by))).mean() + LASH) * far); d[tip] = X[near] + d[near] + n - X[tip]
             e = lambda v: np.degrees(np.arctan2(v[:, 1], v[:, 2])).mean().round(); print(k, side, len(tip), 'lashes: up by', e(w), 'open,', e(X[tip] + d[tip] - X[near] - d[near]), 'shut'); moved(b, j, at, shape(p, k), d)
     p = part[f'{name}_head']; X, N, T = get(p, 'POSITION'), get(p, 'NORMAL'), view(b, j, at, p['indices']).reshape(-1, 3).astype(int); size = lambda P, F: np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1)
     for k in ('blinkL', 'blinkR', 'lookD'):   # the skin that comes out of the fold is crumpled by a tenth of a millimetre: it takes the light as the ball under it does
@@ -52,21 +53,25 @@ if __name__ == '__main__':
     old, new = opened(AT / f'{body}.glb') if (AT / f'{body}.glb').exists() else None, opened(src / f'{body}.glb'); names = lambda g: {n for m in g[1]['meshes'] for n in m.get('extras', {}).get('targetNames', ())}
     if old:
         a, b = reel.bones(AT / f'{body}.glb'), reel.bones(src / f'{body}.glb'); assert a[0] == b[0] and a[1] == b[1] and np.abs(a[2] - b[2]).max() < 1e-5, 'other bones: the reels do not fit'; print('shapes gone', names(old) - names(new), 'new', names(new) - names(old))
-    drawn = lids(*new, name); (AT / f'{body}.glb').write_bytes(new[0])
-    b, j, at = opened(src / f'{hair}.glb')
-    for p in (p for m in j['meshes'] for p in m['primitives']):
-        P, U, N, I = (view(b, j, at, i) for i in (p['attributes']['POSITION'], p['attributes']['TEXCOORD_0'], p['attributes']['NORMAL'], p['indices'])); T = I.reshape(-1, 3).astype(int); way = np.zeros_like(P, float)
-        for i, k in ((0, 1), (1, 2), (2, 0)):   # along an edge that goes down the hair: the root has 1, the tip 0
-            down = (U[T[:, i], 1] - U[T[:, k], 1])[:, None]; d = (P[T[:, k]] - P[T[:, i]]) * np.sign(down) / np.maximum(np.linalg.norm(P[T[:, k]] - P[T[:, i]], axis=1, keepdims=True), 1e-9)
-            for q in range(3): np.add.at(way, T[:, q], d)
-        L = np.linalg.norm(way, axis=1, keepdims=True); print(hair, len(P), 'corners,', int((L < 1e-6).sum()), 'without a way; to the old normal', np.abs((way / np.maximum(L, 1e-9) * N).sum(1)).mean().round(3)); N.flags.writeable or None; N[:] = np.where(L > 1e-6, way / np.maximum(L, 1e-9), N)
-    (AT / f'{hair}.glb').write_bytes(b)
-    X = src / 'xeriteler'; o = small(inside(*new, f'{name}_head_O'), 2048)[..., 1]; s = small(cv2.imread(str(X / f'{name}_head_S.png'), 0), 2048); v, u = np.mgrid[0:2048, 0:2048] / 2048; mouth = cv2.GaussianBlur(((u < .215) & (v > .61)).astype(np.float32), (0, 0), 2)
-    l = small(cv2.imread(str(X / f'{name}_head_C.png')), 2048).max(2); brow = step(.92, .66, l / np.maximum(cv2.GaussianBlur(l, (0, 0), 60), .02)); s = s * (1 - .85 * cv2.GaussianBlur(brow.astype(np.float32), (0, 0), 1.5))   # hair on the skin lets no light in, or the brows glow red
-    s = np.maximum(s, .42 * step(.40, .62, cv2.GaussianBlur(l, (0, 0), 3)) * ((v > .6) & (u > .22)))   # the design's map ends at the throat, the skin does not
-    save(f'{body}_{name}_head', np.clip(s * 1.4, 0, 1) * (1 - mouth) + .6 * mouth, o * (1 - mouth) + .28 * mouth, .42 * (1 - mouth) + .5 * mouth)
+    X = src / 'xeriteler'; face = (X / f'{name}_head_S.png').exists()   # or only hands
+    if face:
+        drawn = lids(*new, name)
+        b, j, at = opened(src / f'{hair}.glb')
+        for p in (p for m in j['meshes'] for p in m['primitives']):
+            P, U, N, I = (view(b, j, at, i) for i in (p['attributes']['POSITION'], p['attributes']['TEXCOORD_0'], p['attributes']['NORMAL'], p['indices'])); T = I.reshape(-1, 3).astype(int); way = np.zeros_like(P, float)
+            for i, k in ((0, 1), (1, 2), (2, 0)):   # along an edge that goes down the hair: the root has 1, the tip 0
+                down = (U[T[:, i], 1] - U[T[:, k], 1])[:, None]; d = (P[T[:, k]] - P[T[:, i]]) * np.sign(down) / np.maximum(np.linalg.norm(P[T[:, k]] - P[T[:, i]], axis=1, keepdims=True), 1e-9)
+                for q in range(3): np.add.at(way, T[:, q], d)
+            L = np.linalg.norm(way, axis=1, keepdims=True); print(hair, len(P), 'corners,', int((L < 1e-6).sum()), 'without a way; to the old normal', np.abs((way / np.maximum(L, 1e-9) * N).sum(1)).mean().round(3)); N.flags.writeable or None; N[:] = np.where(L > 1e-6, way / np.maximum(L, 1e-9), N)
+        (AT / f'{hair}.glb').write_bytes(b)
+        o = small(inside(*new, f'{name}_head_O'), 2048)[..., 1]; s = small(cv2.imread(str(X / f'{name}_head_S.png'), 0), 2048); v, u = np.mgrid[0:2048, 0:2048] / 2048; mouth = cv2.GaussianBlur(((u < .215) & (v > .61)).astype(np.float32), (0, 0), 2)
+        l = small(cv2.imread(str(X / f'{name}_head_C.png')), 2048).max(2); brow = step(.92, .66, l / np.maximum(cv2.GaussianBlur(l, (0, 0), 60), .02)); s = s * (1 - .85 * cv2.GaussianBlur(brow.astype(np.float32), (0, 0), 1.5))   # hair on the skin lets no light in, or the brows glow red
+        s = np.maximum(s, .42 * step(.40, .62, cv2.GaussianBlur(l, (0, 0), 3)) * ((v > .6) & (u > .22)))   # the design's map ends at the throat, the skin does not
+        save(f'{body}_{name}_head', np.clip(s * 1.4, 0, 1) * (1 - mouth) + .6 * mouth, o * (1 - mouth) + .28 * mouth, .42 * (1 - mouth) + .5 * mouth)
+        v, u = np.mgrid[0:512, 0:512] / 511; white = step(.128, .150, np.hypot(u - .5, v - .5)); save(f'{body}_{name}_goz', .30 * white, .045 + .06 * white, .33 + 0 * white)   # the iris ends at .137 (goz2.py of the design); the white is wet too, not quite so smooth
+        for k in 'CN': cv2.imwrite(str(OUT / f'{body}_{name}_head_{k}.png'), even(cv2.imread(str(X / f'{name}_head_{k}.png')), drawn), [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    (AT / f'{body}.glb').write_bytes(new[0])
     s = small(cv2.imread(str(X / f'{name}_el_S.png'), 0), 1024); o = small(inside(*new, f'{name}_el_O'), 1024)[..., 1]; save(f'{body}_{name}_el', np.clip(s * 1.4, 0, 1), o, 0 * s + .42)
-    v, u = np.mgrid[0:512, 0:512] / 511; white = step(.128, .150, np.hypot(u - .5, v - .5)); save(f'{body}_{name}_goz', .30 * white, .045 + .06 * white, .33 + 0 * white)   # the iris ends at .137 (goz2.py of the design); the white is wet too, not quite so smooth
     for k in 'CN':
-        cv2.imwrite(str(OUT / f'{body}_{name}_head_{k}.png'), even(cv2.imread(str(X / f'{name}_head_{k}.png')), drawn), [cv2.IMWRITE_PNG_COMPRESSION, 9]); f = X / f'{name}_el_{k}.png'
+        f = X / f'{name}_el_{k}.png'
         if f.exists(): cv2.imwrite(str(OUT / f'{body}_{name}_el_{k}.png'), cv2.resize(cv2.imread(str(f)), (2048, 2048), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_PNG_COMPRESSION, 9])   # the hands: half as big is as fine as one sees them

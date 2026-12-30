@@ -38,6 +38,29 @@ breath = lambda t, long: (.22 * np.sin(2 * np.pi * t / long), .16 * np.sin(4 * n
 CURRENT = [f'_lamp{i}' for i in (0, 1, 6, 8, 9, 10)] + ['_glow_bulb', '_glow_hanging_industrial_lamp', '_glow_industrial_wall_lamp', '_glow_led', '_lamp3']; DIAL = '_lamp4'
 def lit(clip, power, dial): T, Q, S, c = clip; n = len(T); return T, Q, S, {**c, **{k: np.broadcast_to(np.asarray(power, float), (n,)).copy() for k in CURRENT}, DIAL: np.broadcast_to(np.asarray(dial, float), (n,)).copy()}
 
+# ---- her head goes to what hisses, and back to him: the reel's own space (centimetres, Y the other way), the turn shared by neck, head and eyes
+NAMES, UP = A['NigarHere'][0], reel.bones(ROOT / 'Art/genesis/room/NigarHere.glb')[1]; NECK, HEAD = NAMES.index('neck_01'), NAMES.index('Head')
+def times(a, b): x, y, z, w = np.moveaxis(a, -1, 0); X, Y, Z, W = np.moveaxis(b, -1, 0); return np.stack([w * X + x * W + y * Z - z * Y, w * Y - x * Z + y * W + z * X, w * Z + x * Y - y * X + z * W, w * W - x * X - y * Y - z * Z], -1)
+def back(q): return q * [-1, -1, -1, 1]
+def about(axis, deg): h = np.radians(np.asarray(deg, float)) / 2; axis = np.broadcast_to(axis, h.shape + (3,)); return np.concatenate([axis * np.sin(h)[..., None], np.cos(h)[..., None]], -1)
+def turn(q, v): p = np.concatenate([v, np.zeros(v.shape[:-1] + (1,))], -1); return times(times(q, p), back(q))[..., :3]
+def stands(clip, bone):   # where a bone is in the room, and how it is turned
+    chain = [bone]
+    while UP[chain[0]] >= 0: chain.insert(0, UP[chain[0]])
+    q, p = clip[1][:, chain[0]], clip[0][:, chain[0]]
+    for b in chain[1:]: p = p + turn(q, clip[0][:, b]); q = times(q, clip[1][:, b])
+    return q, p
+def glance(clip, him, w):   # w: 0 she looks at him (his eyes: him, in the room's metres), 1 at the radio
+    T, Q, S, c = clip; Q = np.array(Q, float); n = len(Q); w = np.broadcast_to(np.asarray(w, float), (n,)); _, p = stands(clip, HEAD); p = p + [0, 0, 9]; d1, d2 = (np.asarray(at) * [100, -100, 100] - p for at in (him, (RADIO[0], RADIO[1], RADIO[2] + .12)))
+    yaw = lambda d: np.degrees(np.arctan2(d[:, 1], d[:, 0])); lean = lambda d: np.degrees(np.arctan2(d[:, 2], np.hypot(d[:, 0], d[:, 1]))); goes = (yaw(d2) - yaw(d1) + 180) % 360 - 180; dips = lean(d2) - lean(d1)
+    for bone, a, b in ((NECK, .28, .22), (HEAD, .47, .40)):   # what is left the eyes do
+        q, _ = stands((T, Q, S, c), bone); u, _ = stands((T, Q, S, c), UP[bone]); y = np.radians(yaw(d1) + goes * w * a); side = np.stack([np.sin(y), -np.cos(y), 0 * y], -1); r = times(about(side, dips * w * b), about(np.array([0., 0., 1.]), goes * w * a)); Q[:, bone] = times(back(u), times(r, q))
+    c = dict(c); ahead = np.r_[w[3:], w[-1:], w[-1:], w[-1:]]   # the eyes go before the head
+    side = goes * (ahead - .75 * w) / LOOK[0]; c['lookR' if goes.mean() > 0 else 'lookL'] = np.clip(c.get('lookR' if goes.mean() > 0 else 'lookL', np.zeros(n)) + np.abs(side) * (np.sign(side) == np.sign(goes)), 0, 1); c['lookD'] = np.clip(c.get('lookD', np.zeros(n)) - dips * (ahead - .62 * w) / LOOK[1], 0, 1)
+    quick = np.abs(np.gradient(w)) * FPS; shut = np.clip(quick / max(1.2, quick.max() * .9), 0, 1) ** 3 * (.75 if quick.max() > .3 else 0)   # and one blinks when one looks elsewhere
+    for k in ('blinkL', 'blinkR'): c[k] = np.maximum(c.get(k, np.zeros(n)), shut)
+    return T, Q, S, c
+LOOK = 28., 22.   # degrees that a whole look is, to the side and down (face_v8.py of the design)
 film = {b: A[b][2] for b in A}; hand = {'EliHere': two['EliHere'][2]}; hand['EliShade'] = hand['EliHere']; E2 = {b: two['Things'][0].index(b) for b in E}
 out = {b: {} for b in A}
 def turned(t):   # his body as it follows her in the film: from when he has turned round, and without the moment in which he looks at the radio
@@ -51,15 +74,16 @@ def scene(act, t, hers, things, side, power=1., dial=0., phase=0.):   # one that
 t = clock(6.); scene('Sit_Loop', t, None, turns(film['Things']['Alone_Loop'], t), lambda f: turns(f['Here_Loop'], t * 5 / 6))
 t = clock(9.); fall = 1 - soft((t - 8.72) / .22) * (1 - .35 * np.exp(-((t - 8.9) / .03) ** 2)); body = turned(t); scene('Come', t, take(film['NigarHere']['Enter'], t), take(film['Things']['Enter'], t), lambda f: body(f['Enter']), fall)
 rises = lambda t: np.interp(t, (0, .22, .27, .33, .40, .52, .60, .68, .9, 1.4), (0, 0, .55, .12, .05, .7, .35, .85, .92, 1)); warm = lambda t: np.interp(t, (0, .5, .56, .7, .8, 1.2), (0, 0, .35, .1, .4, .3)) * (1 + .25 * np.sin(t * 31) * np.sin(t * 7.3))
-t = clock(2.4); scene('Hour', t, take(film['NigarHere']['Here_Loop'], t), take(film['Things']['Here_Loop'], t), lambda f: turns(f['Here_Loop'], t), rises(t), warm(t), 9.)
-t = clock(10.); scene('Calls_Loop', t, turns(film['NigarHere']['Here_Loop'], t + 2.4), turns(film['Things']['Here_Loop'], t), lambda f: turns(f['Here_Loop'], t + 2.4), 1., .3 + .06 * np.sin(2 * np.pi * t / 2.5) * np.sin(2 * np.pi * t / .4), 0.)
+HIM = (-.33, .03, 1.27)   # between where his eyes are when he looks ahead and when he looks at her
+t = clock(2.4); scene('Hour', t, glance(take(film['NigarHere']['Here_Loop'], t), HIM, soft((t - .42) / .5)), take(film['Things']['Here_Loop'], t), lambda f: turns(f['Here_Loop'], t), rises(t), warm(t), 9.)
+t = clock(10.); scene('Calls_Loop', t, glance(turns(film['NigarHere']['Here_Loop'], t + 2.4), HIM, 1 - soft((t - 1.3) / .7) + soft((t - 7.4) / .8)), turns(film['Things']['Here_Loop'], t), lambda f: turns(f['Here_Loop'], t + 2.4), 1., .3 + .06 * np.sin(2 * np.pi * t / 2.5) * np.sin(2 * np.pi * t / .4), 0.)
 # the hand: out of scene 2, where he answers Javidan. Its finger is on the knob from ON to OFF, then it lies on the table again
 ON, OFF, LONG = 1.47, 2.75, 4.6; t = clock(LONG); goes = np.minimum(5. + t, 6.47); then = np.interp(t, (ON, OFF - .35, OFF, LONG), (0, 1., 2.85, 2.85 + LONG - OFF)); on, away = soft(t / .55), soft((t - OFF - .15) / 1.15)
 def reach(call, answer): return mix(take(call, goes), take(answer, then), soft((t - ON + .12) / .24))
 for w in HIS: calm = turns(film[w]['Alone_Loop'], t); out[w]['Reach'] = mix(mix(calm, reach(hand[w]['Call'], hand[w]['Answer']), on), calm, away)
 e = seat(turns(film['Things']['Alone_Loop'], t), E); far = np.stack([np.interp(goes, np.arange(len(v)) / FPS, v) for v in seat(two['Things'][2]['Call'], E2).T], 1); s = soft((t - ON + .12) / .24)[:, None]; far = far * (1 - s) + np.stack([np.interp(then, np.arange(len(v)) / FPS, v) for v in seat(two['Things'][2]['Answer'], E2).T], 1) * s
 w = (on * (1 - away))[:, None]; e = e * (1 - w) + far * w; y, p = towards(e, (RADIO[0] + .02, RADIO[1] - .05, RADIO[2] + .10)); g = soft(t / .8) * (1 - soft((t - OFF - .1) / 1.2)); a, b = breath(t, 6.)
-out['NigarHere']['Reach'] = turns(film['NigarHere']['Here_Loop'], t); out['Things']['Reach'] = eyes(lit(turns(film['Things']['Here_Loop'], t), 1., np.interp(t, (ON, ON + .05), (.3, 1))), e, (YAW + a) * (1 - g) + y * g, (PITCH + b) * (1 - g) + p * g)
+out['NigarHere']['Reach'] = glance(turns(film['NigarHere']['Here_Loop'], t), HIM, 1 - soft((t - 3.5) / .7)); out['Things']['Reach'] = eyes(lit(turns(film['Things']['Here_Loop'], t), 1., np.interp(t, (ON, ON + .05), (.3, 1))), e, (YAW + a) * (1 - g) + y * g, (PITCH + b) * (1 - g) + p * g)
 # and to her, as the film has him sit when she speaks
 t = clock(1.8); s = soft(t / 1.1); her = turns(film['Things']['Here_Loop'], t); y, p = looks(her, E); a, b = breath(t, 6.)
 for w in HIS: out[w]['Back'] = mix(turns(film[w]['Alone_Loop'], t + LONG), turns(film[w]['Here_Loop'], t), s)

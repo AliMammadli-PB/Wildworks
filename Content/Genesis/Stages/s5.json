@@ -3,7 +3,7 @@
 "lens": 81.2,
 "clock": 1396,
 "night": true,
-"worn": [["EliShade", "EliHere", ["Calls1", "Calls2", "Calls3", "Calls4", "Calls5", "Calls6", "Calls7", "Calls8", "Far_Loop", "Hears1_Loop", "Hears2_Loop", "Hears3_Loop", "Hears4_Loop", "Hears5_Loop", "Hears6_Loop", "Hears7_Loop", "Hot_Loop", "Night1", "Night2", "Night3", "Night4", "Night5", "Night6", "Night7", "Night8", "Pours", "Strikes", "Struck_Loop", "Waits1_Loop", "Waits2_Loop", "Waits3_Loop", "Waits4_Loop", "Waits5_Loop", "Waits6_Loop", "Waits7_Loop", "Waits8_Loop"]]],
+"worn": [["EliShade", "EliHere", ["Calls1", "Calls2", "Calls3", "Calls4", "Calls5", "Calls6", "Calls7", "Calls8", "Far_Loop", "Hears1_Loop", "Hears2_Loop", "Hears3_Loop", "Hears4_Loop", "Hears5_Loop", "Hears6_Loop", "Hears7_Loop", "Hot_Loop", "Knock", "Night1", "Night2", "Night3", "Night4", "Night5", "Night6", "Night7", "Night8", "Pours", "Quiet_Loop", "Strikes", "Struck_Loop", "Waits1_Loop", "Waits2_Loop", "Waits3_Loop", "Waits4_Loop", "Waits5_Loop", "Waits6_Loop", "Waits7_Loop", "Waits8_Loop"]]],
 "cuts": ["Night1", "Night2", "Night3", "Night4", "Night5", "Night6", "Night7", "Night8"],
 "clocks": {"Night1": 1396, "Night8": 1360},
 "puts": [
@@ -118,4 +118,7 @@
   ["Strikes", 0.0, "tool_touch", 0.2, "qelem"],
   ["Strikes", 1.25, "cloth", 0.44, "qelem"],
   ["Strikes", 2.28, "cloth", 0.44, "qelem"],
-  ["Strikes", 4.65, "tool_touch", 0.22, "qelem"]]}
+  ["Strikes", 4.65, "tool_touch", 0.22, "qelem"],
+  ["Knock", 0.05, "cloth_move", 0.2, "eye"],
+  ["Knock", 0.85, "Signal_knock", 0.9, "EliHere.hand_r"],
+  ["Knock", 1.17, "Signal_knock", 0.8, "EliHere.hand_r"]]}

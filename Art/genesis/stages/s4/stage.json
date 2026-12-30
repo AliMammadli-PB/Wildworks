@@ -3,7 +3,7 @@
 "lens": 81.2,
 "clock": 1351,
 "night": true,
-"worn": [["EliShade", "EliHere", ["Boat", "Empty_Loop", "Sea_Loop", "Table"]]],
+"worn": [["EliShade", "EliHere", ["Boat", "Empty_Loop", "End_Loop", "Hears1_Loop", "Hears2_Loop", "Hears3_Loop", "Last", "Late", "Late_Loop", "Rings1", "Rings2", "Rings3", "Sea_Loop", "Table", "Turns", "Turns_Loop", "Window", "Window_Loop"]]],
 "puts": [
   ["GX_RoomShell_Ceil1", 0.0, 0.0, 0.0, 0],
   ["GX_RoomShell_Chart1", 0.0, 0.0, 0.0, 0],

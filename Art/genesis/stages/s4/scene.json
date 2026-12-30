@@ -156,7 +156,7 @@
    "Rauf": 1.0
   }
  ],
- "clock": 1351,
+ "clocks": {"Late": 1396, "Window": 40, "Last": 190}, "more": {"Late": {"cut": true}, "Window": {"cut": true}, "Last": {"cut": true}}, "clock": 1351,
  "without": [
   "GX_RoomChair",
   "GX_RoomBook",

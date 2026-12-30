@@ -71,8 +71,8 @@ if opt('skin', 1):   # skin as the game has it (Tools/skin_maps.py, M_RoomSkin):
                 i, q = new('TexImage', image=D.images.load(str(f))), new('SeparateColor'); i.image.colorspace_settings.name = 'Non-Color'; t.links.new(i.outputs[0], q.inputs[0])
                 for k, n in ((0, 'Subsurface Weight'), (1, 'Roughness'), (2, 'Specular IOR Level')): t.links.new(q.outputs[k], p.inputs[n])
                 p.inputs['Subsurface Radius'].default_value = 1, .30, .18; p.inputs['Subsurface Scale'].default_value = .0018; p.subsurface_method = 'BURLEY'
+                if f.with_name(f'{f.stem}_N.png').exists() or f.stem.endswith('_goz') or not p.inputs['Normal'].links: continue
                 old = p.inputs['Normal'].links[0].from_node.inputs['Color'].links[0]; uv, by, d, x = new('UVMap'), new('VectorMath', operation='SCALE'), new('TexImage', image=D.images.load(str(ROOM / 'skin/GX_Pores.png'), check_existing=True)), new('MixRGB', blend_type='LINEAR_LIGHT'); d.image.colorspace_settings.name = 'Non-Color'
-                if f.with_name(f'{f.stem}_N.png').exists() or f.stem.endswith('_goz'): continue
                 by.inputs['Scale'].default_value = 17; x.inputs[0].default_value = .22; t.links.new(uv.outputs[0], by.inputs[0]); t.links.new(by.outputs[0], d.inputs[0]); t.links.new(old.from_socket, x.inputs[1]); t.links.new(d.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], old.to_socket)
 for m in D.materials:   # who has them painted wears those (Tools/face_in.py)
     for n in m.node_tree.nodes if m.node_tree else ():

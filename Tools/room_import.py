@@ -179,7 +179,7 @@ def dress(short, slots, info, pics):   # an instance for every slot
         old = s.get_editor_property('material_interface'); word = f'{s.get_editor_property("material_slot_name")} {old.get_name() if old else ""}'
         key = max((k for k in info if k in word), key=len, default=None); assert key, f'{short}: a slot nobody knows: {word}, not among {list(info)}'
         slot, key = key, LIKE.get(key, key)
-        i, plain = info[key], key.split('_')[-1]; kin = OWN[plain] if plain in OWN else 'tumbler' if plain == 'Glass' else 'glass' if plain in GLASS else 'wet' if plain in WET else 'shade' if plain == 'gozkolge' else 'tear' if plain == 'yas' else 'lock' if plain == 'Tel' and short.startswith('NigarHair') else 'strand' if plain == 'Tel' else 'hair' if i['cut'] else 'solid'; own = SRC / f'skin/{short}_{key}.png'
+        i, plain = info[key], key.split('_')[-1]; kin = OWN[plain] if plain in OWN else 'tumbler' if plain == 'Glass' else 'glass' if plain in GLASS else 'wet' if plain in WET else 'shade' if plain == 'gozkolge' else 'tear' if plain == 'yas' else 'lock' if plain == 'Tel' and short.startswith(('NigarHair', 'Rauf')) else 'strand' if plain == 'Tel' else 'hair' if i['cut'] else 'solid'; own = SRC / f'skin/{short}_{key}.png'
         if kin == 'solid' and own.exists(): kin = 'skin'
         at = f'{DEST}/Skins'; name = f'MI_{short}_{slot}'; x = u.load_asset(f'{at}/{name}') if eal.does_asset_exist(f'{at}/{name}') else tools.create_asset(name, at, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
         lib.set_material_instance_parent(x, mother(kin))
@@ -200,6 +200,7 @@ def dress(short, slots, info, pics):   # an instance for every slot
             if kin == 'solid':
                 for k, v in (('Rough', i['rough']), ('Metal', i['metal'] if i['Shine'] or i['metal'] < 1 else 0.)): lib.set_material_instance_scalar_parameter_value(x, k, v)
         if kin == 'rain': lib.set_material_instance_vector_parameter_value(x, 'Light', u.LinearColor(1, .93, .84, 1)); lib.set_material_instance_scalar_parameter_value(x, 'Glow', 11.)   # 60 is white here (ev -5.9)
+        if kin == 'lock' and short.startswith('Rauf'): lib.set_material_instance_scalar_parameter_value(x, 'Rough', .5); lib.set_material_instance_scalar_parameter_value(x, 'Mirrors', .35)   # cut short it stands up: smoother, his crown is a white spot
         for k, v in dict(Glass=(('Rim', .85), ('Body', .07)), Stream=(('Thick', .7),), yas=(('Rim', .12),)).get(plain, ()): lib.set_material_instance_scalar_parameter_value(x, k, v)   # a drinking glass is looked at from near; a stream is thin
         lib.update_material_instance(x); eal.save_loaded_asset(x, False); s.set_editor_property('material_interface', x)
     return slots

@@ -1,7 +1,7 @@
 // A place in which a scene of the story is played instead of shown (GenesisScene.cpp): Coast 4, the room it all begins in, and the stages of the other scenes
 // (Tools/room_set.py). It stands far above the island in a black shell of its own, so that neither its hour nor its weather comes in. What moves in it was moved in Blender, in the room's own measures: every person and
 // the things on the table are bodies of bones that stand on the room's zero and play the clips of one name together, so a hand meets the glass here as it did there.
-//   /Game/Genesis/Room/<Body>            NigarHere, EliHere, EliShade (his head: only its shadow), RaufHere, RaufCap, RaufHair: skeletal meshes (Tools/room_import.py)
+//   /Game/Genesis/Room/<Body>            NigarHere, NigarHair (goes with her), EliHere, EliShade (his head: only its shadow), RaufHere, RaufCap, RaufHair: skeletal meshes (Tools/room_import.py)
 //   /Game/Genesis/Room/RoomProps         the things of Coast 4 that move; another stage's are <Stage>/Props
 //   /Game/Genesis/Room/Set/<Piece>       what stands still
 //   Content/Genesis/Stages/<Stage>.reel  how they all move, act by act (Tools/reel.py): bones, and the shapes of the face, of a sleeve, of the tea. <Act>_Loop goes round

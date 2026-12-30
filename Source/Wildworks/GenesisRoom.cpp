@@ -398,6 +398,17 @@ bool FGXRoom::Open(const FString& Stage)
 		for (const FGlow& G:On->Glows) if (G.Whom.Len()&&Name.StartsWith(G.Whom)) M->SetLightingChannels(true,true,false);
 		M->RegisterComponent();
 		if (Stage!=TEXT("otaq")&&Name==TEXT("Things")) for (int32 I=0;I<M->GetNumMaterials();I++) Shining(M,I);
+		if (auto* Locks=Name==TEXT("NigarHere")?Get<USkeletalMesh>(FString(Folder)+TEXT("NigarHair")):nullptr) // her hair is a body of its own (Tools/face_in.py) and goes wherever hers goes
+		{
+			auto* Hair=NewObject<USkeletalMeshComponent>(A);
+			Hair->SetSkeletalMesh(Locks);
+			Hair->SetCollisionEnabled(ECollisionEnabled::NoCollision);Hair->SetGenerateOverlapEvents(false);
+			Hair->SetupAttachment(M);
+			Hair->bUseBoundsFromLeaderPoseComponent=true;
+			Hair->LightingChannels=M->LightingChannels;
+			Hair->SetLeaderPoseComponent(M);
+			Hair->RegisterComponent();
+		}
 		M->SetVisibility(false,true);
 		FBody& B=Bodies.AddDefaulted_GetRef();
 		B.Mesh=M;B.Name=Name;B.Clips=One.Clips;

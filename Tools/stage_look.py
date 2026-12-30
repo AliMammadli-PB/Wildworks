@@ -51,7 +51,14 @@ class Body:
         for n in names: u = bones[n].parent; pb = s.rig.pose.bones[n]; l0, l1 = (np.linalg.inv(R0[u.name]) @ R0[n], np.linalg.inv(P[u.name]) @ P[n]) if u else (R0[n], P[n]); pb.matrix_basis = Matrix((np.linalg.inv(l0) @ l1).tolist())
         for o in s.mesh:
             for k in o.data.shape_keys.key_blocks[1:] if o.data.shape_keys else (): v = shapes.get(k.name); k.slider_min, k.slider_max = -5, 5; k.value = float(v[i] * (1 - t) + v[j] * t) if v is not None else 0
-bodies = [Body(n, n, None) for n in A] + [Body(n, of, acts) for n, of, *rest in J.get('worn', []) for acts in [rest[0] if rest else None]]
+            K = o.data.shape_keys.key_blocks if o.data.shape_keys else {}
+            if 'lookD' in K and 'blinkL' in K:   # WWLid in Source/Wildworks/GenesisRoom.cpp
+                for k in ('blinkL', 'blinkR'): down = min(max(K['lookD'].value, 0), 1); low = .75 * math.tanh(1.25 * down / .75); K[k].value = low + (1 + .2 * down - low) * K[k].value - 1.25 * down
+bodies = [Body(n, n, None) for n in A] + [Body(n, of, acts) for n, of, *rest in J.get('worn', []) for acts in [rest[0] if rest else None]] + [Body('NigarHair', 'NigarHere', None) for _ in [0] if 'NigarHere' in A and (ROOM / 'NigarHair.glb').exists()]   # her hair goes with her everywhere (FGXRoom)
+for o in (o for b in bodies if b.name == 'NigarHair' for o in b.mesh): o.data.attributes.remove(o.data.attributes['custom_normal'])   # there they are the way of each hair
+for o in (o for b in bodies for o in b.mesh):   # as LIKE in Tools/room_import.py
+    for g in o.material_slots:
+        if g.material and g.material.name.split('.')[0] == 'GX_Nigar_buynuz': g.material = next(q.material for q in o.material_slots if q.material.name.split('.')[0] == 'GX_Nigar_goz')
 for o, whom, _ in lamps:   # one that lights nobody else
     if whom: c = D.collections.new(whom); [c.objects.link(m) for b in bodies if b.name.startswith(whom) for m in b.mesh]; o.light_linking.receiver_collection = c
 if opt('skin', 1):   # skin as the game has it (Tools/skin_maps.py, M_RoomSkin): light goes into it, lips and eyes are wet, and it has pores
@@ -65,9 +72,13 @@ if opt('skin', 1):   # skin as the game has it (Tools/skin_maps.py, M_RoomSkin):
                 for k, n in ((0, 'Subsurface Weight'), (1, 'Roughness'), (2, 'Specular IOR Level')): t.links.new(q.outputs[k], p.inputs[n])
                 p.inputs['Subsurface Radius'].default_value = 1, .30, .18; p.inputs['Subsurface Scale'].default_value = .0018; p.subsurface_method = 'BURLEY'
                 old = p.inputs['Normal'].links[0].from_node.inputs['Color'].links[0]; uv, by, d, x = new('UVMap'), new('VectorMath', operation='SCALE'), new('TexImage', image=D.images.load(str(ROOM / 'skin/GX_Pores.png'), check_existing=True)), new('MixRGB', blend_type='LINEAR_LIGHT'); d.image.colorspace_settings.name = 'Non-Color'
+                if f.with_name(f'{f.stem}_N.png').exists() or f.stem.endswith('_goz'): continue
                 by.inputs['Scale'].default_value = 17; x.inputs[0].default_value = .22; t.links.new(uv.outputs[0], by.inputs[0]); t.links.new(by.outputs[0], d.inputs[0]); t.links.new(old.from_socket, x.inputs[1]); t.links.new(d.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], old.to_socket)
+for m in D.materials:   # who has them painted wears those (Tools/face_in.py)
+    for n in m.node_tree.nodes if m.node_tree else ():
+        if n.type == 'TEX_IMAGE' and n.image and n.image.name[-2:] in ('_C', '_N') and (f := next(iter(ROOM.glob(f'skin/*_{n.image.name}.png')), None)): c = n.image.colorspace_settings.name; n.image = D.images.load(str(f), check_existing=True); n.image.colorspace_settings.name = c
 for m in D.materials:   # glass, as the game will have it: nearly nothing to see
-    if m.name.split('.')[0].split('_')[-1] in ('Pane', 'Glass', 'KettleGlass', 'Frost') and m.node_tree:
+    if m.name.split('.')[0].split('_')[-1] in ('Pane', 'Glass', 'KettleGlass', 'Frost', 'yas') and m.node_tree:
         t = m.node_tree; t.nodes.clear(); o, a, b, c, f = (t.nodes.new(f'ShaderNode{k}') for k in ('OutputMaterial', 'MixShader', 'BsdfTransparent', 'BsdfGlossy', 'Fresnel')); c.inputs['Roughness'].default_value = .03; t.links.new(f.outputs[0], a.inputs[0]); t.links.new(b.outputs[0], a.inputs[1]); t.links.new(c.outputs[0], a.inputs[2]); t.links.new(a.outputs[0], o.inputs[0])
 for m in D.materials:   # steam: only light in the air
     if m.name.split('.')[0].endswith(('_Steam', '_Beam', '_Veil', '_Layer')) and m.node_tree:

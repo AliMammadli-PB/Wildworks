@@ -9,7 +9,7 @@ from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 ROOT = Path(__file__).resolve().parents[1]; AT = ROOT / 'Art/genesis/room'; OUT = AT / 'skin'; OUT.mkdir(exist_ok=True)
 EYES = {'GX_Rauf_head': (.187, .715)}; ISLAND = (.2625, .9315), .0635   # where the ball of the eye lies in the picture of a head, and how wide
-BODIES = {'NigarHere': ('GX_Nigar_head', 'GX_Nigar_el'), 'EliHere': ('GX_Mate_head', 'GX_Mate_el'), 'EliFace': ('GX_Mate_head',), 'RaufHere': ('GX_Rauf_head', 'GX_Rauf_el', 'GX_RaufBant_head'), 'IlkinHere': ('GX_IlkinBas_head', 'GX_IlkinXalat_el'), 'EliSick': ('GX_Xeste_el',)}
+BODIES = {'EliHere': ('GX_Mate_head', 'GX_Mate_el'), 'EliFace': ('GX_Mate_head',), 'RaufHere': ('GX_Rauf_head', 'GX_Rauf_el', 'GX_RaufBant_head'), 'IlkinHere': ('GX_IlkinBas_head', 'GX_IlkinXalat_el'), 'EliSick': ('GX_Xeste_el',)}
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def pictures(f):
     b = f.read_bytes(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + n]); off = 28 + n

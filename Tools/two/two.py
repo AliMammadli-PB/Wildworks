@@ -213,6 +213,16 @@ def dominoes_in_a_world(t):
     x, began = a.now["time"], time.time(); a.do("plays 1"); b.do("plays 1"); a.until("moves", lambda s: s["serial"] > 25, 60); t.ok(a.now["time"] - x > .7 * (time.time() - began), "they play, and the world goes on beside it"); b.do("rise"); a.do("rise"); t.ok(a.now["two"] == 1, "and go back into it")
 
 
+def chess_in_a_world(t):
+    a, b = t.pair(); t.lobby(a, b); t.world(a, b)
+    b.do("chess 1"); a.until("asked", lambda s: s["chess"] == 2); b.do("chess 2"); a.until("taken back", lambda s: s["chess"] == 0)
+    b.do("chess 1"); a.until("asked again", lambda s: s["chess"] == 2); a.do("chess 1"); b.until("begun", lambda s: s["chess"] == 3 and not s["black"]); a.until("black", lambda s: s["chess"] == 3 and s["black"]); t.ok(True, "one asks the other to a game of chess, takes it back, asks again, and it begins")
+    for n, m in enumerate(("e2e4", "e7e5", "g1f3", "b8c6")):
+        x, y = (a, b) if n % 2 else (b, a); x.do(f"moves {n} {m}"); y.until("told", lambda s: s["waits"]); y.do(f"takes {n}"); y.until("the move", lambda s: s["took"] == m)
+    t.ok(True, "every move comes over"); a.do("chess 3"); b.until("given up", lambda s: s["yields"]); a.do("chess 4"); b.until("closed", lambda s: s["chess"] == 0); t.ok(b.now["two"] == 1, "one gives up and closes it, and the world goes on")
+    b.do("chess 1"); a.until("a second one", lambda s: s["chess"] == 2); a.do("chess 1"); b.until("on", lambda s: s["chess"] == 3); a.do("leave"); b.until("alone", lambda s: not s["two"] and s["chess"] == 0); t.ok(True, "the friend leaves the world in the middle of a game: nothing of it is left")
+
+
 def same_house(t):
     a, b = t.game("a", line=False), t.game("b", line=False); a.do("name Ali", "switch"); b.do("name Orxan", "near 1")
     s = b.until("seen", lambda s: s["near"], 8); t.ok(True, "without our server: an open world in the same house is seen: " + s["near"][0]); b.do("enter " + s["near"][0].split()[1])
@@ -263,7 +273,7 @@ def leaves_while_loading(t):
     b.do("title"); b.until("title", lambda s: s["title"] == 1 and s["role"] == 0); a.until("alone", lambda s: not s["two"]); b.do("stall 1", "picture 4", "enter Ali-4821"); a.until("loading", lambda s: s["stage"] == LOADING); time.sleep(1.5); a.do("title"); b.until("title", lambda s: s["title"] == 1 and s["role"] == 0, 15); t.ok(True, "the host goes to the title while the guest loads: the guest is taken back there: " + b.now["says"])
 
 
-TESTS = [friendship, invitation, crossed, world, menus, comes_back, cable, server_dies, refused, four, third_first, dominoes_in_a_world, same_house, slow_ones, long_picture, noise, goes_on, big, leaves_while_loading]
+TESTS = [friendship, invitation, crossed, world, menus, comes_back, cable, server_dies, refused, four, third_first, dominoes_in_a_world, chess_in_a_world, same_house, slow_ones, long_picture, noise, goes_on, big, leaves_while_loading]
 
 
 def alone(name, folder):

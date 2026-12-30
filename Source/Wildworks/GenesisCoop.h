@@ -126,7 +126,7 @@ public:
 	FString Friend; // the name of the other one, as it is shown: "Ali#4821"
 	FString FriendId; // and as the switchboard knows it: "Ali-4821"
 	FString Called; // where the guest has called: that friend's name, a code, or an address in the same house
-	static constexpr int32 Speech=7; // goes up when the words change
+	static constexpr int32 Speech=8; // goes up when the words change
 	int32 Jacket=0; // and the colour of what they wear
 	FGXStand They;
 	double TheyAt=0; // when that was heard

@@ -122,8 +122,8 @@ void FGXTables::ChessStudy(const FString& File)
 		WWChess::Take(X.Table.Game,R);
 		const auto End=X.Table.Game.End();
 		const bool bBlack=X.Table.bBlack,bBeaten=X.bGaveUp||(End==WWChess::EEnd::Mate&&X.Table.Mine());
-		(bBlack?R.White:R.Black)="Robot";(bBlack?R.Black:R.White)="Player";
-		R.Result=bBeaten?(bBlack?"1-0":"0-1"):End==WWChess::EEnd::Mate?(bBlack?"0-1":"1-0"):"1/2-1/2";
+		(bBlack?R.White:R.Black)=X.bPair?std::string(TCHAR_TO_UTF8(*X.Rival())):std::string("Robot");(bBlack?R.Black:R.White)="Player";
+		R.Result=bBeaten?(bBlack?"1-0":"0-1"):End==WWChess::EEnd::Mate||X.bYielded?(bBlack?"0-1":"1-0"):"1/2-1/2";
 	}
 	else
 	{
@@ -132,8 +132,8 @@ void FGXTables::ChessStudy(const FString& File)
 	}
 	if (R.Steps.empty()) return;
 	Co.Close();X.LetGo();X.SlideAge=9;
-	Co.Me=R.White.compare(0,5,"Robot")==0?1:0;
-	Co.bRobot=Co.Me==1||R.Black.compare(0,5,"Robot")==0;
+	Co.Me=R.White.compare(0,5,"Robot")==0||R.Black=="Player"?1:0;
+	Co.bRobot=R.White.compare(0,5,"Robot")==0||R.Black.compare(0,5,"Robot")==0;
 	Co.R=R;Co.File=File;Co.At=0;Co.Bar=50;Co.Says.clear();Co.Stage=0;Co.bOn=true;
 	Co.Work=MakeShared<FGXChessWork,ESPMode::ThreadSafe>();
 	Co.Work->R=R;

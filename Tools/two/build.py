@@ -10,7 +10,7 @@ put = lambda n, t: open(os.path.join(OUT, n), "w", encoding="utf-8").write(t)
 def cut(text, a, b):
     i = text.index(a); return text[i:text.index(b, i)]
 
-for f in ("GenesisCoop.h", "GenesisWorld.h", "GenesisParty.h", "GenesisParty.cpp", "PartyTalk.h", "DominoNet.h", "DominoNet.cpp", "DominoGame.h", "DominoGame.cpp", "WWLine.h", "WWLine.cpp", "WWWire.h", "WWWire.cpp", "WWTalk.h"):
+for f in ("GenesisCoop.h", "GenesisWorld.h", "GenesisParty.h", "GenesisParty.cpp", "PartyTalk.h", "ChessPair.h", "DominoNet.h", "DominoNet.cpp", "DominoGame.h", "DominoGame.cpp", "WWLine.h", "WWLine.cpp", "WWWire.h", "WWWire.cpp", "WWTalk.h"):
     shutil.copy(os.path.join(SRC, f), OUT)
 for f in ("ue.h", "net.h", "game.h", "main.cpp"): shutil.copy(os.path.join(HERE, f), OUT)
 for f, g in (("settings", "WWSettings"), ("text", "WWText"), ("diary", "WWDiary"), ("version", "WWVersion"), ("inventory", "WWInventoryComponent")):

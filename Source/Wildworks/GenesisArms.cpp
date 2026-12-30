@@ -8,6 +8,8 @@
 #include "GenesisSession.h"
 #include "WWDiary.h"
 #include "GenesisCoop.h"
+#include "GenesisParty.h"
+#include "GenesisTables.h"
 #include "WWCharacter.h"
 #include "WWIsland.h"
 #include "WWSound.h"
@@ -1218,6 +1220,7 @@ void UGenesisSession::MateTick(float Dt)
 		}
 	}
 	Mate->SetActorLocationAndRotation(M.At+FVector(0,0,14*M.Lie),FRotator(88*M.Lie,M.Yaw,0));
+	if (const auto& Pair=FGXParty::Get().Pair;Mate->IsHidden()!=(Tables->bChess&&Pair.On()&&!Pair.bAway)) Mate->SetActorHiddenInGame(!Mate->IsHidden()); // both sit on the one stool
 	if (MateLamp->IsVisible()!=Is(FGXStand::Lamp)) MateLamp->SetVisibility(Is(FGXStand::Lamp));
 	if (FVector::DistSquared(M.At,C->GetActorLocation())>25000.*25000) return; // a dot on a hillside: it stands as it stood
 

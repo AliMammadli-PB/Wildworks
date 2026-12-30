@@ -22,6 +22,8 @@ public:
 	void ChessUse(FGXUnit& U);
 	void ChessRise();
 	void ChessKeep(); // the game as it stands goes into the save
+	void ChessPaired();   // the game with the friend begins
+	void ChessUnpaired(); // it is cleared away, and the one with the robot stands there again
 	void ChessTick(float Dt);
 	bool ChessKey(int32 Key); // true: it was meant for the table
 	void ChessPick(int32 Sq);

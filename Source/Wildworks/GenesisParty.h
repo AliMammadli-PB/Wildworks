@@ -6,6 +6,7 @@
 #include "CoreMinimal.h"
 #include "DominoNet.h"
 #include "PartyTalk.h"
+#include "ChessPair.h"
 
 class UGenesisSession;
 
@@ -68,6 +69,9 @@ public:
 	void Dare(int32 Kind,int32 Seats,int32 Level);
 	void DareSays(bool bYes);
 	void Dares(const WWParty::FDare& D); // the other one has said something about it
+	WWPair::FPair Pair;            // their game of chess (GenesisChess.cpp shows it)
+	void Chess(const WWPair::FWord& W); // the other one has said something about that
+	void ChessOut();               // what we have to say about it goes out
 
 	// ---- voices
 	bool Talks() const;            // there is somebody to hear us, outside of a world

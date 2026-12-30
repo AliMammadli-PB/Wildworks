@@ -6,9 +6,11 @@
 #include "GenesisChess.h"
 #include "GenesisTables.h"
 #include "GenesisCoop.h"
+#include "GenesisParty.h"
 #include "GenesisMaster.h"
 #include "GenesisPaint.h"
 #include "WWCharacter.h"
+#include "WWDiary.h"
 #include "WWHUD.h"
 #include "WWSettings.h"
 #include "WWSound.h"
@@ -31,14 +33,19 @@
 // Strong: the engine beside the game plays; without it our own head, as well as it can.
 int32 ChessElo(int32 Level) {return Level==0?1000:Level==1?1550:WWLesson::HasMaster()?3200:2800;}
 // Every game that ends stays as a file of its own, Saved/Chess/robot-2026-12-25-213000.pgn: chess sites and programs open it as it is.
+FString FGXChess::Rival() const
+{
+	const FString& Friend=FGXCoop::Get().Friend;
+	return !bPair?FString(TEXT("Robot")):Friend.IsEmpty()?FString(TEXT("Friend")):Friend;
+}
 void FGXChess::Record(const char* Result) const
 {
 	if (Table.Game.Told.size()<2) return; // nothing was played
 	static const char* const Its[3]={"weak","medium","strong"};
-	const std::string Robot=std::string("Robot, ")+Its[Level1]+" (about "+std::to_string(ChessElo(Level1))+")",He="Player";
+	const std::string Robot=bPair?std::string(TCHAR_TO_UTF8(*Rival())):std::string("Robot, ")+Its[Level1]+" (about "+std::to_string(ChessElo(Level1))+")",He="Player";
 	const FDateTime Now1=FDateTime::Now();
 	const std::string Text1=Table.Game.Pgn(Table.bBlack?Robot:He,Table.bBlack?He:Robot,TCHAR_TO_UTF8(*Now1.ToString(TEXT("%Y.%m.%d"))),Result);
-	FFileHelper::SaveStringToFile(FString(UTF8_TO_TCHAR(Text1.c_str())),*(FPaths::ProjectSavedDir()/TEXT("Chess")/(TEXT("robot-")+Now1.ToString(TEXT("%Y-%m-%d-%H%M%S"))+TEXT(".pgn"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	FFileHelper::SaveStringToFile(FString(UTF8_TO_TCHAR(Text1.c_str())),*(FPaths::ProjectSavedDir()/TEXT("Chess")/((bPair?TEXT("friend-"):TEXT("robot-"))+Now1.ToString(TEXT("%Y-%m-%d-%H%M%S"))+TEXT(".pgn"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 }
 // ---- what is written into the save: "2|on level black helped solid mute|spent spent|nine numbers|e2e4 e7e5 ..."
 FString FGXChess::Write() const
@@ -52,7 +59,7 @@ void FGXChess::Read(const FString& From)
 {
 	Forget();Coach.Close();Mood.Begin();
 	Kept=From;
-	bOn=bOver=bHelped=bGaveUp=false;LetGo();Next1=WWChess::FMove();
+	bOn=bOver=bHelped=bGaveUp=bPair=bYielded=false;LetGo();Next1=WWChess::FMove();
 	Spent[0]=Spent[1]=0;
 	for (auto& L:Score1) for (int32& N:L) N=0;
 	Table.Begin(false);
@@ -85,7 +92,7 @@ void FGXTables::ChessDress(const FGXUnit& U,FGXVisual& V,const FTransform& At)
 	};
 	if (!Its(TEXT("Table"))||!Its(TEXT("Robot"))||!Its(TEXT("PawnW"))) return; // not brought in yet
 	if (!Chess) {Chess=MakeShared<FGXChess>();Chess->Read(S->Chess);}
-	else if (S->Chess!=Chess->Kept) Chess->Read(S->Chess); // another save was opened
+	else if (!Chess->bPair&&S->Chess!=Chess->Kept) Chess->Read(S->Chess); // another save was opened
 	Chess->Sets.RemoveAll([&](const FGXChess::FSet& X){return X.Unit==U.Id||!X.Root.IsValid();});
 	auto& T=Chess->Sets.AddDefaulted_GetRef();
 	T.Unit=U.Id;
@@ -206,7 +213,8 @@ FString FGXTables::ChessSays(const FGXUnit& U) const
 	if (!T||FVector::DistSquared(T->Root->GetComponentLocation()+FVector(0,0,80),C->GetActorLocation())>330.*330) return FString();
 	const FVector In=T->Root->GetComponentTransform().InverseTransformPosition(Home.Aim);
 	if (In.X<-95||In.X>100||FMath::Abs(In.Y)>68||In.Z<-2||In.Z>180) return FString();
-	return Chess->bOn&&!Chess->bOver?GX("Şahmat     E   Oyuna davam et","Chess     E   Go on with the game","Satranç     E   Oyuna devam et"):GX("Şahmat     E   Robotla oyna","Chess     E   Play the robot","Satranç     E   Robotla oyna");
+	if (!Chess->bPair&&FGXParty::Get().Pair.Stage==WWPair::FPair::EStage::Invited) return FString::Format(*GX("Şahmat     E   {0} ilə oyna","Chess     E   Play {0}","Satranç     E   {0} ile oyna"),{FGXCoop::Get().Friend});
+	return Chess->bPair||(Chess->bOn&&!Chess->bOver)?GX("Şahmat     E   Oyuna davam et","Chess     E   Go on with the game","Satranç     E   Oyuna devam et"):GX("Şahmat     E   Robotla oyna","Chess     E   Play the robot","Satranç     E   Robotla oyna");
 }
 void FGXTables::ChessUse(FGXUnit& U)
 {
@@ -223,12 +231,14 @@ void FGXTables::ChessUse(FGXUnit& U)
 	Lens->PostProcessSettings=C->Camera->PostProcessSettings;
 	Chess->Eye=Eye1;Chess->SitsAt=U.Id;Chess->Health1=C->Health;
 	Chess->LetGo();Chess->Spots.Reset();
-	if (Chess->bOver) Chess->bOn=false;
+	if (Chess->bOver&&!Chess->bPair) Chess->bOn=false;
 	Chess->bAsk=!Chess->bOn;
 	C->GetCharacterMovement()->StopMovementImmediately();
 	PC->SetViewTarget(Eye1);
 	C->SetActorHiddenInGame(true);
 	bChess=true;
+	if (auto& Pair=FGXParty::Get().Pair;Chess->bPair) Pair.Sits(true);
+	else if (Pair.Stage==WWPair::FPair::EStage::Invited) {Pair.Accept();ChessPaired();}
 	Home.Clatter(TEXT("sit"),3,TEXT("impact_wood_medium"),5,Its.TransformPosition(FVector(-72,0,48)),.4f,1.f,false);
 }
 void FGXTables::ChessRise()
@@ -243,6 +253,10 @@ void FGXTables::ChessRise()
 		Chess->Eye.Reset();Chess->LetGo();Chess->bAsk=false;Chess->Spots.Reset();
 		Chess->Coach.Close();Chess->Mood.Drop();
 		ChessKeep();
+		auto& Pair=FGXParty::Get().Pair;
+		Pair.Withdraw();
+		if (Chess->bPair&&Chess->bOver) {Pair.Close();ChessUnpaired();}
+		else if (Chess->bPair) Pair.Sits(false);
 	}
 	C->Sound(C->UiBack,.35f);
 	if (Home.Alive()) Home.Save();
@@ -251,7 +265,33 @@ void FGXTables::ChessKeep()
 {
 	if (!Chess||!S) return;
 	if (auto& X=*Chess;!bChess&&!X.Next1.None()) {const auto M=X.Next1;X.Next1=WWChess::FMove();X.Table.Move(M);} // he got up before the robot's hand was out of the way
+	if (Chess->bPair) return; // what is in the save is the game with the robot
 	S->Chess=Chess->Kept=Chess->Write();
+}
+
+// ---- the friend sits on the other side. The robot's hands move the friend's pieces; it does not think.
+void FGXTables::ChessPaired()
+{
+	auto& X=*Chess;
+	X.Coach.Close();
+	if (!X.Next1.None()) {const auto M=X.Next1;X.Next1=WWChess::FMove();X.Table.Move(M);}
+	ChessKeep(); // the game with the robot goes on another time
+	X.Forget();X.Head.reset();X.LetGo();
+	X.bPair=X.bOn=true;X.bOver=X.bHelped=X.bGaveUp=X.bYielded=X.bAsk=false;
+	X.Spent[0]=X.Spent[1]=0;X.SlideAge=9;X.Sure=0;
+	X.Table.Begin(FGXParty::Get().Pair.bBlack);X.Mood.Begin();
+	ChessShow(true);
+	C->Sound(C->UiSelect,.8f);
+	WWNote(TEXT("chess with the friend begins, %s pieces here"),X.Table.bBlack?TEXT("black"):TEXT("white"));
+}
+void FGXTables::ChessUnpaired()
+{
+	auto& X=*Chess;
+	const bool bFlat1=X.bFlat;
+	X.Read(S->Chess);
+	X.bFlat=bFlat1;X.SlideAge=9;X.Sure=0;
+	if (bChess) X.bAsk=true;
+	ChessShow(true);
 }
 
 // ---- time goes by
@@ -264,8 +304,10 @@ void FGXTables::ChessTick(float Dt)
 	const auto* Mine1=bChess?X.Of(X.SitsAt):nullptr;
 	if (bChess&&(!Mine1||!X.Eye.IsValid()||!Home.Alive()||Home.Title>0||C->bMenu||C->Health<X.Health1-.5f)) {ChessRise();Mine1=nullptr;} // the house is gone, or something bites: he is on his feet at once
 	if (bChess) X.Health1=C->Health;
+	if (auto& Pair=FGXParty::Get().Pair;X.bPair) {if (!Pair.On()&&!X.bOver&&!Pair.Waits()&&!Pair.bYielded&&!X.bGaveUp&&!X.Table.Busy()&&X.Table.Game.End()==WWChess::EEnd::Going) ChessUnpaired();} // the friend has cleared it away, or has left. How it ended is still shown
+	else if (Pair.On()) {if (bChess) ChessPaired();else Pair.Close();}
 	if (X.Sets.IsEmpty()) {X.Forget();return;}
-	if (!bChess&&S->Chess!=X.Kept) {X.Read(S->Chess);ChessShow(true);} // the friend has played on it
+	if (!bChess&&!X.bPair&&S->Chess!=X.Kept) {X.Read(S->Chess);ChessShow(true);} // the friend has played on it
 	const FVector Me=C->GetActorLocation();
 	const FGXChess::FSet* By=Mine1;
 	if (!By) for (const auto& T:X.Sets) if (const FVector Off=Me-T.Root->GetComponentLocation();Off.Size2D()<900&&FMath::Abs(Off.Z)<250) By=&T; // not from the room above it
@@ -310,16 +352,32 @@ void FGXTables::ChessTick(float Dt)
 
 	if (bGoing&&!bEnds&&bChess&&!X.bAsk) X.Spent[T.Mine()&&X.Next1.None()?0:1]+=Dt;
 	// The end is told when the last piece stands.
-	if (bGoing&&!T.Busy()&&(bEnds||X.bGaveUp))
+	if (X.bPair&&FGXParty::Get().Pair.bYielded) X.bYielded=true;
+	if (bGoing&&!T.Busy()&&(bEnds||X.bGaveUp||X.bYielded))
 	{
-		const bool bMate=!X.bGaveUp&&T.Game.End()==WWChess::EEnd::Mate,bWon=bMate&&!T.Mine();
-		X.bOver=true;X.Forget();
-		X.Record(bMate||X.bGaveUp?(bWon!=T.bBlack?"1-0":"0-1"):"1/2-1/2");
-		if (!X.bHelped) X.Score1[X.Level1][bWon?0:bMate||X.bGaveUp?1:2]++;
-		if (bChess) {Home.SelfBreak(.1f);Home.Self(X.bGaveUp?"chess.resign":bWon?"chess.win":bMate?"chess.lose":"chess.draw");}
-		if (bMate||X.bGaveUp) T.LayDown((bWon?!T.bBlack:T.bBlack)?1:0);
+		const bool bMate=!X.bGaveUp&&T.Game.End()==WWChess::EEnd::Mate,bYields=X.bYielded&&!X.bGaveUp&&!bEnds,bWon=(bMate&&!T.Mine())||bYields;
+		X.bYielded=bYields;X.bOver=true;X.Forget();
+		X.Record(bMate||X.bGaveUp||bYields?(bWon!=T.bBlack?"1-0":"0-1"):"1/2-1/2");
+		if (!X.bHelped&&!X.bPair) X.Score1[X.Level1][bWon?0:bMate||X.bGaveUp?1:2]++;
+		if (bChess&&!X.bPair) {Home.SelfBreak(.1f);Home.Self(X.bGaveUp?"chess.resign":bWon?"chess.win":bMate?"chess.lose":"chess.draw");}
+		if (bMate||X.bGaveUp||bYields) T.LayDown((bWon?!T.bBlack:T.bBlack)?1:0);
 		C->Sound(bWon?C->UiSelect:C->UiBack,.6f);
 		ChessKeep();
+	}
+	// The friend's move, as it was told; the board here has the last word on whether it can be.
+	else if (X.bPair)
+	{
+		std::string Name1;
+		if (bGoing&&!T.Mine()&&!T.Busy()&&X.Next1.None()&&FGXParty::Get().Pair.Take(int32(T.Moves.size()),Name1))
+		{
+			if (const auto M=T.Game.Now.Find(Name1);!M.None()) {ChessSlide(M,true);T.Move(M);}
+			else
+			{
+				WWNote(TEXT("chess with the friend: a move does not fit after %d, the game is closed"),int32(T.Moves.size()));
+				FGXParty::Get().Pair.Close();
+				Home.Feedback(GX("Şahmat lövhələri fərqləndi, oyun bağlandı","The two chess boards did not agree, the game was closed","Satranç tahtaları uyuşmadı, oyun kapandı"));
+			}
+		}
 	}
 	// Its move: it thinks on another thread, and never answers in the same breath.
 	else if (bGoing&&!T.Mine()&&!T.Busy()&&!X.bAsk&&(bChess||!FGXCoop::Get().Two())) // with a friend in the world only where one sits: else it would play twice
@@ -405,6 +463,7 @@ void FGXTables::ChessTick(float Dt)
 void FGXTables::ChessMood(float Dt)
 {
 	auto& X=*Chess;
+	if (X.bPair) return; // he would give away what the friend has overlooked
 	auto& M=X.Mood;
 	const auto& T=X.Table;
 	const size_t Now=T.Moves.size();
@@ -589,6 +648,7 @@ void FGXTables::ChessGoes(WWChess::FMove M,bool bSlides)
 	X.LetGo();
 	if (X.Coach.bOn) {ChessTry(M,bSlides);return;}
 	ChessSlide(M,bSlides);
+	if (X.bPair) FGXParty::Get().Pair.Goes(int32(X.Table.Moves.size()),WWChess::FBoard::Name(M));
 	if (X.Table.Busy()) {X.Next1=M;return;} // the robot's hand is still over the table: that is moved when it is away
 	X.Table.Move(M);
 	ChessKeep();
@@ -611,8 +671,18 @@ void FGXTables::ChessDo(int32 Which)
 	if (ChessAsk(Which)) return;
 	if (Which>=Weak&&Which<=Strong) {X.NextLevel=Which-Weak;C->Sound(C->UiMove,.35f);}
 	else if (Which==White||Which==Black) {X.bNextBlack=Which==Black;C->Sound(C->UiMove,.35f);}
+	else if (Which==Versus)
+	{
+		auto& Pair=FGXParty::Get().Pair;
+		if (!X.bAsk||X.bPair||!FGXCoop::Get().Two()) return;
+		Pair.Call(X.bNextBlack);
+		if (Pair.On()) ChessPaired(); // the friend had asked first
+		else C->Sound(C->UiSelect,.4f);
+	}
 	else if (Which==Start)
 	{
+		if (X.bPair) return;
+		FGXParty::Get().Pair.Withdraw();
 		if (bGoing) X.Record(X.bGaveUp?(T.bBlack?"1-0":"0-1"):"*"); // a new one is begun over it
 		X.Forget();X.Head.reset();
 		X.Level1=X.NextLevel;X.bOn=true;X.bOver=X.bHelped=X.bGaveUp=X.bAsk=false;
@@ -622,11 +692,13 @@ void FGXTables::ChessDo(int32 Which)
 		ChessKeep();
 		Home.Self("chess.sit");
 	}
+	else if (Which==Anew&&X.bPair) {if (X.bOver) {FGXParty::Get().Pair.Close();ChessUnpaired();C->Sound(C->UiSelect,.4f);}} // a game that is going on is given up first
 	else if (Which==Anew) {X.bAsk=true;X.LetGo();C->Sound(C->UiSelect,.4f);}
-	else if (Which==GoOn) {X.bAsk=false;C->Sound(C->UiSelect,.4f);}
+	else if (Which==GoOn) {FGXParty::Get().Pair.Withdraw();X.bAsk=false;C->Sound(C->UiSelect,.4f);}
 	else if (Which==View) {X.bFlat=!X.bFlat;X.LetGo();X.SlideAge=9;C->Sound(C->UiSelect,.4f);ChessKeep();}
 	else if (Which==TakeBack)
 	{
+		if (X.bPair) return; // what the friend has seen stands
 		if (bGoing&&!X.bAsk&&!X.Next1.None()) {X.Next1=WWChess::FMove();X.LetGo();return;} // it had not been made on the table yet
 		if (!bGoing||X.bAsk||!T.Mine()||(T.Busy()&&!X.bFlat)||int32(T.Moves.size())<(T.bBlack?3:2)) return;
 		T.Finish();T.Back();X.bHelped=true;X.LetGo();X.SlideAge=9;
@@ -634,7 +706,7 @@ void FGXTables::ChessDo(int32 Which)
 		ChessKeep();
 	}
 	else if (Which==Resign&&X.Sure<=0) {if (bGoing&&!X.bAsk) {X.Sure=4;C->Sound(C->UiSelect,.4f);}} // a second click, soon after, does it
-	else if (Which==Resign) {if (bGoing&&!X.bAsk&&X.Sure<3.6f) {X.Sure=0;X.Forget();X.LetGo();X.Next1=WWChess::FMove();X.bGaveUp=true;}}
+	else if (Which==Resign) {if (bGoing&&!X.bAsk&&X.Sure<3.6f) {X.Sure=0;X.Forget();X.LetGo();X.Next1=WWChess::FMove();X.bGaveUp=true;if (X.bPair) FGXParty::Get().Pair.GiveUp();}}
 	else if (Which==Leave) ChessRise();
 	else if (Which>Becomes&&Which<Becomes+int32(WWChess::King)&&!X.Pawn1.None())
 	{
@@ -745,8 +817,8 @@ void FGXTables::ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On)
 		const int32 Colour=Who==(bBlack?1:0)?1:0,Other=1-Colour;
 		P.Box(BoardLeft-8,Y-26,Side+16,52,GXC::Panel);
 		double At=BoardLeft+10;
-		At+=P.Write(Who?GX("Sən","You","Sen"):GX("Robot","Robot","Robot"),At,Y,24,GXC::Text,Bold)+12;
-		if (!Who&&X.bOn) At+=P.Write(FString::Printf(TEXT("%s, %d Elo"),*Levels[X.Level1],ChessElo(X.Level1)),At,Y+1,18,GXC::Muted)+12;
+		At+=P.Write(Who?GX("Sən","You","Sen"):X.Rival(),At,Y,24,GXC::Text,Bold)+12;
+		if (!Who&&X.bOn&&!X.bPair) At+=P.Write(FString::Printf(TEXT("%s, %d Elo"),*Levels[X.Level1],ChessElo(X.Level1)),At,Y+1,18,GXC::Muted)+12;
 		if (X.bOn)
 		{
 			At=FMath::Max(At+6,BoardLeft+250.);
@@ -773,9 +845,10 @@ void FGXTables::ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On)
 		if (bOver1) On=Which;
 	};
 	P.Box(Field(X0,BoardTop-72,Wide,Side+140),GXC::Panel);
-	P.Write(GX("Robotla şahmat","Chess with the robot","Robotla satranç"),X0+24,BoardTop-34,27,GXC::Text,TEXT("Bold"));
-	const FString Says=X.bOver||X.bGaveUp?GX("Oyun bitdi","The game is over","Oyun bitti"):Struck>=0?(bHis?GX("Şah, növbə səndədir","Check, it is your move","Şah, sıra sende"):GX("Şah","Check","Şah")):bHis?GX("Növbə səndədir","It is your move","Sıra sende"):GX("Robot düşünür","The robot is thinking","Robot düşünüyor");
-	P.Write(Says,X0+24,BoardTop+2,20,Struck>=0?GXC::Red:bHis?GXC::Copper:GXC::Muted,Bold);
+	P.Write(X.bPair?GX("Dostla şahmat","Chess with a friend","Arkadaşla satranç"):GX("Robotla şahmat","Chess with the robot","Robotla satranç"),X0+24,BoardTop-34,27,GXC::Text,TEXT("Bold"));
+	const FString Theirs=!X.bPair?FString():FString::Format(FGXParty::Get().Pair.bAway?*GX("{0} masadan qalxıb","{0} has got up from the table","{0} masadan kalktı"):*GX("{0} düşünür","{0} is thinking","{0} düşünüyor"),{X.Rival()});
+	const FString Says=X.bOver||X.bGaveUp?GX("Oyun bitdi","The game is over","Oyun bitti"):Struck>=0?(bHis?GX("Şah, növbə səndədir","Check, it is your move","Şah, sıra sende"):GX("Şah","Check","Şah")):bHis?GX("Növbə səndədir","It is your move","Sıra sende"):X.bPair?Theirs:GX("Robot düşünür","The robot is thinking","Robot düşünüyor");
+	P.Squeeze(Says,X0+24,BoardTop+2,20,Wide-48,Struck>=0?GXC::Red:bHis?GXC::Copper:GXC::Muted,Bold);
 	P.Box(X0+24,BoardTop+26,Wide-48,1,GXC::Line);
 	const double Foot=Bottom+68-232;
 	const auto& Told=T.Game.Told;
@@ -792,12 +865,12 @@ void FGXTables::ChessFlat(AWWHUD& H,const FVector2D& Mouse,int32& On)
 		}
 	}
 	const double Half=(Wide-24*2-10)/2;
-	const bool bBack=bGoing&&(!X.Next1.None()||(bHis&&int32(T.Moves.size())>=(T.bBlack?3:2)));
+	const bool bBack=bGoing&&!X.bPair&&(!X.Next1.None()||(bHis&&int32(T.Moves.size())>=(T.bBlack?3:2)));
 	Button(View,Field(X0+24,Foot,Wide-48,48),GX("3D masaya bax","Look at the table","3D masaya bak")+TEXT("   ")+WWKeySays("Page"),true);
 	Button(TakeBack,Field(X0+24,Foot+58,Wide-48,48),GX("Gedişi geri götür","Take the move back","Hamleyi geri al")+TEXT("   ")+WWKeySays("Turn"),bBack);
 	Button(Resign,Field(X0+24,Foot+116,Half,48),X.Sure>0?GX("Təslim olum","Yes, resign","Evet, pes et"):GX("Təslim ol","Resign","Pes et"),bGoing);
-	Button(Anew,Field(X0+34+Half,Foot+116,Half,48),GX("Yeni oyun","New game","Yeni oyun"),true);
-	P.Write(GX("Esc ilə qalxırsan, oyun yadda qalır","Esc gets you up, the game is kept","Esc ile kalkarsın, oyun saklanır"),X0+Wide/2,Foot+192,16,GXC::Muted,nullptr,1);
+	Button(Anew,Field(X0+34+Half,Foot+116,Half,48),GX("Yeni oyun","New game","Yeni oyun"),!X.bPair||X.bOver);
+	P.Write(X.bPair?GX("Esc ilə qalxırsan, oyun masada gözləyir","Esc gets you up, the game waits on the table","Esc ile kalkarsın, oyun masada bekler"):GX("Esc ilə qalxırsan, oyun yadda qalır","Esc gets you up, the game is kept","Esc ile kalkarsın, oyun saklanır"),X0+Wide/2,Foot+192,16,GXC::Muted,nullptr,1);
 }
 
 // ---- what is written over it
@@ -832,8 +905,9 @@ void FGXTables::ChessDraw(AWWHUD& H)
 	if (X.Coach.bOn) {} // the analysis has a panel of its own
 	else if (X.bAsk)
 	{
-		const double X0=X.bFlat?W-560:70,Y0=220,Wide=520;
-		P.Box(Field(X0,Y0,Wide,624),GXC::Panel);P.Box(X0,Y0,4,624,GXC::Copper);
+		const bool bFriend=FGXCoop::Get().Two();
+		const double X0=X.bFlat?W-560:70,Y0=220,Wide=520,High=bFriend?712:624;
+		P.Box(Field(X0,Y0,Wide,High),GXC::Panel);P.Box(X0,Y0,4,High,GXC::Copper);
 		P.Write(GX("Robotla şahmat","Chess with the robot","Robotla satranç"),X0+34,Y0+48,38,GXC::Text,TEXT("Bold"));
 		P.Write(GX("Səviyyə","Level","Seviye"),X0+34,Y0+104,19,GXC::Muted,Bold);
 		for (int32 I=0;I<3;I++)
@@ -854,14 +928,21 @@ void FGXTables::ChessDraw(AWWHUD& H)
 		if (bGoing) Button(GoOn,Field(X0+46+Half,Y0+478,Half,54),GX("Oyuna qayıt","Back to the game","Oyuna dön"),false,true);
 		else Button(Leave,Field(X0+46+Half,Y0+478,Half,54),GX("Qalx","Get up","Kalk"),false,true);
 		Button(LOld,Field(X0+34,Y0+544,Wide-68,50),GX("Köhnə oyunları analiz et","Analyse old games","Eski oyunları analiz et"),false,true);
+		if (bFriend)
+		{
+			const auto Stage=FGXParty::Get().Pair.Stage;
+			const bool bAsked=Stage==WWPair::FPair::EStage::Asked;
+			Button(Versus,Field(X0+34,Y0+608,Wide-68,50),FString::Format(Stage==WWPair::FPair::EStage::Invited?*GX("{0} səni gözləyir, oyna","{0} is waiting for you, play","{0} seni bekliyor, oyna"):*GX("{0} ilə oyna","Play {0}","{0} ile oyna"),{FGXCoop::Get().Friend}),Stage==WWPair::FPair::EStage::Invited,!bAsked);
+			if (bAsked) P.Squeeze(FString::Format(*GX("{0} çağırıldı, masaya oturması gözlənilir","{0} has been asked and is expected at the table","{0} çağrıldı, masaya oturması bekleniyor"),{FGXCoop::Get().Friend}),X0+Wide/2,Y0+684,17,Wide-68,GXC::Copper,nullptr,1);
+		}
 	}
 	else if (X.bOn&&!X.bFlat)
 	{
 		// The game: who plays, whose move it is, how long each has thought, the last moves.
 		const double X0=36,Y0=36,Wide=330,High=430;
 		P.Box(Field(X0,Y0,Wide,High),GXC::Panel);P.Box(X0,Y0,4,High,GXC::Copper);
-		P.Write(GX("Robot","Robot","Robot"),X0+24,Y0+34,24,GXC::Text,Bold);
-		P.Write(FString::Printf(TEXT("%s, %d Elo"),*Levels[X.Level1],ChessElo(X.Level1)),X0+110,Y0+35,17,GXC::Muted);
+		P.Squeeze(X.Rival(),X0+24,Y0+34,24,X.bPair?200:80,GXC::Text,Bold);
+		if (!X.bPair) P.Write(FString::Printf(TEXT("%s, %d Elo"),*Levels[X.Level1],ChessElo(X.Level1)),X0+110,Y0+35,17,GXC::Muted);
 		P.Write(Watch(X.Spent[1]),X0+Wide-22,Y0+34,22,bGoing&&!T.Mine()?GXC::Copper:GXC::Muted,Bold,2);
 		P.Write(GX("Sən","You","Sen"),X0+24,Y0+70,24,GXC::Text,Bold);
 		P.Write(T.bBlack?GX("qara","black","siyah"):GX("ağ","white","beyaz"),X0+110,Y0+71,17,GXC::Muted);
@@ -882,15 +963,15 @@ void FGXTables::ChessDraw(AWWHUD& H)
 		if (X.bOver)
 		{
 			const auto End=T.Game.End();
-			const bool bMate=End==WWChess::EEnd::Mate&&!X.bGaveUp,bWon=bMate&&!T.Mine();
-			const FString Head=X.bGaveUp?GX("Təslim oldun","You resigned","Pes ettin"):bWon?GX("Mat, sən uddun","Checkmate, you win","Mat, kazandın"):bMate?GX("Mat, robot uddu","Checkmate, the robot wins","Mat, robot kazandı"):GX("Heç-heçə","A draw","Beraberlik");
-			FString Why=X.bGaveUp||bMate?FString():End==WWChess::EEnd::Stalemate?GX("Gediş yoxdur, şah da yoxdur","No move is left and there is no check","Hamle kalmadı, şah da yok")
+			const bool bMate=End==WWChess::EEnd::Mate&&!X.bGaveUp,bWon=(bMate&&!T.Mine())||X.bYielded;
+			const FString Head=X.bGaveUp?GX("Təslim oldun","You resigned","Pes ettin"):X.bYielded?FString::Format(*GX("{0} təslim oldu, sən uddun","{0} resigned, you win","{0} pes etti, kazandın"),{X.Rival()}):bMate&&!bWon&&X.bPair?FString::Format(*GX("Mat, {0} uddu","Checkmate, {0} wins","Mat, {0} kazandı"),{X.Rival()}):bWon?GX("Mat, sən uddun","Checkmate, you win","Mat, kazandın"):bMate?GX("Mat, robot uddu","Checkmate, the robot wins","Mat, robot kazandı"):GX("Heç-heçə","A draw","Beraberlik");
+			FString Why=X.bGaveUp||X.bYielded||bMate?FString():End==WWChess::EEnd::Stalemate?GX("Gediş yoxdur, şah da yoxdur","No move is left and there is no check","Hamle kalmadı, şah da yok")
 				:End==WWChess::EEnd::Threefold?GX("Eyni vəziyyət üç dəfə təkrarlandı","The same position came three times","Aynı konum üç kez tekrarlandı")
 				:End==WWChess::EEnd::Fifty?GX("Əlli gedişdə nə fiqur alındı, nə piyada getdi","Fifty moves without a capture or a pawn move","Elli hamle boyunca taş alınmadı, piyon oynanmadı")
 				:GX("Mat etməyə fiqur qalmadı","Too few pieces are left for a mate","Mat etmeye yetecek taş kalmadı");
 			if (X.bHelped) Why+=(Why.IsEmpty()?FString():FString(TEXT(". ")))+GX("Gediş geri götürüldüyü üçün hesaba yazılmır","A move was taken back, so it is not counted","Hamle geri alındığı için sayılmaz");
 			P.Box(Field(Mid-330,770+Low,660,190),X.bFlat?GXC::Ink:GXC::Panel);P.Box(Mid-330,770+Low,660,3,bWon?GXC::Green:GXC::Copper);
-			P.Write(Head,Mid,816+Low,36,GXC::Text,TEXT("Bold"),1);
+			P.Squeeze(Head,Mid,816+Low,36,620,GXC::Text,TEXT("Bold"),1);
 			P.Squeeze(Why,Mid,856+Low,18,620,GXC::Muted,nullptr,1);
 			Button(LStudy,Field(Mid-310,888+Low,200,50),GX("Analiz et","Analyse","Analiz et"),true,T.Game.Told.size()>1);
 			Button(Anew,Field(Mid-100,888+Low,200,50),GX("Yeni oyun","New game","Yeni oyun"),false,true);
@@ -908,13 +989,13 @@ void FGXTables::ChessDraw(AWWHUD& H)
 		{
 			const double X0=36,Y0=36,Wide=330,High=430;
 			const bool bHis=T.Mine()&&!T.Busy(),bCheck=T.Game.Now.Check()&&!T.Busy();
-			const FString Says=bHis?(bCheck?GX("Şah. Növbə səndədir","Check. It is your move","Şah. Sıra sende"):GX("Növbə səndədir","It is your move","Sıra sende")):T.Mine()?GX("Robot gedir","The robot moves","Robot oynuyor"):GX("Robot düşünür","The robot is thinking","Robot düşünüyor");
+			const FString Says=bHis?(bCheck?GX("Şah. Növbə səndədir","Check. It is your move","Şah. Sıra sende"):GX("Növbə səndədir","It is your move","Sıra sende")):X.bPair?FString::Format(T.Mine()?*GX("{0} gedir","{0} moves","{0} oynuyor"):FGXParty::Get().Pair.bAway?*GX("{0} masadan qalxıb","{0} has got up from the table","{0} masadan kalktı"):*GX("{0} düşünür","{0} is thinking","{0} düşünüyor"),{X.Rival()}):T.Mine()?GX("Robot gedir","The robot moves","Robot oynuyor"):GX("Robot düşünür","The robot is thinking","Robot düşünüyor");
 			P.Box(Field(Mid-190,30,380,46),GXC::Panel);
-			P.Write(Says,Mid,53,21,bCheck?GXC::Red:bHis?GXC::Text:GXC::Muted,Bold,1);
-			const bool bBack=bHis&&int32(T.Moves.size())>=(T.bBlack?3:2);
+			P.Squeeze(Says,Mid,53,21,360,bCheck?GXC::Red:bHis?GXC::Text:GXC::Muted,Bold,1);
+			const bool bBack=bHis&&!X.bPair&&int32(T.Moves.size())>=(T.bBlack?3:2);
 			Button(TakeBack,Field(X0,Y0+High+12,Wide,44),GX("Gedişi geri götür","Take the move back","Hamleyi geri al"),false,bBack);
 			Button(Resign,Field(X0,Y0+High+64,Wide/2-5,44),X.Sure>0?GX("Təslim olum","Yes, resign","Evet, pes et"):GX("Təslim ol","Resign","Pes et"),false,true);
-			Button(Anew,Field(X0+Wide/2+5,Y0+High+64,Wide/2-5,44),GX("Yeni oyun","New game","Yeni oyun"),false,true);
+			Button(Anew,Field(X0+Wide/2+5,Y0+High+64,Wide/2-5,44),GX("Yeni oyun","New game","Yeni oyun"),false,!X.bPair);
 			Button(View,Field(X0,Y0+High+116,Wide,44),GX("2D lövhə","Flat board","2D tahta"),false,true);
 		}
 	}

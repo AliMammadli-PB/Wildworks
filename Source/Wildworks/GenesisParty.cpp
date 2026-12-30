@@ -98,6 +98,7 @@ void FGXParty::Hear(int32 Peer,const uint8* Data,int32 Size)
 		else if (Its1==ESays::Sit) Seat(Peer);
 		else if (Its1==ESays::Rise) Its.Rise(Peer);
 		else if (Its1==ESays::Dare&&Co.Two()) {FDare D;if (D.Unpack(Data,size_t(Size))) Dares(D);}
+		else if (Its1==ESays::Chess&&Co.Two()&&Peer==1) {WWPair::FWord W;if (W.Unpack(Data,size_t(Size))) Chess(W);}
 		return;
 	}
 	if (!Guest()) return;
@@ -142,6 +143,7 @@ void FGXParty::Hear(int32 Peer,const uint8* Data,int32 Size)
 		bSeen=bShown=bAway=bOffer=false;Is.bTable=false;
 		return;
 	case ESays::Dare: {FDare D;if (Co.Two()&&D.Unpack(Data,size_t(Size))) Dares(D);return;}
+	case ESays::Chess: {WWPair::FWord W;if (Co.Two()&&W.Unpack(Data,size_t(Size))) Chess(W);return;}
 	default: return;
 	}
 }
@@ -269,6 +271,8 @@ void FGXParty::Tick(float Dt)
 	auto& Far=FWWLine::Get();
 	auto* G=Co.Here.Get();
 	const double Now=FPlatformTime::Seconds();
+	if (!Co.Two()) Pair=WWPair::FPair(); // it is played by the two in one world
+	else ChessOut();
 	if (!ToCall.IsEmpty()&&Far.Up()&&!Far.Code.IsEmpty())
 	{
 		for (const FString& Who:ToCall) if (Asked.Contains(Who)) {Asked[Who]=Now;Far.Tell(TEXT("call"),TEXT("name"),Who);}
@@ -496,6 +500,25 @@ void FGXParty::Dares(const WWParty::FDare& D)
 	MyDareAt=0;
 	if (D.Says==2) Note(WWF(TEXT("{0} cannot play just now"),FGXCoop::Get().Friend),false);
 	else if (Host()) Lay(Dared.Kind,Dared.Seats,Dared.Level);
+}
+
+// Chess: what is said about it. The table itself looks at Pair and does the rest.
+void FGXParty::ChessOut()
+{
+	for (const auto& W:Pair.Out) Tell(Host()?1:0,W.Pack());
+	Pair.Out.clear();
+}
+void FGXParty::Chess(const WWPair::FWord& W)
+{
+	const FString& Friend=FGXCoop::Get().Friend;
+	switch (Pair.Hear(W,Host()))
+	{
+	case WWPair::ENews::Asked:Note(FString::Format(*GX("{0} səni şahmata çağırır. Evin zirzəmisindəki şahmat masasına otur","{0} asks you to a game of chess. Sit down at the chess table in the cellar of the house","{0} seni satranca çağırıyor. Evin bodrumundaki satranç masasına otur"),{Friend}));break;
+	case WWPair::ENews::TakenBack:Note(FString::Format(*GX("{0} şahmat dəvətini geri götürdü","{0} has taken back the invitation to chess","{0} satranç davetini geri aldı"),{Friend}),false);break;
+	case WWPair::ENews::Ended:Note(FString::Format(*GX("{0} şahmat oyununu bağladı","{0} has closed the game of chess","{0} satranç oyununu kapattı"),{Friend}),false);break;
+	default:break;
+	}
+	ChessOut();
 }
 
 // ---- voices

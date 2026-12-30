@@ -12,6 +12,7 @@
 #include <iostream>
 #include <sstream>
 bool GCable=true;int64 GWsOut=0,GWsIn=0;
+static std::string GTook; // the last move of the friend at the chess board
 static FString GVer=TEXT("0.9.8 b20");
 const TCHAR* WWVer() {return *GVer;}
 void WWSays(const char* Kind,const FString& Text) {printf("%s %.2f %s\n",Kind,FPlatformTime::Seconds()-1000,WWU8(Text).c_str());fflush(stdout);}
@@ -91,7 +92,7 @@ static void State()
 	O<<L"],\"calls\":[";b=false;for (const auto& F:L.Calls) {O<<(b?L",":L"")<<Q(F.Name);b=true;}
 	O<<L"],\"near\":[";b=false;for (const auto& F:FWWNear::Get().Games) {O<<(b?L",":L"")<<Q(F.Name+TEXT(" ")+F.Where);b=true;}
 	O<<L"],\"who\":[";b=false;for (const auto& W:Pa.Is.Who) {O<<(b?L",":L"")<<Q(FGXParty::NameOf(W.Name));b=true;}
-	O<<L"],\"knocks\":"<<(Pa.Knocks()?Pa.Knocks()->Peer:0)<<L",\"laid\":"<<(Pa.Laid()?1:0)<<L",\"seen\":"<<(Pa.bSeen?1:0)<<L",\"shown\":"<<(Pa.bShown?1:0)<<L",\"serial\":"<<(Pa.bSeen?int(Pa.Seen.Serial):-1)<<L",\"dared\":"<<(Pa.DareAt>0?1:0);
+	O<<L"],\"knocks\":"<<(Pa.Knocks()?Pa.Knocks()->Peer:0)<<L",\"laid\":"<<(Pa.Laid()?1:0)<<L",\"seen\":"<<(Pa.bSeen?1:0)<<L",\"shown\":"<<(Pa.bShown?1:0)<<L",\"serial\":"<<(Pa.bSeen?int(Pa.Seen.Serial):-1)<<L",\"dared\":"<<(Pa.DareAt>0?1:0)<<L",\"chess\":"<<int(Pa.Pair.Stage)<<L",\"black\":"<<(Pa.Pair.bBlack?1:0)<<L",\"yields\":"<<(Pa.Pair.bYielded?1:0)<<L",\"waits\":"<<(Pa.Pair.Waits()?1:0)<<L",\"took\":\""<<GTook.c_str()<<L"\"";
 	if (S)
 	{
 		int32 Things=0;double Prog=0;for (const auto& U:S->Units) {for (const auto& T:U.Input) Things+=T.Count;for (const auto& T:U.Output) Things+=T.Count;Prog+=U.Progress;}
@@ -149,6 +150,9 @@ static void Do(const std::string& Line)
 	else if (W=="lay") {std::istringstream P(Rest);int32 K=0,S1=2;P>>K>>S1;Pa.Lay(K,S1,0);}
 	else if (W=="dare") Pa.Dare(0,2,0);
 	else if (W=="daresays") Pa.DareSays(N);
+	else if (W=="chess") {if (N==1) Pa.Pair.Call(false);else if (N==2) Pa.Pair.Withdraw();else if (N==3) Pa.Pair.GiveUp();else if (N==4) Pa.Pair.Close();}
+	else if (W=="moves") {std::istringstream P(Rest);int32 Ply=0;std::string M;P>>Ply>>M;Pa.Pair.Goes(Ply,M);}
+	else if (W=="takes") {std::string M;if (Pa.Pair.Take(N,M)) GTook=M;}
 	else if (W=="rise") Pa.Rise();
 	else if (W=="sit") Pa.Sit();
 	else if (W=="plays") GPlays=N!=0; // sits at the table and does the first thing that may be done, whenever it is the turn

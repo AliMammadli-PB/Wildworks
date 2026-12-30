@@ -24,7 +24,8 @@ namespace WWParty
 		Sit,     // guest: I come to the table, or come back
 		Rise,    // guest: I leave it; host: it is cleared away
 		Dare,    // either: shall we play dominoes, in the world
-		Voice    // either
+		Voice,   // either
+		Chess    // either: a game of chess between the two in one world (ChessPair.h)
 	};
 	struct FOut
 	{

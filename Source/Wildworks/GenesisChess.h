@@ -100,6 +100,8 @@ struct FGXChess
 	bool bOn=false,bOver=false;       // a game stands there; it has ended
 	bool bHelped=false;               // a move was taken back in it: it counts for nothing
 	bool bGaveUp=false;
+	bool bPair=false;                 // against the friend in this world (FGXParty::Pair), not the robot. It is not saved: the game with the robot waits in the save
+	bool bYielded=false;              // the friend gave up
 	int32 Score1[3][3]={};            // of each level: won, lost, drawn
 	double Spent[2]={0,0};            // seconds the player has thought, and the robot
 	TSharedPtr<FGXChessMind,ESPMode::ThreadSafe> Mind;
@@ -145,10 +147,11 @@ struct FGXChess
 	void Read(const FString& From);
 	void Record(const char* Result) const;
 	FString Write() const;
+	FString Rival() const;            // who sits on the other side: the robot, or the friend by name
 };
 namespace WWTable
 {
-	enum : int32 {Weak=1,Middle=2,Strong=3,White=4,Black=5,Start=6,Anew=7,TakeBack=8,Resign=9,Leave=10,GoOn=11,View=12,Becomes=20,
+	enum : int32 {Weak=1,Middle=2,Strong=3,White=4,Black=5,Start=6,Anew=7,TakeBack=8,Resign=9,Leave=10,GoOn=11,View=12,Versus=13,Becomes=20,
 		LStudy=40,LOld=41,LClose=42,LFirst=43,LBack=44,LOn=45,LEnd=46,LWrong=47,LRound=48,LMute=49,LFind=50,LTurn=51,LNewer=52,LOlder=53,LRow=100,LJump=1000};
 	inline const FName Kinds[6]={"Pawn","Knight","Bishop","Rook","Queen","King"};
 	inline const FVector Seat(-82,0,133);

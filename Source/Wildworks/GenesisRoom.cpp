@@ -63,6 +63,14 @@ float UGXActs::Is(FName Shape) const
 	const float New=Now.IsValid()?Now->Is(Shape,NowAt):0;
 	return Was.IsValid()&&In<1?FMath::Lerp(Was->Is(Shape,WasAt),New,In):New;
 }
+// Who looks down has let the lids down with it (lookD moves them 1.25 times as far as a blink): a blink on top drew them over the cheek, and a dark hollow stood where the eye was. So a blink only goes the rest of the way,
+// and who only looks down keeps a slit open, through which one sees where to.
+static float WWLid(float Blink,float Down)
+{
+	Down=FMath::Clamp(Down,0.f,1.f);
+	const float Goes=1.25f*Down,Low=.75f*FMath::Tanh(Goes/.75f);
+	return Low+(1+.2f*Down-Low)*Blink-Goes;
+}
 struct FGXActsProxy : public FAnimInstanceProxy
 {
 	explicit FGXActsProxy(UAnimInstance* Its):FAnimInstanceProxy(Its) {}
@@ -471,6 +479,7 @@ void FGXRoom::Pose(FBody& B,float Dt)
 	{
 		float Is=Its->Is(Shape);
 		if (Shape=="jaw") Is=FMath::Max(Is,bHis?Jaw*.42f:0.f);
+		else if (Shape=="blinkL"||Shape=="blinkR") Is=WWLid(Is,Its->Is("lookD"));
 		else if (Shape=="ee") Is=FMath::Max(Is,FMath::Max(0.f,Lips)*.55f*Open);
 		else if (Shape=="oh") Is=FMath::Max(Is,FMath::Max(0.f,-Lips)*.6f*Open);
 		M->SetMorphTarget(Shape,Is);
@@ -660,6 +669,7 @@ void AGXGuest::Tick(float Dt)
 		{
 			float Is=A->Is(Shape);
 			if (Shape=="jaw") Is=FMath::Max(Is,Jaw*.42f);
+			else if (Shape=="blinkL"||Shape=="blinkR") Is=WWLid(Is,A->Is("lookD"));
 			else if (Shape=="ee") Is=FMath::Max(Is,FMath::Max(0.f,Lips)*.55f*Open);
 			else if (Shape=="oh") Is=FMath::Max(Is,FMath::Max(0.f,-Lips)*.6f*Open);
 			P.Mesh->SetMorphTarget(Shape,Is);

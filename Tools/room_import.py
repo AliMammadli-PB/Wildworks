@@ -1,14 +1,14 @@
 """The room a scene of the story is played in (Art/genesis/room) to /Game/Genesis/Room, for FGXRoom (Source/Wildworks/GenesisRoom.cpp):
-  <Body>.glb (NigarHere, NigarHair, EliHere, EliShade, RaufHere, RaufCap, RaufHair, RoomProps)  bodies of bones: /Game/Genesis/Room/<Body>. How they move does not come in: the game reads it from Content/Genesis/Stages (Tools/reel.py)
+  <Body>.glb (NigarHere, NigarHair, NigarHairLight, NigarScarf, EliHere, EliShade, RaufHere, RaufCap, RaufHair, RoomProps)  bodies of bones: /Game/Genesis/Room/<Body>. How they move does not come in: the game reads it from Content/Genesis/Stages (Tools/reel.py)
   GX_Room*.glb                                          what stands still: /Game/Genesis/Room/Set/GX_Room*; a file of several meshes (GX_RoomShell, Tools/room_split.py) gives one of each, by its own name
   Art/genesis/stages/<stage>/Props.glb and GX_*.glb     the things that move on another scene's stage, /Game/Genesis/Room/<stage>/Props, and what stands still there, /Game/Genesis/Room/Set/GX_*
-Every slot gets an instance of a material by its name: glass, tea (what is poured), strands of hair (Tel), the night and the rain outside (Tools/room_night.py), and all the rest by its four pictures. -wwonly=<name>,<stage>,... brings in these alone.
+Every slot gets an instance of a material by its name: glass, tea (what is poured), strands of hair (Tel), the night and the rain outside (Tools/room_night.py), and all the rest by its four pictures. -wwonly=<name>,<stage>,... brings in these alone; -wwonly=skin only makes the skin's material anew, with -wwskin=... to try other numbers (FLESH).
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/room_import.py -unattended -RenderOffscreen -nosound"""
 import json, re, struct, sys
 import unreal as u
 from pathlib import Path
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/room', '/Game/Genesis/Room'
-BODIES = ('NigarHere', 'NigarHair', 'EliHere', 'EliShade', 'EliFace', 'RaufHere', 'RaufCap', 'RaufHair', 'RaufNape', 'RaufWet', 'RaufVest', 'IlkinHere', 'EliSick', 'RoomProps', 'Props')
+BODIES = ('NigarHere', 'NigarHair', 'NigarHairLight', 'NigarScarf', 'EliHere', 'EliShade', 'EliFace', 'RaufHere', 'RaufCap', 'RaufHair', 'RaufNape', 'RaufWet', 'RaufVest', 'IlkinHere', 'EliSick', 'RoomProps', 'Props')
 GLASS, WET, OWN = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water'), ('Tea', 'Stream'), {'Night': 'night', 'Rain': 'rain', 'Frost': 'frost', 'Line': 'line', 'Steam': 'steam', 'Veil': 'veil', 'Beam': 'beam', 'Layer': 'layer', 'Swell': 'swell'}
 LIKE = {'GX_Nigar_buynuz': 'GX_Nigar_goz'}   # the cornea is what one sees of an eye, and it is no glass here: it wears the picture of the ball that lies a millimetre under it, wet and bulging as it is
 LIGHT = 100.   # what shines with 1 in Blender shines with 100 candela a square metre here, as the lamps of GenesisRoom.cpp do
@@ -94,15 +94,24 @@ def picture(f, normal=False, colour=False):   # one that lies beside the bodies 
     p.set_editor_property('srgb', colour); p.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_NORMALMAP if normal else u.TextureCompressionSettings.TC_BC7 if colour else u.TextureCompressionSettings.TC_MASKS)
     if normal: p.set_editor_property('flip_green_channel', True)
     p.set_editor_property('virtual_texture_streaming', False); eal.save_loaded_asset(p, False); return p
+# the engine's own numbers glowed: lids, nostrils, the chin's underside and the skin between the fingers were red as if lit from within (seen on the computer, 30 December). How far light goes in, how soon it is lost on its way through, and what is left of it
+FLESH = [float(x) for x in (re.search(r'-wwskin=([\d.,]+)', u.SystemLibrary.get_command_line()) or [0, '.45,3,.62,.42,.36,.7,.05'])[1].split(',')]   # share of the engine's way, times its loss, tint of what comes through (3), share of the painted softness, added roughness
+def flesh(p):
+    s = p.get_editor_property('settings'); born = type(s)()   # always from the engine's own, however often this runs
+    for k, f in (('mean_free_path_distance', lambda v: v * FLESH[0]), ('scatter_radius', lambda v: v * FLESH[0]), ('extinction_scale', lambda v: v * FLESH[1]), ('transmission_tint_color', lambda v: u.LinearColor(*FLESH[2:5], 1))):
+        try: was = born.get_editor_property(k); s.set_editor_property(k, f(was)); u.log_warning(f'WW skin {k}: {was} -> {s.get_editor_property(k)}')
+        except Exception as e: u.log_warning(f'WW skin: no {k} ({e})')
+    p.set_editor_property('settings', s); eal.save_loaded_asset(p, False)
 def skin(name):   # a face and its hands: light goes in and comes out again beside it, as much as Skin says (red; green: how rough, blue: how much it mirrors: Tools/skin_maps.py); the net of pores lies over the big forms
     m, new, pin = fresh(name); at = f'{DEST}/SP_RoomSkin'; m.set_editor_property('two_sided', True); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_SUBSURFACE_PROFILE)
-    p = u.load_asset(at) if eal.does_asset_exist(at) else tools.create_asset('SP_RoomSkin', DEST, u.SubsurfaceProfile, u.SubsurfaceProfileFactory()); assert p, 'no profile'; eal.save_loaded_asset(p, False); m.set_editor_property('subsurface_profile', p)   # the engine's own numbers are those of skin
+    p = u.load_asset(at) if eal.does_asset_exist(at) else tools.create_asset('SP_RoomSkin', DEST, u.SubsurfaceProfile, u.SubsurfaceProfileFactory()); assert p, 'no profile'; flesh(p); m.set_editor_property('subsurface_profile', p)
     pores = picture(SRC / 'skin/GX_Pores.png', True); pic = lambda n, s, y: new('TextureSampleParameter2D', -1200, y, parameter_name=n, texture=u.load_asset(PLAIN[n]), sampler_type=s)
     c, n, o = pic('Colour', S.SAMPLERTYPE_COLOR, 0), pic('Normals', S.SAMPLERTYPE_NORMAL, 300), pic('Shine', S.SAMPLERTYPE_LINEAR_COLOR, 900); k = new('TextureSampleParameter2D', -1200, 1200, parameter_name='Skin', texture=u.load_asset(PLAIN['Shine']), sampler_type=S.SAMPLERTYPE_LINEAR_COLOR)
     fine, tint, dyed = new('TextureSample', -1200, 600, texture=pores, sampler_type=S.SAMPLERTYPE_NORMAL), new('VectorParameter', -1200, -250, parameter_name='Tint', default_value=u.LinearColor(1, 1, 1, 1)), new('Multiply', -450, 0)
     for e, out, x, to in ((new('TextureCoordinate', -1500, 600, u_tiling=17., v_tiling=17.), '', fine, 'UVs'), (c, 'RGB', dyed, 'A'), (tint, '', dyed, 'B')): assert lib.connect_material_expressions(e, out, x, to), to
     pin(dyed, '', P.MP_BASE_COLOR); pin(custom(new, -600, 400, 'return normalize(float3(N.xy + D.xy * Deep * In, max(N.z, .05)));', N=(n, 'RGB'), D=(fine, 'RGB'), Deep=new('ScalarParameter', -1200, 800, parameter_name='Pores', default_value=.38), In=(k, 'R')), '', P.MP_NORMAL)
-    pin(k, 'R', P.MP_OPACITY); pin(k, 'G', P.MP_ROUGHNESS); pin(k, 'B', P.MP_SPECULAR); pin(o, 'R', P.MP_AMBIENT_OCCLUSION); return done(m)
+    soft, dull = new('Multiply', -600, 1150, const_b=FLESH[5]), new('Add', -600, 1250, const_b=FLESH[6]); lib.connect_material_expressions(k, 'R', soft, 'A'); lib.connect_material_expressions(k, 'G', dull, 'A')
+    pin(soft, '', P.MP_OPACITY); pin(dull, '', P.MP_ROUGHNESS); pin(k, 'B', P.MP_SPECULAR); pin(o, 'R', P.MP_AMBIENT_OCCLUSION); return done(m)
 def lock(name):   # hair: light runs along every one of them. Its normals are its way from root to tip (Tools/face_in.py), and that is what this kind of light asks for
     m, new, pin = fresh(name); m.set_editor_property('two_sided', True); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_HAIR); m.set_editor_property('tangent_space_normal', False)
     c, tint, dyed = new('TextureSampleParameter2D', -800, 0, parameter_name='Colour', texture=u.load_asset(PLAIN['Colour']), sampler_type=S.SAMPLERTYPE_COLOR), new('VectorParameter', -800, -250, parameter_name='Tint', default_value=u.LinearColor(1, 1, 1, 1)), new('Multiply', -450, 0)
@@ -148,9 +157,11 @@ for (int i = 0; i < 4; i++)
 }
 s *= smoothstep(0, .05, h) * pow(saturate(1 - h), 1.4) * smoothstep(.5, .38, abs(x)) * .8;
 return s.xxx;'''   # four threads of warm air over a glass, thinner and wider the higher they come
+RAIN = '''float lit = floor(UV.x) / 15, across = frac(UV.x), y = UV.y;
+return (lit * lit * sin(across * 3.14159) * smoothstep(0, .25, y) * smoothstep(1, .55, y)).xxx;'''   # a streak: soft at its edges and its ends, as bright as the light of the room makes it there (Tools/room_night.py)
 mothers = {}
 def mother(k):
-    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), skin=lambda: skin('M_RoomSkin'), lock=lambda: lock('M_RoomLock'), shade=lambda: shade('M_RoomShade'), tear=lambda: clear('M_RoomTear', (.01, .01, .01), .02, .05, True), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), tumbler=lambda: clear('M_RoomTumbler', (.16, .18, .18), .05, .04, True), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), beam=lambda: bright('M_RoomBeam', BEAM, N='VertexNormalWS', V='CameraVectorWS'), layer=lambda: layer('M_RoomLayer'), swell=lambda: swell('M_RoomSwell'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
+    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), skin=lambda: skin('M_RoomSkin'), lock=lambda: lock('M_RoomLock'), shade=lambda: shade('M_RoomShade'), tear=lambda: clear('M_RoomTear', (.01, .01, .01), .02, .05, True), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), tumbler=lambda: clear('M_RoomTumbler', (.16, .18, .18), .05, .04, True), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), beam=lambda: bright('M_RoomBeam', BEAM, N='VertexNormalWS', V='CameraVectorWS'), layer=lambda: layer('M_RoomLayer'), swell=lambda: swell('M_RoomSwell'), rain=lambda: bright('M_RoomRain', RAIN))[k]()
     return mothers[k]
 
 def read(f):   # which pictures each slot has: the importer names them after themselves, so the file is asked
@@ -167,7 +178,7 @@ def dress(short, slots, info, pics):   # an instance for every slot
         old = s.get_editor_property('material_interface'); word = f'{s.get_editor_property("material_slot_name")} {old.get_name() if old else ""}'
         key = max((k for k in info if k in word), key=len, default=None); assert key, f'{short}: a slot nobody knows: {word}, not among {list(info)}'
         slot, key = key, LIKE.get(key, key)
-        i, plain = info[key], key.split('_')[-1]; kin = OWN[plain] if plain in OWN else 'tumbler' if plain == 'Glass' else 'glass' if plain in GLASS else 'wet' if plain in WET else 'shade' if plain == 'gozkolge' else 'tear' if plain == 'yas' else 'lock' if plain == 'Tel' and short == 'NigarHair' else 'strand' if plain == 'Tel' else 'hair' if i['cut'] else 'solid'; own = SRC / f'skin/{short}_{key}.png'
+        i, plain = info[key], key.split('_')[-1]; kin = OWN[plain] if plain in OWN else 'tumbler' if plain == 'Glass' else 'glass' if plain in GLASS else 'wet' if plain in WET else 'shade' if plain == 'gozkolge' else 'tear' if plain == 'yas' else 'lock' if plain == 'Tel' and short.startswith('NigarHair') else 'strand' if plain == 'Tel' else 'hair' if i['cut'] else 'solid'; own = SRC / f'skin/{short}_{key}.png'
         if kin == 'solid' and own.exists(): kin = 'skin'
         at = f'{DEST}/Skins'; name = f'MI_{short}_{slot}'; x = u.load_asset(f'{at}/{name}') if eal.does_asset_exist(f'{at}/{name}') else tools.create_asset(name, at, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
         lib.set_material_instance_parent(x, mother(kin))
@@ -187,6 +198,7 @@ def dress(short, slots, info, pics):   # an instance for every slot
             if kin in ('strand', 'lock'): lib.set_material_instance_scalar_parameter_value(x, 'Rough', i['rough'])
             if kin == 'solid':
                 for k, v in (('Rough', i['rough']), ('Metal', i['metal'] if i['Shine'] or i['metal'] < 1 else 0.)): lib.set_material_instance_scalar_parameter_value(x, k, v)
+        if kin == 'rain': lib.set_material_instance_vector_parameter_value(x, 'Light', u.LinearColor(.80, .88, 1, 1)); lib.set_material_instance_scalar_parameter_value(x, 'Glow', 26.)   # 60 is white here (ev -5.9)
         for k, v in dict(Glass=(('Rim', .85), ('Body', .07)), Stream=(('Thick', .7),), yas=(('Rim', .12),)).get(plain, ()): lib.set_material_instance_scalar_parameter_value(x, k, v)   # a drinking glass is looked at from near; a stream is thin
         lib.update_material_instance(x); eal.save_loaded_asset(x, False); s.set_editor_property('material_interface', x)
     return slots
@@ -219,4 +231,5 @@ for f in sorted(SRC.glob('*.glb')) + sorted((SRC.parent / 'stages').glob('*/*.gl
         u.log_warning(f'WW room {part}: {2 * e.x:.0f} x {2 * e.y:.0f} x {2 * e.z:.0f} cm about ({c.x:.0f}, {c.y:.0f}, {c.z:.0f})')
     if body: has = {str(m) for m in mesh.get_all_morph_target_names()}; assert shapes <= has, f'{name}: no shapes {sorted(shapes - has)[:9]} among {len(has)}'
     n += 1; u.log_warning(f'WW room {name}: slots {sorted(info)}, {len(shapes)} shapes')
+if 'skin' in only: mother('skin')
 u.log_warning(f'WW room import done: {n}')

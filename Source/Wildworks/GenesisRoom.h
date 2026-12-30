@@ -1,7 +1,7 @@
 // A place in which a scene of the story is played instead of shown (GenesisScene.cpp): Coast 4, the room it all begins in, and the stages of the other scenes
 // (Tools/room_set.py). It stands far above the island in a black shell of its own, so that neither its hour nor its weather comes in. What moves in it was moved in Blender, in the room's own measures: every person and
 // the things on the table are bodies of bones that stand on the room's zero and play the clips of one name together, so a hand meets the glass here as it did there.
-//   /Game/Genesis/Room/<Body>            NigarHere, NigarHair (goes with her), EliHere, EliShade (his head: only its shadow), RaufHere, RaufCap, RaufHair: skeletal meshes (Tools/room_import.py)
+//   /Game/Genesis/Room/<Body>            NigarHere, NigarScarf and NigarHair (what hangs on her, Tools/drape.py), EliHere, EliShade (his head: only its shadow), RaufHere, RaufCap, RaufHair: skeletal meshes (Tools/room_import.py)
 //   /Game/Genesis/Room/RoomProps         the things of Coast 4 that move; another stage's are <Stage>/Props
 //   /Game/Genesis/Room/Set/<Piece>       what stands still
 //   Content/Genesis/Stages/<Stage>.reel  how they all move, act by act (Tools/reel.py): bones, and the shapes of the face, of a sleeve, of the tea. <Act>_Loop goes round
@@ -12,13 +12,16 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
+#include "Async/Future.h"
 #include "GameFramework/Actor.h"
 #include "Templates/SharedPointer.h"
+#include "UObject/SoftObjectPath.h"
 #include "Materials/MaterialParameters.h"
 #include "GenesisRoom.generated.h"
 
 class UGenesisSession;
 namespace WWRoomKit {struct FStage;}
+struct FStreamableHandle;
 class USkeletalMeshComponent;
 
 // One body in one act: 30 pictures a second.
@@ -56,6 +59,7 @@ public:
 	explicit FGXRoom(UGenesisSession& Whose):Home(Whose) {}
 	static bool Built(const FString& Stage); // it is in the game: without it the pictures tell the scene
 	bool Open(const FString& Stage);         // and out of the one before it
+	bool Fetch(const FString& Stage,const TArray<FSoftObjectPath>& More); // asked every frame: what Open will need, and More, is read beside the picture; true: it is here. Read by Open itself it stood still for .8 s
 	bool IsOn(const FString& Stage) const;
 	void Shut();
 	bool IsOpen() const {return Set.IsValid();}
@@ -66,6 +70,8 @@ public:
 	float Left(float Until) const {return Loops?0:FMath::Max(0.f,Until-ActAt);} // seconds until the act is so far
 	void Say(const FString& Id,const FString& Who);     // whose mouth moves, by which recording; empty: nobody's
 	void Tick(float Dt,class APlayerController* PC,bool bLook); // bLook: the eyes go with the mouse
+	bool Asked(FVector& There) const;           // what his hand is asked for in this act: the radio, the glass
+	void Around(TArray<FVector>& Out) const;    // where the others who are seen here have their bodies: no word is to lie on them
 	void Dark(bool bOut);             // the lamp, the clock and the radio's dial go out; only its green lamp stays
 	FString Where() const;            // dev
 private:
@@ -76,6 +82,10 @@ private:
 	void Hear(float From,float To);   // the sounds of the act between two of its moments
 	const FBody* Things() const;      // what they touch, and his eyes
 	TSharedPtr<const WWRoomKit::FStage> On;
+	FString Wants;                            // the stage that comes next: first its file is read, by another thread, then the pieces it names
+	TFuture<TSharedPtr<const WWRoomKit::FStage>> Reads;
+	TSharedPtr<const WWRoomKit::FStage> Near;
+	TSharedPtr<FStreamableHandle> Comes;
 	TWeakObjectPtr<AActor> Set;       // everything in it hangs on this one
 	TWeakObjectPtr<class ACameraActor> Eye;
 	TArray<FBody> Bodies;
@@ -88,6 +98,7 @@ private:
 	FString Name1,Then1;              // the act, and what goes round after it
 	float ActAt=0,ActLong=0,Mix=1,Clock=0,Lit=1,LitTo=1,Rise=1;
 	int32 Shown=0; // on the clock, in minutes, where the clock goes by the acts
+	FVector2f ClockTo=FVector2f(-1,0); // what it is to show, and from which second of the act on; -1: it does already
 	bool Loops=false,bCuts=false;     // bCuts: the next picture is another one
 	FString Mouth,Speaks;             // the digits of the recording, and who says it
 	float SaidFor=0,Jaw=0,Lips=0;

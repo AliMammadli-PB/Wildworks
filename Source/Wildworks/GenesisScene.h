@@ -17,6 +17,7 @@ class FGXScene
 public:
 	explicit FGXScene(UGenesisSession& Whose):Home(Whose),C(Whose.C),S(Whose.S),Room(Whose) {}
 	bool Play(const TCHAR* Name); // false: there is none of that name
+	bool Fetch(const TCHAR* Name); // before it is played, asked every frame: its first room and what is said there comes from the disk; true: it is here
 	bool Plays() const {return !Name1.IsEmpty();}
 	bool Live() const {return Plays()&&Room.IsOpen();} // it is played in its room: the world runs, and the game in it waits
 	void Draw(AWWHUD& H,float W,float K); // drawn, not ticked: the game stands still behind it
@@ -34,6 +35,11 @@ private:
 	void PressTick(float Dt,class APlayerController* PC);
 	bool Down(class APlayerController* PC,FName Key) const;
 	void Say(AWWHUD& H,float W,const FString& Who,const FString& Words) const;
+	bool Beside(AWWHUD& H,float W,float K,float Wide,float Dt,FVector2D& Out); // where the word for a key stands; true: by the thing itself
+	FVector2D Slides=FVector2D::ZeroVector; // how far it still is from there
+	int32 Spot=-1,SpotOf=-1;float SpotFor=0;
+	void Seek(int32 I); // which room comes next after this beat
+	FString Ahead,AheadOf;TArray<FSoftObjectPath> Voices; // it, and who is heard in it
 	FGXRoom Room;
 	bool Enter(const FString& Of); // onto the stage of an act
 	void Leave(); // out of the room, and the pictures go on

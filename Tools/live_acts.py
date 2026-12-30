@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]; AT = ROOT / 'Content/Genesis/Stages'
 HIS = ('EliHere', 'EliShade'); FREE = ('Sit_Loop', 'Come', 'Hour', 'Calls_Loop'); LEADS = ('Reach', 'Back'); MINE = (*FREE, *LEADS, *(f'{a}_Side' for a in FREE))
 RADIO = (-.10, .56, .76)   # as in scene 2, so that the hand of there finds the knob here (room_set.py puts it there)
 A, two = reel.read(AT / 'otaq.reel'), reel.read(AT / 's2.reel')
-for names, rest, acts in A.values(): [acts.pop(a, None) for a in MINE]
+for b, (names, rest, acts) in A.items(): [acts.pop(a, None) for a in MINE if b not in ('NigarScarf', 'NigarHair')]   # what hangs on her comes after this (Tools/drape.py otaq): it is as old as her last movements
 soft = lambda x: (lambda u: u * u * (3 - 2 * u))(np.clip(np.asarray(x, float), 0, 1))
 def mix(p, q, w):   # two clips picture by picture: w of the second
     w = np.broadcast_to(np.asarray(w, float), (len(p[0]),)); d = np.where((p[1] * q[1]).sum(-1, keepdims=True) < 0, -1., 1.); Q = p[1] * (1 - w[:, None, None]) + q[1] * d * w[:, None, None]
@@ -35,8 +35,8 @@ YAW, PITCH = 63., -13.   # the radio under his eyes, the wall clock over it, the
 breath = lambda t, long: (.22 * np.sin(2 * np.pi * t / long), .16 * np.sin(4 * np.pi * t / long + 1))
 
 # ---- the lamps: all that burns by the generator goes with these (their numbers: otaq.json)
-CURRENT = [f'_lamp{i}' for i in (0, 1, 6, 8, 9, 10)] + ['_glow_bulb', '_glow_hanging_industrial_lamp', '_glow_industrial_wall_lamp', '_glow_led', '_lamp3']; DIAL = '_lamp4'
-def lit(clip, power, dial): T, Q, S, c = clip; n = len(T); return T, Q, S, {**c, **{k: np.broadcast_to(np.asarray(power, float), (n,)).copy() for k in CURRENT}, DIAL: np.broadcast_to(np.asarray(dial, float), (n,)).copy()}
+CURRENT = [f'_lamp{i}' for i in (0, 1, 6, 8, 9, 10)] + ['_glow_bulb', '_glow_hanging_industrial_lamp', '_glow_industrial_wall_lamp', '_glow_led', '_lamp3']; DIAL, GREEN = '_lamp4', ('_lamp7', '_glow_rlamp')   # its green lamp only glimmers until somebody calls: he switches on what waits, not what is on already
+def lit(clip, power, dial): T, Q, S, c = clip; n = len(T); d = np.broadcast_to(np.asarray(dial, float), (n,)); return T, Q, S, {**c, **{k: np.broadcast_to(np.asarray(power, float), (n,)).copy() for k in CURRENT}, DIAL: d.copy(), **{k: .1 + .9 * d for k in GREEN}}
 
 # ---- her head goes to what hisses, and back to him: the reel's own space (centimetres, Y the other way), the turn shared by neck, head and eyes
 NAMES, UP = A['NigarHere'][0], reel.bones(ROOT / 'Art/genesis/room/NigarHere.glb')[1]; NECK, HEAD = NAMES.index('neck_01'), NAMES.index('Head')
@@ -84,14 +84,15 @@ for w in HIS: calm = turns(film[w]['Alone_Loop'], t); out[w]['Reach'] = mix(mix(
 e = seat(turns(film['Things']['Alone_Loop'], t), E); far = np.stack([np.interp(goes, np.arange(len(v)) / FPS, v) for v in seat(two['Things'][2]['Call'], E2).T], 1); s = soft((t - ON + .12) / .24)[:, None]; far = far * (1 - s) + np.stack([np.interp(then, np.arange(len(v)) / FPS, v) for v in seat(two['Things'][2]['Answer'], E2).T], 1) * s
 w = (on * (1 - away))[:, None]; e = e * (1 - w) + far * w; y, p = towards(e, (RADIO[0] + .02, RADIO[1] - .05, RADIO[2] + .10)); g = soft(t / .8) * (1 - soft((t - OFF - .1) / 1.2)); a, b = breath(t, 6.)
 out['NigarHere']['Reach'] = glance(turns(film['NigarHere']['Here_Loop'], t), HIM, 1 - soft((t - 3.5) / .7)); out['Things']['Reach'] = eyes(lit(turns(film['Things']['Here_Loop'], t), 1., np.interp(t, (ON, ON + .05), (.3, 1))), e, (YAW + a) * (1 - g) + y * g, (PITCH + b) * (1 - g) + p * g)
-# and to her, as the film has him sit when she speaks
+# and to her, as the film has him sit when she speaks. The current goes once more, and with it the hour: when it comes back the clock on the wall is where it was. The radio has its own
 t = clock(1.8); s = soft(t / 1.1); her = turns(film['Things']['Here_Loop'], t); y, p = looks(her, E); a, b = breath(t, 6.)
 for w in HIS: out[w]['Back'] = mix(turns(film[w]['Alone_Loop'], t + LONG), turns(film[w]['Here_Loop'], t), s)
-out['NigarHere']['Back'] = turns(film['NigarHere']['Here_Loop'], t + LONG); e = seat(turns(film['Things']['Alone_Loop'], t + LONG), E) * (1 - s[:, None]) + seat(her, E) * s[:, None]; out['Things']['Back'] = eyes(lit(her, np.interp(t, (0, .06, .12, .2), (1, .45, .8, 1)), np.interp(t, (0, .1), (1, .3))), e, (YAW + a) * (1 - s) + y * s, (PITCH + b) * (1 - s) + p * s)
+out['NigarHere']['Back'] = turns(film['NigarHere']['Here_Loop'], t + LONG); e = seat(turns(film['Things']['Alone_Loop'], t + LONG), E) * (1 - s[:, None]) + seat(her, E) * s[:, None]; out['Things']['Back'] = eyes(lit(her, np.interp(t, (.24, .32, .56, .60, .66, .74, .84, 1.), (1, 0, 0, .7, .15, .75, .55, 1)), 1.), e, (YAW + a) * (1 - s) + y * s, (PITCH + b) * (1 - s) + p * s)
 
 said = json.loads((ROOT / 'Art/genesis/room/acts.json').read_text(encoding='utf-8'))['acts']
-cues = [['Come', at, name, loud, bone] for name, at, loud, bone in said['Enter']['sounds'] if at < 9] + [['Come', 8.74, 'Signal_relay', .25, 'kettle'], ['Hour', .27, 'Signal_relay', .3, 'kettle'], ['Reach', .1, 'cloth_move', .2, 'eye'], ['Reach', ON, 'click', .5, 'kettle'], ['Reach', ON + .05, 'radio_hiss', .9, 'kettle'], ['Reach', OFF, 'click', .32, 'kettle'], ['Back', .02, 'Signal_relay', .2, 'kettle'], ['Back', .3, 'cloth_move', .14, 'eye']]
-live = dict(free=FREE, leads=LEADS, clocks=dict(Sit_Loop=22 * 60 + 9, Hour=23 * 60 + 16, Back=22 * 60 + 9), hums=[['Genesis/Signal_hiss', .5, *RADIO[:2], RADIO[2] + .12, ['Hour', 'Calls_Loop', 'Reach']]], cues=cues, radio=[*RADIO, -20])
+cues = [['Come', at, name, loud, bone] for name, at, loud, bone in said['Enter']['sounds'] if at < 9] + [['Come', 8.74, 'Signal_relay', .25, 'kettle'], ['Hour', .27, 'Signal_relay', .3, 'kettle'], ['Reach', .1, 'cloth_move', .2, 'eye'], ['Reach', ON, 'click', .5, 'kettle'], ['Reach', ON + .05, 'radio_hiss', .9, 'kettle'], ['Reach', OFF, 'click', .32, 'kettle'], ['Back', .29, 'Signal_relay', .3, 'kettle'], ['Back', .58, 'Signal_relay', .2, 'kettle'], ['Back', .8, 'cloth_move', .14, 'eye']]
+live = dict(free=FREE, leads=LEADS, clocks=dict(Sit_Loop=22 * 60 + 9, Hour=23 * 60 + 16, Back=[22 * 60 + 9, .45]), hums=[['Genesis/Signal_hiss', .5, *RADIO[:2], RADIO[2] + .12, ['Hour', 'Calls_Loop', 'Reach']]], cues=cues, radio=[*RADIO, -20],
+            asks=[['Calls_Loop', '', RADIO[0], RADIO[1], RADIO[2] + .30], ['Ask_Loop', 'glass', 0, 0, .17]])   # over what his hand is asked for: the word for the key stands there
 (ROOT / 'Art/genesis/room/live.json').write_text(json.dumps(live, separators=(',', ':')) + '\n', encoding='utf-8')
 for b in A: A[b][2].update(out[b])
 size = reel.write(AT / 'otaq.reel', {b: (n, (np.array(r)[:, :3], np.array(r)[:, 3:]), acts) for b, (n, r, acts) in A.items()}); print('otaq.reel', size, 'bytes', {a: round((len(c[0]) - 1) / FPS, 2) for a, c in out['Things'].items()})

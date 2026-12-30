@@ -2,6 +2,7 @@
 // few parts, one voice after another, written by Tools/talk_lines.py from Ali's script. A part with a recording
 // (/Game/Genesis/Tale/<id>_<AZ|EN|TR>) lasts as long as it; one without is only read.
 #include "GenesisSession.h"
+#include "Misc/PackageName.h"
 #include "GenesisSignal.h"
 #include "GenesisRoom.h"
 #include "WWDiary.h"
@@ -36,6 +37,13 @@ USoundBase* UGenesisSession::Spoken(const TCHAR* Of,const FString& Id)
 		if (auto* Wave=LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Genesis/%s/%s.%s"),Of,*File,*File),nullptr,LOAD_NoWarn|LOAD_Quiet)) return Wave;
 	}
 	return nullptr;
+}
+FString UGenesisSession::SpokenAt(const FString& Id) // the same for one who only wants it fetched: "Tale/N_...", empty if nobody has said it
+{
+	static const TCHAR* const Names[]={TEXT("_AZ"),TEXT("_EN"),TEXT("_TR")};
+	for (const TCHAR* Tongue:{Names[GXTongue(UWWUserSettings::Get()->SpokenIn())],Names[0]})
+		if (const FString File=TEXT("/Game/Genesis/")+Id+Tongue;FPackageName::DoesPackageExist(File)) return File;
+	return FString();
 }
 static bool GXHere(const TCHAR* Scene) {return FCString::Strncmp(Scene,TEXT("s12."),4)==0||FCString::Strncmp(Scene,TEXT("s20.f"),5)==0||FCString::Strncmp(Scene,TEXT("yuxu."),5)==0;} // where the others stand beside him
 static FString GXPartText(const FGXPart& P) {return P.Words[GXTongue(UWWUserSettings::Get()->WrittenIn())];}

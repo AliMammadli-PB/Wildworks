@@ -36,6 +36,34 @@ namespace WWScene
 }
 static FString GXBeatWords(const WWScene::FBeat& B) {return UGenesisSession::Written(B.Words[0],B.Words[1],B.Words[2]);}
 
+void FGXScene::Seek(int32 I)
+{
+	using namespace WWScene;
+	Ahead.Reset();Voices.Reset();
+	if (I<0||I>=Many) return;
+	AheadOf=Beats[I].Scene;
+	for (;I<Many&&Is(Beats[I].Scene,*AheadOf);I++)
+	{
+		const auto& B=Beats[I];
+		if (Is(B.Kind,TEXT("Act"))&&FCString::Strlen(B.Of))
+		{
+			FString Stage=TEXT("otaq"),Its;
+			FString(B.Of).Split(TEXT("/"),&Stage,&Its);
+			if (Room.IsOn(Stage)||Stage==Ahead) continue;
+			if (!Ahead.IsEmpty()) break;
+			Ahead=Stage;
+		}
+		else if (!Ahead.IsEmpty()&&(Is(B.Kind,TEXT("Line"))||Is(B.Kind,TEXT("Radio"))))
+			if (const FString File=UGenesisSession::SpokenAt(B.Of);!File.IsEmpty()) Voices.AddUnique(FSoftObjectPath(File+TEXT(".")+FPackageName::GetShortName(File)));
+	}
+}
+bool FGXScene::Fetch(const TCHAR* Name)
+{
+	using namespace WWScene;
+	if (Plays()) return true;
+	if (AheadOf!=Name) for (int32 I=0;I<Many;I++) if (Is(Beats[I].Scene,Name)) {Seek(I);break;}
+	return AheadOf!=Name||Ahead.IsEmpty()||Room.Fetch(Ahead,Voices);
+}
 bool FGXScene::Play(const TCHAR* Name)
 {
 	using namespace WWScene;
@@ -131,6 +159,7 @@ bool FGXScene::Enter(const FString& Of)
 	if (bFilmed) {OldPlayer=Its1;OldFilm=Its2;Stays=1;}
 	if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->SetManualCameraFade(1,Its.StartsWith(TEXT("White"))?WWScene::Bright:FLinearColor::Black,false);
 	bWhite=false;bSettles=true;
+	Seek(At+1);
 	return true;
 }
 void FGXScene::Leave()
@@ -233,6 +262,7 @@ void FGXScene::Next()
 void FGXScene::Over()
 {
 	Leave();
+	Ahead.Reset();AheadOf.Reset();Voices.Reset();
 	const FString Done=Name1;
 	const int32 Chosen=Ended>0?int32(Ended)-1:0;
 	Name1.Reset();
@@ -321,6 +351,47 @@ void FGXScene::Say(AWWHUD& H,float W,const FString& Who,const FString& Words) co
 	if (Cut<0) H.Middle(Words,W/2,934,FLinearColor::White,1.5f*Z);
 	else {H.Middle(Words.Left(Cut),W/2,902,FLinearColor::White,1.5f*Z);H.Middle(Words.Mid(Cut+1),W/2,942,FLinearColor::White,1.5f*Z);}
 }
+// The word for a key stands by the thing it is for, as long as that is before his eyes. Else it stands at the foot, and beside whoever stands there: over Nigar's scarf it was in the way of both.
+bool FGXScene::Beside(AWWHUD& H,float W,float K,float Wide,float Dt,FVector2D& Out)
+{
+	auto* PC=Cast<APlayerController>(C->GetController());
+	const FVector2D Foot(W/2-Wide/2,934);
+	Out=Foot;
+	if (!Live()||!PC||!PC->PlayerCameraManager) return false;
+	const FVector Right=PC->PlayerCameraManager->GetCameraRotation().RotateVector(FVector::RightVector);
+	TArray<FVector> Its,Them; // Them: X and Y on the screen, Z how far around it they reach
+	Room.Around(Its);
+	for (const FVector& One:Its)
+	{
+		const FVector At1=H.Project(One),By=H.Project(One+Right*17);
+		if (At1.Z>0) Them.Add(FVector(At1.X/K,At1.Y/K,FMath::Abs(By.X-At1.X)/K));
+	}
+	FVector2D Spots[]={Foot,Foot,FVector2D(W*.25f-Wide/2,934),FVector2D(W*.75f-Wide/2,934)};
+	bool bHere[]={false,true,true,true};
+	if (FVector Thing;Room.Asked(Thing))
+	{
+		const FVector At1=H.Project(Thing);
+		Spots[0]=FVector2D(At1.X/K-Wide/2,At1.Y/K);
+		bHere[0]=At1.Z>0&&Spots[0].X>80&&Spots[0].X+Wide<W-80&&Spots[0].Y>140&&Spots[0].Y<930;
+	}
+	int32 Best=-1;
+	for (int32 I=0;I<4;I++)
+	{
+		if (bHere[I]) for (const FVector& One:Them)
+		{
+			const FVector2D Near(FMath::Clamp(One.X,Spots[I].X-16,Spots[I].X+Wide+16),FMath::Clamp(One.Y,Spots[I].Y-28,Spots[I].Y+28));
+			if (FVector2D::DistSquared(Near,FVector2D(One.X,One.Y))<One.Z*One.Z) {bHere[I]=false;break;}
+		}
+		if (bHere[I]&&Best<0) Best=I;
+	}
+	if (Best<0) Best=1; // she fills the picture
+	if (SpotOf!=At) {SpotOf=At;Spot=Best;SpotFor=0;Slides=FVector2D::ZeroVector;}
+	SpotFor=Best==Spot?0.f:SpotFor+Dt;
+	if (SpotFor>(bHere[Spot]?.7f:.12f)) {Slides+=Spots[Spot]-Spots[Best];if (Slides.Size()>700) Slides=FVector2D::ZeroVector;Spot=Best;SpotFor=0;} // not for every step she takes
+	Slides=FMath::Vector2DInterpTo(Slides,FVector2D::ZeroVector,Dt,9);
+	Out=Spots[Spot]+Slides;
+	return Spot==0;
+}
 void FGXScene::Draw(AWWHUD& H,float W,float K)
 {
 	using namespace WWScene;
@@ -342,6 +413,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	Drawn=Clock;
 	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(!Live())&&!Live();
 	Room.Tick(Dt,PC,!bHeld);
+	if (Room.IsOpen()&&!Ahead.IsEmpty()) Room.Fetch(Ahead,Voices); // the next room comes from the disk while this one is looked at
 	Since+=Dt;ShotFor+=Dt;NowFor+=Dt;WasFor+=Dt;
 	if (bDims&&Since>=WWScene::Dims) Leave();
 	if (bSettles&&Since>(Stays>0?1.f:.12f)&&(Since>=1.5f||Room.Settled())) // nobody moves or speaks before every piece can be drawn: the glasses came a moment after the table
@@ -403,8 +475,21 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	if (!Plays()) return;
 	if (&B!=&Beats[At]) return; // the new beat is drawn from the next frame on
 
+	const bool bAsks=(Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold")))&&!Words.IsEmpty()&&RapFor<0;
+	FString Key,Does;
+	float Wide=0;
+	FVector2D Place=FVector2D::ZeroVector;
+	bool bThere=false;
+	if (bAsks)
+	{
+		const bool bGo=FCString::Strcmp(B.Of,TEXT("Letgo"))==0;
+		Key=WWKeySays(bGo?FName("Take"):FName(B.Of));
+		Does=bGo&&!bGrip?UGenesisSession::Written(TEXT("Basılı saxla"),TEXT("Hold it down"),TEXT("Basılı tut")):Is(B.Kind,TEXT("Hold"))?UGenesisSession::Written(TEXT("Basılı saxla: "),TEXT("Hold: "),TEXT("Basılı tut: "))+Words:Words;
+		Wide=FMath::Max(40.f,P.Long(Key,24,TEXT("SemiBold"))+22)+14+P.Long(Does,26);
+		bThere=Beside(H,W,K,Wide,Dt,Place);
+	}
 	// A soft dark foot under the words, so that they are read over any picture.
-	const bool bFoot=Is(B.Kind,TEXT("Line"))||(Live()&&Is(B.Kind,TEXT("Title")))||Is(B.Kind,TEXT("Radio"))||Is(B.Kind,TEXT("Cap"))||Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold"))||(Is(B.Kind,TEXT("Read"))&&!Words.IsEmpty());
+	const bool bFoot=Is(B.Kind,TEXT("Line"))||(Live()&&Is(B.Kind,TEXT("Title")))||Is(B.Kind,TEXT("Radio"))||Is(B.Kind,TEXT("Cap"))||((Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold")))&&!bThere)||(Is(B.Kind,TEXT("Read"))&&!Words.IsEmpty());
 	if (bFoot&&(Now||Player||Live())) for (int32 I=0;I<18;I++) P.Box(0,800+I*16,W,16,FLinearColor(0,0,0,.034f*(I+1)));
 	if (Since<Long||Long<0)
 	{
@@ -421,14 +506,12 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 			for (int32 I=0;I<Rows.Num();I++) P.Write(Rows[I],W/2,Mid+(I-.5f*(Rows.Num()-1))*Px*1.4f,Px,FLinearColor(Text.R,Text.G,Text.B,Seen),TEXT("SemiBold"),1);
 		}
 	}
-	if ((Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold")))&&!Words.IsEmpty()&&RapFor<0)
+	if (bAsks)
 	{
-		const bool bGo=FCString::Strcmp(B.Of,TEXT("Letgo"))==0;
-		const FString Key=WWKeySays(bGo?FName("Take"):FName(B.Of)),Does=bGo&&!bGrip?UGenesisSession::Written(TEXT("Basılı saxla"),TEXT("Hold it down"),TEXT("Basılı tut")):Is(B.Kind,TEXT("Hold"))?UGenesisSession::Written(TEXT("Basılı saxla: "),TEXT("Hold: "),TEXT("Basılı tut: "))+Words:Words;
-		const float Wide=FMath::Max(40.f,P.Long(Key,24,TEXT("SemiBold"))+22)+14+P.Long(Does,26);
-		const float X=W/2-Wide/2,Off=P.Cap(Key,X,934,false,40);
-		P.Write(Does,X+Off+14,934,26,Text);
-		if (Is(B.Kind,TEXT("Hold"))) {P.Box(W/2-150,976,300,6,FLinearColor(1,1,1,.18f));P.Box(W/2-150,976,300*FMath::Clamp(Held/B.Secs,0.f,1.f),6,Copper);}
+		if (bThere||Spot>1) P.Box(Place.X-14,Place.Y-28,Wide+28,56,FLinearColor(0,0,0,.42f)); // no dark foot there, or she stands in it
+		const float Off=P.Cap(Key,Place.X,Place.Y,false,40),Mid=float(Place.X)+Wide/2,Under=float(Place.Y)+42;
+		P.Write(Does,Place.X+Off+14,Place.Y,26,Text);
+		if (Is(B.Kind,TEXT("Hold"))) {P.Box(Mid-150,Under,300,6,FLinearColor(1,1,1,.18f));P.Box(Mid-150,Under,300*FMath::Clamp(Held/B.Secs,0.f,1.f),6,Copper);}
 	}
 	if (RapFor>=0&&(RapLong<=0||RapFor>.8f)) H.Middle(UGenesisSession::Written(TEXT("(iki zərbə)"),TEXT("(two knocks)"),TEXT("(iki vuruş)")),W/2,934,Smoky,1.25f);
 	if (Is(B.Kind,TEXT("Choose")))

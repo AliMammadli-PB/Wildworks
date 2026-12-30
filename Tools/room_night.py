@@ -1,11 +1,12 @@
 """What lies outside the room of the story's first scene (Art/genesis/room), as in its pictures: a ball of night round it, with the storm's sea and the dead lighthouse painted
 from where he sits, and the rain. Needs bpy; the sky is Poly Haven's overcast_soil_puresky (CC0), the lighthouse is the game's own.
-  python3 Tools/room_night.py <sky.hdr> <mayak.glb> <scratch folder> [width of the picture of all round, 8192]"""
+  python3 Tools/room_night.py <sky.hdr> <mayak.glb> <scratch folder> [width of the picture of all round, 8192]
+  python3 Tools/room_night.py rain     only the rain"""
 import bpy, math, random, sys
 import numpy as np
 from pathlib import Path
 from mathutils import Vector
-SKY, MAYAK, TMP = map(Path, sys.argv[1:4]); W = int(sys.argv[4]) if len(sys.argv) > 4 else 8192
+ALONE = sys.argv[1:] == ['rain']; SKY, MAYAK, TMP = map(Path, sys.argv[1:4]) if not ALONE else (None,) * 3; W = int(sys.argv[4]) if len(sys.argv) > 4 else 8192
 OUT = Path(__file__).resolve().parents[1] / 'Art/genesis/room'; SEAT = (-.40, -.30, 1.20); D = bpy.data; R = math.radians
 SHARP = (-45, 125, -40, 32)   # degrees: from right of the door to left of the window (0 is the door's way, 90 the window's), and from the wet ground up. Elsewhere there are walls
 def new(): bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -60,16 +61,20 @@ def models(top):
     for j in range(nv):
         for k in range(nu): f.append((j * (nu + 1) + k, (j + 1) * (nu + 1) + k, (j + 1) * (nu + 1) + k + 1, j * (nu + 1) + k + 1)); uv.append(((k / nu, j / nv), (k / nu, (j + 1) / nv), ((k + 1) / nu, (j + 1) / nv), ((k + 1) / nu, j / nv)))
     n = mesh('GX_RoomNight', v, f, q, uv); n.data.flip_normals() if n.data.polygons[nu * nv // 2].normal.dot(Vector(SEAT) - n.data.polygons[nu * nv // 2].center) < 0 else None; n.data.shade_smooth(); save(n)
-    for side, lo, hi, sx, sy in (('A', (-3.5, 2.3), (4.5, 8), .3, 0), ('B', (2.75, -2.6), (6.5, 2.6), 0, .3)):   # before the window and before the door, each blown along its wall. One storey of 3.5 m: the game hangs a second one over it and lets both fall
-        new(); q = D.materials.new('Rain'); q.use_nodes = True; q.surface_render_method = 'BLENDED'; b = q.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.75, .85, 1, 1); b.inputs['Alpha'].default_value = .25; r, v, f = random.Random(ord(side)), [], []
-        for _ in range(5600):
-            x, y, z, long, a = r.uniform(lo[0], hi[0]), r.uniform(lo[1], hi[1]), r.uniform(0, 3.5), r.uniform(.07, .24), r.uniform(0, math.pi); dx, dy, n = .0008 * math.cos(a), .0008 * math.sin(a), len(v)
-            v += [(x - dx, y - dy, z), (x + dx, y + dy, z), (x + dx + sx * long, y + dy + sy * long, z - long), (x - dx + sx * long, y - dy + sy * long, z - long)]; f.append((n, n + 1, n + 2, n + 3))
-        save(mesh(f'GX_RoomRain{side}', v, f, q))
+    rain()
     new(); q = D.materials.new('Water'); q.use_nodes = True; q.surface_render_method = 'BLENDED'; q.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .35   # the drop that falls into the bowl
     rings = [(0, -.0026), (.0013, -.0022), (.0022, -.0010), (.0023, .0003), (.0016, .0022), (.0007, .0046), (0, .0066)]; v = [(x * math.cos(k * math.pi / 6), x * math.sin(k * math.pi / 6), z) for x, z in rings for k in range(12)]
     save(mesh('GX_RoomDrop', v, [(j * 12 + k, j * 12 + (k + 1) % 12, j * 12 + 12 + (k + 1) % 12, j * 12 + 12 + k) for j in range(6) for k in range(12)], q))
+def rain():   # before the window and before the door, each blown along its wall. One storey of 3.5 m: the game hangs a second one over it and lets both fall
+    # It begins where the eaves and the porch end. At night one sees of it what the room's light meets: bright near the pane and the door, lost in the dark farther out. How bright a streak is stands before the point of its U, across and along it are what comes after and V
+    for side, lo, hi, sx, sy, wall in (('A', (-3.5, 2.45), (4.5, 6.5), .3, 0, 1), ('B', (3.85, -2.8), (7.2, 2.8), 0, .3, 0)):
+        new(); q = D.materials.new('Rain'); q.use_nodes = True; q.surface_render_method = 'BLENDED'; b = q.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.75, .85, 1, 1); b.inputs['Alpha'].default_value = .25; r, v, f, uv = random.Random(ord(side)), [], [], []
+        for _ in range(5200):
+            far = r.random() ** 1.6; at = [r.uniform(lo[k], hi[k]) for k in (0, 1)]; at[wall] = lo[wall] + far * (hi[wall] - lo[wall]); x, y = at; z, long, a, wide = r.uniform(0, 3.5), r.uniform(.16, .34), r.uniform(-.6, .6) + (0 if wall else math.pi / 2), r.uniform(.0007, .0015) * (1 + far)   # turned to the room, more or less
+            dx, dy, n = wide * math.cos(a), wide * math.sin(a), len(v); lit = max(1, min(15, round(15 * r.uniform(.35, 1) / (1 + (far * (hi[wall] - lo[wall]) / 1.9) ** 2))))
+            v += [(x - dx, y - dy, z), (x + dx, y + dy, z), (x + dx + sx * long, y + dy + sy * long, z - long), (x - dx + sx * long, y - dy + sy * long, z - long)]; f.append((n, n + 1, n + 2, n + 3)); uv.append(((lit + .02, 1), (lit + .98, 1), (lit + .98, 0), (lit + .02, 0)))
+        save(mesh(f'GX_RoomRain{side}', v, f, q, uv))
 def save(o):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.export_scene.gltf(filepath=str(OUT / f'{o.name}.glb'), export_format='GLB', use_selection=True, export_yup=True, export_image_format='AUTO'); print(o.name, (OUT / f'{o.name}.glb').stat().st_size)
-if __name__ == '__main__': panorama(); models(paint())
+if __name__ == '__main__': rain() if ALONE else (panorama(), models(paint()))

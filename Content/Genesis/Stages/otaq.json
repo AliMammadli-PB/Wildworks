@@ -3,10 +3,11 @@
 "lens": 81.2,
 "clock": 1329,
 "night": true,
-"clocks": {"Sit_Loop": 1329, "Hour": 1396, "Back": 1329},
+"clocks": {"Sit_Loop": 1329, "Hour": 1396, "Back": [1329, 0.45]},
 "free": ["Sit_Loop", "Come", "Hour", "Calls_Loop"],
 "leads": ["Reach", "Back"],
 "hums": [["Genesis/Signal_hiss", 0.5, -0.1, 0.56, 0.88, ["Hour", "Calls_Loop", "Reach"]]],
+"asks": [["Calls_Loop", "", -0.1, 0.56, 1.06], ["Ask_Loop", "glass", 0, 0, 0.17]],
 "puts": [
   ["GX_RoomShell_Ceil1", 0.0, 0.0, 0.0, 0],
   ["GX_RoomShell_Chart1", 0.0, 0.0, 0.0, 0],
@@ -128,5 +129,6 @@
   ["Reach", 1.47, "click", 0.5, "kettle"],
   ["Reach", 1.52, "radio_hiss", 0.9, "kettle"],
   ["Reach", 2.75, "click", 0.32, "kettle"],
-  ["Back", 0.02, "Signal_relay", 0.2, "kettle"],
-  ["Back", 0.3, "cloth_move", 0.14, "eye"]]}
+  ["Back", 0.29, "Signal_relay", 0.3, "kettle"],
+  ["Back", 0.58, "Signal_relay", 0.2, "kettle"],
+  ["Back", 0.8, "cloth_move", 0.14, "eye"]]}

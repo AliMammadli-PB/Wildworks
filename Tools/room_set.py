@@ -38,7 +38,7 @@ def tell(name, puts, lamps, cues, **more):
     r = lambda v: [round(x, 4) if isinstance(x, float) else x for x in v]; rows = lambda l: '[\n' + ',\n'.join('  ' + json.dumps(r(v), ensure_ascii=False) for v in l) + ']'
     body = ',\n'.join([*(f'"{k}": {json.dumps(v)}' for k, v in more.items()), *(f'"{k}": {rows(v)}' for k, v in (('puts', puts), ('lamps', lamps), ('cues', cues)))])
     OUT.mkdir(parents=True, exist_ok=True); (OUT / f'{name}.json').write_text('{' + body + '}\n', encoding='utf-8'); json.loads((OUT / f'{name}.json').read_text(encoding='utf-8')); print(name, len(puts), 'pieces,', len(lamps), 'lamps,', len(cues), 'sounds')
-tell('otaq', rows, [(*g[:9], 9, *g[9:]) for g in lamps], cues, ev=-5.9, white=3500, lens=81.2, clock=22 * 60 + 9, night=True, **{k: LIVE[k] for k in ('clocks', 'free', 'leads', 'hums')})
+tell('otaq', rows, [(*g[:9], 9, *g[9:]) for g in lamps], cues, ev=-5.9, white=3500, lens=81.2, clock=22 * 60 + 9, night=True, **{k: LIVE[k] for k in ('clocks', 'free', 'leads', 'hums', 'asks')})
 def marked(f):   # acts seen from beside him ("out"), and those that begin somewhere else ("cut")
     all_ = json.loads(f.read_text(encoding='utf-8'))['acts']; return {k: [n for n, a in all_.items() if a.get(w)] for k, w in (('outside', 'out'), ('cuts', 'cut')) if any(a.get(w) for a in all_.values())} | ({'clocks': c} if (c := json.loads(f.read_text(encoding='utf-8')).get('clocks')) else {})
 for f in sorted((ROOT / 'Art/genesis/stages').glob('*/stage.json')):

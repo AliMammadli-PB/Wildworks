@@ -2,6 +2,8 @@
 // when they are first drawn, shadows and the light thrown back from the ground build up over some seconds. All of it happens behind the loading picture: the eye is turned round twice and down to
 // the ground, each look stays until nothing is on the way for it any more, and at last the player's own look stands still until light and shadow have settled. That may take a minute or two.
 #include "GenesisSession.h"
+#include "GenesisScene.h"
+#include "GenesisSignal.h"
 #include "WWCharacter.h"
 #include "WWAnimal.h"
 #include "WWDiary.h"
@@ -428,7 +430,8 @@ bool UGenesisSession::Ready(float Dt)
 	if (Grass>ReadyGrass) ReadyGrew=Now1;
 	ReadyGrass=Grass;
 	const bool bSows=Now1-ReadyGrew<.5;
-	const TCHAR* Late=Left>0?TEXT("shaders"):Packs>0?TEXT("packages"):!bLand?TEXT("land"):bSows?TEXT("grass"):ReadyWants>ReadyRest?TEXT("textures and shapes"):nullptr;
+	const bool bStory=!bFilm||FilmName!="Opening"||!Signal->Tells()||Story->Fetch(TEXT("giris")); // the first scene begins the moment this picture goes
+	const TCHAR* Late=Left>0?TEXT("shaders"):!bStory?TEXT("the first scene"):Packs>0?TEXT("packages"):!bLand?TEXT("land"):bSows?TEXT("grass"):ReadyWants>ReadyRest?TEXT("textures and shapes"):nullptr;
 	if (Late) {ReadyBusy=Now1;ReadyLate=Late;bReadyLate=true;}
 	if (Left!=ReadyLeft||ReadyWants<ReadyLeast||Packs>0||bSows||!bLand) ReadyMoved=Now1;
 	ReadyLeft=Left;ReadyLeast=FMath::Min(ReadyLeast,ReadyWants);ReadyMost=FMath::Max(ReadyMost,Left);

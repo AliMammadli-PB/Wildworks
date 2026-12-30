@@ -236,7 +236,7 @@ bool FGXParlour::Use(const FGXUnit& U)
 		break;
 	case WWHome::Clock:
 	{
-		const float Now=Home.Hour();
+		const float Now=Home.ClockHour();
 		Hears(TEXT("clock_chime"),1,TEXT("chess_clock"),2,.5f);BusyFor=1.5f;
 		Tell(FString::Printf(TEXT("%02d:%02d      %s %d"),int32(Now)%24,int32(Now*60)%60,*GX("Gün","Day","Gün"),Today()+1));break;
 	}

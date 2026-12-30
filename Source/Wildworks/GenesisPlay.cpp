@@ -1172,7 +1172,10 @@ void UGenesisSession::WorkTick(float Dt)
 	{
 		if (S->Played<0) S->Played=S->Time>1200?S->Time:0; // a new game begins at two in the afternoon, 1080 s into its clock
 		S->Played+=Dt;
-		S->Time+=Dt*Signal->Clock();
+		// In a float the hours of a long game are coarse: from the second month on the time of one frame was rounded to nothing (90 frames a second and more) or to twice as much, and 23:16
+		// never came. What does not go in is kept for the next frame.
+		const double Whole=double(S->Time)+TimeRest+double(Dt)*Signal->Clock();
+		S->Time=float(Whole);TimeRest=Whole-S->Time;
 		Acc+=Dt*Signal->Works();
 		auto& Co=FGXCoop::Get();
 		while (Acc>=.1f){Acc-=.1f;Co.Gather();S->Simulate(.1f);Co.Settle();UpdateVisuals();Checkpoint();}

@@ -5,18 +5,18 @@ wait 5
 mark
 expect story:land = 1
 expect unit:OldBox = 1
-expect hour >= 13.9
-expect hour < 14.3
+expect hour >= 14.9
+expect hour < 15.3
 read
 shot 2316-1-start
 # her voice comes while he turns the crank
-hold N 6
+hold @Radio 6
 await 60 story:crank = 1
 wait 12
 # turning round with it: the needle finds the lighthouse
-down N
+down @Radio
 pan 360 26
-up N
+up @Radio
 await 60 story:way = 1
 wait 10
 read
@@ -67,12 +67,12 @@ shot 2316-5-again
 # the next time he holds it to the end
 near Radio 1.5
 hour 23.2
-down N
+down @Radio
 await 30 hour >= 23.26
 wait 6
 shot 2316-6-cut
 await 60 story:whole = 1
-up N
+up @Radio
 wait 12
 read
 expect goal != none

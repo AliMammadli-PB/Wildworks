@@ -1,7 +1,9 @@
 """Makes the people of a stage hold their limbs as people do, after they were moved for the film and before the wool is worked out: Content/Genesis/Stages/<stage>.reel, in place.
 An arm that hangs hangs from the shoulder by its own weight, a hand's breadth from the hip and a little bent, no two alike; an arm that holds something keeps its hand where it is and gives in the elbow until the wrist is at ease.
 Who stands breathes. Then Tools/drape.py for the stages of Nigar.
-  python3 Tools/limber.py <stage>[:<act>+<act>] [...] [who=<body>] [out=<folder>]     (needs numpy, scipy, numba)"""
+  python3 Tools/limber.py <stage>[:<act>+<act>] [...] [who=<body>] [out=<folder>]     (needs numpy, scipy, numba)
+  python3 Tools/limber.py follow     only: no bone out of its joint, hair, cap and shade where the body is
+Then, for fingers that go into what they hold (Tools/grips, by the design): barmaq_ac.py otaq NigarHere:Give:r:glass EliHere:Give:r:glass EliHere:After_Loop:r:glass; s6 EliHere:Turns:l:jurnal; basbarmaq.py guest RaufHere:Looks_Loop:l:cay_stekani RaufHere:Fire_Loop:l:cay_stekani"""
 import hashlib, json, sys
 from pathlib import Path
 import numpy as np
@@ -65,9 +67,11 @@ def rigid(st):   # the things that move, each on one bone: the points of each in
             P, J, W = (g[p['attributes'][q]].astype(float) for q in ('POSITION', 'JOINTS_0', 'WEIGHTS_0')); top = np.array([names.index(n) for n in jo])[J.astype(int)[np.arange(len(P)), W.argmax(1)]]; F = g[p['indices']].reshape(-1, 3).astype(int); mid = P[F].mean(1)
             for b in np.unique(top): q = np.concatenate([P[top == b], mid[top[F[:, 0]] == b]]); out.setdefault(int(b), []).append(q @ inv[b][:3, :3].T + inv[b][:3, 3])
     return names, up, {b: cKDTree(np.concatenate(v)) for b, v in out.items()}
-def still(st):   # the room itself: points on its faces, a finger's breadth apart, near where people are
+HOLD = ('GX_RoomGlass', 'GX_RoomGlassEmpty', 'GX_RoomKettle')   # stand on the table and belong in a hand: no table to lay a hand on
+def still(st, only=None):   # the room itself: points on its faces, a finger's breadth apart, near where people are
     J = json.loads((AT / f'{st}.json').read_text(encoding='utf-8')); out, seen = [], {}
     for n, x, y, z, yaw, *more in J['puts']:
+        if (n in HOLD) != bool(only): continue
         if n not in seen:
             f = next((f for f in (ROOM / f'{n}.glb', OWN / st / f'{n}.glb', ROOM.parent / 'found' / f"{n.split('/')[-1].split('.')[0]}.glb") if f.exists()), None); seen[n] = None
             if f is not None:
@@ -84,7 +88,7 @@ def still(st):   # the room itself: points on its faces, a finger's breadth apar
 
 class Stage:
     def __init__(s, st):
-        s.st = st; s.reel = reel.read(AT / f'{st}.reel'); s.names, s.up, s.trees = rigid(st); s.room = still(st); s.bodies = {}
+        s.st = st; s.reel = reel.read(AT / f'{st}.reel'); s.names, s.up, s.trees = rigid(st); s.room = still(st); s.cups = still(st, True); s.bodies = {}
         for w in s.reel:
             if w.endswith('Here') and w != 'Things': s.bodies[w] = Body(w)
     def near(s, who, act, G):   # how near each hand is to what can be held or leaned on: the things, the room, the others, and her own head and breast. (n, 2) metres
@@ -97,7 +101,8 @@ class Stage:
         for j, k in enumerate('lr'):
             P, top = b.tips[k], b.tiptop[k]; other = 'r' if k == 'l' else 'l'
             for e, t in enumerate(every):
-                X = np.einsum('nij,nj->ni', Gi[t][top][:, :3, :3], P) + Gi[t][top][:, :3, 3]; best, by = s.room.query(X, distance_upper_bound=.3)[0].min(), 'room'
+                X = np.einsum('nij,nj->ni', Gi[t][top][:, :3, :3], P) + Gi[t][top][:, :3, 3]; best, by = s.room.query(X, distance_upper_bound=.3)[0].min(), 'room'; d = s.cups.query(X, distance_upper_bound=.3)[0].min()
+                if d < best + .008: best, by = min(d, best), 'cup'
                 if TG is not None:
                     for q, tree in s.trees.items():
                         if s.names[q] in ('stream', 'spill'): continue
@@ -151,10 +156,11 @@ def mat(T, Q):
     x, y, z, w = np.moveaxis(unit(Q), -1, 0); M = np.zeros((len(T), 4, 4)); M[:, 0, 0] = 1 - 2 * (y * y + z * z); M[:, 0, 1] = 2 * (x * y - z * w); M[:, 0, 2] = 2 * (x * z + y * w); M[:, 1, 0] = 2 * (x * y + z * w); M[:, 1, 1] = 1 - 2 * (x * x + z * z); M[:, 1, 2] = 2 * (y * z - x * w); M[:, 2, 0] = 2 * (x * z - y * w); M[:, 2, 1] = 2 * (y * z + x * w); M[:, 2, 2] = 1 - 2 * (x * x + y * y); M[:, :3, 3] = np.asarray(T) / 100; M[:, 3, 3] = 1; return M
 
 TABLE = None
-def swivel(b, k, G, loop, tables=(), W=None, H=None, ease=.5):   # the hand stays; the elbow goes where the wrist, the shoulder and the ribs are at ease, and never jumps
+def swivel(b, k, G, loop, tables=(), W=None, H=None, ease=.5, light=None):   # the hand stays; the elbow goes where the wrist, the shoulder and the ribs are at ease, and never jumps
     A = b.arm[k]; n = len(G); S = G[:, b.i(f'upperarm_{k}'), :3, 3].copy(); W = G[:, b.i(f'hand_{k}'), :3, 3].copy() if W is None else W; H = b.turn(G, f'hand_{k}') if H is None else H; E0 = G[:, b.i(f'lowerarm_{k}'), :3, 3]; fw, side = heading(b, G); out = side * A['out']; ref = unit(-UPW + .35 * out - .30 * fw)
     th = np.radians(np.arange(-180, 180, 6.)); m = len(th); X = lambda v: np.repeat(v[:, None], m, 1); E, Du, Df, t, e = b.chain(k, X(S), X(W), X(H), np.tile(th, (n, 1)), X(ref), ease); back, thumb, turn_ = b.strain(k, Df, X(H), t, ease)
     c = (past(back, -38, 40) + 3 * past(thumb, -22, 14) + .6 * past(turn_, -70, 70)) / 300 + .04 * ((back / 45) ** 2 + (thumb / 25) ** 2 + (turn_ / 70) ** 2) + .10 * (1 - np.cos(th)) ** 1.5
+    if light is not None: c *= (1 - .88 * light)[:, None]   # here the hand will come round to the arm (EASE)
     Ds = b.turn(G, 'spine_03'); tw, d = twist(np.einsum('nji,nmjk->nmik', Ds, Du), A['u']); c += past(deg(tw) * A['out'], -70, 75) / 500 + past(deg(np.arcsin(np.clip(d[..., 2], -1, 1))), -48, 95) / 200 + past(deg(np.arcsin(np.clip(d[..., 1], -1, 1))), -91, 15) / 1500
     hip, top = G[:, b.i('pelvis'), :3, 3], G[:, b.i('spine_03'), :3, 3]; ax_ = top - hip; L = (ax_ ** 2).sum(-1); thick = b.half[(b.high > .95) & (b.high < 1.25)].mean()
     for q, r in ((E, .045), ((E + X(W)) / 2, .035)):   # out of her ribs; out of the table
@@ -162,6 +168,7 @@ def swivel(b, k, G, loop, tables=(), W=None, H=None, ease=.5):   # the hand stay
         for x0, x1, z0, z1, y in tables: inside = (q[..., 0] > x0 - .02) & (q[..., 0] < x1 + .02) & (q[..., 2] > z0 - .02) & (q[..., 2] < z1 + .02); c += np.where(inside, past(q[..., 1], y + .035, 9) * 1500, 0) * (q[..., 1] > y - .25)
         Hd = G[:, b.i('Head'), :3, 3] + UPW * .09; c += past(np.linalg.norm(q - Hd[:, None], axis=-1), .15, 9) * 600
     c += past(E[..., 1] - np.maximum(S[:, None, 1] - .10, W[:, None, 1] - .03), -9, 0) * 9   # an elbow above both the shoulder and the hand is nobody's
+    up = unit(E - S[:, None]); low = np.clip((S[:, 1] - W[:, 1] - .10) / .12, 0, 1)[:, None]; c += low * (past(deg(np.arcsin(np.clip((up * out[:, None]).sum(-1), -1, 1))), -90, 30) + past(deg(np.arcsin(np.clip(up[..., 1], -1, 1))), -90, -32)) / 160   # with the hand at the hip or the table the elbow is no wing: at most 30 degrees from the side, and well under the shoulder
     v = E0 - (S + unit(W - S) * ((E0 - S) * unit(W - S)).sum(-1, keepdims=True)); bent = np.linalg.norm(v, axis=-1); nrm = unit(W - S); h1 = unit(ref - nrm * dot(ref, nrm)); h2 = np.cross(nrm, h1); was = np.arctan2((v * h2).sum(-1), (v * h1).sum(-1)); c += .05 * (1 - np.cos(th[None] - was[:, None])) * np.clip(bent / .06, 0, 1)[:, None]
     steps = np.arange(-4, 5); pay = .05 * steps ** 2; V = c[0].copy(); back_ = np.zeros((n, m), int); rounds = 2 if loop else 1; seq = np.tile(np.arange(n), rounds); Bk = np.zeros((len(seq), m), int)
     for q, i in enumerate(seq[1:], 1): opt = np.stack([np.roll(V, s_) + p_ for s_, p_ in zip(steps, pay)]); a = opt.argmin(0); Bk[q] = (np.arange(m) - steps[a]) % m; V = opt.min(0) + c[i]; V -= V.min()
@@ -177,7 +184,30 @@ def tables(st):   # level tops an elbow must not go through: (x0, x1, z0, z1, y)
         if 'Table' in n and (ROOM / f'{n}.glb').exists():
             g = Glb(ROOM / f'{n}.glb'); P = np.concatenate([g[p['attributes']['POSITION']].astype(float) for m in g.j['meshes'] for p in m['primitives']]); a = np.radians(yaw); X = P[:, 0] * np.cos(a) + P[:, 2] * np.sin(a) + x; Z = -P[:, 0] * np.sin(a) + P[:, 2] * np.cos(a) - y; out.append((X.min(), X.max(), Z.min(), Z.max(), P[:, 1].max() + z))
     return out
-HANG = {('s26', 'Door_White', 'RaufHere'): dict(r=[(11.2, 16.8)], l=[(-1, 9.2)])}   # an arm that does nothing here, whatever it was given
+HANG = {('s26', 'Door_White', 'RaufHere'): dict(r=[(11.2, 16.8)], l=[(-1, 9.2)]), ('s4', 'Table', 'RaufHere'): dict(r=[(15.85, 18.1)], l=[(15.85, 18.5)])}   # an arm that does nothing here, whatever it was given
+EASE = {('otaq', 'Give', 'NigarHere'): dict(r=[(5.5, 10.1)], most=((-30, 14), (-40, 42), (-70, 70)), tip=dict(r=[((10.2, 11.15), ((-22, 12), (-35, 38), (-22, 22)))])), **{('s2', a, 'NigarHere'): dict(l=[(-9, 99)], most=((-27, 14), (-45, 45), (-75, 75))) for a in ('Call', 'Wait_Loop', 'Answer', 'Door_Loop', 'Comes', 'Here_Loop')}, **{('otaq', a, 'NigarHere'): dict(l=[(2.95, 3.9)], most=((-25, 14), (-38, 45), (-75, 75))) for a in ('Enter', 'Come')}, ('s5', 'Pours', 'NigarHere'): dict(r=[(5.6, 8.6)], most=((-33, 14), (-45, 45), (-75, 75)))}   # a hand that holds a latch or a handle and turns round it, as far as the wrist asks
+BRIDGE = {('otaq', 'Give', 'NigarHere'): dict(r=[(9.97, 10.52)])}   # from one hold to the next the shortest way, joint by joint: no palm turned out between them
+def bridged(b, k, T, Q, spans):
+    ids = [b.i(x) if isinstance(x, str) else x for x in armbones(b, k)]
+    for p, z in spans:
+        fa, fz = int(p * FPS), int(z * FPS); at = np.arange(fa, fz + 1); s = smooth01((at - fa) / (fz - fa))[:, None]
+        for x in ids: P, B = Q[fa, x], Q[fz, x]; B = B * (1 if P @ B >= 0 else -1); q = slerp(np.repeat(P[None], len(at), 0), np.repeat(B[None], len(at), 0), s[:, 0]); Q[at, x] = q / np.linalg.norm(q, axis=-1, keepdims=True); T[at, x] = T[fa, x] * (1 - s) + T[fz, x] * s
+LETGO = {('s4', 'Table', 'RaufHere'): dict(r=[(19.8, 20.55, 21.45, 22.35)])}   # lets go of the latch at the first second, hangs from the second to the third, has the latch again at the last
+def lets(b, k, G, T, Q, clip, r, spans):
+    mine = armbones(b, k); fing = [b.i(x) if isinstance(x, str) else x for x in b.arm[k]['fingers']]; T2, Q2, G2 = T.copy(), Q.copy(), G.copy(); D, _ = hung(b, k, b.pose(clip), r); lay(b, G2, Q2, T2, mine, D, np.ones(len(G))); ids = [b.i(x) if isinstance(x, str) else x for x in mine]
+    for a, h, e, z in spans:
+        fa, fz, m = int(a * FPS), int(z * FPS), int((h + e) / 2 * FPS); at = np.arange(fa, fz + 1); s = smooth01((at / FPS - a) / (h - a)) * smooth01((z - at / FPS) / (z - e)); first = at < m
+        for x in dict.fromkeys(ids + fing):
+            far = Q[fa, x], Q[fz, x]; P = np.where(first[:, None], *far); B = Q2[at, x] if x in ids else np.repeat(Q[m, x][None], len(at), 0)
+            P, B = (reel.turned(quat(q.copy())) if q.shape[-1] != 4 else q for q in (P, B)); B = B * np.sign((P * B).sum(-1, keepdims=True) + 1e-12); q = P * (1 - s)[:, None] + B * s[:, None]; Tp = np.where(first[:, None], T[fa, x], T[fz, x]); Q[at, x] = q / np.linalg.norm(q, axis=-1, keepdims=True); T[at, x] = Tp * (1 - s)[:, None] + (T2[at, x] if x in ids else T[m, x]) * s[:, None]
+LIFT = {('s6', 'Turns', 'EliHere'): dict(l=[(14.5, 99, (0, .018, 0))], r=[(6.6, 7.35, (.021, 0, .012))]), ('s6', 'Chart_Loop', 'EliHere'): dict(l=[(-9, 99, (0, .018, 0))])}   # a hand that was in the page or in the radio's back: so much beside it, metres
+def eased(b, k, G, loop, tbl, W, H, spans, most=((-18, 10), (-32, 34), (-60, 60)), tip=False):
+    A = b.arm[k]; n = len(G); t = np.arange(n) / FPS; w = np.max([smooth01((t - p) / .3) * smooth01((q - t) / .3) for p, q in spans], 0); W = G[:, b.i(f'hand_{k}'), :3, 3].copy() if W is None else W.copy(); g = b.p0(f'middle_01_{k}') - b.p0(f'hand_{k}'); P = W + mul(H, g); first = H
+    if tip: P = (G[:, b.i(f'thumb_03_{k}'), :3, 3] + G[:, b.i(f'index_03_{k}'), :3, 3]) / 2; g = np.einsum('nji,nj->ni', H, P - W)   # round what it has between thumb and finger
+    for _ in range(5):
+        D, (back, thumb, tn) = swivel(b, k, G, loop, tbl, W, H, light=w); f = D[f'lowerarm_{k}']; a, c, e = (soft1(np.clip(x, lo, hi) - x, 4, mode='nearest') * w for x, (lo, hi) in zip((thumb, back, tn), most))
+        L = np.einsum('nji,njk->nik', f, H); L = about(np.cross(mul(L, A['h']), A['thumb']), rad(a)) @ about(np.cross(mul(L, A['h']), A['back']), rad(c)) @ L; H = about(mul(f, A['f']), rad(e) * A['out']) @ f @ L; W = P - (np.einsum('nij,nj->ni', H, g) if tip else mul(H, g))
+    turned_ = deg(np.arccos(np.clip((np.einsum('nji,njk->nik', first, H).trace(axis1=1, axis2=2) - 1) / 2, -1, 1))); print('   ', b.who, k, 'comes round by %.0f degrees at most' % turned_.max()); return W, H
 def free(b, G, near, let={}):   # 1 where an arm hangs and holds nothing, 0 where it does something; in between it takes half a second
     w = np.zeros((len(G), 2)); loose = np.zeros((len(G), 2))
     for j, k in enumerate('lr'):
@@ -204,11 +234,18 @@ def onto(b, k, G, tbl, bare):   # a hand that lies still by a table's edge or ov
         i, p = b.i(nme), b.up[b.i(nme)]; o, R = at[p]; pos = o + np.einsum('nij,j->ni', R, b.rest[i][:3, 3] - b.rest[p][:3, 3]); at[i] = (pos, F.get(nme, R))
     low = np.min([(at[i][0] + np.einsum('nij,mj->nmi', at[i][1], P[top == i] - b.rest[i][:3, 3]).min(1))[:, 1] for i in at if (top == i).any()], axis=0); W[:, 1] = W[:, 1] * (1 - w) + (y0 - low + .002) * w
     return w, W, H, F
+def jerked(P):   # a hitch of the hips, centimetres within a frame or two: spread over a second and a bit. What to add to where they are
+    n = len(P); d = np.diff(P, axis=0); out = np.zeros((n, 3)); v = np.linalg.norm(d, axis=1)
+    for i in range(6, n - 8):
+        usual = (d[i - 5:i - 2].mean(0) + d[i + 3:i + 6].mean(0)) / 2; x = d[i] - usual
+        if np.linalg.norm(x) > .012 and v[i] > 2 * max(v[i - 5:i - 2].max(), v[i + 3:i + 6].max()): out += x * (smooth01((np.arange(n) - i - .5) / FPS / 1.3 + .5) - (np.arange(n) > i))[:, None]
+    return out
 def alive(b, clip, act, st, G):   # who stands or sits breathes, sways, goes from one foot to the other: what holds nothing goes with it, the feet stay, and the head goes on looking where it looked
     n = len(G); t = np.arange(n) / FPS; loop = act.endswith('_Loop'); P = (n - 1) / FPS; r = seed(b.who, st, act, 'alive'); pel = b.i('pelvis'); v = np.linalg.norm(np.gradient(soft1(G[:, pel, :3, 3], 2, axis=0, mode='nearest'), axis=0), axis=1) * FPS
     fw, side = heading(b, G); tw = np.unwrap(np.arctan2(side[:, 0], side[:, 2])); spin = np.abs(np.gradient(soft1(tw, 3, mode='nearest'))) * FPS; calm = soft1(minimum_filter1d(((v < .09) & (spin < .8)).astype(float), 15, mode='nearest'), 6, mode='nearest', truncate=1.6)
-    if calm.max() < .05: return clip, G
-    stands_ = G[:, pel, 1, 3].mean() > .72
+    stands_ = G[:, pel, 1, 3].mean() > .72; hitch = jerked(G[:, pel, :3, 3]) * stands_
+    if calm.max() < .05 and not hitch.any(): return clip, G
+    if hitch.any(): print('   ', b.who, act, 'a hitch of the hips of %.1f cm goes' % (200 * np.abs(hitch).max()))
     if loop: slow = lambda: sum(r.choice((-1, 1)) * r.uniform(.7, 1.1) * np.sin(2 * np.pi * k * t / P) / k ** .8 for k in (1, 2, 3)) / 1.6; air = np.sin(2 * np.pi * max(1, round(P / 4.1)) * t / P); lean = np.tanh(2.2 * np.sin(2 * np.pi * t / P)) if P > 7.4 else .5 * np.sin(2 * np.pi * t / P)
     else:
         slow = lambda: sum(r.uniform(.7, 1.1) * np.sin(2 * np.pi * f * t + r.uniform(0, 6.28)) / (j + 1) ** .8 for j, f in enumerate((.13, .23, .37))) / 1.6; air = np.sin(2 * np.pi * t / 4.1); lean = np.zeros(n); at, w0, was = 0., r.choice((-1, 1)), 0.
@@ -217,6 +254,7 @@ def alive(b, clip, act, st, G):   # who stands or sits breathes, sways, goes fro
     big = 1.15 if b.who.startswith(('Rauf', 'Ilkin')) else 1.; R = {}; T2, Q2 = np.asarray(clip[0], float).copy(), np.asarray(clip[1], float).copy(); g = G.copy(); c = calm * big
     move = np.zeros((n, 3)); roll = np.zeros(n)
     if stands_: move = side * ((.008 * slow() + .015 * lean) * c)[:, None] + fw * (.005 * slow() * c)[:, None]; roll = 1.5 * lean * c
+    move = move + hitch
     yaw, tip, bow = 1.2 * slow() * c, .7 * slow() * c, (.8 if stands_ else 1.3) * slow() * c; up = air * calm
     turn = lambda ya, ro, pi: about(np.broadcast_to(UPW, side.shape), rad(ya)) @ about(fw, rad(ro)) @ about(side, rad(pi))   # to her left, down on her left, forward
     kids = lambda G0, G1, i: [G1.__setitem__((slice(None), j), G1[:, b.up[j]] @ np.linalg.inv(G0[:, b.up[j]]) @ G0[:, j]) for j in range(len(b.up)) if j > i and b.up[j] >= i]
@@ -260,6 +298,10 @@ def limber(b, clip, act, st, near, tbl, hands=True, own=None, bare=None):
         A = b.arm[k]; lies = onto(b, k, G0, tbl, np.ones(len(G)) if bare is None else bare[:, j]) if hands else None; r = seed(b.who, k).uniform(-1, 1, 6) * [6, 7, 6, 1.5, 8, 8] + [0, 0, 0, 1.5, 0, 0]; H, W = b.turn(G, f'hand_{k}'), None
         if G is not G0: x = b.i(f'hand_{k}'); go = np.maximum(np.maximum(w[:, j], smooth01((near[:, j] - .05) / .08) * (0 if lies else 1)), own[:, j]); H = quat(slerp(reel.turned(b.turn(G0, f'hand_{k}')), reel.turned(H), go)); W = G0[:, x, :3, 3] * (1 - go)[:, None] + G[:, x, :3, 3] * go[:, None]   # a hand that holds or touches stays where it is
         if lies: w1, W1, H1, F1 = lies; W = W1; H = quat(slerp(reel.turned(H), reel.turned(H1), w1))
+        for p, q, by in LIFT.get((st, act, b.who), {}).get(k, []): t = np.arange(len(G)) / FPS; W = (G[:, b.i(f'hand_{k}'), :3, 3] if W is None else W) + (smooth01((t - p) / .4 + 1) * smooth01((q - t) / .4 + 1))[:, None] * by
+        ez = EASE.get((st, act, b.who), {})
+        if k in ez: W, H = eased(b, k, G, loop, tbl, W, H, ez[k], *([ez['most']] if 'most' in ez else []))
+        for sp, most in ez.get('tip', {}).get(k, []): W, H = eased(b, k, G, loop, tbl, W, H, [sp], most, True)
         D, (back, thumb, tn) = swivel(b, k, G, loop, tbl, W, H)
         if lies: loose[:, j] *= 1 - w1
         # what is still too much for a wrist, an empty hand gives up
@@ -268,8 +310,31 @@ def limber(b, clip, act, st, near, tbl, hands=True, own=None, bare=None):
         lay(b, G, Q, T, armbones(b, k), D, np.ones(len(G)))
         if lies: lay(b, G, Q, T, A['fingers'], F1, w1)
         if w[:, j].max() > 0 and hands: D, _ = hung(b, k, b.pose(clip), r); lay(b, G, Q, T, armbones(b, k), D, w[:, j])
+        go = LETGO.get((st, act, b.who), {}).get(k)
+        if go: lets(b, k, G, T, Q, clip, r, go); G = b.pose((T, Q, clip[2]))
+        go = BRIDGE.get((st, act, b.who), {}).get(k)
+        if go: bridged(b, k, T, Q, go); G = b.pose((T, Q, clip[2]))
     return (T, Q, clip[2], clip[3]), G, w
+FOLLOW = {'RaufHere': ('RaufHair', 'RaufCap'), 'EliHere': ('EliShade', 'EliFace')}   # hair, cap, shade and the other face stand on the same bones: they do what the body does, only when they are there is their own
+def follow(R):
+    for who, them in FOLLOW.items():
+        for n in them:
+            if who in R and n in R and list(R[n][0]) == list(R[who][0]):
+                for act, c in R[n][2].items():
+                    lead = R[who][2].get(act)
+                    if lead is not None and len(lead[0]) == len(c[0]): R[n][2][act] = (lead[0], lead[1], *c[2:])
+    return R
+def locked(R):   # no bone comes out of its joint: a finger stays as long as it is, an arm or a leg gives 4 mm at most
+    for n, (names, rest, acts) in R.items():
+        if not n.startswith(('Nigar', 'Rauf', 'Ilkin', 'Eli')) or n in ('NigarScarf', 'NigarHair'): continue
+        T0 = np.array(rest)[:, :3]; most = np.array([0. if x.startswith(('thumb', 'index', 'middle', 'ring', 'pinky')) else 1e9 if x in ('root', 'pelvis') else .4 for x in names])
+        for act, c in acts.items(): d = np.asarray(c[0], float) - T0; far = np.linalg.norm(d, axis=2); acts[act] = (T0 + d * np.minimum(1, most / np.maximum(far, 1e-6))[:, :, None], *c[1:])
+    return R
+def store(st, R, out=AT): return reel.write(Path(out) / f'{st}.reel', {n: (names, (np.array(r)[:, :3], np.array(r)[:, 3:]), acts) for n, (names, r, acts) in follow(locked(R)).items()})
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['follow']:
+        for f in sorted(AT.glob('*.reel')): print(f.stem, store(f.stem, reel.read(f)))
+        sys.exit()
     more = dict(a.split('=') for a in sys.argv[1:] if '=' in a); out = Path(more.get('out', AT))
     for a in [a for a in sys.argv[1:] if '=' not in a]:
         st, _, only = a.partition(':'); S = Stage(st); tbl = tables(st)
@@ -279,4 +344,4 @@ if __name__ == '__main__':
                 if only and act not in only.split('+'): continue
                 G = b.pose(clip); near, by = S.near(who, act, G); own = soft1(np.array([[q in ('self', 'hand') for q in x] for x in by], float), 4, axis=0, mode='nearest'); bare = minimum_filter1d(np.array([[q in ('room', 'self', 'hand', '') or q.startswith(('xerite', 'pg', 'jurnal', 'cov')) or d > .012 for q, d in zip(x, y)] for x, y in zip(by, near)], float), 21, axis=0, mode='nearest'); new, _, w = limber(b, clip, act, st, near, tbl, hands=who != 'EliHere', own=own, bare=bare); S.reel[who][2][act] = new
                 print(st, who, act, 'hangs l %.0f%% r %.0f%%' % (*(100 * w.mean(0)),), 'near l %.0f r %.0f mm' % (*(near.min(0) * 1000),), flush=True)
-        print(st, reel.write(out / f'{st}.reel', {n: (names, (np.array(r)[:, :3], np.array(r)[:, 3:]), acts) for n, (names, r, acts) in S.reel.items()}), 'bytes')
+        print(st, store(st, S.reel, out), 'bytes')

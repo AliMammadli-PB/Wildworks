@@ -6,6 +6,7 @@
 "clocks": {"Sit_Loop": 1329, "Hour": 1396, "Back": [1329, 0.45]},
 "free": ["Sit_Loop", "Come", "Hour", "Calls_Loop"],
 "leads": ["Reach", "Back"],
+"draws": [["Come", 0.7, 4.95, "NigarHere.neck_01"], ["Come", 4.95, 6.5, "kettle"], ["Come", 6.5, 99, "NigarHere.neck_01"], ["Hour", 0, 0.7, "NigarHere.neck_01"], ["Hour", 0.7, 99, ""], ["Calls_Loop", 0, 99, ""]],
 "hums": [["Genesis/Signal_hiss", 0.5, -0.1, 0.56, 0.88, ["Hour", "Calls_Loop", "Reach"]]],
 "asks": [["Hour", "", -0.1, 0.56, 1.06], ["Calls_Loop", "", -0.1, 0.56, 1.06], ["Ask_Loop", "glass", 0, 0, 0.17]],
 "puts": [

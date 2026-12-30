@@ -10,7 +10,7 @@ from pathlib import Path
 SRC, DEST = Path(__file__).resolve().parents[1] / 'Art/genesis/room', '/Game/Genesis/Room'
 BODIES = ('NigarHere', 'NigarHair', 'NigarHairLight', 'NigarScarf', 'EliHere', 'EliShade', 'EliFace', 'RaufHere', 'RaufCap', 'RaufHair', 'RaufNape', 'RaufWet', 'RaufVest', 'IlkinHere', 'EliSick', 'RoomProps', 'Props')
 GLASS, WET, OWN = ('Glass', 'KettleGlass', 'Pane', 'Drop', 'Water'), ('Tea', 'Stream'), {'Night': 'night', 'Rain': 'rain', 'Frost': 'frost', 'Line': 'line', 'Steam': 'steam', 'Veil': 'veil', 'Beam': 'beam', 'Layer': 'layer', 'Swell': 'swell'}
-LIKE = {'GX_Nigar_buynuz': 'GX_Nigar_goz'}   # the cornea is what one sees of an eye, and it is no glass here: it wears the picture of the ball that lies a millimetre under it, wet and bulging as it is
+LIKE = {'GX_Nigar_buynuz': 'GX_Nigar_goz', 'GX_Rauf_buynuz': 'GX_Rauf_goz'}   # the cornea is what one sees of an eye, and it is no glass here: it wears the picture of the ball that lies a millimetre under it, wet and bulging as it is
 LIGHT = 100.   # what shines with 1 in Blender shines with 100 candela a square metre here, as the lamps of GenesisRoom.cpp do
 lib, eal, tools = u.MaterialEditingLibrary, u.EditorAssetLibrary, u.AssetToolsHelpers.get_asset_tools()
 reg, sms = u.AssetRegistryHelpers.get_asset_registry(), u.get_editor_subsystem(u.StaticMeshEditorSubsystem)

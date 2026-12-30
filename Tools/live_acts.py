@@ -91,7 +91,8 @@ out['NigarHere']['Back'] = turns(film['NigarHere']['Here_Loop'], t + LONG); e = 
 
 said = json.loads((ROOT / 'Art/genesis/room/acts.json').read_text(encoding='utf-8'))['acts']
 cues = [['Come', at, name, loud, bone] for name, at, loud, bone in said['Enter']['sounds'] if at < 9] + [['Come', 8.74, 'Signal_relay', .25, 'kettle'], ['Hour', .27, 'Signal_relay', .3, 'kettle'], ['Reach', .1, 'cloth_move', .2, 'eye'], ['Reach', ON, 'click', .5, 'kettle'], ['Reach', ON + .05, 'radio_hiss', .9, 'kettle'], ['Reach', OFF, 'click', .32, 'kettle'], ['Back', .29, 'Signal_relay', .3, 'kettle'], ['Back', .58, 'Signal_relay', .2, 'kettle'], ['Back', .8, 'cloth_move', .14, 'eye']]
-live = dict(free=FREE, leads=LEADS, clocks=dict(Sit_Loop=22 * 60 + 9, Hour=23 * 60 + 16, Back=[22 * 60 + 9, .45]), hums=[['Genesis/Signal_hiss', .5, *RADIO[:2], RADIO[2] + .12, ['Hour', 'Calls_Loop', 'Reach']]], cues=cues, radio=[*RADIO, -20],
+DRAWS = [['Come', .7, 4.95, 'NigarHere.neck_01'], ['Come', 4.95, 6.5, 'kettle'], ['Come', 6.5, 99, 'NigarHere.neck_01'], ['Hour', 0, .7, 'NigarHere.neck_01'], ['Hour', .7, 99, ''], ['Calls_Loop', 0, 99, '']]   # where he looks who leaves the mouse alone
+live = dict(free=FREE, leads=LEADS, draws=DRAWS, clocks=dict(Sit_Loop=22 * 60 + 9, Hour=23 * 60 + 16, Back=[22 * 60 + 9, .45]), hums=[['Genesis/Signal_hiss', .5, *RADIO[:2], RADIO[2] + .12, ['Hour', 'Calls_Loop', 'Reach']]], cues=cues, radio=[*RADIO, -20],
             asks=[*([w, '', RADIO[0], RADIO[1], RADIO[2] + .30] for w in ('Hour', 'Calls_Loop')), ['Ask_Loop', 'glass', 0, 0, .17]])   # over what his hand is asked for: the word for the key stands there
 (ROOT / 'Art/genesis/room/live.json').write_text(json.dumps(live, separators=(',', ':')) + '\n', encoding='utf-8')
 for b in A: A[b][2].update(out[b])

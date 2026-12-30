@@ -90,6 +90,7 @@ private:
 	struct FLamp {TWeakObjectPtr<class ULocalLightComponent> Light;float Full=0;bool bStays=false,bTurns=false;float By=1;}; // By: how much of it the film has now; bTurns: it goes with two bones of the things
 	struct FShine {TWeakObjectPtr<class UMaterialInstanceDynamic> Skin;FMaterialParameterInfo By;float Full=0;FString Bar,Name;float Is=1;}; // Name, Is: what the film makes brighter and darker, and how much of it there is now; Bar: which of the clock's (digit and letter), or "radio"
 	void Pose(FBody& B,float Dt);
+	FVector Place(const FString& Of) const;
 	void Hear(float From,float To);   // the sounds of the act between two of its moments
 	const FBody* Things() const;      // what they touch, and his eyes
 	TSharedPtr<const WWRoomKit::FStage> On;
@@ -117,6 +118,7 @@ private:
 	float Turned=0;                   // how far his body has gone round after his eyes, to the door
 	TArray<TWeakObjectPtr<class UAudioComponent>> Hums; // what goes on sounding for as long as an act lasts: the radio, from where it stands
 	float Rests=0;                    // how long his hand has been off the mouse
+	FVector2D Drift=FVector2D::ZeroVector; // degrees a second that they go by themselves meanwhile
 };
 
 // One of them on the island: Cavidan by the fire (GenesisSignal.cpp), as he sat there in the film. He stands on the actor's zero and faces along its X.

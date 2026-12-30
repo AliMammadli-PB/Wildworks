@@ -205,6 +205,7 @@ void UGenesisSession::DrawTitle(AWWHUD& H, float W, float K)
 		else if (Kept.ContainsByPredicate([](const FGXKept& G) { return G.bNewer; })) P.Write(GX("Saxlanmış oyunlardan biri daha yeni versiyanındır, burada açılmır", "One of the saved games is from a newer version and cannot be opened here", "Kayıtlı oyunlardan biri daha yeni bir sürümden, burada açılmıyor"), 98, 956, 19, Copper);
 		P.Write(Version, W - 64, 1026, 18, Smoky, nullptr, 2);
 		P.Write(TEXT("NVIDIA DLSS © NVIDIA Corporation"), W - 64, 1050, 14, Smoky, nullptr, 2); // its licence wants to be named where the game names itself
+		P.Write(GX("Bəzi filmlər süni intellektlə hazırlanıb: LTX-2.5, Kling", "Some of the films were made with AI: LTX-2.5, Kling", "Bazı filmler yapay zekâ ile yapıldı: LTX-2.5, Kling"), W - 64, 1068, 13, Smoky, nullptr, 2); // so does LTX's
 		Told();
 		DrawTaps(P, 96, { { TEXT("Up|Down"), GX("Seç", "Select", "Seç"), 0 }, { TEXT("Enter"), GX("Təsdiq", "Confirm", "Onayla"), 9 } });
 		return;

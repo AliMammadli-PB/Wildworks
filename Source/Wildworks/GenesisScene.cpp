@@ -80,6 +80,7 @@ bool FGXScene::Play(const TCHAR* Name)
 	static const bool bPressed=FParse::Param(FCommandLine::Get(),TEXT("gxsceneauto"));
 	bAuto|=bPressed;
 	Name1=Name;At=First-1;Drawn=0;bRaised=false;SkipFor=0;ShotFor=99;ShotLong=0;Raps=0;RapFor=-1;Pick=0;bWasDown=true;Ended=0;bWasHeld=false;
+	Leave(); // one that begins while another room is still settling does not shut its own
 	Close();Fade=1;
 	Home.Hush();
 	Home.bFilm=Home.bFilmOn=true;

@@ -245,20 +245,25 @@ def swing(her, G, loop, wool, before=40):   # the rope behind her head, picture 
         for i in range(m - 1): T = between(R @ (L[i + 1] - L[i]), out[f, i + 1] - out[f, i]); R = T @ R; M[f, 2 + i, :3, :3] = R; M[f, 2 + i, :3, 3] = out[f, i]
     return M
 def hidden(): f = ROOM / f'{HER}_hidden.npy'; return np.load(f) if f.exists() else np.zeros((0, 3), int)   # the corners of what hide() took out of her jacket
+def far(X, I, seen):   # how far every point is from one that is seen, along the cloth
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra
+    _, one = np.unique(np.round(X, 5), axis=0, return_inverse=True); one = one.ravel(); e = np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); d = np.linalg.norm(X[e[:, 0]] - X[e[:, 1]], axis=1) + 1e-7; n = one.max() + 1
+    s = np.zeros(n, bool); s[one[seen]] = True; g = coo_matrix((np.r_[d, np.full(int(s.sum()), 1e-7)], (np.r_[one[e[:, 0]], np.full(int(s.sum()), n)], np.r_[one[e[:, 1]], np.flatnonzero(s)])), shape=(n + 1, n + 1)).tocsr(); return dijkstra(g, directed=False, indices=n, limit=.2)[one]
 def hide():   # what lies under the wool in every picture is not drawn: when she turns her head her collar and lapels rise by a finger and would come through
     f = ROOM / f'{HER}.glb'; g = Glb(f); p = next(p for m in g.j['meshes'] for p in m['primitives'] if g.j['materials'][p['material']]['name'].endswith('_body')); I = np.concatenate([g[p['indices']].reshape(-1, 3).astype(int), hidden()]); a = p['attributes']; X, N = g[a['POSITION']].astype(float), g[a['NORMAL']].astype(float); her = Her()
     near = np.flatnonzero((X[:, 1] > 1.27) & (X[:, 1] < 1.60) & (abs(X[:, 0]) < .20)); J, V = g[a['JOINTS_0']][near].astype(int), g[a['WEIGHTS_0']][near].astype(float); W = np.zeros((len(near), len(her.order))); np.add.at(W, (np.repeat(np.arange(len(near)), J.shape[1]), J.ravel()), V.ravel()); W /= W.sum(1, keepdims=True)
-    w = Glb(ROOM / f'{BODY}.glb'); q = w.j['meshes'][0]['primitives'][0]['attributes']; Y, K, Z = w[q['POSITION']].astype(float), w[q['JOINTS_0']].astype(int), w[q['WEIGHTS_0']].astype(float); own = np.cumsum(np.r_[True, (Y[1:] != Y[:-1]).any(1)]) - 1; r, c = SHEET; ok = (own < r * c) & (own % c > 2) & (own % c < c - 3) & (own % c % 2 == 0) & (own // c % 2 == 0); Y, K, Z = Y[ok], K[ok], Z[ok]; _, up, rest = reel.bones(ROOM / f'{BODY}.glb'); off = np.linalg.inv(rest); seen = 0
+    w = Glb(ROOM / f'{BODY}.glb'); q = w.j['meshes'][0]['primitives'][0]['attributes']; Y, K, Z = w[q['POSITION']].astype(float), w[q['JOINTS_0']].astype(int), w[q['WEIGHTS_0']].astype(float); own = np.cumsum(np.r_[True, (Y[1:] != Y[:-1]).any(1)]) - 1; r, c = SHEET; ok = (own < r * c) & (own % c > 2) & (own % c < c - 3) & (own % c % 2 == 0) & (own // c % 2 == 0); Y, K, Z = Y[ok], K[ok], Z[ok]; _, up, rest = reel.bones(ROOM / f'{BODY}.glb'); off = np.linalg.inv(rest); seen = 0; calm = np.ones(len(near), bool)   # calm: never comes through the wool, by however little
     for stage in sorted(AT.glob('*.reel')):
         R = reel.read(stage)
         if BODY not in R: continue
         for act, (T, Q, S, _) in R[BODY][2].items():
             t, q, k, _ = R[HER][2][act]; pick = np.arange(0, len(T), 12); M = stands(up, T[pick], Q[pick], S[pick]) @ off; H = stands(her.up, t[pick], q[pick], k[pick])
             for G, h in zip(M, H):
-                m = np.einsum('vk,vkij->vij', Z, G[K][..., :3, :]); x = np.einsum('vij,vj->vi', m[..., :3], Y) + m[..., 3]; C, n = her.skin(h, X[near], W, N[near]); tree = cKDTree(x); hit = np.zeros(len(near), bool)
-                for d in (-.016, -.008, 0, .008, .016, .024, .034): hit |= tree.query(C + n * d, distance_upper_bound=.0085)[0] < .0085
-                near, W = near[hit], W[hit]; seen += 1   # only what has been hidden so far is asked on
-    un = np.zeros(len(X), bool); un[near] = True; gone = un[I].all(1); print('under the wool in all of', seen, 'pictures:', len(near), 'points,', int(gone.sum()), 'of', len(I), 'faces'); np.save(ROOM / f'{HER}_hidden.npy', I[gone].astype(np.int32)); p['indices'] = g.add(I[~gone].ravel(), 5125, 'SCALAR'); print(HER, g.save(f), 'bytes')
+                m = np.einsum('vk,vkij->vij', Z, G[K][..., :3, :]); x = np.einsum('vij,vj->vi', m[..., :3], Y) + m[..., 3]; C, n = her.skin(h, X[near], W, N[near]); tree = cKDTree(x); hit, over = np.zeros(len(near), bool), np.zeros(len(near), bool)
+                for d in (-.016, -.008, 0, .008, .016, .024, .034): at = tree.query(C + n * d, distance_upper_bound=.0085)[0] < .0085; hit |= at; over |= at & (d > .005)
+                calm &= over; near, W, calm = near[hit], W[hit], calm[hit]; seen += 1   # only what has been hidden so far is asked on
+    un = np.zeros(len(X), bool); un[near] = True; edge = far(X, I, ~un)[near]; keep = calm & (edge < .028) | (edge < .010); un[near[keep]] = False; print('left under the edge:', int(keep.sum()))   # a hand's edge of it goes on under the wool: when she bends, one sees in under it
+    gone = un[I].all(1); print('under the wool in all of', seen, 'pictures:', len(near), 'points,', int(gone.sum()), 'of', len(I), 'faces'); np.save(ROOM / f'{HER}_hidden.npy', I[gone].astype(np.int32)); p['indices'] = g.add(I[~gone].ravel(), 5125, 'SCALAR'); print(HER, g.save(f), 'bytes')
 def table(stage):   # x from, to, z from, to, how high: in the glTF's space
     f = AT / f'{stage}.json'; none = np.array([1., 0, 1, 0, 0]); 
     if not f.exists(): return none

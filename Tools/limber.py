@@ -186,9 +186,9 @@ def free(b, G, near, let={}):   # 1 where an arm hangs and holds nothing, 0 wher
         w[:, j] = on; loose[:, j] = near[:, j] > .035
     ease_ = lambda x: soft1(minimum_filter1d(x.astype(float), 13, axis=0, mode='nearest'), 3.2, axis=0, mode='nearest', truncate=1.8); return ease_(w), ease_(loose)
 def there(clip): return (np.asarray(clip[2], float)[:, :9] > .5).all(1)   # a body that is not in the picture yet has no size
-def onto(b, k, G, tbl, D, near):   # a hand that lies still by a table's edge or over it lies on it, the way a hand lies: palm down, the fingers bent as they please
+def onto(b, k, G, tbl, bare):   # a hand that lies still by a table's edge or over it lies on it, the way a hand lies: palm down, the fingers bent as they please; bare: 0 where it has a glass, a knob or somebody's arm in it
     A = b.arm[k]; n = len(G); W = G[:, b.i(f'hand_{k}'), :3, 3].copy(); M = G[:, b.i(f'middle_01_{k}'), :3, 3]; out = np.zeros(n); y0 = np.zeros(n); v = np.linalg.norm(np.gradient(soft1(W, 2, axis=0, mode='nearest'), axis=0), axis=1) * FPS
-    for x0, x1, z0, z1, y in tbl: on = (M[:, 0] > x0) & (M[:, 0] < x1) & (M[:, 2] > z0) & (M[:, 2] < z1) & (W[:, 1] - y > .005) & (W[:, 1] - y < .19) & (v < .05); out = np.maximum(out, on); y0 = np.where(on, y, y0)
+    for x0, x1, z0, z1, y in tbl: on = (M[:, 0] > x0) & (M[:, 0] < x1) & (M[:, 2] > z0) & (M[:, 2] < z1) & (W[:, 1] - y > .005) & (W[:, 1] - y < .19) & (v < .05) & (bare > .5); out = np.maximum(out, on); y0 = np.where(on, y, y0)
     w = soft1(minimum_filter1d(out, 13, mode='nearest'), 3.2, mode='nearest', truncate=1.8)
     if w.max() < .05: return None
     y0 = np.where(out > 0, y0, y0[out > 0].mean()); fw, side = heading(b, G); S = G[:, b.i(f'upperarm_{k}'), :3, 3]; go = unit((W - S) * [1, 0, 1]); go = unit(go * .75 + fw * .35 - side * A['out'] * .28); r = seed(b.who, k, 'table').uniform(-1, 1, 3); pit = rad(5 + 2 * r[0]); rol = rad(9 + 3 * r[1]) * A['out']; h = unit(go * np.cos(pit) - UPW * np.sin(pit)); th = np.cross(h, UPW) * -A['out']
@@ -246,19 +246,19 @@ def alive(b, clip, act, st, G):   # who stands or sits breathes, sways, goes fro
 def smooth01(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 def depth(up, i): return 0 if up[i] < 0 else 1 + depth(up, up[i])
 def unitM(M): return M / np.linalg.norm(M, axis=1, keepdims=True)
-def limber(b, clip, act, st, near, tbl, hands=True, own=None):
+def limber(b, clip, act, st, near, tbl, hands=True, own=None, bare=None):
     live = there(clip)
     if not live.all():   # only while there is somebody
         cut = np.flatnonzero(np.diff(np.r_[0, live.astype(int), 0])).reshape(-1, 2); T, Q = np.asarray(clip[0], float).copy(), np.asarray(clip[1], float).copy(); w = np.zeros((len(T), 2))
         for a, z in cut:
-            if z - a > 8: c, _, w[a:z] = limber(b, tuple(np.asarray(x)[a:z] for x in clip[:3]) + ({},), act.replace('_Loop', ''), st, near[a:z], tbl, hands, own[a:z]); T[a:z], Q[a:z] = c[0], c[1]
+            if z - a > 8: c, _, w[a:z] = limber(b, tuple(np.asarray(x)[a:z] for x in clip[:3]) + ({},), act.replace('_Loop', ''), st, near[a:z], tbl, hands, own[a:z], None if bare is None else bare[a:z]); T[a:z], Q[a:z] = c[0], c[1]
         return (T, Q, clip[2], clip[3]), b.pose((T, Q, clip[2])), w
     T, Q = np.asarray(clip[0], float).copy(), np.asarray(clip[1], float).copy(); G = b.pose(clip); loop = act.endswith('_Loop'); G0 = G
     if hands: clip, G = alive(b, clip, act, st, G); T, Q = np.asarray(clip[0], float).copy(), np.asarray(clip[1], float).copy()
     w, loose = free(b, G, near, HANG.get((st, act, b.who), {}))
     for j, k in enumerate('lr'):
-        A = b.arm[k]; lies = onto(b, k, G0, tbl, None, near[:, j]) if hands else None; r = seed(b.who, k).uniform(-1, 1, 6) * [6, 7, 6, 1.5, 8, 8] + [0, 0, 0, 1.5, 0, 0]; H, W = b.turn(G, f'hand_{k}'), None
-        if G is not G0: x = b.i(f'hand_{k}'); go = np.maximum(w[:, j], smooth01((near[:, j] - .05) / .08) * (0 if lies else 1), own[:, j]); H = quat(slerp(reel.turned(b.turn(G0, f'hand_{k}')), reel.turned(H), go)); W = G0[:, x, :3, 3] * (1 - go)[:, None] + G[:, x, :3, 3] * go[:, None]   # a hand that holds or touches stays where it is
+        A = b.arm[k]; lies = onto(b, k, G0, tbl, np.ones(len(G)) if bare is None else bare[:, j]) if hands else None; r = seed(b.who, k).uniform(-1, 1, 6) * [6, 7, 6, 1.5, 8, 8] + [0, 0, 0, 1.5, 0, 0]; H, W = b.turn(G, f'hand_{k}'), None
+        if G is not G0: x = b.i(f'hand_{k}'); go = np.maximum(np.maximum(w[:, j], smooth01((near[:, j] - .05) / .08) * (0 if lies else 1)), own[:, j]); H = quat(slerp(reel.turned(b.turn(G0, f'hand_{k}')), reel.turned(H), go)); W = G0[:, x, :3, 3] * (1 - go)[:, None] + G[:, x, :3, 3] * go[:, None]   # a hand that holds or touches stays where it is
         if lies: w1, W1, H1, F1 = lies; W = W1; H = quat(slerp(reel.turned(H), reel.turned(H1), w1))
         D, (back, thumb, tn) = swivel(b, k, G, loop, tbl, W, H)
         if lies: loose[:, j] *= 1 - w1
@@ -277,6 +277,6 @@ if __name__ == '__main__':
             if more.get('who', who) != who: continue
             for act, clip in S.reel[who][2].items():
                 if only and act not in only.split('+'): continue
-                G = b.pose(clip); near, by = S.near(who, act, G); own = soft1(np.array([[q in ('self', 'hand') for q in x] for x in by], float), 4, axis=0, mode='nearest'); new, _, w = limber(b, clip, act, st, near, tbl, hands=who != 'EliHere', own=own); S.reel[who][2][act] = new
+                G = b.pose(clip); near, by = S.near(who, act, G); own = soft1(np.array([[q in ('self', 'hand') for q in x] for x in by], float), 4, axis=0, mode='nearest'); bare = minimum_filter1d(np.array([[q in ('room', 'self', 'hand', '') or q.startswith(('xerite', 'pg', 'jurnal', 'cov')) or d > .012 for q, d in zip(x, y)] for x, y in zip(by, near)], float), 21, axis=0, mode='nearest'); new, _, w = limber(b, clip, act, st, near, tbl, hands=who != 'EliHere', own=own, bare=bare); S.reel[who][2][act] = new
                 print(st, who, act, 'hangs l %.0f%% r %.0f%%' % (*(100 * w.mean(0)),), 'near l %.0f r %.0f mm' % (*(near.min(0) * 1000),), flush=True)
         print(st, reel.write(out / f'{st}.reel', {n: (names, (np.array(r)[:, :3], np.array(r)[:, 3:]), acts) for n, (names, r, acts) in S.reel.items()}), 'bytes')

@@ -1,13 +1,13 @@
 """What the game will show of a stage, before the game has it: puts the exported models, the lamps and the reel together again (Content/Genesis/Stages/<stage>.json and .reel, Art/genesis/room, Art/genesis/stages) and
 takes pictures through his eyes with Blender. What is wrong here is wrong in the export; the light is only near to the game's.
-  python3 Tools/stage_look.py <stage> <folder for the pictures> <act>:<second>[:<right>[:<up>]] [...] [w=640] [s=16]    (needs bpy; right, up: degrees the mouse has turned his eyes)"""
+  python3 Tools/stage_look.py <stage> <folder for the pictures> <act>:<second>[:<right>[:<up>]] [...] [w=640] [s=16] [lens=<degrees>] [skin=0]    (needs bpy; right, up: degrees the mouse has turned his eyes)"""
 import json, math, sys
 from pathlib import Path
 import bpy, numpy as np
 from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent)); import reel
 stage, out, *more = sys.argv[1:]; ROOT = Path(__file__).resolve().parents[1]; ROOM = ROOT / 'Art/genesis/room'; OWN = ROOT / 'Art/genesis/stages' / stage; J = json.loads((ROOT / f'Content/Genesis/Stages/{stage}.json').read_text(encoding='utf-8')); A = reel.read(ROOT / f'Content/Genesis/Stages/{stage}.reel')
-opt = lambda k, d: int(next((m[2:] for m in more if m.startswith(k + '=')), d)); shots = [m.split(':') for m in more if ':' in m]; D, C = bpy.data, bpy.context; bpy.ops.wm.read_factory_settings(use_empty=True); S = C.scene; Path(out).mkdir(parents=True, exist_ok=True)
+opt = lambda k, d: int(next((m[len(k) + 1:] for m in more if m.startswith(k + '=')), d)); shots = [m.split(':') for m in more if ':' in m]; D, C = bpy.data, bpy.context; bpy.ops.wm.read_factory_settings(use_empty=True); S = C.scene; Path(out).mkdir(parents=True, exist_ok=True)
 def bring(f): old = set(D.objects); bpy.ops.import_scene.gltf(filepath=str(f)); C.view_layer.update(); return [o for o in D.objects if o not in old and 'Icosphere' not in o.name]
 models, lost = {}, []
 def piece(n):   # a mesh of the room's set by its name
@@ -54,6 +54,18 @@ class Body:
 bodies = [Body(n, n, None) for n in A] + [Body(n, of, acts) for n, of, *rest in J.get('worn', []) for acts in [rest[0] if rest else None]]
 for o, whom, _ in lamps:   # one that lights nobody else
     if whom: c = D.collections.new(whom); [c.objects.link(m) for b in bodies if b.name.startswith(whom) for m in b.mesh]; o.light_linking.receiver_collection = c
+if opt('skin', 1):   # skin as the game has it (Tools/skin_maps.py, M_RoomSkin): light goes into it, lips and eyes are wet, and it has pores
+    for b in bodies:
+        for o in b.mesh:
+            for g in o.material_slots:
+                f = ROOM / f'skin/{b.name}_{g.material.name.split(".")[0]}.png' if g.material else None
+                if not f or not f.exists(): continue
+                t = g.material.node_tree; p = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'); new = lambda k, **kw: [n := t.nodes.new(f'ShaderNode{k}'), [setattr(n, a, v) for a, v in kw.items()]][0]
+                i, q = new('TexImage', image=D.images.load(str(f))), new('SeparateColor'); i.image.colorspace_settings.name = 'Non-Color'; t.links.new(i.outputs[0], q.inputs[0])
+                for k, n in ((0, 'Subsurface Weight'), (1, 'Roughness'), (2, 'Specular IOR Level')): t.links.new(q.outputs[k], p.inputs[n])
+                p.inputs['Subsurface Radius'].default_value = 1, .30, .18; p.inputs['Subsurface Scale'].default_value = .0018; p.subsurface_method = 'BURLEY'
+                old = p.inputs['Normal'].links[0].from_node.inputs['Color'].links[0]; uv, by, d, x = new('UVMap'), new('VectorMath', operation='SCALE'), new('TexImage', image=D.images.load(str(ROOM / 'skin/GX_Pores.png'), check_existing=True)), new('MixRGB', blend_type='LINEAR_LIGHT'); d.image.colorspace_settings.name = 'Non-Color'
+                by.inputs['Scale'].default_value = 17; x.inputs[0].default_value = .22; t.links.new(uv.outputs[0], by.inputs[0]); t.links.new(by.outputs[0], d.inputs[0]); t.links.new(old.from_socket, x.inputs[1]); t.links.new(d.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], old.to_socket)
 for m in D.materials:   # glass, as the game will have it: nearly nothing to see
     if m.name.split('.')[0].split('_')[-1] in ('Pane', 'Glass', 'KettleGlass', 'Frost') and m.node_tree:
         t = m.node_tree; t.nodes.clear(); o, a, b, c, f = (t.nodes.new(f'ShaderNode{k}') for k in ('OutputMaterial', 'MixShader', 'BsdfTransparent', 'BsdfGlossy', 'Fresnel')); c.inputs['Roughness'].default_value = .03; t.links.new(f.outputs[0], a.inputs[0]); t.links.new(b.outputs[0], a.inputs[1]); t.links.new(c.outputs[0], a.inputs[2]); t.links.new(a.outputs[0], o.inputs[0])
@@ -88,4 +100,5 @@ for act, sec, *turn in shots:
         if b.name.endswith('Shade') and act in J.get('outside', ()): [setattr(o, 'hide_render', True) for o in b.mesh]
     T = next(b.now for b in bodies if b.name == 'Things'); e, to, up = (T[k][:3, 3] for k in ('eye', 'eyeto', 'eyeup')); z = Vector(e - to).normalized(); x = Vector(up - e).cross(z).normalized(); eye.rotation_quaternion = Matrix((x, z.cross(x), z)).transposed().to_quaternion(); eye.location = e
     if turn: w = to - e; yaw, pitch = math.atan2(w[1], w[0]) - math.radians(right), math.asin(w[2] / np.linalg.norm(w)) + math.radians(high); eye.rotation_quaternion = Vector((math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch))).to_track_quat('-Z', 'Y')
+    if opt('lens', 0): cam.lens = 18 / math.tan(math.radians(opt('lens', 0) / 2))
     r.filepath = str(Path(out).resolve() / f"{stage}_{'_'.join([act, sec, *turn])}.jpg"); bpy.ops.render.render(write_still=True); print(r.filepath, [b.name for b in bodies if b.now], flush=True)

@@ -88,6 +88,20 @@ def custom(new, x, y, code, **ins):   # a few lines of its own; ins: what goes i
     c.set_editor_property('inputs', names)
     for n, e in ins.items(): e, out = e if isinstance(e, tuple) else (e, ''); assert lib.connect_material_expressions(e, out, c, n), n
     return c
+def picture(f, normal=False):   # one that lies beside the bodies by itself (Art/genesis/room/skin): what it says are numbers, not colours
+    t = u.AssetImportTask(); t.filename, t.destination_path, t.destination_name = str(f), f'{DEST}/Skins', f'T_{f.stem}'; t.automated = t.replace_existing = t.save = True; tools.import_asset_tasks([t]); p = u.load_asset(f'{DEST}/Skins/T_{f.stem}'); assert p, f'{f.name} did not come in'
+    p.set_editor_property('srgb', False); p.set_editor_property('compression_settings', u.TextureCompressionSettings.TC_NORMALMAP if normal else u.TextureCompressionSettings.TC_MASKS)
+    if normal: p.set_editor_property('flip_green_channel', True)
+    p.set_editor_property('virtual_texture_streaming', False); eal.save_loaded_asset(p, False); return p
+def skin(name):   # a face and its hands: light goes in and comes out again beside it, as much as Skin says (red; green: how rough, blue: how much it mirrors: Tools/skin_maps.py); the net of pores lies over the big forms
+    m, new, pin = fresh(name); at = f'{DEST}/SP_RoomSkin'; m.set_editor_property('two_sided', True); m.set_editor_property('shading_model', u.MaterialShadingModel.MSM_SUBSURFACE_PROFILE)
+    p = u.load_asset(at) if eal.does_asset_exist(at) else tools.create_asset('SP_RoomSkin', DEST, u.SubsurfaceProfile, u.SubsurfaceProfileFactory()); assert p, 'no profile'; eal.save_loaded_asset(p, False); m.set_editor_property('subsurface_profile', p)   # the engine's own numbers are those of skin
+    pores = picture(SRC / 'skin/GX_Pores.png', True); pic = lambda n, s, y: new('TextureSampleParameter2D', -1200, y, parameter_name=n, texture=u.load_asset(PLAIN[n]), sampler_type=s)
+    c, n, o = pic('Colour', S.SAMPLERTYPE_COLOR, 0), pic('Normals', S.SAMPLERTYPE_NORMAL, 300), pic('Shine', S.SAMPLERTYPE_LINEAR_COLOR, 900); k = new('TextureSampleParameter2D', -1200, 1200, parameter_name='Skin', texture=u.load_asset(PLAIN['Shine']), sampler_type=S.SAMPLERTYPE_LINEAR_COLOR)
+    fine, tint, dyed = new('TextureSample', -1200, 600, texture=pores, sampler_type=S.SAMPLERTYPE_NORMAL), new('VectorParameter', -1200, -250, parameter_name='Tint', default_value=u.LinearColor(1, 1, 1, 1)), new('Multiply', -450, 0)
+    for e, out, x, to in ((new('TextureCoordinate', -1500, 600, u_tiling=17., v_tiling=17.), '', fine, 'UVs'), (c, 'RGB', dyed, 'A'), (tint, '', dyed, 'B')): assert lib.connect_material_expressions(e, out, x, to), to
+    pin(dyed, '', P.MP_BASE_COLOR); pin(custom(new, -600, 400, 'return normalize(float3(N.xy + D.xy * Deep * In, max(N.z, .05)));', N=(n, 'RGB'), D=(fine, 'RGB'), Deep=new('ScalarParameter', -1200, 800, parameter_name='Pores', default_value=.38), In=(k, 'R')), '', P.MP_NORMAL)
+    pin(k, 'R', P.MP_OPACITY); pin(k, 'G', P.MP_ROUGHNESS); pin(k, 'B', P.MP_SPECULAR); pin(o, 'R', P.MP_AMBIENT_OCCLUSION); return done(m)
 def frost(name):   # glass one sees no face through: what stands behind is smeared, the more the farther it is from the glass; a palm laid against it is sharp
     m, new, pin = fresh(name); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING); many = 16
     far, near, blur = new('SceneDepth', -2400, 0), new('PixelDepth', -2400, 200), new('ScalarParameter', -2400, 400, parameter_name='Blur', default_value=.11)
@@ -127,7 +141,7 @@ s *= smoothstep(0, .05, h) * pow(saturate(1 - h), 1.4) * smoothstep(.5, .38, abs
 return s.xxx;'''   # four threads of warm air over a glass, thinner and wider the higher they come
 mothers = {}
 def mother(k):
-    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), tumbler=lambda: clear('M_RoomTumbler', (.16, .18, .18), .05, .04, True), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), beam=lambda: bright('M_RoomBeam', BEAM, N='VertexNormalWS', V='CameraVectorWS'), layer=lambda: layer('M_RoomLayer'), swell=lambda: swell('M_RoomSwell'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
+    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), skin=lambda: skin('M_RoomSkin'), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), tumbler=lambda: clear('M_RoomTumbler', (.16, .18, .18), .05, .04, True), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), beam=lambda: bright('M_RoomBeam', BEAM, N='VertexNormalWS', V='CameraVectorWS'), layer=lambda: layer('M_RoomLayer'), swell=lambda: swell('M_RoomSwell'), rain=lambda: clear('M_RoomRain', (.75, .85, 1), .16, .2))[k]()
     return mothers[k]
 
 def read(f):   # which pictures each slot has: the importer names them after themselves, so the file is asked
@@ -143,13 +157,15 @@ def dress(short, slots, info, pics):   # an instance for every slot
     for s in slots:
         old = s.get_editor_property('material_interface'); word = f'{s.get_editor_property("material_slot_name")} {old.get_name() if old else ""}'
         key = max((k for k in info if k in word), key=len, default=None); assert key, f'{short}: a slot nobody knows: {word}, not among {list(info)}'
-        i, plain = info[key], key.split('_')[-1]; kin = OWN[plain] if plain in OWN else 'tumbler' if plain == 'Glass' else 'glass' if plain in GLASS else 'wet' if plain in WET else 'strand' if plain == 'Tel' else 'hair' if i['cut'] else 'solid'
+        i, plain = info[key], key.split('_')[-1]; kin = OWN[plain] if plain in OWN else 'tumbler' if plain == 'Glass' else 'glass' if plain in GLASS else 'wet' if plain in WET else 'strand' if plain == 'Tel' else 'hair' if i['cut'] else 'solid'; own = SRC / f'skin/{short}_{key}.png'
+        if kin == 'solid' and own.exists(): kin = 'skin'
         at = f'{DEST}/Skins'; name = f'MI_{short}_{key}'; x = u.load_asset(f'{at}/{name}') if eal.does_asset_exist(f'{at}/{name}') else tools.create_asset(name, at, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
         lib.set_material_instance_parent(x, mother(kin))
-        if kin in ('solid', 'hair', 'strand', 'night', 'line', 'steam', 'veil', 'beam', 'layer'):
-            if kin in ('solid', 'hair', 'strand'): lib.set_material_instance_vector_parameter_value(x, 'Tint', u.LinearColor(*i['tint'][:3], 1))
-            if kin not in ('hair', 'strand'): lib.set_material_instance_vector_parameter_value(x, 'Light', u.LinearColor(*i['light'], 1)); lib.set_material_instance_scalar_parameter_value(x, 'Glow', i['glow'])
-            for k in dict(hair=('Colour',), strand=('Colour',), night=('Shines',), line=(), steam=(), veil=(), beam=(), layer=('Shines',)).get(kin, ('Colour', 'Normals', 'Shine', 'Shines')):
+        if kin in ('solid', 'skin', 'hair', 'strand', 'night', 'line', 'steam', 'veil', 'beam', 'layer'):
+            if kin in ('solid', 'skin', 'hair', 'strand'): lib.set_material_instance_vector_parameter_value(x, 'Tint', u.LinearColor(*i['tint'][:3], 1))
+            if kin == 'skin': lib.set_material_instance_texture_parameter_value(x, 'Skin', picture(own))
+            if kin not in ('skin', 'hair', 'strand'): lib.set_material_instance_vector_parameter_value(x, 'Light', u.LinearColor(*i['light'], 1)); lib.set_material_instance_scalar_parameter_value(x, 'Glow', i['glow'])
+            for k in dict(skin=('Colour', 'Normals', 'Shine'), hair=('Colour',), strand=('Colour',), night=('Shines',), line=(), steam=(), veil=(), beam=(), layer=('Shines',)).get(kin, ('Colour', 'Normals', 'Shine', 'Shines')):
                 if not i[k]: continue
                 p = pics.get(i[k]) or next((a for q, a in sorted(pics.items()) if i[k] in q), None); assert p, f'{i[k]} not among {sorted(pics)}'
                 p.set_editor_property('srgb', k in ('Colour', 'Shines')); p.set_editor_property('compression_settings', dict(Colour=u.TextureCompressionSettings.TC_DEFAULT, Shines=u.TextureCompressionSettings.TC_BC7 if kin in ('night', 'layer') else u.TextureCompressionSettings.TC_DEFAULT, Normals=u.TextureCompressionSettings.TC_NORMALMAP, Shine=u.TextureCompressionSettings.TC_MASKS)[k])

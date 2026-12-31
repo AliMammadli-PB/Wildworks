@@ -589,6 +589,7 @@ void FGXParlour::Tick(float Dt)
 			if (const FVector P=WWHome::In(*U,C->GetActorLocation());P.X>65&&P.X<401&&P.Y>-531&&P.Y<-150&&P.Z>0&&P.Z<260) Home.Clatter(TEXT("clock_tick"),2,TEXT("chess_clock"),2,WWHome::Out(*U,FVector(102,-508,100)),.12f,1.f,false);
 	}
 }
+bool FGXParlour::OnBed() const {return bSits&&S->Units.ContainsByPredicate([&](const FGXUnit& U){return U.Id==SitsIn&&U.Kind=="Bed";});}
 bool FGXParlour::Key(int32 Which)
 {
 	if (bCards)
@@ -603,6 +604,7 @@ bool FGXParlour::Key(int32 Which)
 	if (Which!=1||Home.Pickup>=0) return false;
 	const auto* U=Home.Target();
 	const bool bHouse=U&&U->Kind=="PlayerHouse";
+	if (OnBed()&&Home.BedTime()&&(!U||U->Kind=="Bed")) {S->HomeBed=SitsIn;Home.LieDown();return true;} // it has grown late while he sat there: he need not get up to lie down
 	if (U&&!bHouse&&(U->Kind!="Bed"||Home.BedTime())) return false; // a chest within reach is opened from where he sits
 	const FFound F=bHouse?Look(*U):FFound();
 	if (F.What>=0&&F.What!=WWHome::Seat) Use(*U);
@@ -613,10 +615,11 @@ bool FGXParlour::Key(int32 Which)
 bool FGXParlour::Draw(AWWHUD& H)
 {
 	if (bCards&&Weight>.8f) {CardsDraw(H);return true;}
-	if (bSits&&!bCards&&Weight>=1&&SatFor<8&&H.Canvas&&!Home.IsModal())
+	const bool bLate=OnBed()&&Home.BedTime();
+	if (bSits&&!bCards&&Weight>=1&&(SatFor<8||bLate)&&H.Canvas&&!Home.IsModal()&&!Home.Frozen())
 	{
 		const float K=H.Canvas->SizeY/1080.f,W=H.Canvas->SizeX/K;
-		FGXPaint(H,W,K).Hints(WWKeySays("Take")+TEXT("  ")+GX("qalx","get up","kalk"),W/2,940);
+		FGXPaint(H,W,K).Hints(WWKeySays("Take")+TEXT("  ")+(bLate?GX("səhərə qədər yat","sleep until morning","sabaha kadar uyu"):GX("qalx","get up","kalk")),W/2,940);
 	}
 	return false;
 }

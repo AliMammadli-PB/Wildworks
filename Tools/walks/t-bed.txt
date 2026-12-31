@@ -9,11 +9,13 @@ hour 17.5
 wait 1
 tap E
 wait 1
-# 64: before six it says when
+# 64: before six he sits down on its edge
 expect sleeps = 0
-expect toast has 18:00
+expect screen has qalx
 hour 18.2
 wait 1
+# it has grown late while he sat: the same key lays him down, he need not get up first
+expect screen has səhərə qədər yat
 mark played
 tap E
 wait 1

@@ -429,7 +429,12 @@ struct FGXHand
 		}
 		if (auto* G=C?C->Genesis.Get():nullptr;G&&G->S)
 		{
-			if (Order==TEXT("give")) {if (!C->Inventory->Add(*Word(1),int32(Number(2,1)))) What+=TEXT(" ?? no");return true;}
+			if (Order==TEXT("give")) // "slot": what is still missing in its last slot
+			{
+				const int32 Of=UGenesisSession::SlotMost,Wants1=Word(2)==TEXT("slot")?Of-C->Inventory->CountOf(*Word(1))%Of:int32(Number(2,1));
+				if (!C->Inventory->Add(*Word(1),Wants1)) What+=TEXT(" ?? no");
+				return true;
+			}
 			if (Order==TEXT("hour")) {G->S->Time+=float(FMath::Fmod(Number(1)-G->Hour()+24,24)*180);return true;}
 			if (Order==TEXT("sky")) {G->TestWeather=Number(1)>=0;G->Weather=int32(Number(1));return true;}
 			if (Order==TEXT("set"))

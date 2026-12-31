@@ -18,6 +18,7 @@ public:
 	bool Use(const FGXUnit& U);                     // E; false: it was not for us
 	void SitBed(const FGXUnit& U);                  // by day a bed is only sat on
 	bool Sits() const {return bSits;}
+	bool OnBed() const;                             // on the edge of one
 	void Tick(float Dt);                            // after the walk has put the camera in its place, before the crosshair looks
 	bool Key(int32 Which);                          // true: it was meant for the cards, or for getting up
 	bool Draw(AWWHUD& H);                           // true: the cards cover everything

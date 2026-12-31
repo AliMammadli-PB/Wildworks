@@ -68,7 +68,7 @@ tap Tab
 wait 1
 # far more slots than there are, and the ore's own slot filled up: nothing goes in any more, and it is said
 give Stone 4000
-give CopperOre 40
+give CopperOre slot
 stand 86 80
 near CopperOre .5
 mark has:CopperOre

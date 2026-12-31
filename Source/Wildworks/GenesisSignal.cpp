@@ -306,7 +306,12 @@ void FGXSignal::LieBy(bool bThere,float Of)
 		A->SetMobility(EComponentMobility::Movable);
 		A->GetStaticMeshComponent()->SetStaticMesh(Its);
 		A->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		A->GetStaticMeshComponent()->SetLightingChannels(true,true,false);
 		Fell1=A;
+		// He has pressed down what grew between his face and it: blades stood over a third of the radio. They are his own (C) and stay down when the radio is taken up, or they would shoot up before his eyes.
+		FBox Pressed(ForceInit);
+		for (const FVector& One:{FVector(4,9,16),RadioBy()}) Pressed+=Feet+Faces.RotateVector(One);
+		Home.Weed(C,Pressed.ExpandBy(FVector(55,55,60)));
 	}
 	Glow(Fell1->GetStaticMeshComponent(),true,Of);
 }

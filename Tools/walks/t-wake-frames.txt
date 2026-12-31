@@ -1,0 +1,21 @@
+# The same waking as t-wake without a picture taken, for its frames alone: from the fall in the trees until he stands and walks. The diary has every long frame with what it was spent on.
+# Wildworks -genesis -gxstart -gxfromshot=H09x2 -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+world
+answers 1
+await 60 scene has Wake Back
+mark
+await 60 film = 0
+expect worst < 250
+expect long <= 2
+mark
+wait 8
+expect worst < 250
+expect long <= 2
+mark
+turn 60 0
+hold W 3
+turn -120 0
+hold W 3
+expect worst < 250
+expect long <= 2
+quit

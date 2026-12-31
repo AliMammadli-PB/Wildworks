@@ -120,6 +120,24 @@ void UGenesisSession::RunBurner(const FGXUnit& U,FGXVisual& V,float Dt)
 	}
 	if (Speed>0&&V.Wheel.IsValid()) V.Wheel->AddLocalRotation(FQuat(FVector::YAxisVector,Dt*Speed*13));
 }
+// The hands alone get a breath of light of their own: in the shade of the trees they were black against the ground.
+UPointLightComponent* UGenesisSession::NearLight(AActor* On,USceneComponent* To)
+{
+	auto* L=NewObject<UPointLightComponent>(On);
+	L->SetMobility(EComponentMobility::Movable);
+	L->SetupAttachment(To);
+	// Behind and above the eyes, so that the sleeves and the fingers get the same. At arm's length it was four times the sun
+	// (which is 7 lux here) and burned gloves and sleeves out to white.
+	L->SetRelativeLocation(FVector(-30,0,35));
+	L->SetIntensityUnits(ELightUnits::Candelas);
+	L->SetAttenuationRadius(260);
+	L->SetSourceRadius(18);
+	L->SetCastShadows(false);
+	L->SetLightingChannels(false,true,false);
+	if (auto* Mega=FindFProperty<FBoolProperty>(L->GetClass(),TEXT("bAllowMegaLights"))) Mega->SetPropertyValue_InContainer(L,false); // the hands' own light stays as it was (Shades)
+	L->RegisterComponent();
+	return L;
+}
 void UGenesisSession::Hum(float Dt)
 {
 	const FWWStep Timed1(TEXT("the sound of machines"));
@@ -127,20 +145,7 @@ void UGenesisSession::Hum(float Dt)
 	HumClock=0;
 	if (!HandLight)
 	{
-		// The hands alone get a breath of light of their own: in the shade of the trees they were black against the ground.
-		HandLight=NewObject<UPointLightComponent>(C);
-		HandLight->SetMobility(EComponentMobility::Movable);
-		HandLight->SetupAttachment(C->Camera);
-		// Behind and above the eyes, so that the sleeves and the fingers get the same. At arm's length it was four times the sun
-		// (which is 7 lux here) and burned gloves and sleeves out to white.
-		HandLight->SetRelativeLocation(FVector(-30,0,35));
-		HandLight->SetIntensityUnits(ELightUnits::Candelas);
-		HandLight->SetAttenuationRadius(260);
-		HandLight->SetSourceRadius(18);
-		HandLight->SetCastShadows(false);
-		HandLight->SetLightingChannels(false,true,false);
-		if (auto* Mega=FindFProperty<FBoolProperty>(HandLight->GetClass(),TEXT("bAllowMegaLights"))) Mega->SetPropertyValue_InContainer(HandLight.Get(),false); // the hands' own light stays as it was (Shades)
-		HandLight->RegisterComponent();
+		HandLight=NearLight(C,C->Camera);
 		TArray<UPrimitiveComponent*> Near={C->ToolMesh.Get()};
 		for (auto& Part:ViewParts) Near.Add(Part.Get());
 		for (auto& Glove:Fingers) Near.Add(Glove.Get());
@@ -154,7 +159,7 @@ void UGenesisSession::Hum(float Dt)
 	const float Clock=Hour(),Day=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
 	static const float Asked=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhandlight="),V);return V;}(); // dev: 0 turns it off
 	HandLit=Asked>=0?Asked:FMath::Lerp(.3f,.5f,Day); // about half a lux at the hands
-	if (!Signal||!Signal->Raised()) HandLight->SetIntensity(HandLit);
+	if (!Signal||!Signal->Raised()) HandLight->SetIntensity(HandLit*(Signal&&Signal->Fallen()?FGXSignal::LiesLit:1));
 
 	Smoke();
 	// The nearest machines at work, and the three nearest belts that carry something, each with a voice of its own.

@@ -413,6 +413,7 @@ public:
 	bool OnTrail(FVector P,double Room) const; // something of the trail lies there, or will
 	void ClearWood(FVector At,double Reach);
 	void Tidy(FName K,AActor* Body,bool bIsle=true); // no grass comes through a floor, and no bush through a fire
+	void Weed(AActor* By,const FBox& Under,bool bIsle=true); // nothing grows in that box as long as By is there
 	void Rooted(UInstancedStaticMeshComponent* T); // painted plants: a wood to fell, a thicket that bends, or herbs
 	void Thin(UInstancedStaticMeshComponent* T);   // what the map brought in later: nothing of it stands in what is built already
 	bool Built(const FVector& P,double Room=0) const; // is a machine or a house over that place
@@ -1334,6 +1335,7 @@ public:
 	UPROPERTY() TObjectPtr<class USoundAttenuation> Earshot;
 	void BigFactory(int32 N);
 	UPROPERTY() TObjectPtr<class UPointLightComponent> HandLight;
+	static class UPointLightComponent* NearLight(AActor* On,USceneComponent* To); // one such, for what is held close before the eyes
 	float HandLit=.3f;     // candelas of it; more while the radio is held up against the sky (FGXSignal::Hand)
 	int32 Track=0;float Quiet=0; // the music: which piece, and how long it has been quiet
 	TMap<int32,TArray<FVector2f>> Meter; // power used and given, a point a second, per grid

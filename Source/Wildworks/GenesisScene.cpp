@@ -12,6 +12,7 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -211,6 +212,7 @@ void FGXScene::Awake(const TCHAR* How)
 		C->SetActorHiddenInGame(true);
 		PC->SetViewTarget(E);
 		Home.Signal->LieBy(true); // before the look at it is worked out: it lies on the ground as that is there
+		UGenesisSession::NearLight(E,Lens)->SetIntensity(Home.HandLit*FGXSignal::LiesLit); // his own is hidden with him; it is the same one, from the same place
 		if (auto* Wave=LoadObject<USoundWave>(nullptr,TEXT("/Game/Genesis/Breath.Breath"),nullptr,LOAD_NoWarn|LOAD_Quiet))
 		{
 			Wave->bLooping=true;
@@ -272,6 +274,7 @@ void FGXScene::HereEnds()
 	bHere=false;
 	if (auto* PC=Cast<APlayerController>(C->GetController())) PC->SetViewTarget(C); // its own eye lies just there (LandHere)
 	C->SetActorHiddenInGame(false);
+	if (Home.HandLight&&Home.Signal->Fallen()) Home.HandLight->SetIntensity(Home.HandLit*FGXSignal::LiesLit); // or the radio would blink here
 	if (Eye.IsValid()) Eye->Destroy();
 	Eye.Reset();
 	if (Lungs.IsValid()) Lungs->FadeOut(1.8f,0);
@@ -286,21 +289,27 @@ void FGXScene::Lids(FGXPaint& P,float W) const
 	for (int32 I=0;I+1<int32(UE_ARRAY_COUNT(Path));I++) if (HereFor<Path[I+1][0]) {Open=FMath::Lerp(Path[I][1],Path[I+1][1],FMath::SmoothStep(Path[I][0],Path[I+1][0],HereFor));break;}
 	if (TurnLong>0) Open*=1-FMath::SmoothStep(.35f,.5f,TurnFor)*(1-FMath::SmoothStep(.54f,.76f,TurnFor));
 	if (Open>=1) return;
+	// One bent band from edge to edge: in upright boxes it was a staircase.
 	constexpr int32 Rows=72,Soft=7;
-	const float Wide=W/Rows,High=1180*Open,Edge=30+150*Open;
-	for (int32 I=0;I<Rows;I++)
+	const float High=1180*Open,Edge=30+150*Open;
+	auto At1=[&](int32 I,bool bUpper,float In) // the lid's line at that part of the width; In: 0 where the black ends, 1 where nothing of it is left
 	{
-		const float X=(I+.5f)/Rows*2-1,Bow=1-.42f*X*X,Up=540-.52f*High*Bow,Low=540+.48f*High*Bow;
-		if (Up-Edge>0) P.Box(I*Wide,0,Wide+.6f,Up-Edge,FLinearColor::Black);
-		if (Low+Edge<1080) P.Box(I*Wide,Low+Edge,Wide+.6f,1080-Low-Edge,FLinearColor::Black);
+		const float X=float(I)/Rows*2-1,Bow=1-.42f*X*X;
+		return FVector2D(double(I)*W/Rows,bUpper?540-.52f*High*Bow-Edge*(1-In):540+.48f*High*Bow+Edge*(1-In));
+	};
+	auto Dark=[](float In) {return FLinearColor(0,0,0,FMath::SmoothStep(0.f,1.f,1-In));};
+	for (int32 I=0;I<Rows;I++) for (const bool bUpper:{true,false})
+	{
+		const double Out=bUpper?-1:1081;
+		const FVector2D A=At1(I,bUpper,0),B=At1(I+1,bUpper,0);
+		if (bUpper?FMath::Max(A.Y,B.Y)>0:FMath::Min(A.Y,B.Y)<1080) P.Pen.Quad(FVector2D(A.X,Out),FVector2D(B.X,Out),B,A,FLinearColor::Black,FLinearColor::Black);
 		for (int32 N=0;N<Soft;N++) // the lashes' edge, out of the black
 		{
-			const float Seen=FMath::SmoothStep(0.f,1.f,1-(N+.5f)/Soft);
-			const float A=Up-Edge+Edge*N/Soft,B=Low+Edge-Edge*(N+1)/Soft;
-			P.Box(I*Wide,A,Wide+.6f,Edge/Soft+.6f,FLinearColor(0,0,0,Seen));
-			P.Box(I*Wide,B,Wide+.6f,Edge/Soft+.6f,FLinearColor(0,0,0,Seen));
+			const float From1=float(N)/Soft,To1=float(N+1)/Soft;
+			P.Pen.Quad(At1(I,bUpper,From1),At1(I+1,bUpper,From1),At1(I+1,bUpper,To1),At1(I,bUpper,To1),Dark(From1),Dark(To1));
 		}
 	}
+	P.Pen.Flush();
 	if (Open<.02f) P.Box(0,0,W,1080,FLinearColor::Black);
 }
 void FGXScene::Leave()
@@ -513,28 +522,28 @@ bool FGXScene::Beside(AWWHUD& H,float W,float K,float Wide,float Dt,FVector2D& O
 		if (At1.Z>0) Them.Add(FVector(At1.X/K,At1.Y/K,FMath::Abs(By.X-At1.X)/K));
 	}
 	FVector2D Spots[]={Foot,Foot,FVector2D(W*.25f-Wide/2,934),FVector2D(W*.75f-Wide/2,934),FVector2D(FMath::Max(60.f,W*.12f-Wide/2),934),FVector2D(FMath::Min(W-60-Wide,W*.88f-Wide/2),934)}; // the last two: when her elbows reach the quarters
-	bool bHere[]={false,true,true,true,true,true};
+	bool bFits[]={false,true,true,true,true,true};
 	constexpr int32 Places=UE_ARRAY_COUNT(Spots);
 	if (FVector Thing;Room.Asked(Thing))
 	{
 		const FVector At1=H.Project(Thing);
 		Spots[0]=FVector2D(At1.X/K-Wide/2,At1.Y/K);
-		bHere[0]=At1.Z>0&&Spots[0].X>80&&Spots[0].X+Wide<W-80&&Spots[0].Y>140&&Spots[0].Y<930;
+		bFits[0]=At1.Z>0&&Spots[0].X>80&&Spots[0].X+Wide<W-80&&Spots[0].Y>140&&Spots[0].Y<930;
 	}
 	int32 Best=-1;
 	for (int32 I=0;I<Places;I++)
 	{
-		if (bHere[I]) for (const FVector& One:Them)
+		if (bFits[I]) for (const FVector& One:Them)
 		{
 			const FVector2D Near(FMath::Clamp(One.X,Spots[I].X-16,Spots[I].X+Wide+16),FMath::Clamp(One.Y,Spots[I].Y-28,Spots[I].Y+28));
-			if (FVector2D::DistSquared(Near,FVector2D(One.X,One.Y))<One.Z*One.Z) {bHere[I]=false;break;}
+			if (FVector2D::DistSquared(Near,FVector2D(One.X,One.Y))<One.Z*One.Z) {bFits[I]=false;break;}
 		}
-		if (bHere[I]&&Best<0) Best=I;
+		if (bFits[I]&&Best<0) Best=I;
 	}
 	if (Best<0) Best=1; // she fills the picture
 	if (SpotOf!=At) {SpotOf=At;Spot=Best;SpotFor=0;Slides=FVector2D::ZeroVector;}
 	SpotFor=Best==Spot?0.f:SpotFor+Dt;
-	if (SpotFor>(bHere[Spot]?.7f:.12f)) {Slides+=Spots[Spot]-Spots[Best];if (Slides.Size()>700) Slides=FVector2D::ZeroVector;Spot=Best;SpotFor=0;} // not for every step she takes
+	if (SpotFor>(bFits[Spot]?.7f:.12f)) {Slides+=Spots[Spot]-Spots[Best];if (Slides.Size()>700) Slides=FVector2D::ZeroVector;Spot=Best;SpotFor=0;} // not for every step she takes
 	Slides=FMath::Vector2DInterpTo(Slides,FVector2D::ZeroVector,Dt,9);
 	Out=Spots[Spot]+Slides;
 	return Spot==0;

@@ -170,7 +170,10 @@ void UGenesisSession::Tidy(FName K,AActor* Body1,bool bIsle)
 {
 	if (!Body1) return;
 	const double Wider=K=="Campfire"||K=="Kiln"?70:12;
-	const FBox Under=Body1->GetComponentsBoundingBox(true).ExpandBy(FVector(Wider,Wider,30));
+	Weed(Body1,Body1->GetComponentsBoundingBox(true).ExpandBy(FVector(Wider,Wider,30)),bIsle);
+}
+void UGenesisSession::Weed(AActor* Body1,const FBox& Under,bool bIsle)
+{
 	ALandscapeProxy::AddExclusionBox(Body1,Under); // the land's own grass; it comes back by itself when the thing is taken down
 	if (bIsle) if (auto* Isle=AWWIsland::Of(C)) Isle->Mow(Under);
 	for (int32 I=Items.Num()-1;I>=0;I--) if (const auto* A=Items[I].Model.Get();A&&A!=Body1&&Items[I].Kind!="Bag"&&Items[I].Id>0&&Under.IsInsideOrOn(A->GetActorLocation())) // a plant to be picked is a plant too

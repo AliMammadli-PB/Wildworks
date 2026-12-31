@@ -33,7 +33,7 @@ foreach ($w in $all) {
     $diary = Get-ChildItem "$saved\Logs\Wildworks-*.txt" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $t } | Sort-Object LastWriteTime | Select-Object -Last 1
     $notes = @(); if ($diary) { Copy-Item $diary.FullName "$to\diary.txt" -Force; $notes = @(Get-Content $diary.FullName -Encoding UTF8) }
     $said = @(); if (Test-Path "$to\out.txt") { $said = @(Get-Content "$to\out.txt" -Encoding UTF8) }
-    $end = $said | Where-Object { $_ -match 'HAND RESULT' } | Select-Object -Last 1
+    $end = @($notes) + $said | Where-Object { $_ -match 'HAND RESULT' } | Select-Object -Last 1   # a walk that ends with quit has its last line in the diary only
     $play = -1; for ($i = 0; $i -lt $notes.Count; $i++) { if ($notes[$i] -match 'IN PLAY') { $play = $i; break } }
     $long = @(if ($play -ge 0) { $notes[$play..($notes.Count - 1)] | Where-Object { $_ -match '\bLONG \d+ ms' } })
     $sum += "$called   $(if ($late) { "STOPPED after $Minutes minutes" } elseif ($end -match 'HAND RESULT ([^|]*)') { $Matches[1].Trim() } else { 'NOT FINISHED' }), exit $($p.ExitCode), $([int]((Get-Date) - $t).TotalSeconds) s, long frames in play: $($long.Count)"

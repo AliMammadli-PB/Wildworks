@@ -57,12 +57,6 @@ read
 hold LMB 6
 wait 1.5
 expect +has:Clay >= 1
-near Clay .7
-mark has:Clay
-read
-hold LMB 6
-wait 1.5
-expect +has:Clay >= 1
 # 365: forty lie in one slot, the next begins another
 give Fiber 95
 tap Tab
@@ -72,13 +66,16 @@ shot ore-3-pack
 expect screen has 40
 tap Tab
 wait 1
-# far more slots than there are: nothing goes in any more, and it is said
+# far more slots than there are, and the ore's own slot filled up: nothing goes in any more, and it is said
 give Stone 4000
-near Clay .4
-mark has:Clay
-hold LMB 5
+give CopperOre 40
+stand 86 80
+near CopperOre .5
+mark has:CopperOre
+read
+hold LMB 6
 await 3 toast has Çantada yer yoxdur
 shot ore-4-full
 say
-expect +has:Clay = 0
+expect +has:CopperOre = 0
 quit

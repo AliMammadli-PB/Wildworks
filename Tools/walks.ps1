@@ -22,6 +22,10 @@ foreach ($w in $all) {
     $flags = $line.Substring(12).Replace('<name>', $name).Replace('<this file>', "`"$($w.FullName)`"")
     if (-not $Keep -and -not ($head -like '# keeps the save of *') -and (Test-Path "$saved\SaveGames")) { Get-ChildItem "$saved\SaveGames" -File | Remove-Item -Force }
     if (Test-Path "$saved\Hand") { Get-ChildItem "$saved\Hand" -File | Remove-Item -Force }
+    # Without a window nothing holds the processor back to the pace of the card: with no limit of frames the game stands .1 s about twice a second until the card has worked off what waits (traced 31 December), and every count of long frames is wrong.
+    $ini = "$saved\Config\Windows\GameUserSettings.ini"
+    if (Test-Path $ini) { [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^FrameRateLimit=[^\r\n]*', 'FrameRateLimit=100.000000')) }
+    if (-not (Test-Path $ini) -or -not (Select-String -Path $ini -Pattern '^FrameRateLimit=100' -Quiet)) { $sum += "$called   NO LIMIT OF FRAMES: its long frames prove nothing" }
     $t = Get-Date
     $p = Start-Process $Exe "$flags -unattended -nosplash" -PassThru -WindowStyle Hidden
     $null = $p.Handle   # or there is no exit code afterwards

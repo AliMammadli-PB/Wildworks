@@ -308,7 +308,7 @@ bool FGXRoom::Settled()
 	for (const auto* One:All) if (One->IsPSOPrecaching()) return false;
 	// Their clothes: the engine brings them by itself behind the dark (PrestreamTextures), and here it is only asked whether they are there. Told to bring them at once
 	// (StreamAllResources) it first waited for the card and then went over every texture of the game: .1 to .3 s at every cut.
-	if (Wears.IsEmpty()) for (const auto* One:All)
+	if (Wears.IsEmpty()) for (auto* One:All)
 	{
 		TArray<UTexture*> Its;
 		One->GetUsedTextures(Its,EMaterialQualityLevel::Num);

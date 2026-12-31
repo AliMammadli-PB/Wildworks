@@ -114,8 +114,8 @@ for act, sec, *turn in shots:
         if b.name.endswith('Shade') and act in J.get('outside', ()): [setattr(o, 'hide_render', True) for o in b.mesh]
     T = next(b.now for b in bodies if b.name == 'Things'); e, to, up = (T[k][:3, 3] for k in ('eye', 'eyeto', 'eyeup')); z = Vector(e - to).normalized(); x = Vector(up - e).cross(z).normalized(); eye.rotation_quaternion = Matrix((x, z.cross(x), z)).transposed().to_quaternion(); eye.location = e
     if turn: w = to - e; yaw, pitch = math.atan2(w[1], w[0]) - math.radians(right), math.asin(w[2] / np.linalg.norm(w)) + math.radians(high); eye.rotation_quaternion = Vector((math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch))).to_track_quat('-Z', 'Y')
-    for whom, turned, off, high in [m[6:].split(',') for m in more if m.startswith('round=')]:   # not through his eyes: round one of the bodies, whose breast it looks at
-        m = next(b.now for b in bodies if b.name == whom)['spine_02'][:3, 3]; w = math.radians(float(turned)); eye.location = (m[0] + math.cos(w) * float(off), m[1] + math.sin(w) * float(off), m[2] + float(high)); eye.rotation_quaternion = (Vector(m) - eye.location).to_track_quat('-Z', 'Y')
+    for whom, turned, off, high, *at in [m[6:].split(',') for m in more if m.startswith('round=')]:   # not through his eyes: round one of the bodies, whose breast it looks at, or the bone named last
+        m = next(b.now for b in bodies if b.name == whom)[at[0] if at else 'spine_02'][:3, 3]; w = math.radians(float(turned)); eye.location = (m[0] + math.cos(w) * float(off), m[1] + math.sin(w) * float(off), m[2] + float(high)); eye.rotation_quaternion = (Vector(m) - eye.location).to_track_quat('-Z', 'Y')
     if opt('lens', 0): cam.lens = 18 / math.tan(math.radians(opt('lens', 0) / 2))
     if opt('torch', 0):   # a lamp at the eye, to look at a body in the dark
         t = D.objects.get('torch') or D.objects.new('torch', D.lights.new('torch', 'POINT')); t.data.energy = opt('torch', 0); t.data.shadow_soft_size = .1; t.location = eye.location + Vector((0, 0, .25)); t.name in S.collection.objects or S.collection.objects.link(t)

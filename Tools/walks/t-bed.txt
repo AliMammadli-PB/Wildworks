@@ -1,4 +1,4 @@
-# 64, 183 and 267: the bed is open from six, who is full does not eat, and health comes back in the time that was meant.
+# 64, 183, 267 and 371: the bed is open from six, who is full does not eat, and health comes back in the time that was meant.
 # Wildworks /Game/Maps/AnimQA -genesis -gxskip -gxkit -gxnofilm -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
 world
 wait 3
@@ -14,6 +14,7 @@ expect sleeps = 0
 expect toast has 18:00
 hour 18.2
 wait 1
+mark played
 tap E
 wait 1
 # 64
@@ -22,6 +23,8 @@ await 20 sleeps = 0
 wait 3
 expect hour > 5
 expect hour < 8
+# 371: the night slept through is not time played
+expect +played < 60
 set food 100
 mark has:Roast
 tap H

@@ -168,6 +168,7 @@ struct FGXHand
 		if (K==TEXT("hour")) return Num(G->Hour());
 		if (K==TEXT("day")) return Num(int32((G->S->Time/180+8)/24)+1);
 		if (K==TEXT("time")) return Num(G->S->Time);
+		if (K==TEXT("played")) return Num(G->S->Played);
 		if (K==TEXT("era")) return Num(G->S->Era);
 		if (K==TEXT("story")) return Of.IsEmpty()?G->Signal->Where():Yes(G->S->Milestones.Contains(*(Of.StartsWith(TEXT("S."))?Of:TEXT("S.")+Of))); // story: all of it in words; story:beds, 1 when it has happened
 		if (K==TEXT("scene")) return G->Story->Where(); // the scene that is shown, or nothing

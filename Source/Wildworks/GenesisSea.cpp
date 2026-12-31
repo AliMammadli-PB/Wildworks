@@ -362,11 +362,11 @@ void UGenesisSession::LampTick(float Dt)
 	if (Afloat(At,Level,Deep)) At.Z=Level;
 	// She lies as the water lies under her, along her own length and across it: by the way she had come her ends stood a quarter of a metre off it once she had turned.
 	const float Heads=(-BerthFrom).Rotation().Yaw-103*FMath::SmoothStep(.8f,1.f,Coming);
-	const FVector Fore=FRotator(0,Heads,0).Vector(),Beam(-Fore.Y,Fore.X,0);
-	auto Water=[&](const FVector& Off) {return Afloat(At+Off,Level,Deep)?Level:At.Z;};
-	const double Ahead1=Water(Fore*150),Behind=Water(-Fore*150),Left=Water(-Beam*55),Right=Water(Beam*55);
-	const double Dry=(Ahead1+Behind+Left+Right+2*At.Z)/6+3; // the bottom of the hull is fifteen under its middle, so it draws twelve; under her boards lies a dry floor (Tools/boat_pan.py), or the sea would stand between them
-	Friends->SetActorLocationAndRotation(FVector(At.X,At.Y,Dry),FRotator(FMath::RadiansToDegrees(FMath::Atan2(Ahead1-Behind,300.)),Heads,FMath::RadiansToDegrees(FMath::Atan2(Left-Right,110.))+.6f*FMath::Sin(S->Time*.9f)));
+	const FVector Fore=FRotator(0,Heads,0).Vector(),Abeam(-Fore.Y,Fore.X,0);
+	auto HighAt=[&](const FVector& Off) {return Afloat(At+Off,Level,Deep)?Level:At.Z;};
+	const double Ahead1=HighAt(Fore*150),Behind=HighAt(-Fore*150),OnPort=HighAt(-Abeam*55),OnStar=HighAt(Abeam*55);
+	const double Dry=(Ahead1+Behind+OnPort+OnStar+2*At.Z)/6+3; // the bottom of the hull is fifteen under its middle, so it draws twelve; under her boards lies a dry floor (Tools/boat_pan.py), or the sea would stand between them
+	Friends->SetActorLocationAndRotation(FVector(At.X,At.Y,Dry),FRotator(FMath::RadiansToDegrees(FMath::Atan2(Ahead1-Behind,300.)),Heads,FMath::RadiansToDegrees(FMath::Atan2(OnPort-OnStar,110.))+.6f*FMath::Sin(S->Time*.9f)));
 	if (auto* Bow=Friends->FindComponentByClass<UPointLightComponent>()) Bow->SetIntensity(FMath::Lerp(14.f,5.f,FMath::SmoothStep(.75f,.95f,Coming))); // it leads from afar; near it only shows their faces
 	// Under way for eight seconds, again and again; as the boat turns its bow to who waits (who then stands 25 degrees to the right of it) they look there, and it is ten (Art/blender/afloat.py).
 	const float Then1=FriendsAt;

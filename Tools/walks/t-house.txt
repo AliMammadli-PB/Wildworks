@@ -15,6 +15,7 @@ give Leaf 30
 give Fiber 20
 face 0 -10
 tap B
+at 12 1060
 tap Down
 tap One
 wait 2

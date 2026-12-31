@@ -12,6 +12,7 @@ give Leaf 30
 give Fiber 20
 face 0 -10
 tap B
+at 12 1060
 tap Down
 tap One
 wait 2
@@ -23,6 +24,7 @@ tap Escape
 # 364: a second plan behind him; with it the picture says what both still need
 face 180 -10
 tap B
+at 12 1060
 tap Down
 tap Two
 wait 2

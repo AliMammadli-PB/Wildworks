@@ -29,6 +29,7 @@ tap Escape
 wait 1
 mark sites unit:Bench
 tap B
+at 12 1060
 tap Down 3
 tap Five
 face 0 -30

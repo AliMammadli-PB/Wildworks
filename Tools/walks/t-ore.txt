@@ -4,40 +4,46 @@ world
 wait 3
 give Pick 1
 stand 86 80
-near CopperOre 1
+near CopperOre .5
 tap Three
 wait 1
 expect held = Pick
 say
 shot ore-1
+# He stands close: worn down, a stone lies lower, and from a metre off the line under the dot says "Yaxınlaş" and no blow is thrown.
 # 367, 372: five rows of blows, each from where he stands then; each row brings ore
 mark has:CopperOre
+read
 hold LMB 6
 wait 1.5
 expect +has:CopperOre >= 1
-near CopperOre 1
+near CopperOre .5
 mark has:CopperOre
-hold LMB 6
-wait 1.5
-expect +has:CopperOre >= 1
-turn 90 0
-hold W 0.6
-near CopperOre 1
-mark has:CopperOre
+read
 hold LMB 6
 wait 1.5
 expect +has:CopperOre >= 1
 turn 90 0
 hold W 0.6
-near CopperOre 1
+near CopperOre .5
 mark has:CopperOre
+read
 hold LMB 6
 wait 1.5
 expect +has:CopperOre >= 1
 turn 90 0
 hold W 0.6
-near CopperOre 1
+near CopperOre .5
 mark has:CopperOre
+read
+hold LMB 6
+wait 1.5
+expect +has:CopperOre >= 1
+turn 90 0
+hold W 0.6
+near CopperOre .5
+mark has:CopperOre
+read
 hold LMB 6
 wait 1.5
 expect +has:CopperOre >= 1
@@ -45,13 +51,15 @@ say
 shot ore-2
 # 372: the same for the clay
 stand 62 129
-near Clay 1
+near Clay .4
 mark has:Clay
+read
 hold LMB 6
 wait 1.5
 expect +has:Clay >= 1
-near Clay 1.6
+near Clay .7
 mark has:Clay
+read
 hold LMB 6
 wait 1.5
 expect +has:Clay >= 1
@@ -66,7 +74,7 @@ tap Tab
 wait 1
 # far more slots than there are: nothing goes in any more, and it is said
 give Stone 4000
-near Clay 1
+near Clay .4
 mark has:Clay
 hold LMB 5
 await 3 toast has Çantada yer yoxdur

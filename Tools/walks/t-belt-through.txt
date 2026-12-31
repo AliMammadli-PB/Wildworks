@@ -9,6 +9,7 @@ put Tank 15
 put Press 25
 wait 2
 tap B
+at 12 1060
 tap Up 2
 tap One
 wait 1

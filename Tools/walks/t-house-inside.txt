@@ -13,6 +13,7 @@ give Leaf 30
 give Fiber 20
 face 0 -10
 tap B
+at 12 1060
 tap Down
 tap One
 wait 2
@@ -30,6 +31,7 @@ give Plank 4
 give Leaf 8
 in PlayerHouse -1.8 4.2 3.95 180
 tap B
+at 12 1060
 tap Up
 tap Eight
 turn 0 -45

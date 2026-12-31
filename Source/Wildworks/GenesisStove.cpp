@@ -242,7 +242,8 @@ void FGXStove::Tell(const FGXUnit& U) const
 	{
 		Home.SelfLacks(D && !UGenesisSave::Fires(*D, "Wood") ? D->Cost[1].Item : FName("Burn"));
 		const FWWStack* Most = nullptr; // a fire he comes to with his arms full of stones
-		if (!bKiln) for (const auto& T : C->Inventory->GetStacks()) if (T.Count > 0 && !S->Accepts(U, T.Item) && !WWFuel::Burns(T.Item) && T.Item != "Axe" && T.Item != "Pick" && T.Item != "Lantern" && (!Most || T.Count > Most->Count)) Most = &T;
+		const bool bWaits = WWStacks::Count(U.Input, "Meat") + WWStacks::Count(U.Input, "Fish") > 0; // meat lies on it already: he wants the fire, and is not asking what else would burn
+		if (!bKiln && !bWaits) for (const auto& T : C->Inventory->GetStacks()) if (T.Count > 0 && !S->Accepts(U, T.Item) && !WWFuel::Burns(T.Item) && T.Item != "Axe" && T.Item != "Pick" && T.Item != "Lantern" && (!Most || T.Count > Most->Count)) Most = &T;
 		Home.Feedback(Most ? Refuses(Most->Item) : D && !UGenesisSave::Fires(*D, "Wood") ? Home.Name(D->Cost[0].Item) + GX(" üçün yanacaq: ", " needs this fuel: ", " için yakıt: ") + Home.Name(D->Cost[1].Item)
 			: GX("Yanacaq lazımdır: odun, budaq, yarpaq, lif və ya kömür", "It needs fuel: wood, branches, leaves, fibre or coal", "Yakıt gerekli: odun, dal, yaprak, lif ya da kömür"));
 	}

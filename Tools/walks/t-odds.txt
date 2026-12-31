@@ -1,0 +1,56 @@
+# 294, 322 and 391: no fire is built in the wet hollow by the stream; the bits of ore on a rock do not hang in the air when it is gone; no white ball lies under a burning well at night.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=3 -gxhandfile=<this file>
+world
+wait 3
+sky 2
+near Stream 2
+wait 1
+say
+tap B
+at 12 1060
+tap One
+wait 1.5
+turn 0 -25
+wait 1
+say
+shot odds-1-wet
+# 294
+expect valid = 0
+tap LMB
+wait .4
+say
+tap Escape
+wait 1
+sky 0
+hour 11
+give Pick 1
+give Stone 5
+near CopperOre .5
+tap Three
+wait 1
+say
+shot odds-2-rock
+hold LMB 45
+wait 2
+say
+shot odds-3-rock-gone
+turn 0 20
+wait 1
+shot odds-4-above-it
+# 391
+stand 700 210 0
+hour 22.2
+story fire1
+put OilRig 14 big
+wait 6
+say
+turn 0 -20
+wait 2
+shot odds-5-well-down
+turn 0 20
+wait 1
+shot odds-6-well
+turn 90 -30
+wait 1
+shot odds-7-well-beside
+quit

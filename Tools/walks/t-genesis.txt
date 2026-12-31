@@ -1,0 +1,62 @@
+# 128, 130 and 189: the great machine at the computer house: its last picture has nobody's line about the air over it, the green beam stands on the mast, and the next step of the story is the big goal, not the orders.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=8 -gxhandfile=<this file>
+world
+wait 3
+story two
+hour 12
+sky 0
+wait 1
+near Station 3
+turn 90 0
+put Pole 8
+wait 1
+put FuelGen 20
+load FuelGen Fuel 20
+wait 1
+link Wire FuelGen Pole
+turn 45 0
+put FuelGen 15
+load FuelGen Fuel 20
+wait 1
+link Wire FuelGen Pole
+give NeuralChip 25
+give Model 10
+give Computer 10
+give Filter 10
+near Station 1.8
+wait 2
+read
+say
+shot genesis-1-before
+tap E
+wait 2
+say
+# all of the parts are in it: the second time it starts
+tap E
+wait 1
+say
+read
+watch toast lacks Hava təmizlənib
+shot genesis-2-last-picture
+wait 9
+shot genesis-3-last-picture
+wait 10
+watch
+# 189: what it asks for now is the story's, in the big letters
+wait 14
+read
+expect screen has 4 kWh
+shot genesis-4-goal
+# 130: the beam and the mast, from the ground and from farther away
+near Station 14
+turn 0 35
+wait 1
+shot genesis-5-beam
+near Station 45
+turn 0 12
+wait 2
+shot genesis-6-beam-far
+hour 22
+wait 3
+shot genesis-7-beam-night
+quit

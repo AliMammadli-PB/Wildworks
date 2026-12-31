@@ -11,7 +11,7 @@ wait 1
 tap E
 wait .5
 # 157
-expect toast has odun lazımdır
+expect toast has Yanacaq lazımdır: odun
 give Wood 3
 wait 1
 tap E

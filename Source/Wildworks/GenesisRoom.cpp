@@ -412,6 +412,7 @@ bool FGXRoom::Open(const FString& Stage)
 		M->SetupAttachment(Root);
 		M->SetRelativeLocationAndRotation(Ue(P.X,P.Y,P.Z),FRotator(0,-P.Yaw,0));
 		if (P.Piece==TEXT("GX_RoomPanes")) M->SetLightingChannels(false,false,true); // no lamp's own light on the window: it stood in the pane as a white disc in the night sky. The lamp itself is still mirrored there, behind its shade
+		if (P.Piece==TEXT("GX_s19_Clear")) M->SetTranslucentSortPriority(50); // the frosted pane comes after all that is thin behind it: her lashes' shade lay sharp upon the blur
 		M->RegisterComponent();
 		// What shines by itself goes out with the current too: the bulbs, the bars of the clock, the lamp of the radio.
 		for (int32 I=0;I<M->GetNumMaterials();I++)

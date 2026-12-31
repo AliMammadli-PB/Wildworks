@@ -1,38 +1,517 @@
-{"ev": -5.85,
-"white": 4150,
-"lens": 76.09,
-"clock": 0,
-"night": false,
-"worn": [["EliShade", "EliHere", ["Clean", "Clean_Loop", "Genesis", "Genesis_Loop", "Palm", "Palm_Loop", "Tape", "Tape_Loop", "Wait_Loop", "Walk", "Walk_Loop"]]],
-"puts": [
-  ["GX_s19_Sheet0", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Sheet1", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Sheet2", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Sheet3", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Sheet4", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Sheet5", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Sheet6", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Sheet7", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Sheet8", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Sheet9", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Sheet10", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Clear", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Rest", 0.0, 0.0, 0.0, 0],
-  ["GX_s19_Far", 0.0, 0.0, 0.0, 0]],
-"lights": [
-  {"name": "Genesis", "pos": [29.45, 2.2, 2.0], "to": [0.0, -1.0, -0.0], "watt": 30.8, "kelvin": 0, "size": 0.55, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [0.2, 1.0, 0.35]},
-  {"name": "Lamp_Panel", "pos": [29.2, 0.95, 1.905], "to": null, "watt": 95.0, "kelvin": 0, "size": 0.035, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.385, 0.096]},
-  {"name": "ObsFront", "pos": [-0.22, 2.9, 2.2], "to": [0.241, 0.097, -0.966], "watt": 4.0, "kelvin": 0, "size": 0.12, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.666, 0.452]},
-  {"name": "Observation", "pos": [-0.32, 4.1, 2.6], "to": [0.13, -0.391, -0.911], "watt": 34.0, "kelvin": 0, "size": 0.5, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.806, 0.663]},
-  {"name": "PalmSide", "pos": [-0.74, 2.05, 1.6], "to": [0.682, 0.731, -0.024], "watt": 4.5, "kelvin": 0, "size": 0.25, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.548, 0.289], "whom": "Nigar"},
-  {"name": "Screen", "pos": [29.88, 1.46, 1.1025], "to": [0.079, -0.967, -0.242], "watt": 2.64, "kelvin": 0, "size": 0.36, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [0.35, 1.0, 0.55], "whom": "Eli"},
-  {"name": "Screen_El", "pos": [29.88, 1.46, 1.1025], "to": [0.079, -0.967, -0.242], "watt": 0.45, "kelvin": 0, "size": 0.36, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [0.35, 1.0, 0.55], "whom": "Eli"},
-  {"name": "Wall", "pos": [1.55, 1.35, 2.2], "to": null, "watt": 105.4, "kelvin": 0, "size": 0.05, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.366, 0.078]},
-  {"name": "Wall2", "pos": [31.9, 1.2, 2.2], "to": null, "watt": 26.0, "kelvin": 0, "size": 0.06, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.385, 0.096]},
-  {"name": "Warm", "pos": [-0.17, 2.675, 1.56], "to": null, "watt": 2.2, "kelvin": 0, "size": 0.05, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [1.0, 0.23, 0.0]},
-  {"name": "Zolaq_0", "pos": [28.98, 2.22, 1.45], "to": [-0.982, -0.191, 0.0], "watt": 5.0, "kelvin": 0, "size": 0.06, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [0.2, 1.0, 0.4]},
-  {"name": "Zolaq_2", "pos": [29.92, 2.22, 1.45], "to": [0.982, -0.191, 0.0], "watt": 5.0, "kelvin": 0, "size": 0.06, "shines": true, "stays": false, "reach": 9, "changes": true, "colour": [0.2, 1.0, 0.4]},
-  {"name": "k\u00f6m\u0259k_genesis", "pos": [30.55, 0.55, 2.45], "to": [-0.514, 0.818, -0.257], "watt": 14.0, "kelvin": 0, "size": 0.5, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.513, 0.243]},
-  {"name": "k\u00f6m\u0259k_uzaq_masa", "pos": [-0.1, -0.2, 2.55], "to": [-0.037, -0.786, -0.617], "watt": 9.0, "kelvin": 0, "size": 0.6, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.422, 0.135]},
-  {"name": "k\u00f6m\u0259k_\u0259l", "pos": [-0.75, 1.55, 2.15], "to": [0.39, 0.741, -0.546], "watt": 4.0, "kelvin": 0, "size": 0.5, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.441, 0.156], "whom": "Eli"},
-  {"name": "k\u00f6m\u0259k_\u0259l_masa", "pos": [29.75, 0.75, 2.0], "to": [0.382, 0.385, -0.84], "watt": 2.0, "kelvin": 0, "size": 0.35, "shines": true, "stays": false, "reach": 9, "changes": false, "colour": [1.0, 0.459, 0.177], "whom": "Eli"}]}
+{
+ "ev": -5.85,
+ "white": 4150,
+ "lens": 76.09,
+ "clock": 0,
+ "night": false,
+ "worn": [
+  [
+   "EliShade",
+   "EliHere",
+   [
+    "Clean",
+    "Clean_Loop",
+    "Genesis",
+    "Genesis_Loop",
+    "Palm",
+    "Palm_Loop",
+    "Tape",
+    "Tape_Loop",
+    "Wait_Loop",
+    "Walk",
+    "Walk_Loop"
+   ]
+  ]
+ ],
+ "puts": [
+  [
+   "GX_s19_Sheet0",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Sheet1",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Sheet2",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Sheet3",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Sheet4",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Sheet5",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Sheet6",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Sheet7",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Sheet8",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Sheet9",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Sheet10",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Clear",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Rest",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ],
+  [
+   "GX_s19_Far",
+   0.0,
+   0.0,
+   0.0,
+   0
+  ]
+ ],
+ "lights": [
+  {
+   "name": "Genesis",
+   "pos": [
+    29.45,
+    2.2,
+    2.0
+   ],
+   "to": [
+    0.0,
+    -1.0,
+    -0.0
+   ],
+   "watt": 30.8,
+   "kelvin": 0,
+   "size": 0.55,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": true,
+   "colour": [
+    0.2,
+    1.0,
+    0.35
+   ]
+  },
+  {
+   "name": "Lamp_Panel",
+   "pos": [
+    29.2,
+    0.95,
+    1.905
+   ],
+   "to": null,
+   "watt": 95.0,
+   "kelvin": 0,
+   "size": 0.035,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": false,
+   "colour": [
+    1.0,
+    0.385,
+    0.096
+   ]
+  },
+  {
+   "name": "ObsFront",
+   "pos": [
+    0.02,
+    2.8,
+    2.02
+   ],
+   "to": [
+    0.03,
+    0.62,
+    -0.78
+   ],
+   "watt": 4.6,
+   "kelvin": 0,
+   "size": 0.22,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": true,
+   "colour": [
+    1.0,
+    0.666,
+    0.452
+   ]
+  },
+  {
+   "name": "Observation",
+   "pos": [
+    -0.3,
+    3.42,
+    2.5
+   ],
+   "to": [
+    0.08,
+    0.86,
+    -0.5
+   ],
+   "watt": 26.0,
+   "kelvin": 0,
+   "size": 0.5,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": true,
+   "colour": [
+    1.0,
+    0.806,
+    0.663
+   ]
+  },
+  {
+   "name": "PalmSide",
+   "pos": [
+    -0.74,
+    2.05,
+    1.6
+   ],
+   "to": [
+    0.682,
+    0.731,
+    -0.024
+   ],
+   "watt": 4.5,
+   "kelvin": 0,
+   "size": 0.25,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": true,
+   "colour": [
+    1.0,
+    0.548,
+    0.289
+   ],
+   "whom": "Nigar"
+  },
+  {
+   "name": "Screen",
+   "pos": [
+    29.88,
+    1.46,
+    1.1025
+   ],
+   "to": [
+    0.079,
+    -0.967,
+    -0.242
+   ],
+   "watt": 2.64,
+   "kelvin": 0,
+   "size": 0.36,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": true,
+   "colour": [
+    0.35,
+    1.0,
+    0.55
+   ],
+   "whom": "Eli"
+  },
+  {
+   "name": "Screen_El",
+   "pos": [
+    29.88,
+    1.46,
+    1.1025
+   ],
+   "to": [
+    0.079,
+    -0.967,
+    -0.242
+   ],
+   "watt": 0.45,
+   "kelvin": 0,
+   "size": 0.36,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": false,
+   "colour": [
+    0.35,
+    1.0,
+    0.55
+   ],
+   "whom": "Eli"
+  },
+  {
+   "name": "Wall",
+   "pos": [
+    1.55,
+    1.35,
+    2.2
+   ],
+   "to": null,
+   "watt": 105.4,
+   "kelvin": 0,
+   "size": 0.05,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": false,
+   "colour": [
+    1.0,
+    0.366,
+    0.078
+   ]
+  },
+  {
+   "name": "Wall2",
+   "pos": [
+    31.9,
+    1.2,
+    2.2
+   ],
+   "to": null,
+   "watt": 26.0,
+   "kelvin": 0,
+   "size": 0.06,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": false,
+   "colour": [
+    1.0,
+    0.385,
+    0.096
+   ]
+  },
+  {
+   "name": "Warm",
+   "pos": [
+    -0.17,
+    2.675,
+    1.56
+   ],
+   "to": null,
+   "watt": 2.2,
+   "kelvin": 0,
+   "size": 0.05,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": true,
+   "colour": [
+    1.0,
+    0.23,
+    0.0
+   ]
+  },
+  {
+   "name": "Zolaq_0",
+   "pos": [
+    28.98,
+    2.22,
+    1.45
+   ],
+   "to": [
+    -0.982,
+    -0.191,
+    0.0
+   ],
+   "watt": 5.0,
+   "kelvin": 0,
+   "size": 0.06,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": true,
+   "colour": [
+    0.2,
+    1.0,
+    0.4
+   ]
+  },
+  {
+   "name": "Zolaq_2",
+   "pos": [
+    29.92,
+    2.22,
+    1.45
+   ],
+   "to": [
+    0.982,
+    -0.191,
+    0.0
+   ],
+   "watt": 5.0,
+   "kelvin": 0,
+   "size": 0.06,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": true,
+   "colour": [
+    0.2,
+    1.0,
+    0.4
+   ]
+  },
+  {
+   "name": "kömək_genesis",
+   "pos": [
+    30.55,
+    0.55,
+    2.45
+   ],
+   "to": [
+    -0.514,
+    0.818,
+    -0.257
+   ],
+   "watt": 14.0,
+   "kelvin": 0,
+   "size": 0.5,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": false,
+   "colour": [
+    1.0,
+    0.513,
+    0.243
+   ]
+  },
+  {
+   "name": "kömək_uzaq_masa",
+   "pos": [
+    -0.1,
+    -0.2,
+    2.55
+   ],
+   "to": [
+    -0.037,
+    -0.786,
+    -0.617
+   ],
+   "watt": 9.0,
+   "kelvin": 0,
+   "size": 0.6,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": false,
+   "colour": [
+    1.0,
+    0.422,
+    0.135
+   ]
+  },
+  {
+   "name": "kömək_əl",
+   "pos": [
+    -0.75,
+    1.55,
+    2.15
+   ],
+   "to": [
+    0.39,
+    0.741,
+    -0.546
+   ],
+   "watt": 4.0,
+   "kelvin": 0,
+   "size": 0.5,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": false,
+   "colour": [
+    1.0,
+    0.441,
+    0.156
+   ],
+   "whom": "Eli"
+  },
+  {
+   "name": "kömək_əl_masa",
+   "pos": [
+    29.75,
+    0.75,
+    2.0
+   ],
+   "to": [
+    0.382,
+    0.385,
+    -0.84
+   ],
+   "watt": 2.0,
+   "kelvin": 0,
+   "size": 0.35,
+   "shines": true,
+   "stays": false,
+   "reach": 9,
+   "changes": false,
+   "colour": [
+    1.0,
+    0.459,
+    0.177
+   ],
+   "whom": "Eli"
+  }
+ ]
+}

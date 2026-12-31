@@ -1,0 +1,66 @@
+# 356, 364 and 361: a plan of a house is given to from inside it too, two plans say what both of them need, and the photo camera held down stays above the ground.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+stand 700 210 0
+give Wood 119
+give Plank 65
+give Stone 50
+give Branch 10
+give Rope 15
+give Leaf 30
+give Fiber 20
+face 0 -10
+tap B
+tap Down
+tap One
+wait 2
+expect valid = 1
+tap LMB
+wait 3
+expect sites = 1
+tap Escape
+# 364: a second plan behind him; with it the picture says what both still need
+face 180 -10
+tap B
+tap Down
+tap Two
+wait 2
+read
+shot plans-second
+tap LMB
+wait 2
+say
+expect sites = 2
+tap Escape
+face 0 0
+hold W 0.8
+wait 1
+read
+shot plans-both
+expect screen has +1 plan
+# 356: from inside the drawing of the house the last log still goes in
+hold W 2.2
+say
+wait 1
+read
+shot plans-inside
+give Wood 1
+wait 1
+tap LMB
+wait 4
+expect unit:PlayerHouse = 1
+expect sites = 1
+# 361: the photo camera, held down beside a slope
+stand 1417 883 0
+wait 3
+tap @Photo
+wait 1
+down LeftControl
+wait 8
+shot photo-low
+expect aloft > 0
+up LeftControl
+tap @Photo
+wait 1
+quit

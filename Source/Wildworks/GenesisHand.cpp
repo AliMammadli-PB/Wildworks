@@ -141,7 +141,7 @@ struct FGXHand
 		UE_LOG(LogTemp,Display,TEXT("GENESIS hand %s"),*Line);
 		FFileHelper::SaveStringToFile(Line+LINE_TERMINATOR,*(Folder()/TEXT("out.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append);
 	}
-	// What can be asked, by its name. Numbers: health food warmth hour day time era, x y z (metres), speed, climb (cm a second upwards), above (cm from his feet down to the ground),
+	// What can be asked, by its name. Numbers: health food warmth hour day time era, x y z (metres), speed, climb (cm a second upwards), above (cm from his feet down to the ground), aloft (cm from what sees, the photo camera too, down to it),
 	// yaw pitch (where he looks), across (metres from what near took him to: below 0 he has come through it), pruned (young trees cut) bent (how many lean away just now), ride (1: a belt carries him), voices (that speak at once),
 	// of the tree that near took him to, or he looks at: radius girth (cm, at the last cut) blows left cuts, log (cm a second: how fast the felled trunk goes; none: there is none) spin (degrees a second),
 	// weather (0 clear 1 breeze 2 rain 3 fog 4 wind), var:<console variable>, ring:<kind> (1: the ring of Alt shows it),
@@ -177,6 +177,14 @@ struct FGXHand
 		if (K==TEXT("z")) return Num(Me.Z/100);
 		if (K==TEXT("speed")) return Num(C->GetVelocity().Size2D());
 		if (K==TEXT("climb")) return Num(C->GetVelocity().Z);
+		if (K==TEXT("aloft"))
+		{
+			const auto* Sees=Cast<APlayerController>(C->GetController());
+			if (!Sees) return TEXT("?");
+			FVector Eyes;FRotator Gaze;
+			Sees->GetPlayerViewPoint(Eyes,Gaze);
+			return Num(Eyes.Z-G->Land(Eyes).Z);
+		}
 		if (K==TEXT("above")) return Num(Me.Z-C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-G->Land(Me).Z);
 		if (K==TEXT("has")) return Num(C->Inventory->CountOf(Named));
 		if (K==TEXT("made")) return Num(WWStacks::Count(G->S->Made,Named));

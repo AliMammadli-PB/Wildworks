@@ -28,6 +28,7 @@
 #include "Misc/Paths.h"
 #include "Sound/SoundBase.h"
 #include "WWCharacter.h"
+#include "WWDiary.h"
 #include "WWHUD.h"
 #include "WWIsland.h"
 #include "WWSettings.h"
@@ -121,7 +122,7 @@ void UGenesisSession::EndFilm()
 // Drawn, not ticked: the game stands still while it plays, so that no hour and no hunger passes.
 void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 {
-	if (!Story->Plays()&&FilmName=="Opening"&&Signal->Tells()) Story->Play(TEXT("giris"));
+	if (!Story->Plays()&&FilmName=="Opening"&&Signal->Tells()) {const FWWStep Step1(TEXT("a scene: it begins"));Story->Play(TEXT("giris"));}
 	if (Story->Plays()) {Story->Draw(H,W,K);return;}
 	const double Now=FPlatformTime::Seconds();
 	auto* PC=Cast<APlayerController>(C->GetController());

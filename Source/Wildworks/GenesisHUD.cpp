@@ -496,7 +496,7 @@ void UGenesisSession::Draw(AWWHUD& H,float W,float K)
 {
 	const FWWStep Step1(TEXT("the words on the screen"));
 	using namespace GXC;
-	if(bReady)Listen();
+	if(bReady){const FWWStep Step2(TEXT("what is said is listened to"));Listen();}
 	const FGXHudPen Pen{H,K};
 	if(!bReady){Pen.Print(TEXT("GENESIS   /   Data unavailable"),60,70,Red);return;}
 	if(C->Dive>0&&!C->Murk)Pen.Box(0,0,W,1080,FLinearColor(.006f,.05f,.055f,FMath::Min(.55f,C->Dive/14))); // the eye is under the water, and the picture of it is not there (Tools/under_fx.py)

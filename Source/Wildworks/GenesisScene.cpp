@@ -434,12 +434,12 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 		if (Player) {if (bHeld) Player->Pause(); else Player->Play();}
 		if (!bHeld) bWasDown=true; // the click that shut the menu gives no answer in the scene
 	}
-	if (Drawn>0&&!bRaised) {bRaised=true;UWWUserSettings::Get()->Rise();} // the black is on the screen: a finer picture may be made ready behind it
+	if (Drawn>0&&!bRaised) {const FWWStep Step1(TEXT("a scene: a finer picture is made ready"));bRaised=true;UWWUserSettings::Get()->Rise();} // the black is on the screen: a finer picture may be made ready behind it
 	Drawn=Clock;
 	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(!Live())&&!Live();
-	Room.Tick(Dt,PC,!bHeld);
-	if (Room.IsOpen()&&!Ahead.IsEmpty()) Room.Fetch(Ahead,Voices); // the next room comes from the disk while this one is looked at
-	if (NextOf!=At) Soon();
+	{const FWWStep Step1(TEXT("a scene: its room moves"));Room.Tick(Dt,PC,!bHeld);}
+	if (Room.IsOpen()&&!Ahead.IsEmpty()) {const FWWStep Step1(TEXT("a scene: the next room is fetched"));Room.Fetch(Ahead,Voices);} // the next room comes from the disk while this one is looked at
+	if (NextOf!=At) {const FWWStep Step1(TEXT("a scene: the next beats are fetched"));Soon();}
 	Since+=Dt;ShotFor+=Dt;NowFor+=Dt;WasFor+=Dt;
 	if (bDims&&Since>=WWScene::Dims) Leave();
 	if (bSettles&&Since>(Stays>0?1.f:.12f)&&(Since>=1.5f||Room.Settled())) // nobody moves or speaks before every piece can be drawn: the glasses came a moment after the table

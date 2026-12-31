@@ -1,0 +1,11 @@
+{
+  "s13": {"Table_Loop": {"holds": [[2.13, 1.1], [3.6, 0.5], [5.33, 1.1]], "frames": 211, "how": ["breathes", "slower", "slower"]}},
+  "s6": {"Turns": {"holds": [[11.0, 0.7], [14.0, 0.9], [14.73, 0.7]], "frames": 754, "how": ["slower", "slower", "slower"]}, "Voice": {"holds": [[5.7, 0.5], [17.0, 0.5], [20.8, 0.5], [22.4, 0.4]], "frames": 715, "how": ["slower", "slower", "slower", "slower"]}},
+  "s5": {"Hot_Loop": {"holds": [[2.5, 0.6]], "frames": 151, "how": ["breathes"]}},
+  "s23": {"Third": {"holds": [[4.5, 0.5]], "frames": 163, "how": ["slower"]}, "Over_Loop": {"holds": [[1.7, 0.6], [2.5, 0.5]], "frames": 151, "how": ["breathes", "breathes"]}, "Push": {"holds": [[10.65, 0.5]], "frames": 492, "how": ["slower"]}, "Held_Loop": {"holds": [[4.8, 0.4]], "frames": 181, "how": ["breathes"]}},
+  "s13b": {"Silent": {"holds": [[6.7, 0.4]], "frames": 414, "how": ["slower"]}},
+  "s2": {"Answer": {"holds": [[11.1, 0.5]], "frames": 429, "how": ["slower"]}, "Comes": {"holds": [[7.8, 0.3]], "frames": 293, "how": ["slower"]}},
+  "s25": {"Tea": {"holds": [[13.8, 0.4]], "frames": 466, "how": ["breathes"]}},
+  "s4": {"Table": {"holds": [[26.4, 0.5]], "frames": 839, "how": ["breathes"]}},
+  "otaq": {"Give": {"holds": [[14.0, 0.4]], "frames": 647, "how": ["slower"]}}
+}

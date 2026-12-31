@@ -4,7 +4,7 @@
   "clock" (minutes; "clocks" {act: minutes} in scene.json: from that act on, and it stands still), "night" (the storm outside Coast 4), "worn": [[body, whose, [acts]]]}, and its acts.json
 Metres and degrees as in Blender.
   python3 Tools/room_set.py"""
-import json, math, struct
+import json, math, struct, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 AT, OUT = ROOT / 'Art/genesis/room', ROOT / 'Content/Genesis/Stages'
@@ -34,7 +34,9 @@ def beside(l):   # what shines out of the radio goes with it
 film['lights'] = [beside(l) for l in film['lights']]
 lamps = [(*l['pos'], l['watt'] if l['name'] != 'RadioLamp' else .035, COLD.get(l['name'], l['kelvin'] or 0), l['size'], *(l['to'] or (0, 0, 0)), l['name'] in ('RadioLamp', 'Fire', 'Bounce.003'), l['shines']) for l in film['lights']]   # what burns without the generator: the radio's battery, the fire, the lamp outside
 cues = [(act, t, s, l, b) for act, a in film['acts'].items() for s, t, l, b in a['sounds']] + LIVE['cues']
+sys.path.insert(0, str(Path(__file__).with_name('grips'))); from saxla import later   # where the look was made to stay longer, all after it comes later
 def tell(name, puts, lamps, cues, **more):
+    cues = [(c[0], later(name, c[0], c[1]), *c[2:]) for c in cues]
     r = lambda v: [round(x, 4) if isinstance(x, float) else x for x in v]; rows = lambda l: '[\n' + ',\n'.join('  ' + json.dumps(r(v), ensure_ascii=False) for v in l) + ']'
     body = ',\n'.join([*(f'"{k}": {json.dumps(v)}' for k, v in more.items()), *(f'"{k}": {rows(v)}' for k, v in (('puts', puts), ('lamps', lamps), ('cues', cues)))])
     OUT.mkdir(parents=True, exist_ok=True); (OUT / f'{name}.json').write_text('{' + body + '}\n', encoding='utf-8'); json.loads((OUT / f'{name}.json').read_text(encoding='utf-8')); print(name, len(puts), 'pieces,', len(lamps), 'lamps,', len(cues), 'sounds')

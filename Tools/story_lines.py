@@ -300,9 +300,14 @@ for scene, parts in AIR.items():
         out.append(f'\t{{{q(scene)},{q(voice(who, w, scene) or f"{scene}.{n}")},{q(who)},false,0,{{{",".join(map(q, w))}}}}},')
 (SRC / 'GenesisStory2316.inl').write_text('\n'.join(out) + '\n', encoding='utf-8')
 out, shots = ['// Written by Tools/story_lines.py. A scene is a row of beats: scene, kind, of (picture, sound or key), who, seconds, words. Do not edit.'], []
+sys.path.insert(0, str(Path(__file__).with_name('grips'))); from saxla import later   # where the look was made to stay longer, the words after it come later
 for scene, beats in SCENES.items():
+    stage, act_ = 'otaq', ''
     for kind, of, who, long, w in beats:
         assert len(w) == 3, (scene, kind, w)
+        if kind == 'Act' and of: *stage_, act_ = of.split('/'); stage = (stage_ or ['otaq'])[0]
+        elif kind == 'Hold' and '|' in who: act_ = who.split('|')[0]
+        elif kind == 'Act' and who == '@' and long > 0: long = later(stage, act_, long)
         w = own(w)
         if kind == 'Shot': shots.append((scene, of, long, w[0])); w = ('', '', '')
         if kind in ('Line', 'Radio'): of = voice(who, w, scene + (', radio' if kind == 'Radio' else ''))

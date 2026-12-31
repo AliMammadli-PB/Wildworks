@@ -7,9 +7,10 @@ put Chest 4
 load Chest Ingot 60
 put Container 20
 link Belt Chest Container
-face 90 0
-put Splitter 28
-put Container 6
+# what is put down turns its front, where a belt leaves it, to him: the far one feeds the near one, or the belt would turn back through the box
+face 270 0
+put Splitter 4
+put Container 18
 link Belt2 Container Splitter
 face 180 0
 put Smelter 5

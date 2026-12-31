@@ -9,7 +9,8 @@ face 60 0
 put BatteryH 7
 face 120 0
 put Smelter 8
-load Smelter CopperOre 40
+# what nobody has chosen for it is iron, and copper ore alone gives it nothing to do
+load Smelter IronOre 40
 wait 1
 expect charge:BatteryH = 0
 link Wire Burner BatteryH

@@ -7,7 +7,7 @@ put Burner 8
 load Burner Wood 10
 face 90 0
 put Smelter 10
-load Smelter CopperOre 20
+load Smelter IronOre 20
 wait 2
 tap B
 # the shelf of the poles and lines

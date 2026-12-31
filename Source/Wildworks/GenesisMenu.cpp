@@ -21,7 +21,7 @@
 
 #define GX(A,E,T) Tr(TEXT(A),TEXT(E),TEXT(T))
 
-static TFuture<void> GXPictured; // the picture that is being made small
+static TFuture<void>& GXPictured=*new TFuture<void>; // the picture that is being made small. Never taken apart: at the program's very end the engine's events are gone already, and it crashed there (777003)
 
 UFont* GXTitleFont()
 {

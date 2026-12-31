@@ -265,7 +265,7 @@ AWWResourceNode* UGenesisSession::SoftBank(FName Item, const FTransform& At)
 	return N;
 }
 // The files are written aside, one save after the other: a big world takes long enough to be felt.
-static TFuture<bool> GXWriting;
+static TFuture<bool>& GXWriting=*new TFuture<bool>; // never taken apart, as GXPictured
 static bool GXWritten() // waits for the one under way; did it go well?
 {
 	if (!GXWriting.IsValid()) return true;

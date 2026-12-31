@@ -330,7 +330,13 @@ void UGenesisSession::IntroTick(float Dt,float Breath)
 	{
 		Intro=FMath::Max(0.f,Intro-Dt);
 		const float Up=FMath::SmoothStep(1.3f,8.1f,10-Intro);
-		if(bLying)Lie(FMath::SmoothStep(.35f,2.5f,2.6f-Intro));
+		if(bLying)
+		{
+			const float Was=StandUp-Intro-Dt,Now=StandUp-Intro;
+			Lie(Now);
+			if(Was<4.95f&&Now>=4.95f&&Signal->Fallen())C->Sound(C->PickSounds,.7f); // the eyes have left it by then: his hand has it
+			if(Now>5.3f)Signal->LieBy(false);else if(Signal->Fallen())Signal->LieBy(true,.22f); // its lamp goes on beating
+		}
 		else {
 		C->Camera->SetRelativeLocation({12*FMath::Sin(Up*PI),0,-58+122*Up+Breath});
 		C->Camera->SetRelativeRotation(FRotator(-25*(1-Up)-24*FMath::Sin(Up*PI),-20*(1-Up),-62*(1-Up)));
@@ -797,7 +803,7 @@ void UGenesisSession::Anim(float Dt)
 		const int Sign=Side?-1:1;
 		const bool Grab=Pending=="Grab"&&bool(Side)==(Carry||GrabLeft); // a hand with a tool in it keeps it: the other one picks up. Empty ones take turns
 		const bool OnShaft=Carry&&(!Side||Two), Holding=OnShaft&&!Grab;
-		const bool Visible=!C->bMenu&&Alive()&&!ShowSuit&&(Open<.99f||C->bPack); // the free hand stays in view beside a hammer
+		const bool Visible=!C->bMenu&&Alive()&&!ShowSuit&&!bLying&&(Open<.99f||C->bPack); // the free hand stays in view beside a hammer
 		// Only the gloves are drawn, to the end of their cuffs at the wrist: no forearm, no upper arm.
 		ShowPart(Side,Visible);ShowPart(RightSleeve+Side,false);
 		if (!Visible)continue;

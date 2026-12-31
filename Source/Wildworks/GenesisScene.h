@@ -19,7 +19,7 @@ public:
 	bool Play(const TCHAR* Name); // false: there is none of that name
 	bool Fetch(const TCHAR* Name); // before it is played, asked every frame: its first room and what is said there comes from the disk; true: it is here
 	bool Plays() const {return !Name1.IsEmpty();}
-	bool Live() const {return Plays()&&Room.IsOpen();} // it is played in its room: the world runs, and the game in it waits
+	bool Live() const {return Plays()&&(Room.IsOpen()||bHere);} // it is played in its room, or on the island itself: the world runs, and the game in it waits
 	void Draw(AWWHUD& H,float W,float K); // drawn, not ticked: the game stands still behind it
 	void Skip();
 	bool bAuto=false; // dev: every key is pressed for the player after a moment
@@ -45,6 +45,18 @@ private:
 	FGXRoom Room;
 	bool Enter(const FString& Of); // onto the stage of an act
 	void Leave(); // out of the room, and the pictures go on
+	// He wakes on the island, where the game goes on from: no film and no room.
+	void Awake(const TCHAR* How); // "Back": he lies on his back and his eyes open; "Side": his head turns to the radio beside it; "Dies": the radio's lamp grows weak
+	void HereTick(float Dt,class APlayerController* PC,bool bLook);
+	void HereEnds();
+	void Lids(struct FGXPaint& P,float W) const; // over the picture, as far as they are shut
+	bool bHere=false,bWeak=false;
+	float HereFor=0,TurnFor=0,TurnLong=0,Calm=0; // seconds since he began to wake, and into the turn of his head; how long the mouse has been still
+	FVector EyeFrom=FVector::ZeroVector,EyeTo=FVector::ZeroVector,EyeIs=FVector::ZeroVector;
+	FQuat WayFrom=FQuat::Identity,WayTo=FQuat::Identity,WayIs=FQuat::Identity;
+	FVector2D Glance=FVector2D::ZeroVector; // where the player looks beside that
+	TWeakObjectPtr<class ACameraActor> Eye;
+	TWeakObjectPtr<class UAudioComponent> Lungs;
 	FString Name1;
 	int32 At=-1;             // the beat
 	float Since=0,Long=0;    // seconds into it, and how long it lasts; Long<0: until a key says so

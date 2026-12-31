@@ -8,12 +8,17 @@
 #include "WWSound.h"
 #include "CanvasItem.h"
 #include "Components/AudioComponent.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerInput.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "MediaPlayer.h"
@@ -186,8 +191,121 @@ bool FGXScene::Enter(const FString& Of)
 	Seek(At+1);
 	return true;
 }
+// ---- he wakes
+void FGXScene::Awake(const TCHAR* How)
+{
+	using namespace WWScene;
+	auto* PC=Cast<APlayerController>(C->GetController());
+	if (Is(How,TEXT("Dies"))) {bWeak=true;return;}
+	if (!bHere)
+	{
+		auto* E=PC?C->GetWorld()->SpawnActor<ACameraActor>(C->Camera->GetComponentLocation(),C->Camera->GetComponentRotation()):nullptr;
+		if (!E) return;
+		Close();
+		Eye=E;bHere=true;bWeak=false;HereFor=Calm=0;Glance=FVector2D::ZeroVector;
+		auto* Lens=E->GetCameraComponent();
+		Lens->SetConstraintAspectRatio(false);
+		Lens->SetFieldOfView(C->Camera->FieldOfView);
+		Lens->PostProcessSettings=C->Camera->PostProcessSettings;Lens->PostProcessBlendWeight=C->Camera->PostProcessBlendWeight; // the game's own picture, or it would change when he stands up
+		UGameplayStatics::SetGamePaused(C,false); // the wind goes through the wood, and the light over his face
+		C->SetActorHiddenInGame(true);
+		PC->SetViewTarget(E);
+		Home.Signal->LieBy(true); // before the look at it is worked out: it lies on the ground as that is there
+		if (auto* Wave=LoadObject<USoundWave>(nullptr,TEXT("/Game/Genesis/Breath.Breath"),nullptr,LOAD_NoWarn|LOAD_Quiet))
+		{
+			Wave->bLooping=true;
+			if (auto* Its=UGameplayStatics::SpawnSound2D(C,Wave,.42f*WWFx,.92f,0,nullptr,false,false)) {Its->bIsUISound=true;Its->FadeIn(2.5f,1.f);Lungs=Its;}
+		}
+		UE_LOG(LogTemp,Display,TEXT("GENESIS scene %s: he wakes on the island at %s"),*Name1,*C->GetActorLocation().ToCompactString());
+	}
+	EyeFrom=EyeIs;WayFrom=WayIs;TurnFor=0;
+	if (Is(How,TEXT("Side")))
+	{
+		FRotator Way;
+		Home.Rises(0,EyeTo,Way);WayTo=Way.Quaternion();TurnLong=2.9f; // from where he then gets up
+	}
+	else {EyeTo=EyeFrom=EyeIs=FVector(0,0,21);WayTo=WayFrom=WayIs=FRotator(66,-6,0).Quaternion();TurnLong=0;}
+}
+void FGXScene::HereTick(float Dt,APlayerController* PC,bool bLook)
+{
+	using namespace WWScene;
+	auto* E=Eye.Get();
+	if (!bHere||!E) return;
+	HereFor+=Dt;TurnFor+=Dt;
+	const double X=TurnLong>0?FMath::Clamp(double(TurnFor/TurnLong),0.,1.):1.,By=X*X*X*(X*(X*6-15)+10); // from rest to rest, as a head turns
+	EyeIs=FMath::Lerp(EyeFrom,EyeTo,By);WayIs=FQuat::Slerp(WayFrom,WayTo,By);
+	FVector2D Goes=FVector2D::ZeroVector;
+	if (bLook&&PC->PlayerInput&&HereFor>6)
+	{
+		Goes=FVector2D(PC->PlayerInput->GetRawKeyValue(EKeys::MouseX),PC->PlayerInput->GetRawKeyValue(EKeys::MouseY))*UWWUserSettings::Get()->MouseSensitivity*2.;
+		Goes+=FVector2D(PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX),PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY))*Dt*80;
+		if (UWWUserSettings::Get()->bInvertY) Goes.Y=-Goes.Y;
+	}
+	Calm=Goes.SizeSquared()>.0004?0.f:Calm+Dt;
+	const bool bLast=At+1>=Many||!Is(Beats[At+1].Scene,*Name1); // then he gets up, and out of just this look
+	if (bLast) Goes=FVector2D::ZeroVector;
+	Glance=FVector2D(FMath::Clamp(Glance.X+Goes.X,-34.,34.),FMath::Clamp(Glance.Y+Goes.Y,-20.,26.));
+	if (bLast||Calm>2.2f) Glance=FMath::Vector2DInterpTo(Glance,FVector2D::ZeroVector,Dt,bLast?4.f:1.3f);
+	// He breathes, and a head that lies on the ground is never quite still. Both are gone when he gets up.
+	const float Still=bLast?1-FMath::SmoothStep(.2f,1.6f,Since):1;
+	const FVector Breath(0,0,Still*.55*FMath::Sin(HereFor*1.75f));
+	const FRotator Stirs(Still*(.5f*FMath::PerlinNoise1D(HereFor*.41f)+.22f*FMath::Sin(HereFor*1.75f-.5f)),Still*.6f*FMath::PerlinNoise1D(HereFor*.33f+17),Still*.5f*FMath::PerlinNoise1D(HereFor*.27f+31));
+	const FQuat Faces=FRotator(0,C->GetActorRotation().Yaw,0).Quaternion();
+	const FVector Feet=C->GetActorLocation()-FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	E->SetActorLocationAndRotation(Feet+Faces.RotateVector(EyeIs+Breath),Faces*WayIs*(FRotator(Glance.Y,Glance.X,0)+Stirs).Quaternion());
+	// The eyes find the far first, then what is near: all is soft until they do.
+	auto& View=E->GetCameraComponent()->PostProcessSettings;
+	const float Sharp=FMath::SmoothStep(5.f,8.4f,HereFor),Near=FMath::SmoothStep(.35f,1.f,EyeTo.Equals(EyeFrom)?0.f:float(X));
+	if (Sharp<1||Near>0)
+	{
+		View.bOverride_DepthOfFieldFocalDistance=View.bOverride_DepthOfFieldFstop=View.bOverride_DepthOfFieldSensorWidth=true;
+		View.DepthOfFieldSensorWidth=36;
+		View.DepthOfFieldFocalDistance=FMath::Lerp(FMath::Lerp(14.f,900.f,Sharp*Sharp),62.f,Near);
+		View.DepthOfFieldFstop=bLast?FMath::Lerp(4.f,22.f,FMath::SmoothStep(.2f,1.8f,Since)):FMath::Lerp(1.4f,4.f,Sharp); // and nothing of it is left when he gets up
+	}
+	else View.bOverride_DepthOfFieldFocalDistance=View.bOverride_DepthOfFieldFstop=View.bOverride_DepthOfFieldSensorWidth=false;
+	Home.Signal->LieBy(true,bWeak?.22f:1.f);
+}
+void FGXScene::HereEnds()
+{
+	if (!bHere) return;
+	bHere=false;
+	if (auto* PC=Cast<APlayerController>(C->GetController())) PC->SetViewTarget(C); // its own eye lies just there (LandHere)
+	C->SetActorHiddenInGame(false);
+	if (Eye.IsValid()) Eye->Destroy();
+	Eye.Reset();
+	if (Lungs.IsValid()) Lungs->FadeOut(1.8f,0);
+	Lungs.Reset();
+	Home.FilmShut=-1;
+}
+// Two heavy lids: they open a slit, fall shut, open half way, and then for good; and once more they close when the head turns.
+void FGXScene::Lids(FGXPaint& P,float W) const
+{
+	static const float Path[][2]={{0,0},{3.1f,0},{4.f,.17f},{4.35f,.15f},{4.75f,0},{5.2f,0},{6.2f,.46f},{6.7f,.42f},{6.95f,.04f},{7.1f,.04f},{8.f,1}};
+	float Open=1;
+	for (int32 I=0;I+1<int32(UE_ARRAY_COUNT(Path));I++) if (HereFor<Path[I+1][0]) {Open=FMath::Lerp(Path[I][1],Path[I+1][1],FMath::SmoothStep(Path[I][0],Path[I+1][0],HereFor));break;}
+	if (TurnLong>0) Open*=1-FMath::SmoothStep(.35f,.5f,TurnFor)*(1-FMath::SmoothStep(.54f,.76f,TurnFor));
+	if (Open>=1) return;
+	constexpr int32 Rows=72,Soft=7;
+	const float Wide=W/Rows,High=1180*Open,Edge=30+150*Open;
+	for (int32 I=0;I<Rows;I++)
+	{
+		const float X=(I+.5f)/Rows*2-1,Bow=1-.42f*X*X,Up=540-.52f*High*Bow,Low=540+.48f*High*Bow;
+		if (Up-Edge>0) P.Box(I*Wide,0,Wide+.6f,Up-Edge,FLinearColor::Black);
+		if (Low+Edge<1080) P.Box(I*Wide,Low+Edge,Wide+.6f,1080-Low-Edge,FLinearColor::Black);
+		for (int32 N=0;N<Soft;N++) // the lashes' edge, out of the black
+		{
+			const float Seen=FMath::SmoothStep(0.f,1.f,1-(N+.5f)/Soft);
+			const float A=Up-Edge+Edge*N/Soft,B=Low+Edge-Edge*(N+1)/Soft;
+			P.Box(I*Wide,A,Wide+.6f,Edge/Soft+.6f,FLinearColor(0,0,0,Seen));
+			P.Box(I*Wide,B,Wide+.6f,Edge/Soft+.6f,FLinearColor(0,0,0,Seen));
+		}
+	}
+	if (Open<.02f) P.Box(0,0,W,1080,FLinearColor::Black);
+}
 void FGXScene::Leave()
 {
+	HereEnds();
 	const FWWStep Step1(TEXT("a scene: its room is shut"));
 	bDims=bSettles=false;
 	Stays=0;
@@ -257,6 +375,7 @@ void FGXScene::Next()
 			Leave();
 		}
 		if (Is(B.Kind,TEXT("Shot"))) {Picture(B.Of);ShotFor=0;ShotLong=B.Secs;Long=1.1f;return;}
+		if (Is(B.Kind,TEXT("Wake"))) {Awake(B.Of);if (B.Secs<=0) continue;Long=B.Secs;return;}
 		if (Is(B.Kind,TEXT("Black"))&&Room.IsOpen()) // what is played goes dark first, and is left when nothing of it is to be seen any more
 		{
 			if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StartCameraFade(0,1,WWScene::Dims,FLinearColor::Black,false,true);
@@ -440,7 +559,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	if (Drawn>0&&!bRaised) {const FWWStep Step1(TEXT("a scene: a finer picture is made ready"));bRaised=true;UWWUserSettings::Get()->Rise();} // the black is on the screen: a finer picture may be made ready behind it
 	Drawn=Clock;
 	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(!Live())&&!Live();
-	{const FWWStep Step1(TEXT("a scene: its room moves"));Room.Tick(Dt,PC,!bHeld);}
+	{const FWWStep Step1(TEXT("a scene: its room moves"));Room.Tick(Dt,PC,!bHeld);HereTick(Dt,PC,!bHeld);}
 	if (!Ahead.IsEmpty()) {const FWWStep Step1(TEXT("a scene: the next room is fetched"));Room.Fetch(Ahead,Voices);} // the next room comes from the disk while this one, or the film before it, is looked at
 	if (NextOf!=At) {const FWWStep Step1(TEXT("a scene: the next beats are fetched"));Soon();}
 	Since+=Dt;ShotFor+=Dt;NowFor+=Dt;WasFor+=Dt;
@@ -492,6 +611,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	const auto& B=Beats[At];
 	const FString Words=GXBeatWords(B);
 	FGXPaint P(H,W,K);
+	if (bHere) Lids(P,W);
 	if (bHeld) {}
 	else if (Waits(B)) PressTick(Dt,PC);
 	else if (Since>=(WWScene::Is(B.Who,TEXT("@film"))?Since+FilmLeft(B.Secs)-.01f:Long))

@@ -278,10 +278,37 @@ void FGXSignal::ClockFace()
 	}
 }
 // Its lamp beats evenly while there is current in it.
-void FGXSignal::Glow(UStaticMeshComponent* M,bool bLit)
+void FGXSignal::Glow(UStaticMeshComponent* M,bool bLit,float Of)
 {
 	const int32 I=M?M->GetMaterialIndex("GX_FieldRadio_Lamp"):INDEX_NONE;
-	if (I>=0) SlotLight(M,I,bLit?1.5f+9*FMath::Square(.5f+.5f*FMath::Sin(C->GetWorld()->GetTimeSeconds()*5.2f)):0.f);
+	if (I>=0) SlotLight(M,I,bLit?Of*(1.5f+9*FMath::Square(.5f+.5f*FMath::Sin(C->GetWorld()->GetTimeSeconds()*(Of<1?2.6f:5.2f)))):0.f);
+}
+void FGXSignal::LieBy(bool bThere,float Of)
+{
+	if (!bThere)
+	{
+		if (auto* A=Fell1.Get()) A->Destroy();
+		Fell1.Reset();
+		return;
+	}
+	if (!Fell1.IsValid())
+	{
+		auto* Its=Home.Model("HandRadio");
+		if (!Its) return;
+		const FRotator Faces(0,C->GetActorRotation().Yaw,0);
+		const FVector Feet=C->GetActorLocation()-FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+		FVector P=Home.Land(Feet+Faces.RotateVector(RadioBy()));
+		if (FMath::Abs(P.Z-Feet.Z)>30) P.Z=Feet.Z; // over a stone or a root
+		Home.RadioLies=P.Z-Feet.Z;
+		// It leans back a little and looks past his face, as something that was dropped does.
+		auto* A=C->GetWorld()->SpawnActor<AStaticMeshActor>(P-FVector(0,0,1.5),FRotator(9,Faces.Yaw+70+180-17,6));
+		if (!A) return;
+		A->SetMobility(EComponentMobility::Movable);
+		A->GetStaticMeshComponent()->SetStaticMesh(Its);
+		A->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Fell1=A;
+	}
+	Glow(Fell1->GetStaticMeshComponent(),true,Of);
 }
 // In the hand while the key is held, or on the crank of the one that stands there.
 void FGXSignal::Hand(float Dt)

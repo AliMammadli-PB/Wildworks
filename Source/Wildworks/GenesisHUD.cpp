@@ -116,7 +116,7 @@ void UGenesisSession::DrawWaking(const FGXHudPen& Pen,float W)
 	{
 		// The eyes open on the wood. Without the film they stay shut a little longer.
 		const float Shut=FilmShut>0?FilmShut:FilmAt>0?.22f:1.2f;
-		Pen.Box(0,0,W,1080,FLinearColor(0,0,0,1-FMath::SmoothStep(0.f,Shut,2.6f-Intro)));
+		if(FilmShut>=0)Pen.Box(0,0,W,1080,FLinearColor(0,0,0,1-FMath::SmoothStep(0.f,Shut,StandUp-Intro)));
 		return;
 	}
 	float Age=10-Intro;

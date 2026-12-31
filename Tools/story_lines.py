@@ -80,6 +80,7 @@ def hold(key, long, *w, does=''):                                               
     return ('Hold', key, does, long, w)
 def wait(long): return ('Wait', '', '', long, ('', '', ''))
 def sound(name, loud=1.): return ('Sound', name, '', loud, ('', '', ''))                # under /Game/Genesis, or under /Game with its folder before it
+def wake(how, long=0): return ('Wake', how, '', long, ('', '', ''))                  # he wakes on the island itself, where the game goes on from (GenesisScene.cpp, Awake)
 def black(long=1.2): return ('Black', '', '', long, ('', '', ''))
 def around(of, loud=.35): return ('Around', of, '', loud, ('', '', ''))                # what is heard all the while: a sound under /Game that runs round; '' ends it
 def choose(a, b): return ('Choose', '', '', 0, tuple(f'{x}|{y}' for x, y in zip(a, b)))
@@ -149,12 +150,13 @@ SCENES = {
   line(A, 'Motor söndü! Tullan, Nigar, tullan!', 'The engine is out! Jump, Nigar, jump!', 'Motor durdu! Atla, Nigar, atla!'), at(17.1), line(N, 'Səni qoyub getmirəm!', 'I am not leaving you!', 'Seni bırakıp gitmem!'), at(18.9), line(A, 'Arxanca gəlirəm! Tullan!', 'I am right behind you! Jump!', 'Arkandan geliyorum! Atla!'),
   at(31.4), shot('H08b_loop', 'H08: qapı açıqdır, düyməni gözləyir', 0), press('Jump', 8, 'Tullan', 'Jump', 'Atla'), shot('H08x3', 'H08: Əli tullanır', 0), at(3.),
   around('Genesis/Wind', .6), shot('H09', 'Havada, Əlinin gözü ilə: yuxarıda yaşıl paraşüt, aşağıda ada və sahil, solda uzaqda narıncı paraşüt küləklə sönük mayaka tərəf gedir.', 6),
-  # as a film in three: H09 falls until he pulls (H09_loop goes round while he waits), H09x2 from the pull to the sand, H09x3 the shore. Without them the picture stands
-  at(6.9), shot('H09_loop', 'H09: sərbəst düşmə, düyməni gözləyir', 0), hold('Jump', 1.5, 'paraşütü aç', 'open the parachute', 'paraşütü aç'), shot('H09x2', 'H09: dəstəyi çəkir, paraşüt açılır, Nigarı külək mayaka aparır, o sahilə düşür', 0), at(6.3), line(N, 'Əli!', 'Ali!', 'Ali!'), at(8.), line(A, 'Nigar!', 'Nigar!', 'Nigar!'), wait(1.5), at(25.7), black(2.3),
-  shot('H09x3', 'H09: sahildə gözünü açır, əli quma batır, radionu özünə çəkir', 0), cap('(külək, uzaqda dəniz)', '(wind, and the sea far off)', '(rüzgâr, uzakta deniz)'), at(14.9),
-  line(A, 'Nigar, eşidirsən məni?', 'Nigar, can you hear me?', 'Nigar, beni duyuyor musun?'), at(17.6), radio(N, *HERE), at(21.), radio(R, '...eşidirsənsə, biz hələ...', '...if you can hear me, we are still...', '...duyuyorsan, biz hâlâ...'), at(22.8),
-  cap('(radio sönür. Yaşıl lampa zəif-zəif döyünür)', '(the radio dies. Its green lamp beats faintly)', '(telsiz sönüyor. Yeşil lambası hafif hafif atıyor)'), at(24.),
-  title(3.2, 'Nigar mayaka düşüb. Cavidan səkkiz gündür itib.', 'Nigar came down at the lighthouse. Javidan has been missing for eight days.', 'Nigar fenere düştü. Cavidan sekiz gündür kayıp.'), at(27.4),
+  # as a film in three: H09 falls until he pulls (H09_loop goes round while he waits), H09x2 from the pull to the trees. Without them the picture stands.
+  # Then he lies where the game begins, under his canopy in the firs, and gets up from there: no film stands between it and the game (it was H09x3, on a shore)
+  at(6.9), shot('H09_loop', 'H09: sərbəst düşmə, düyməni gözləyir', 0), hold('Jump', 1.5, 'paraşütü aç', 'open the parachute', 'paraşütü aç'), shot('H09x2', 'H09: dəstəyi çəkir, paraşüt açılır, Nigarı külək mayaka aparır, o sahilə düşür', 0), at(6.3), line(N, 'Əli!', 'Ali!', 'Ali!'), at(8.), line(A, 'Nigar!', 'Nigar!', 'Nigar!'), wait(1.5), at(25.7), black(1.), around('Genesis/Wind', .3),
+  wake('Back', 8.4), cap('(külək, uzaqda dəniz)', '(wind, and the sea far off)', '(rüzgâr, uzakta deniz)'), wake('Side', 3.1),
+  line(A, 'Nigar, eşidirsən məni?', 'Nigar, can you hear me?', 'Nigar, beni duyuyor musun?'), wait(.5), sound('Signal_hiss', .35), wait(.6), radio(N, *HERE), wait(.6), radio(R, '...eşidirsənsə, biz hələ...', '...if you can hear me, we are still...', '...duyuyorsan, biz hâlâ...'), wake('Dies'), sound('Signal_relay', .4), wait(.4),
+  cap('(radio sönür. Yaşıl lampa zəif-zəif döyünür)', '(the radio dies. Its green lamp beats faintly)', '(telsiz sönüyor. Yeşil lambası hafif hafif atıyor)'),
+  title(3.2, 'Nigar mayaka düşüb. Cavidan səkkiz gündür itib.', 'Nigar came down at the lighthouse. Javidan has been missing for eight days.', 'Nigar fenere düştü. Cavidan sekiz gündür kayıp.'),
   title(2.2, 'Radioya enerji ver.', 'Give the radio power.', 'Telsize enerji ver.'),
  ],
  'yuxu': [

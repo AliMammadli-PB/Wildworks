@@ -72,6 +72,10 @@ public:
 	static constexpr int32 NeedFilters=4;
 	void Beep(const TCHAR* Name,float Loud,float High=1);
 	FVector Spot(const TCHAR* Name) const {const FVector* P=Spots.Find(FName(Name));return P?*P:FVector::ZeroVector;}
+	void Glow(class UStaticMeshComponent* M,bool bLit,float Of=1); // the green lamp on the radio's face
+	void LieBy(bool bThere,float Of=1); // the radio on the ground beside his head, after the fall; Of: how strongly its lamp still beats
+	bool Fallen() const {return Fell1.IsValid();}
+	static FVector RadioBy() {return FVector(4+58*.342,9+58*.94,0);} // where, from his feet: forward and to the right
 	FString Places() const; // for the walks: what stands where, and how it lies on the ground
 private:
 	double Hours() const {return S->Time/180.+8;} // since the first midnight
@@ -105,7 +109,6 @@ private:
 	bool Quiet() const; // nothing is being said, shown or slept through
 	class UAudioComponent* Loop(const TCHAR* Name);
 	void Hand(float Dt);
-	void Glow(class UStaticMeshComponent* M,bool bLit); // the green lamp on the radio's face
 	double Sees() const; // how straight he looks to where the voice comes from, -1 to 1
 	// GenesisTrail.cpp
 	void Lay();
@@ -149,6 +152,7 @@ private:
 	void Reels(float Dt);
 	TWeakObjectPtr<class UStaticMeshComponent> Reel[4]; // of the tape reader: left and right, the tape between them, and the right one of the reader that stands in the filter house
 	float Wound=0;
+	TWeakObjectPtr<class AStaticMeshActor> Fell1; // the radio beside his head
 	TWeakObjectPtr<AActor> Rauf;
 	FName Tonight;       // the talk this cut is waited for with
 	float ReadRan=0;     // of the cut, seconds the reader ran on batteries

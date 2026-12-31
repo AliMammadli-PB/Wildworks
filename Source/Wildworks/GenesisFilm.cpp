@@ -48,7 +48,6 @@ namespace
 	struct FGXShots{const TCHAR* Film;float Long;TArray<float> From;};
 	const FGXShots GXShots[]={{TEXT("Light"),30,{0,3,5.5f,9.5f,13.5f,21,27}},{TEXT("End1"),33,{0,6,11,26}},{TEXT("End2"),35,{0,7,14,22,29}},{TEXT("End3"),34,{0,7,12,23,28}},{TEXT("End4"),36,{0,7,16,22,31}}};
 	constexpr double GXLandX=9200,GXLandY=9800,GXLandYaw=14.2; // where the film leaves the player, and which way they look: Art/island/places.json, "Start"
-	constexpr float GXStandUp=2.6f; // seconds from lying to standing
 }
 
 // The picture of the film that is due, in the version that fits what the player has done, or nothing.
@@ -83,17 +82,36 @@ void UGenesisSession::LandHere()
 	C->SetActorLocation(Down+FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+4),false,nullptr,ETeleportType::TeleportPhysics);
 	if (auto* PC=C->GetController()) PC->SetControlRotation(FRotator(0,GXLandYaw,0));
 	C->SetActorRotation(FRotator(0,GXLandYaw,0));
-	bLying=true; Intro=GXStandUp; Lie(0);
+	bLying=true; Intro=StandUp; Lie(0);
 	Signal->Land();
 }
 
-// The eye between lying (0, the film's last picture) and standing (1).
-void UGenesisSession::Lie(float Up)
+// He gets up from where he fell. His head lies on the ground, turned to the radio beside him (GenesisScene.cpp, Awake); he comes up on his elbow, then on his knees, takes the radio, and stands. It was 2.6 seconds straight up.
+void UGenesisSession::Rises(float T,FVector& Eye,FRotator& Way) const
 {
-	const float Push=FMath::Sin(Up*PI);
+	const double Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),Down=FMath::RadiansToDegrees(FMath::Atan2(RadioLies+11-16,58.));
+	const struct {double At,V[6];} Keys[]={ // forward, right, up; pitch, yaw, roll
+		{0,{4,9,16,Down,70,62}},{1.8,{9,17,43,-22,66,27}},{3.3,{8,21,79,-53,62,6}},{4.2,{9,23,75,-56,58,4}},{5.7,{7,8,132,-19,21,-3}},{StandUp,{0,0,Half+64,0,0,0}}};
+	constexpr int32 Many=UE_ARRAY_COUNT(Keys);
+	const double Now=FMath::Clamp(double(T),0.,double(StandUp));
+	int32 I=0;
+	while (I<Many-2&&Now>Keys[I+1].At) I++;
+	const double Long=Keys[I+1].At-Keys[I].At,X=(Now-Keys[I].At)/Long;
+	double Is[6];
+	for (int32 N=0;N<6;N++)
+	{
+		auto Goes=[&](int32 K) {return K<=0||K>=Many-1?0.:(Keys[K+1].V[N]-Keys[K-1].V[N])/(Keys[K+1].At-Keys[K-1].At);}; // from rest, through each without a stop, to rest
+		Is[N]=FMath::CubicInterp(Keys[I].V[N],Goes(I)*Long,Keys[I+1].V[N],Goes(I+1)*Long,X);
+	}
+	Eye=FVector(Is[0],Is[1],Is[2]);Way=FRotator(Is[3],Is[4],Is[5]);
+}
+void UGenesisSession::Lie(float T)
+{
+	FVector Eye;FRotator Way;
+	Rises(T,Eye,Way);
 	C->Camera->bUsePawnControlRotation=false;
-	C->Camera->SetRelativeLocation({14*Push,-5*Push,FMath::Lerp(41.f-C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(),64.f,Up)});
-	C->Camera->SetRelativeRotation(FRotator(-34.8f*(1-Up)-9*Push,0,7*Push));
+	C->Camera->SetRelativeLocation(Eye-FVector(0,0,C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+	C->Camera->SetRelativeRotation(Way);
 }
 
 void UGenesisSession::FilmHush(bool bOn)

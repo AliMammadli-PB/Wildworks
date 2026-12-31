@@ -325,10 +325,13 @@ public:
 	void PlayFilm(FName Which);
 	void FilmOver(FName Which);
 	double FilmBegan=0,FilmMoved=0,FilmDrawn=0;
-	float FilmAt=0,FilmHold=0,FilmHint=0,FilmShut=0; // FilmShut: seconds the eyes take to open after it
+	float FilmAt=0,FilmHold=0,FilmHint=0,FilmShut=0; // FilmShut: seconds the eyes take to open after it, below nought: they are open
 	bool FilmDue() const;
 	void LandHere();
-	void Lie(float Up);
+	static constexpr float StandUp=7; // seconds from lying to standing
+	void Rises(float T,FVector& Eye,FRotator& Way) const; // that many seconds into it: the eye from his feet, forward, right and up, and how it looks from straight ahead
+	void Lie(float T);
+	double RadioLies=0; // how much higher than his feet the ground is under the radio that fell beside him
 	void FilmHush(bool bOn);
 	void EndFilm();
 	FString FilmFile() const;

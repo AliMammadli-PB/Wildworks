@@ -13,7 +13,7 @@
 //   wheel -1          wait 5          shot name  (Saved/Hand/name.png)             say (where he stands)     quit
 // To set the scene, where walking there is not what is tried:
 //   stand 12.5 -40 [90]         set down on the ground there, looking that way        near Tree [1.8]     before the nearest one, so many metres off, looking at it
-//   give Wood 20      hour 21      sky 2 (-1: the game's own again)      set health|food|warmth 40      put Kiln [3] [big]  (built so many metres before him; big: at the size it is built in now, without it the small one of older saves)
+//   give Wood 20      hour 21      day 63 (the same hour of a later day)      sky 2 (-1: the game's own again)      set health|food|warmth 40      put Kiln [3] [big]  (built so many metres before him; big: at the size it is built in now, without it the small one of older saves)
 //   load Kiln Wood 10           into the nearest one of that kind                     link Belt Chest Press    from the nearest one to the nearest other
 //   place 12.5 -40 3.1 [90]     set down just there, as say tells it: under the ground, in a house      in PlayerHouse 1 2 .5 [90]   the same, from the middle of the nearest one and turned with it
 //   on Belt [.5]      set down on top of the nearest one, half the way along it, looking the way it runs
@@ -436,6 +436,7 @@ struct FGXHand
 				return true;
 			}
 			if (Order==TEXT("hour")) {G->S->Time+=float(FMath::Fmod(Number(1)-G->Hour()+24,24)*180);return true;}
+			if (Order==TEXT("day")) {G->S->Time+=float(FMath::Max(0.,Number(1)-FCString::Atod(*Fact(C,TEXT("day"))))*24*180);return true;}
 			if (Order==TEXT("sky")) {G->TestWeather=Number(1)>=0;G->Weather=int32(Number(1));return true;}
 			if (Order==TEXT("set"))
 			{

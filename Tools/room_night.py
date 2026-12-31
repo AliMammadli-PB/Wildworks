@@ -66,12 +66,12 @@ def models(top):
     rings = [(0, -.0026), (.0013, -.0022), (.0022, -.0010), (.0023, .0003), (.0016, .0022), (.0007, .0046), (0, .0066)]; v = [(x * math.cos(k * math.pi / 6), x * math.sin(k * math.pi / 6), z) for x, z in rings for k in range(12)]
     save(mesh('GX_RoomDrop', v, [(j * 12 + k, j * 12 + (k + 1) % 12, j * 12 + 12 + (k + 1) % 12, j * 12 + 12 + k) for j in range(6) for k in range(12)], q))
 def rain():   # before the window and before the door, each blown along its wall. One storey of 3.5 m: the game hangs a second one over it and lets both fall
-    # It begins where the eaves and the porch end. At night one sees of it what the room's light meets: bright near the pane and the door, lost in the dark farther out. How bright a streak is stands before the point of its U, across and along it are what comes after and V
+    # It begins where the eaves and the porch end. At night one sees of it what the room's light meets: bright near the pane and the door, lost in the dark farther out. Few are bright and most are faint, as drops are of every size. How bright a streak is stands before the point of its U, across and along it are what comes after and V
     for side, lo, hi, sx, sy, wall in (('A', (-3.5, 2.45), (4.5, 6.5), .3, 0, 1), ('B', (3.85, -2.8), (7.2, 2.8), 0, .3, 0)):
         new(); q = D.materials.new('Rain'); q.use_nodes = True; q.surface_render_method = 'BLENDED'; b = q.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.75, .85, 1, 1); b.inputs['Alpha'].default_value = .25; r, v, f, uv = random.Random(ord(side)), [], [], []
         for _ in range(5200):
             far = r.random() ** 1.6; at = [r.uniform(lo[k], hi[k]) for k in (0, 1)]; at[wall] = lo[wall] + far * (hi[wall] - lo[wall]); x, y = at; z, long, a, wide = r.uniform(0, 3.5), r.uniform(.16, .34), r.uniform(-.6, .6) + (0 if wall else math.pi / 2), r.uniform(.0022, .0042) * (1 + far)   # turned to the room, more or less
-            dx, dy, n = wide * math.cos(a), wide * math.sin(a), len(v); lit = max(1, min(15, round(15 * r.uniform(.35, 1) / (1 + (far * (hi[wall] - lo[wall]) / 1.9) ** 2))))
+            dx, dy, n = wide * math.cos(a), wide * math.sin(a), len(v); lit = max(1, min(15, round(15 * (.2 + .8 * r.random() ** 1.7) / (1 + (far * (hi[wall] - lo[wall]) / 1.9) ** 2))))
             v += [(x - dx, y - dy, z), (x + dx, y + dy, z), (x + dx + sx * long, y + dy + sy * long, z - long), (x - dx + sx * long, y - dy + sy * long, z - long)]; f.append((n, n + 1, n + 2, n + 3)); uv.append(((lit + .02, 1), (lit + .98, 1), (lit + .98, 0), (lit + .02, 0)))
         save(mesh(f'GX_RoomRain{side}', v, f, q, uv))
 def save(o):

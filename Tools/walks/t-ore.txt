@@ -1,0 +1,76 @@
+# 367, 372 and 365: the small green stones by the copper bed break to the pickaxe, every row of blows brings something, the 41st of a thing begins a new slot, and a full pack says so.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=2 -gxhandfile=<this file>
+world
+wait 3
+give Pick 1
+stand 86 80
+near CopperOre 1
+tap Three
+wait 1
+expect held = Pick
+say
+shot ore-1
+# 367, 372: five rows of blows, each from where he stands then; each row brings ore
+mark has:CopperOre
+hold LMB 6
+wait 1.5
+expect +has:CopperOre >= 1
+near CopperOre 1
+mark has:CopperOre
+hold LMB 6
+wait 1.5
+expect +has:CopperOre >= 1
+turn 90 0
+hold W 0.6
+near CopperOre 1
+mark has:CopperOre
+hold LMB 6
+wait 1.5
+expect +has:CopperOre >= 1
+turn 90 0
+hold W 0.6
+near CopperOre 1
+mark has:CopperOre
+hold LMB 6
+wait 1.5
+expect +has:CopperOre >= 1
+turn 90 0
+hold W 0.6
+near CopperOre 1
+mark has:CopperOre
+hold LMB 6
+wait 1.5
+expect +has:CopperOre >= 1
+say
+shot ore-2
+# 372: the same for the clay
+stand 62 129
+near Clay 1
+mark has:Clay
+hold LMB 6
+wait 1.5
+expect +has:Clay >= 1
+near Clay 1.6
+mark has:Clay
+hold LMB 6
+wait 1.5
+expect +has:Clay >= 1
+# 365: forty lie in one slot, the next begins another
+give Fiber 95
+tap Tab
+wait 1.5
+read
+shot ore-3-pack
+expect screen has 40
+tap Tab
+wait 1
+# far more slots than there are: nothing goes in any more, and it is said
+give Stone 4000
+near Clay 1
+mark has:Clay
+hold LMB 5
+await 3 toast has Çantada yer yoxdur
+shot ore-4-full
+say
+expect +has:Clay = 0
+quit

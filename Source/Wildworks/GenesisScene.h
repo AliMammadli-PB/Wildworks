@@ -40,6 +40,8 @@ private:
 	int32 Spot=-1,SpotOf=-1;float SpotFor=0;
 	void Seek(int32 I); // which room comes next after this beat
 	FString Ahead,AheadOf;TArray<FSoftObjectPath> Voices; // it, and who is heard in it
+	void Soon(); // what the next beats show and say
+	TSharedPtr<FStreamableHandle> NextUp;int32 NextOf=-2; // it, kept until the beat after them, and of which beat
 	FGXRoom Room;
 	bool Enter(const FString& Of); // onto the stage of an act
 	void Leave(); // out of the room, and the pictures go on

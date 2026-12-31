@@ -20,6 +20,7 @@
 #include "MediaTexture.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "Engine/AssetManager.h"
 #include "Sound/SoundWave.h"
 #define GX(A,E,T) Home.Tr(TEXT(A),TEXT(E),TEXT(T))
 
@@ -57,6 +58,23 @@ void FGXScene::Seek(int32 I)
 		else if (!Ahead.IsEmpty()&&(Is(B.Kind,TEXT("Line"))||Is(B.Kind,TEXT("Radio"))))
 			if (const FString File=UGenesisSession::SpokenAt(B.Of);!File.IsEmpty()) Voices.AddUnique(FSoftObjectPath(File+TEXT(".")+FPackageName::GetShortName(File)));
 	}
+}
+// The pictures of the next beats, what is heard in them and who speaks there come from the disk while this one is looked at: read at the cut itself they held the picture.
+void FGXScene::Soon()
+{
+	using namespace WWScene;
+	NextOf=At;
+	TArray<FSoftObjectPath> All;
+	auto Want=[&All](const FString& Path) {if (!Path.IsEmpty()&&FPackageName::DoesPackageExist(Path)) All.AddUnique(FSoftObjectPath(Path+TEXT(".")+FPackageName::GetShortName(Path)));};
+	for (int32 I=FMath::Max(At+1,0);I<Many&&I<=At+6&&Is(Beats[I].Scene,*Name1);I++)
+	{
+		const auto& B=Beats[I];
+		if (!FCString::Strlen(B.Of)) continue;
+		if (Is(B.Kind,TEXT("Shot"))) {Want(FString(TEXT("/Game/Genesis/Film/Still_"))+B.Of);Want(FString(TEXT("/Game/Genesis/Film_"))+B.Of);}
+		else if (Is(B.Kind,TEXT("Around"))) Want(FString(TEXT("/Game/"))+B.Of);
+		else if (Is(B.Kind,TEXT("Line"))||Is(B.Kind,TEXT("Radio"))) Want(UGenesisSession::SpokenAt(B.Of));
+	}
+	NextUp=All.Num()?UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(All)):nullptr;
 }
 bool FGXScene::Fetch(const TCHAR* Name)
 {
@@ -268,7 +286,7 @@ void FGXScene::Next()
 void FGXScene::Over()
 {
 	Leave();
-	Ahead.Reset();AheadOf.Reset();Voices.Reset();
+	Ahead.Reset();AheadOf.Reset();Voices.Reset();NextUp.Reset();NextOf=-2;
 	const FString Done=Name1;
 	const int32 Chosen=Ended>0?int32(Ended)-1:0;
 	Name1.Reset();
@@ -421,6 +439,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(!Live())&&!Live();
 	Room.Tick(Dt,PC,!bHeld);
 	if (Room.IsOpen()&&!Ahead.IsEmpty()) Room.Fetch(Ahead,Voices); // the next room comes from the disk while this one is looked at
+	if (NextOf!=At) Soon();
 	Since+=Dt;ShotFor+=Dt;NowFor+=Dt;WasFor+=Dt;
 	if (bDims&&Since>=WWScene::Dims) Leave();
 	if (bSettles&&Since>(Stays>0?1.f:.12f)&&(Since>=1.5f||Room.Settled())) // nobody moves or speaks before every piece can be drawn: the glasses came a moment after the table

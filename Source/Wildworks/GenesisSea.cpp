@@ -403,6 +403,7 @@ void UGenesisSession::SeaShow(const FString& What)
 		const FVector P=Land(Foot+Home*2600);
 		Go(P,Foot+FVector(0,0,1300));
 		LampTick(.1f);
+		if (What==TEXT("friends")&&!Friends.IsValid()) {FlushAsyncLoading();LampTick(.1f);} // they are read beside the picture: here they are waited for
 		if (What==TEXT("friends")&&Friends.IsValid()) Go(Land(Foot+GXLanding),BerthAt+FVector(0,0,90));
 	}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS SEA show %s at %s"),*What,*C->GetActorLocation().ToCompactString());

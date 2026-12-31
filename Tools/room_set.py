@@ -37,12 +37,13 @@ cues = [(act, t, s, l, b) for act, a in film['acts'].items() for s, t, l, b in a
 sys.path.insert(0, str(Path(__file__).with_name('grips'))); from saxla import later   # where the look was made to stay longer, all after it comes later
 MOON = (9.5, -2.5, 4.5, 60., 0, 5., 0, 0, -1, 7.2, True, False, 0, 0, '', .55, .75, 1.)   # the sky over the ground before the door: it ends before the house, for it throws no shadow
 def tell(name, puts, lamps, cues, **more):
+    lamps = [(*l[:5], max(l[5], .12), *l[6:]) if abs(l[0] - .12) + abs(l[1] - .6) + abs(l[2] - 1.89) < .01 else l for l in lamps]   # the lantern over the table: a flame of 3.5 cm cut the shadow of a nose out with a knife, a lit island on a dark cheek that looked like dirt (tried on her, 31 December)
     if any(q[0] == 'GX_RoomShell_Ground1' for q in puts): puts = [('GX_RoomGround', *q[1:]) if q[0] == 'GX_RoomShell_Ground1' else q for q in puts]; lamps = [*lamps, MOON]   # Tools/room_ground.py
     cues = [(c[0], later(name, c[0], c[1]), *c[2:]) for c in cues]
     r = lambda v: [round(x, 4) if isinstance(x, float) else x for x in v]; rows = lambda l: '[\n' + ',\n'.join('  ' + json.dumps(r(v), ensure_ascii=False) for v in l) + ']'
     body = ',\n'.join([*(f'"{k}": {json.dumps(v)}' for k, v in more.items()), *(f'"{k}": {rows(v)}' for k, v in (('puts', puts), ('lamps', lamps), ('cues', cues)))])
     OUT.mkdir(parents=True, exist_ok=True); (OUT / f'{name}.json').write_text('{' + body + '}\n', encoding='utf-8'); json.loads((OUT / f'{name}.json').read_text(encoding='utf-8')); print(name, len(puts), 'pieces,', len(lamps), 'lamps,', len(cues), 'sounds')
-tell('otaq', rows, [(*g[:9], 9, *g[9:]) for g in lamps], cues, ev=-5.9, white=3500, lens=81.2, clock=22 * 60 + 9, night=True, **{k: LIVE[k] for k in ('clocks', 'free', 'leads', 'draws', 'hums', 'asks')})
+tell('otaq', rows, [(*g[:3], 7. if g[:3] == (.15, -1.35, 1.95) else g[3], *g[4:9], 9, *g[9:]) for g in lamps], cues, ev=-5.9, white=3500, lens=81.2, clock=22 * 60 + 9, night=True, **{k: LIVE[k] for k in ('clocks', 'free', 'leads', 'draws', 'hums', 'asks')})
 def marked(f):   # acts seen from beside him ("out"), and those that begin somewhere else ("cut"); more: those Tools/more_acts.py adds
     J = json.loads(f.read_text(encoding='utf-8')); all_ = J['acts'] | J.get('more', {}); return {k: [n for n, a in all_.items() if a.get(w)] for k, w in (('outside', 'out'), ('cuts', 'cut')) if any(a.get(w) for a in all_.values())} | {k: J[k] for k in ('clocks', 'seat') if J.get(k)}   # seat: where he sat and which way he looked, for one who comes to the island
 for f in sorted((ROOT / 'Art/genesis/stages').glob('*/stage.json')):

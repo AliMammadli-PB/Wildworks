@@ -101,6 +101,7 @@ bool FGXScene::Play(const TCHAR* Name)
 	bAuto|=bPressed;
 	Name1=Name;At=First-1;Drawn=0;bRaised=false;SkipFor=0;ShotFor=99;ShotLong=0;Raps=0;RapFor=-1;Pick=0;bWasDown=true;Ended=0;bWasHeld=false;
 	Leave(); // one that begins while another room is still settling does not shut its own
+	Seek(First);
 	Close();Fade=1;
 	Home.Hush();
 	Home.bFilm=Home.bFilmOn=true;
@@ -195,6 +196,7 @@ void FGXScene::Leave()
 	if (auto* PC=Cast<APlayerController>(C->GetController());PC&&PC->PlayerCameraManager) PC->PlayerCameraManager->StopCameraFade();
 	UGameplayStatics::SetGamePaused(C,true);
 	bRaised=false;
+	if (Plays()) Seek(At+1); // after this film it may be the same room again: read at the cut it was .14 s, and the one after it had been fetched in its place
 }
 float FGXScene::FilmLeft(float Till) const // seconds until the film is so far; 0: it is there, or there is none and the still tells it
 {
@@ -439,7 +441,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	Drawn=Clock;
 	if (GEngine&&GEngine->GameViewport) GEngine->GameViewport->bDisableWorldRendering=UWWUserSettings::Get()->GenRests(!Live())&&!Live();
 	{const FWWStep Step1(TEXT("a scene: its room moves"));Room.Tick(Dt,PC,!bHeld);}
-	if (Room.IsOpen()&&!Ahead.IsEmpty()) {const FWWStep Step1(TEXT("a scene: the next room is fetched"));Room.Fetch(Ahead,Voices);} // the next room comes from the disk while this one is looked at
+	if (!Ahead.IsEmpty()) {const FWWStep Step1(TEXT("a scene: the next room is fetched"));Room.Fetch(Ahead,Voices);} // the next room comes from the disk while this one, or the film before it, is looked at
 	if (NextOf!=At) {const FWWStep Step1(TEXT("a scene: the next beats are fetched"));Soon();}
 	Since+=Dt;ShotFor+=Dt;NowFor+=Dt;WasFor+=Dt;
 	if (bDims&&Since>=WWScene::Dims) Leave();

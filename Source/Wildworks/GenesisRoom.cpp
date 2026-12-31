@@ -316,7 +316,15 @@ bool FGXRoom::Settled()
 		for (auto* T:Its) if (T) Wears.AddUnique(T);
 	}
 	Asks++;
-	for (const auto& Weak:Wears) if (auto* T=Weak.Get();T&&!T->IsFullyStreamedIn()&&(Asks<30||T->HasPendingInitOrStreaming())) return false; // what the card has no room for never comes whole
+	for (const auto& Weak:Wears)
+	{
+		// Not IsFullyStreamedIn: a picture whose finest sizes are not in the package never is, and the engine wrote a report of an error for asking, .18 s.
+		auto* T=Weak.Get();
+		if (!T) continue;
+		const auto& Its=T->GetStreamableResourceState();
+		if (!Its.IsValid()||!Its.bSupportsStreaming||Its.NumResidentLODs>=FMath::Min<int32>(Its.NumNonOptionalLODs,Its.MaxNumLODs-T->NumCinematicMipLevels)) continue;
+		if (Asks<30||T->HasPendingInitOrStreaming()) return false; // what the card has no room for never comes whole
+	}
 	return true;
 }
 bool FGXRoom::Has(const FString& Name)

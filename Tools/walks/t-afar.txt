@@ -1,0 +1,80 @@
+# 313, 314, 315 and 380: the ladder of the miner is climbed, a building thirty metres off is taken down from where he stands, a pole in the hand says what its cable reaches, and no fire is set into what stands there.
+# Wildworks /Game/Maps/AnimQA -genesis -gxskip -gxkit -gxnofilm -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+world
+wait 3
+# 314: with F and the button held, thirty metres off
+face 0 0
+put Chest 30
+wait 2
+near Chest 28
+wait 1
+tap F
+wait 1
+read
+shot afar-1-red
+expect screen has Basılı saxla: sök
+hold LMB 2
+wait 1
+expect unit:Chest = 0
+tap Escape
+wait 1
+expect menu = 0
+# 313: he takes hold at the foot, and W brings him onto the deck
+face 90 0
+put Miner 8
+wait 3
+in Miner -2.7 0.06 0.95 0
+wait 1
+read
+expect screen has Dırmaş
+mark z
+tap E
+wait 1.2
+shot afar-2-rungs
+hold W 4.5
+wait 2
+say
+expect +z > 2.2
+shot afar-3-deck
+turn 180 0
+wait 1
+read
+expect screen has Nərdivanla aşağı en
+tap E
+wait 1.5
+hold S 5
+wait 2
+say
+expect +z < .5
+# 315: a pole in the hand by a running generator
+face 200 0
+put Burner 8
+load Burner Wood 10
+wait 1
+near Burner 9
+tap B
+# the shelf of the poles and lines
+at 12 1060
+tap Down 4
+tap Five
+face 20 -15
+wait 1.5
+read
+expect screen has Kabel çatır
+shot afar-4-reach
+tap Escape
+wait 1
+# 380: a campfire into a pole, and into a plan of a house
+face 300 0
+put Pole 4
+wait 1
+near Pole 2.5
+tap B
+at 12 1060
+tap Up 4
+tap One
+wait 1.5
+say
+expect valid = 0
+tap Escape
+quit

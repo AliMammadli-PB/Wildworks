@@ -1,0 +1,96 @@
+# 342, 343, 344, 345, 366 and 346: both stairs of the big house are walked with W, up and down, no ground lies in the way to the cellar, and the barrel gives water once a day.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+# far from the chests by the camp, which would pay for it
+stand 700 210 0
+give Wood 120
+give Plank 65
+give Stone 50
+give Branch 10
+give Rope 15
+give Leaf 30
+give Fiber 20
+face 0 -10
+tap B
+at 12 1060
+tap Down
+tap One
+wait 2
+expect valid = 1
+tap LMB
+wait 4
+tap Escape
+expect unit:PlayerHouse = 1
+# 342: from the foot of the stairs in the hall to the floor above, only with W
+in PlayerHouse 3.56 4.84 0.95 180
+wait 1
+mark z
+hold W 5
+say
+expect +z > 2.6
+shot stairs-1-above
+# 343: beside the window up there he does not stick: a step to the side and he is on the floor of the room
+turn 90 0
+hold W 1.5
+say
+expect +z > 2.6
+mark x y
+hold W 1
+turn 90 0
+hold W 1
+say
+# 344: over the opening of the stairs nobody stands in the air: from the room towards it he meets the rail or goes down
+in PlayerHouse 1.8 3.95 3.85 90
+mark z
+hold W 2.5
+wait 1
+say
+shot stairs-2-rail
+# 342: and down again
+in PlayerHouse -0.88 4.8 3.85 0
+mark z
+hold W 5
+say
+expect +z < -2.6
+# 345, 366: to the cellar: before the opening, along the flight, over the landing and down into the room; what lies there is seen in the pictures
+in PlayerHouse -0.5 4 0.95 90
+wait 1
+turn 0 -30
+shot stairs-3-way-down
+turn 0 30
+mark z
+hold W 1.2
+turn -90 -25
+wait .5
+shot stairs-4-first-flight
+hold W 3.5
+turn -90 0
+wait .5
+shot stairs-5-landing
+hold W 3
+say
+expect +z < -4
+shot stairs-6-cellar
+# 345: and up again
+mark z
+turn 180 25
+hold W 4
+turn 90 0
+hold W 4.5
+say
+expect +z > 4
+# 346: a drink from the barrel in the hall, and no second one on the same day
+in PlayerHouse 2.6 1.17 0.95 0
+turn 0 -32
+wait 1
+read
+expect screen has Su iç
+tap E
+wait .6
+expect toast has içdin
+wait 5
+tap E
+wait .6
+expect toast has sabaha qalsın
+quit

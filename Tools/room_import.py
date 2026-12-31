@@ -2,7 +2,7 @@
   <Body>.glb (NigarHere, NigarHair, NigarHairLight, NigarScarf, EliHere, EliShade, RaufHere, RaufCap, RaufHair, RoomProps)  bodies of bones: /Game/Genesis/Room/<Body>. How they move does not come in: the game reads it from Content/Genesis/Stages (Tools/reel.py)
   GX_Room*.glb                                          what stands still: /Game/Genesis/Room/Set/GX_Room*; a file of several meshes (GX_RoomShell, Tools/room_split.py) gives one of each, by its own name
   Art/genesis/stages/<stage>/Props.glb and GX_*.glb     the things that move on another scene's stage, /Game/Genesis/Room/<stage>/Props, and what stands still there, /Game/Genesis/Room/Set/GX_*
-Every slot gets an instance of a material by its name: glass, tea (what is poured), strands of hair (Tel), the night and the rain outside (Tools/room_night.py), and all the rest by its four pictures. -wwonly=<name>,<stage>,... brings in these alone; -wwonly=skin only makes the skin's material anew, with -wwskin=... to try other numbers (FLESH).
+Every slot gets an instance of a material by its name: glass, tea (what is poured), strands of hair (Tel), the night and the rain outside (Tools/room_night.py), and all the rest by its four pictures. -wwonly=<name>,<stage>,... brings in these alone; -wwonly=skin only makes the skin's material anew, with -wwskin=... to try other numbers (FLESH); -wwonly=glass only the tea glasses' and the tea's, with -wwglass=... (CUP).
   UnrealEditor-Cmd Wildworks.uproject /Engine/Maps/Entry -ExecutePythonScript=<repo>/Tools/room_import.py -unattended -RenderOffscreen -nosound"""
 import json, re, struct, sys
 import unreal as u
@@ -72,13 +72,23 @@ def clear(name, colour, opacity, rough, mirror=False):   # seen through: panes a
     for e, x, to in ((stain, full, 'A'), (sum_, thick, 'A'), (full, thick, 'B'), (new('Constant3Vector', -900, 0, constant=u.LinearColor(*colour, 1)), mix, 'A'), (new('Constant3Vector', -900, 120, constant=u.LinearColor(.30, .085, .012, 1)), mix, 'B'), (stain, mix, 'Alpha')): assert lib.connect_material_expressions(e, '', x, to), to
     if mirror: dim = new('Multiply', -150, 0); lib.connect_material_expressions(mix, '', dim, 'A'); lib.connect_material_expressions(thick, '', dim, 'B'); mix = dim
     pin(thick, '', P.MP_OPACITY); pin(mix, '', P.MP_BASE_COLOR); pin(new('Constant', -400, 150, r=rough), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 200, r=.55), '', P.MP_SPECULAR); return done(m)
-def drink(name):   # tea: four tenths of what stands behind it, seen through as much of it as lies in the way (Thick: centimetres through its middle), and over that its own colour in the light. All of what is behind: the saucer's edge cut it into two teas, dark above and bright below; none: tomato juice. It is lit as a body of tea is, not by which way its side looks (the belly's lower half looks down and was black). Tried side by side, 30 December. Drawn before the glass round it, whose slot comes after
+CUP = [float(x) for x in (re.search(r'-wwglass=([\d.,]+)', u.SystemLibrary.get_command_line()) or [0, '.05,.6,.3,2.4,.1'])[1].split(',')]   # everywhere, at its edges, on its lip and its foot, how narrow the edge is, how rough
+def drink(name):   # tea: four tenths of what stands behind it, seen through as much of it as lies in the way (Thick: centimetres through its middle), and over that its own colour in the light: nearly black through the middle, amber where it is thin. All of what is behind: the saucer's edge cut it into two teas, dark above and bright below; none: tomato juice. It is lit as a body of tea is, not by which way its side looks (the belly's lower half looks down and was black). Drawn before the glass round it, whose slot comes after
     m, new, pin = fresh(name); m.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING); m.set_editor_property('tangent_space_normal', False)
-    edge, own, scene, thick = new('Fresnel', -900, 0, exponent=4., base_reflect_fraction=0.), new('LinearInterpolate', -500, -200), new('SceneColor', -1100, 400), new('ScalarParameter', -1100, 250, parameter_name='Thick', default_value=6.4)
-    for e, to in ((new('Constant3Vector', -900, -300, constant=u.LinearColor(.058, .0132, .0036, 1)), 'A'), (new('Constant3Vector', -900, -150, constant=u.LinearColor(.16, .043, .010, 1)), 'B'), (edge, 'Alpha')): assert lib.connect_material_expressions(e, '', own, to), to
-    pin(custom(new, -600, 250, 'return Scene.rgb * exp(-float3(.20, .52, 1.0) * Thick * (1 - Edge * .35)) * .42;', Scene=scene, Edge=edge, Thick=thick), '', P.MP_EMISSIVE_COLOR)
-    pin(custom(new, -600, 650, 'return normalize(N * .3 + float3(0, 0, 1));', N=new('VertexNormalWS', -900, 650)), '', P.MP_NORMAL)
-    pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); pin(own, '', P.MP_BASE_COLOR); pin(new('Constant', -400, 450, r=.35), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 520, r=0.), '', P.MP_SPECULAR); return done(m)   # it lies against the glass: the glass has the mirror
+    scene, thick, n, v = new('SceneColor', -1100, 400), new('ScalarParameter', -1100, 250, parameter_name='Thick', default_value=6.4), new('VertexNormalWS', -1100, 650), new('CameraVectorWS', -1100, 750)
+    pin(custom(new, -600, 250, 'float In = saturate(abs(dot(normalize(N), V))); return Scene.rgb * exp(-float3(.20, .52, 1.0) * Thick * lerp(.25, 1., In)) * .42;', Scene=scene, Thick=thick, N=n, V=v), '', P.MP_EMISSIVE_COLOR)
+    pin(custom(new, -600, -200, 'float In = saturate(abs(dot(normalize(N), V))); return lerp(float3(.30, .085, .016), float3(.040, .0085, .0022), pow(In, .8));', N=n, V=v), '', P.MP_BASE_COLOR)
+    pin(custom(new, -600, 650, 'return normalize(N * .45 + float3(0, 0, 1));', N=n), '', P.MP_NORMAL)
+    pin(new('Constant', -400, -50, r=1.), '', P.MP_OPACITY); pin(new('Constant', -400, 450, r=.35), '', P.MP_ROUGHNESS); pin(new('Constant', -400, 520, r=0.), '', P.MP_SPECULAR); return done(m)   # it lies against the glass: the glass has the mirror
+def cup(name):   # a tea glass in a hand: seen by its edges, its lip and its foot, which are pale in the light of the room. As thin and black as a pane it was not there, and a red puck hung under her fingers (seen in the game, 31 December)
+    m, new, pin = fresh(name); m.set_editor_property('blend_mode', u.BlendMode.BLEND_ALPHA_COMPOSITE); m.set_editor_property('two_sided', False); m.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    up = new('VertexInterpolator', -900, 700); assert lib.connect_material_expressions(new('PreSkinnedNormal', -1100, 700), '', up, ''), 'up'   # upright, however she tilts it
+    number = lambda n, y, v: new('ScalarParameter', -1100, y, parameter_name=n, default_value=v)
+    there = custom(new, -600, 300, 'float In = saturate(abs(dot(normalize(N), V))); return saturate(All + Edge * pow(1. - In, Sharp) + Lip * smoothstep(.45, .85, abs(Up.z))).xxx;', N=new('VertexNormalWS', -1100, 500), V=new('CameraVectorWS', -1100, 600), Up=up, All=number('All', 0, CUP[0]), Edge=number('Edge', 80, CUP[1]), Lip=number('Lip', 160, CUP[2]), Sharp=number('Sharp', 240, CUP[3]))
+    much, pale = new('ComponentMask', -350, 300, r=True, g=False, b=False, a=False), new('Multiply', -350, 0)
+    for e, x, to in ((there, much, ''), (there, pale, 'A'), (new('VectorParameter', -600, 0, parameter_name='Pale', default_value=u.LinearColor(.34, .38, .38, 1)), pale, 'B')): assert lib.connect_material_expressions(e, '', x, to), to
+    pin(much, '', P.MP_OPACITY); pin(pale, '', P.MP_BASE_COLOR); pin(new('Constant', -350, 150, r=CUP[4]), '', P.MP_ROUGHNESS); pin(new('Constant', -350, 220, r=.8), '', P.MP_SPECULAR); return done(m)
+IS_CUP = re.compile(r'(Props|RoomGlass|RoomGlassEmpty|GX_s29)_(2_|Shard_)?Glass$')   # a tea glass, by its instance's name: not a pane, a lamp or a dial
 def custom(new, x, y, code, **ins):   # a few lines of its own; ins: what goes in, a node or (node, its pin)
     c = new('Custom', x, y, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3, description='of its own', code=code); names = []
     for n in ins: i = u.CustomInput(); i.set_editor_property('input_name', n); names.append(i)
@@ -158,7 +168,7 @@ float s = sin(across * 3.14159);
 return (lit * lit * s * s * smoothstep(0, .45, y) * smoothstep(1, .5, y)).xxx;'''   # a streak: soft at its edges and its ends, as bright as the light of the room makes it there (Tools/room_night.py)
 mothers = {}
 def mother(k):
-    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), skin=lambda: skin('M_RoomSkin'), lock=lambda: lock('M_RoomLock'), shade=lambda: shade('M_RoomShade'), tear=lambda: clear('M_RoomTear', (.01, .01, .01), .02, .05, True), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), tumbler=lambda: clear('M_RoomTumbler', (.02, .02, .02), .05, .04, True), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), beam=lambda: bright('M_RoomBeam', BEAM, N='VertexNormalWS', V='CameraVectorWS'), layer=lambda: layer('M_RoomLayer'), swell=lambda: swell('M_RoomSwell'), rain=lambda: bright('M_RoomRain', RAIN))[k]()
+    if k not in mothers: mothers[k] = dict(solid=lambda: solid('M_Room'), skin=lambda: skin('M_RoomSkin'), lock=lambda: lock('M_RoomLock'), shade=lambda: shade('M_RoomShade'), tear=lambda: clear('M_RoomTear', (.01, .01, .01), .02, .05, True), hair=lambda: solid('M_RoomHair', True), glass=lambda: clear('M_RoomGlass', (.16, .18, .18), .05, .04), tumbler=lambda: clear('M_RoomTumbler', (.02, .02, .02), .05, .04, True), cup=lambda: cup('M_RoomCup'), wet=lambda: drink('M_RoomTea'), strand=lambda: solid('M_RoomStrand', strand=True), night=lambda: night('M_RoomNight'), frost=lambda: frost('M_RoomFrost'), line=lambda: line('M_RoomLine'), steam=lambda: bright('M_RoomSteam', STEAM), veil=lambda: bright('M_RoomVeil', 'return float3(1, 1, 1);'), beam=lambda: bright('M_RoomBeam', BEAM, N='VertexNormalWS', V='CameraVectorWS'), layer=lambda: layer('M_RoomLayer'), swell=lambda: swell('M_RoomSwell'), rain=lambda: bright('M_RoomRain', RAIN))[k]()
     return mothers[k]
 
 def read(f):   # which pictures each slot has: the importer names them after themselves, so the file is asked
@@ -178,7 +188,7 @@ def dress(short, slots, info, pics):   # an instance for every slot
         i, plain = info[key], key.split('_')[-1]; kin = OWN[plain] if plain in OWN else 'tumbler' if plain == 'Glass' else 'glass' if plain in GLASS else 'wet' if plain in WET else 'shade' if plain == 'gozkolge' else 'tear' if plain == 'yas' else 'lock' if plain == 'Tel' and short.startswith(('NigarHair', 'Rauf')) else 'strand' if plain == 'Tel' or key == 'GX_IlkinBas_opacity' else 'hair' if i['cut'] else 'solid'; own = SRC / f'skin/{short}_{key}.png'
         if kin == 'solid' and own.exists(): kin = 'skin'
         at = f'{DEST}/Skins'; name = f'MI_{short}_{slot}'; x = u.load_asset(f'{at}/{name}') if eal.does_asset_exist(f'{at}/{name}') else tools.create_asset(name, at, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
-        lib.set_material_instance_parent(x, mother(kin))
+        kin = 'cup' if kin == 'tumbler' and IS_CUP.search(name) else kin; lib.set_material_instance_parent(x, mother(kin))
         if kin in ('solid', 'skin', 'hair', 'strand', 'lock', 'shade', 'night', 'line', 'steam', 'veil', 'beam', 'layer'):
             if kin in ('solid', 'skin', 'hair', 'strand', 'lock'): lib.set_material_instance_vector_parameter_value(x, 'Tint', u.LinearColor(*i['tint'][:3], 1))
             if kin == 'skin': lib.set_material_instance_texture_parameter_value(x, 'Skin', picture(own)); finer = own.with_name(f'{own.stem}_N.png').exists() or slot != key or plain == 'goz'; lib.set_material_instance_scalar_parameter_value(x, 'Pores', 0. if finer else .38)   # who has pores painted needs none laid over
@@ -231,4 +241,8 @@ for f in sorted(SRC.glob('*.glb')) + sorted((SRC.parent / 'stages').glob('*/*.gl
     if body: has = {str(m) for m in mesh.get_all_morph_target_names()}; assert shapes - has <= {'dart'}, f'{name}: no shapes {sorted(shapes - has)[:9]} among {len(has)}'
     n += 1; u.log_warning(f'WW room {name}: slots {sorted(info)}, {len(shapes)} shapes')
 if 'skin' in only: mother('skin')
+if 'glass' in only:
+    mother('wet')
+    for d in reg.get_assets_by_path(f'{DEST}/Skins', recursive=False):
+        if IS_CUP.search(str(d.asset_name)): x = d.get_asset(); lib.set_material_instance_parent(x, mother('cup')); lib.update_material_instance(x); eal.save_loaded_asset(x, False); n += 1; u.log_warning(f'WW room glass: {d.asset_name}')
 u.log_warning(f'WW room import done: {n}')

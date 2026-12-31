@@ -514,6 +514,8 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 		Wide=FMath::Max(40.f,P.Long(Key,24,TEXT("SemiBold"))+22)+14+P.Long(Does,26);
 		bThere=Beside(H,W,K,Wide,Dt,Place);
 	}
+	const float Z=UWWUserSettings::Get()->Letters();
+	auto Heard=[&](const FString& Its) {P.Ground(W/2,P.Long(Its,25*Z)/2,927,934+34*Z);H.Middle(Its,W/2,934,Text,1.35f*Z);}; // what is heard and not said: thin and grey, it was lost over a coat in the light
 	// A soft dark foot under the words, so that they are read over any picture.
 	const bool bFoot=Is(B.Kind,TEXT("Line"))||(Live()&&Is(B.Kind,TEXT("Title")))||Is(B.Kind,TEXT("Radio"))||Is(B.Kind,TEXT("Cap"))||((Is(B.Kind,TEXT("Press"))||Is(B.Kind,TEXT("Hold")))&&!bThere)||(Is(B.Kind,TEXT("Read"))&&!Words.IsEmpty());
 	if (bFoot&&(Now||Player||Live())) for (int32 I=0;I<144;I++) P.Box(0,800+I*2,W,2,FLinearColor(0,0,0,.612f*(I+1)/144));   // thin, or their edges are seen on a white plate
@@ -522,7 +524,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 		if (Is(B.Kind,TEXT("Line"))) Say(H,W,Home.Called(B.Who),Words);
 		else if (Is(B.Kind,TEXT("Radio"))) Say(H,W,Home.Called(B.Who)+TEXT("   /   ")+UGenesisSession::Written(TEXT("radio"),TEXT("radio"),TEXT("telsiz")),Words);
 		else if (Is(B.Kind,TEXT("Read"))) Say(H,W,FString(),Words); // at the foot: in the middle it lay over the writing itself (T182)
-		else if (Is(B.Kind,TEXT("Cap"))) H.Middle(Words,W/2,934,Smoky,1.25f);
+		else if (Is(B.Kind,TEXT("Cap"))) Heard(Words);
 		else if (Is(B.Kind,TEXT("Title")))
 		{
 			const float Seen=FMath::Min(FMath::Clamp(Since/.5f,0.f,1.f),FMath::Clamp((Long-Since)/.5f,0.f,1.f));
@@ -539,7 +541,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 		P.Write(Does,Place.X+Off+14,Place.Y,26,Text);
 		if (Is(B.Kind,TEXT("Hold"))) {P.Box(Mid-150,Under,300,6,FLinearColor(1,1,1,.18f));P.Box(Mid-150,Under,300*FMath::Clamp(Held/B.Secs,0.f,1.f),6,Copper);}
 	}
-	if (RapFor>=0&&(RapLong<=0||RapFor>.8f)) H.Middle(UGenesisSession::Written(TEXT("(iki zərbə)"),TEXT("(two knocks)"),TEXT("(iki vuruş)")),W/2,934,Smoky,1.25f);
+	if (RapFor>=0&&(RapLong<=0||RapFor>.8f)) Heard(UGenesisSession::Written(TEXT("(iki zərbə)"),TEXT("(two knocks)"),TEXT("(iki vuruş)")));
 	if (Is(B.Kind,TEXT("Choose")))
 	{
 		FString One,Two;

@@ -42,7 +42,7 @@ def tell(name, puts, lamps, cues, **more):
     OUT.mkdir(parents=True, exist_ok=True); (OUT / f'{name}.json').write_text('{' + body + '}\n', encoding='utf-8'); json.loads((OUT / f'{name}.json').read_text(encoding='utf-8')); print(name, len(puts), 'pieces,', len(lamps), 'lamps,', len(cues), 'sounds')
 tell('otaq', rows, [(*g[:9], 9, *g[9:]) for g in lamps], cues, ev=-5.9, white=3500, lens=81.2, clock=22 * 60 + 9, night=True, **{k: LIVE[k] for k in ('clocks', 'free', 'leads', 'draws', 'hums', 'asks')})
 def marked(f):   # acts seen from beside him ("out"), and those that begin somewhere else ("cut"); more: those Tools/more_acts.py adds
-    J = json.loads(f.read_text(encoding='utf-8')); all_ = J['acts'] | J.get('more', {}); return {k: [n for n, a in all_.items() if a.get(w)] for k, w in (('outside', 'out'), ('cuts', 'cut')) if any(a.get(w) for a in all_.values())} | ({'clocks': c} if (c := json.loads(f.read_text(encoding='utf-8')).get('clocks')) else {})
+    J = json.loads(f.read_text(encoding='utf-8')); all_ = J['acts'] | J.get('more', {}); return {k: [n for n, a in all_.items() if a.get(w)] for k, w in (('outside', 'out'), ('cuts', 'cut')) if any(a.get(w) for a in all_.values())} | {k: J[k] for k in ('clocks', 'seat') if J.get(k)}   # seat: where he sat and which way he looked, for one who comes to the island
 for f in sorted((ROOT / 'Art/genesis/stages').glob('*/stage.json')):
     s, a = json.loads(f.read_text(encoding='utf-8')), json.loads((f.parent / 'acts.json').read_text(encoding='utf-8'))
     mine = []; [put(dict(file=n, pos=(x, y, z), yaw=yaw), mine, ()) for n, x, y, z, yaw in s['puts']]

@@ -39,6 +39,12 @@ struct FGXPaint
 	{
 		Pen.Quad({ X0, Y1 }, { X0, Y0 }, { X1, Y0 }, { X1, Y1 }, A, B); Pen.Flush();
 	}
+	/** A soft dark ground under words in the middle: over the snow, the grass, the sky or the radio in his hand they were not to be read. */
+	void Ground(double X, double Half, double Y0, double Y1, float By = 1)
+	{
+		const FLinearColor Full(0, 0, 0, .46f * By), None(0, 0, 0, 0);
+		Half += 14; Across(X - Half - 70, X - Half, Y0, Y1, None, Full); Across(X - Half, X + Half, Y0, Y1, Full, Full); Across(X + Half, X + Half + 70, Y0, Y1, Full, None);
+	}
 	/** The same from the top down. */
 	void Down(double X0, double X1, double Y0, double Y1, const FLinearColor& A, const FLinearColor& B)
 	{

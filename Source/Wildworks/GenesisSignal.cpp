@@ -839,7 +839,7 @@ void FGXSignal::Draw(AWWHUD& H,float W,float K)
 		return;
 	}
 	if (Flash>0) P.Box(0,0,W,1080,FLinearColor(1,1,1,.85f*Flash*Flash));
-	if (HeardFor>0&&Home.Voice<=0) P.Write(Heard,W/2,872-Home.Lift(),22,FLinearColor(Smoky.R,Smoky.G,Smoky.B,FMath::Min(1.f,HeardFor)),nullptr,1);
+	if (HeardFor>0&&Home.Voice<=0) {P.Ground(W/2,P.Long(Heard,22)/2,853-Home.Lift(),891-Home.Lift(),FMath::Min(1.f,HeardFor));P.Write(Heard,W/2,872-Home.Lift(),22,FLinearColor(Smoky.R,Smoky.G,Smoky.B,FMath::Min(1.f,HeardFor)),nullptr,1);}
 	if (Home.IsModal()||!On()) return;
 	if (bWaits)
 	{

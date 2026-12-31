@@ -106,11 +106,8 @@ void UGenesisSession::Subtitle(AWWHUD& H,float W,float K,const FString& Words)
 	const FLinearColor Tint(.93f,.9f,.83f);
 	const FString First=Cut<0?Words:Words.Left(Cut),Second=Cut<0?FString():Words.Mid(Cut+1);
 	const float Foot=(Cut<0?884:892)-Lift(),Top=Cut<0?Foot:Foot-32*Z;
-	// A soft dark ground under them: over the snow, the sky or the radio in his hand they were not to be read.
 	FGXPaint P(H,W,K);
-	const float Half=FMath::Max(P.Long(First,23*Z),Second.IsEmpty()?0.f:P.Long(Second,23*Z))/2+14,Y0=Top-7,Y1=Foot+34*Z;
-	const FLinearColor Shade1(0,0,0,.46f),Clear1(0,0,0,0);
-	P.Across(W/2-Half-70,W/2-Half,Y0,Y1,Clear1,Shade1);P.Across(W/2-Half,W/2+Half,Y0,Y1,Shade1,Shade1);P.Across(W/2+Half,W/2+Half+70,Y0,Y1,Shade1,Clear1);
+	P.Ground(W/2,FMath::Max(P.Long(First,23*Z),Second.IsEmpty()?0.f:P.Long(Second,23*Z))/2,Top-7,Foot+34*Z);
 	H.Middle(First,W/2,Top,Tint,1.25f*Z);
 	if (!Second.IsEmpty()) H.Middle(Second,W/2,Foot,Tint,1.25f*Z);
 }
@@ -125,7 +122,15 @@ void UGenesisSession::DrawTalk(AWWHUD& H,float W,float K)
 	if (OnAir<0) return;
 	const auto& P=GXParts[OnAir];
 	if (FCString::Strcmp(P.Who,TEXT("Ali"))==0) {Subtitle(H,W,K,GXPartText(P));return;}
-	if (FCString::Strcmp(P.Who,TEXT("Cap"))==0) {H.Middle(GXPartText(P),W/2,892-Lift(),Smoky,1.15f*UWWUserSettings::Get()->Letters());return;} // a sound
+	if (FCString::Strcmp(P.Who,TEXT("Cap"))==0) // a sound
+	{
+		const float Z=UWWUserSettings::Get()->Letters();
+		const FString Heard1=GXPartText(P);
+		FGXPaint Pen1(H,W,K);
+		Pen1.Ground(W/2,Pen1.Long(Heard1,21*Z)/2,885-Lift(),892-Lift()+31*Z);
+		H.Middle(Heard1,W/2,892-Lift(),Smoky,1.15f*Z);
+		return;
+	}
 	if (!FGXSignal::Old()) {DrawWords(H,Called(P.Who)+(GXHere(P.Scene)?FString():TEXT("   /   ")+(FCString::Strcmp(P.Who,TEXT("Tape"))==0?GX("Lent","Tape","Bant"):GX("Radio","Radio","Radyo"))),GXPartText(P),935,W,K);return;}
 	static const TCHAR* const Tapes[]={TEXT("scene.confession"),TEXT("scene.computer"),TEXT("scene.knock"),TEXT("scene.order")};
 	const bool bTape=Algo::AnyOf(Tapes,[&](const TCHAR* K){return FCString::Strcmp(P.Scene,K)==0;});

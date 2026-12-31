@@ -781,6 +781,7 @@ bool AGXGuest::Sit(const FString& Stage)
 		M->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->SetGenerateOverlapEvents(false);
 		if (One.Name==TEXT("Things")) M->Round1=160;
+		if (One.Name.EndsWith(TEXT("Hair"))) M->SetCastShadow(false); // as in the rooms
 		M->SetupAttachment(GetRootComponent());
 		M->SetRelativeTransform(There);
 		M->RegisterComponent();

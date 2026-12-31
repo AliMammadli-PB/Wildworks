@@ -1,0 +1,27 @@
+{
+ "ev": 0,
+ "white": 6500,
+ "lens": 70,
+ "clock": 0,
+ "night": false,
+ "worn": [
+  [
+   "RaufHair",
+   "RaufHere",
+   [
+    "Sail_Loop",
+    "Shore",
+    "Shore_Loop"
+   ]
+  ]
+ ],
+ "seat": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "puts": [],
+ "lamps": [],
+ "cues": []
+}

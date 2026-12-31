@@ -129,13 +129,14 @@ class AGXGuest : public AActor
 	GENERATED_BODY()
 public:
 	AGXGuest();
-	bool Sit(const FString& Stage);          // false: it is not in the game
+	bool Sit(const FString& Stage,const TCHAR* First=TEXT("Fire_Loop")); // false: it is not in the game
+	void Play(const TCHAR* Act);             // one that does not go round stays at its last picture
 	void Hear(const FString& Id);            // he says it: his mouth goes by the recording, and he looks up from the fire
 	virtual void Tick(float Dt) override;
 private:
-	void Play(const TCHAR* Act);
 	struct FPart {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TSharedPtr<const FGXReelClip>> Clips;TArray<FName> Shapes;};
 	TArray<FPart> Parts;
-	FString Mouth,Doing;
+	FString Mouth,Doing,Calm;                // Calm: what he does when nobody speaks
+	bool bHeld=false;                        // sits in something that moves, and goes with it when that goes
 	float SaidFor=0,Jaw=0,Lips=0,Mix=1,Still=0; // Still: seconds since his last word
 };

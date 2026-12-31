@@ -3,6 +3,7 @@
 #include "GenesisSession.h"
 #include "GenesisSignal.h"
 #include "GenesisCoop.h"
+#include "GenesisRoom.h"
 #include "WWCharacter.h"
 #include "WWInventoryComponent.h"
 #include "WWIsland.h"
@@ -16,9 +17,11 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/AssetManager.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/StreamableManager.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -309,11 +312,24 @@ void UGenesisSession::LampTick(float Dt)
 		const FVector Berth=Foot+GXBerth;
 		double Level=0,Deep=0;
 		if (!Afloat(Berth,Level,Deep)) return;
+		static TSharedPtr<FStreamableHandle> Comers; // read beside the picture, let go once they sit in the boat
+		if (!Comers.IsValid()&&FGXRoom::Built(TEXT("boat")))
+		{
+			TArray<FSoftObjectPath> Want;
+			for (const TCHAR* Who:{TEXT("NigarHere"),TEXT("NigarScarf"),TEXT("NigarHair"),TEXT("RaufHere"),TEXT("RaufHair")}) Want.Add(FSoftObjectPath(FString::Printf(TEXT("/Game/Genesis/Room/%s.%s"),Who,Who)));
+			Comers=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Want));
+		}
+		if (Comers.IsValid()&&Comers->IsLoadingInProgress()) return;
 		BerthAt=FVector(Berth.X,Berth.Y,Level);BerthFrom=BoatWay();
 		Friends=Spawn("Rowboat",BerthAt,0);
 		if (!Friends.IsValid()) return;
 		FriendsIn.Reset();FriendsAt=S->Milestones.Contains("Friends")?9.6f:0;
-		for (const TCHAR* Who:{TEXT("NigarAfloat"),TEXT("RaufAfloat")}) // Tools/people_import.py
+		// Tools/boat_acts.py: as they are in the rooms
+		auto* Crew=FGXRoom::Built(TEXT("boat"))?C->GetWorld()->SpawnActor<AGXGuest>():nullptr;
+		if (Crew&&!Crew->Sit(TEXT("boat"),TEXT("Sail_Loop"))) {Crew->Destroy();Crew=nullptr;}
+		if (Crew) Crew->AttachToActor(Friends.Get(),FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+		Comers.Reset();
+		if (!Crew) for (const TCHAR* Who:{TEXT("NigarAfloat"),TEXT("RaufAfloat")}) // Tools/people_import.py
 		{
 			const FString Path=FString::Printf(TEXT("/Game/Genesis/People/GX_%s"),Who);
 			auto* Mesh=LoadObject<USkeletalMesh>(nullptr,*(Path+TEXT(".GX_")+Who),nullptr,LOAD_NoWarn|LOAD_Quiet);
@@ -326,7 +342,7 @@ void UGenesisSession::LampTick(float Dt)
 			Sits->SetAnimationMode(EAnimationMode::AnimationSingleNode);Sits->SetAnimation(Clip);Sits->SetPlayRate(0);Sits->Play(true);
 			FriendsIn.Add(Sits);
 		}
-		if (FriendsIn.Num()<2) // the older two, cut from one piece with their boat
+		if (!Crew&&FriendsIn.Num()<2) // the older two, cut from one piece with their boat
 		{
 			for (const auto& Sits:FriendsIn) if (Sits.IsValid()) Sits->DestroyComponent();
 			FriendsIn.Reset();
@@ -352,6 +368,9 @@ void UGenesisSession::LampTick(float Dt)
 	if (Then1<8&&FriendsAt>=8&&Coming<.9f) FriendsAt-=8;
 	if (FriendsAt>=19.6f) FriendsAt-=10;
 	for (const auto& Sits:FriendsIn) if (Sits.IsValid()) Sits->SetPosition(FriendsAt,false);
+	TArray<AActor*> With;
+	Friends->GetAttachedActors(With);
+	for (AActor* One:With) if (auto* Crew=Cast<AGXGuest>(One)) Crew->Play(FriendsAt<8?TEXT("Sail_Loop"):FriendsAt<9.6f?TEXT("Shore"):TEXT("Shore_Loop"));
 	if (Was<1&&Coming>=1&&!S->Milestones.Contains("Friends"))
 	{
 		S->Milestones.Add("Friends");

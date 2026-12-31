@@ -295,7 +295,7 @@ namespace WWRoomKit
 bool FGXRoom::Built(const FString& Stage)
 {
 	static const bool bStills=FParse::Param(FCommandLine::Get(),TEXT("gxstills"));
-	return !bStills&&IFileManager::Get().FileExists(*WWRoomKit::File(Stage,TEXT(".json")))&&IFileManager::Get().FileExists(*WWRoomKit::File(Stage,TEXT(".reel")))&&FPackageName::DoesPackageExist(WWRoomKit::Props(Stage));
+	return !bStills&&IFileManager::Get().FileExists(*WWRoomKit::File(Stage,TEXT(".json")))&&IFileManager::Get().FileExists(*WWRoomKit::File(Stage,TEXT(".reel")))&&(Stage==TEXT("boat")||FPackageName::DoesPackageExist(WWRoomKit::Props(Stage))); // in the boat there are only the two of them
 }
 bool FGXRoom::IsOn(const FString& Stage) const {return IsOpen()&&On.IsValid()&&Stage==On->Name;}
 const FGXRoom::FBody* FGXRoom::Things() const {return Bodies.FindByPredicate([](const FBody& One){return One.Name==TEXT("Things")&&One.Mesh.IsValid();});}
@@ -764,7 +764,7 @@ AGXGuest::AGXGuest()
 	PrimaryActorTick.bCanEverTick=true;
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 }
-bool AGXGuest::Sit(const FString& Stage)
+bool AGXGuest::Sit(const FString& Stage,const TCHAR* First)
 {
 	using namespace WWRoomKit;
 	FStage Its;
@@ -790,7 +790,7 @@ bool AGXGuest::Sit(const FString& Stage)
 		P.Mesh=M;P.Clips=One.Clips;
 		for (const auto& Shape:Look1->GetMorphTargets()) if (Shape) P.Shapes.Add(Shape->GetFName());
 	}
-	Play(TEXT("Fire_Loop"));
+	Calm=First;Play(First);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS guest: %s, %d bodies"),*Stage,Parts.Num());
 	return Parts.Num()>0;
 }
@@ -816,11 +816,13 @@ void AGXGuest::Hear(const FString& Id)
 void AGXGuest::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	if (GetAttachParentActor()) bHeld=true;
+	else if (bHeld) {Destroy();return;}
 	SaidFor+=Dt;Mix=FMath::Min(1.f,Mix+Dt/1.3f);
 	const int32 At=int32(SaidFor*25)*2;
 	const bool bSays=Mouth.IsValidIndex(At+1);
 	Still=bSays?0:Still+Dt;
-	if (Still>5) Play(TEXT("Fire_Loop"));
+	if (Still>5&&Calm==TEXT("Fire_Loop")) Play(*Calm);
 	Jaw=FMath::FInterpTo(Jaw,bSays?(Mouth[At]-'0')/9.f:0.f,Dt,26);
 	Lips=FMath::FInterpTo(Lips,bSays?(Mouth[At+1]-'4')/(Mouth[At+1]>'4'?5.f:4.f):0.f,Dt,16);
 	const float Open=FMath::Min(1.f,Jaw*3);
@@ -828,7 +830,8 @@ void AGXGuest::Tick(float Dt)
 	{
 		auto* A=P.Mesh.IsValid()?Cast<UGXActs>(P.Mesh->GetAnimInstance()):nullptr;
 		if (!A||!A->Now.IsValid()) continue;
-		A->NowAt=FMath::Fmod(A->NowAt+Dt,FMath::Max(.1f,A->Now->Long()));A->In=FMath::SmoothStep(0.f,1.f,Mix);
+		const float Whole=FMath::Max(.1f,A->Now->Long());
+		A->NowAt=Doing.EndsWith(TEXT("_Loop"))?FMath::Fmod(A->NowAt+Dt,Whole):FMath::Min(A->NowAt+Dt,Whole);A->In=FMath::SmoothStep(0.f,1.f,Mix);
 		if (Mix>=1) A->Was.Reset();
 		for (const FName Shape:P.Shapes)
 		{

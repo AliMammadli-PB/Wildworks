@@ -1150,7 +1150,14 @@ FString UGenesisSession::WhyNotHere()
 		if(By&&By==static_cast<const AActor*>(C.Get()))return Tr(TEXT("Sən onun yerində durursan, kənara çəkil"),TEXT("You stand where it goes, step aside"),TEXT("Onun yerinde duruyorsun, kenara çekil"));
 		const int32 At=By?Bodies.IndexOfByPredicate([&](const FGXVisual& V){return V.Body.Get()==By||V.Part.Get()==By;}):INDEX_NONE;
 		const auto* Tree=Cast<AWWResourceNode>(By);
-		const FString What=S->Units.IsValidIndex(At)?Name(S->Units[At].Kind):Tree&&Tree->Item=="Wood"?Tr(TEXT("Ağac"),TEXT("A tree"),TEXT("Ağaç")):Tree?Name(Tree->Item):By&&By==Posts.Get()?Name("Stone"):FString();
+		FString What=S->Units.IsValidIndex(At)?Name(S->Units[At].Kind):Tree&&Tree->Item=="Wood"?Tr(TEXT("Ağac"),TEXT("A tree"),TEXT("Ağaç")):Tree?Name(Tree->Item):By&&By==Posts.Get()?Name("Stone"):FString();
+		if(What.IsEmpty()&&By)if(const auto* Its=By->FindComponentByClass<UStaticMeshComponent>();Its&&Its->GetStaticMesh()) // the land's own things have no place in the lists: by their shape
+		{
+			const FString Of=Its->GetStaticMesh()->GetPathName();
+			if(Of.Contains(TEXT("trunk"))||Of.Contains(TEXT("log_")))What=Tr(TEXT("Yıxılmış ağac"),TEXT("A fallen tree"),TEXT("Devrilmiş ağaç"));
+			else if(Of.Contains(TEXT("rock"))||Of.Contains(TEXT("boulder"))||Of.Contains(TEXT("stone")))What=Name("Stone");
+			else if(Of.Contains(TEXT("WeatherMast")))What=Tr(TEXT("Hava dirəyi"),TEXT("The weather mast"),TEXT("Hava direği"));
+		}
 		static TWeakObjectPtr<const AActor> Named; // once for each: a word of ours for the diary, where the screen has none
 		if(What.IsEmpty()&&By&&Named.Get()!=By){Named=By;const auto* Of=By->FindComponentByClass<UStaticMeshComponent>();UE_LOG(LogTemp,Display,TEXT("GENESIS in the way of %s: %s, %s, %.0f cm off"),*Building.ToString(),*By->GetName(),Of&&Of->GetStaticMesh()?*Of->GetStaticMesh()->GetName():TEXT("no mesh"),FVector::Dist2D(By->GetActorLocation(),Placement));}
 		return What.IsEmpty()?Tr(TEXT("Burada başqa şey durur"),TEXT("Something stands here"),TEXT("Burada başka bir şey duruyor")):Tr(TEXT("Yolda durur:  "),TEXT("In the way:  "),TEXT("Yolda duruyor:  "))+What;

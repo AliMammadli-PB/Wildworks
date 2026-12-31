@@ -1,0 +1,50 @@
+# 217, 218, 221, 222 and 224: palms: a crown on each, bark on the trunk, leaves that are not black by day; the view does not go into the trunk.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 3
+hour 12
+sky 0
+stand 1000 640 0
+wait 8
+near Tree:Palm 6
+wait 2
+say
+shot palm-01
+turn 0 25
+wait 1
+shot palm-02-crown
+near Tree:Palm 1
+wait 1
+# 217, 218: the bark from close by, and leaning on it
+shot palm-03-bark
+hold W 1
+turn 60 0
+shot palm-04-beside
+turn -120 0
+shot palm-05-beside
+near Tree:DatePalm 7
+wait 1
+shot palm-06-date
+near Tree:DoumPalm 7
+wait 1
+shot palm-07-doum
+near Tree:FanPalm 7
+wait 1
+shot palm-08-fan
+near Tree:DwarfPalm 4
+wait 1
+shot palm-09-dwarf
+# 224: a birch from close by
+stand 700 210 0
+wait 6
+near Tree:Birch 1.5
+wait 1
+shot palm-10-birch
+turn 0 -30
+shot palm-11-birch-foot
+near Tree:Oak 1.8
+wait 1
+shot palm-12-oak
+turn 0 -30
+shot palm-13-oak-foot
+quit

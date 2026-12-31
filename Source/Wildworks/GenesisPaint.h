@@ -84,7 +84,7 @@ struct FGXPaint
 		if (bDry) return Size.X / K;
 		FCanvasTextItem Item(FVector2D(FMath::RoundToDouble(X * K - Size.X * Align * .5), FMath::RoundToDouble(Y * K - Size.Y * .5)), FText::FromString(Now), F, V);
 		H.Canvas->DrawItem(Item);
-		WWWrote(Said);
+		WWWrote(Said, Item.Position, Size);
 		return Size.X / K;
 	}
 	/** Smaller letters if it is wider than Most. */

@@ -153,7 +153,7 @@ struct FGXFinder
 		FCanvasTextItem Item(FVector2D(FMath::RoundToDouble(X*K-Box1.X*Align*.5),FMath::RoundToDouble(Yw*K-Box1.Y*.5)),FText::FromString(V),F,Tint);
 		Item.EnableShadow(FLinearColor(0,0,0,.8f*Tint.A),FVector2D(1.5*K,1.5*K));
 		H.Canvas->DrawItem(Item);
-		WWWrote(V);
+		WWWrote(V,Item.Position,Box1);
 	}
 	void Sign(const FGXSpot& P,FVector2D At,float Size,float A)
 	{

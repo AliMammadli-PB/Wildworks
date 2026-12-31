@@ -1,0 +1,57 @@
+# 266, 274, 275, 276 and 277: a giant: the cut is where the dot was, high up; what falls lies on the ground; its stump is no wider at the top; and a trunk that falls on him hurts.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+hour 11
+sky 0
+tap Two
+wait 1
+expect held = Axe
+near Tree:40 1.3
+say
+expect radius >= 40
+turn 0 18
+wait 1
+shot giant-1-aim
+tap LMB
+wait 1.6
+tap LMB
+wait 1.6
+tap LMB
+wait 1.6
+# 275: the cut is where the dot is
+shot giant-2-cut
+expect cuts = 1
+mark trees health
+down LMB
+await 120 +trees >= 1
+up LMB
+wait 12
+say
+expect log < 5
+# 274, 276: the trunk lies, the stump
+near Stump 3
+wait 1
+shot giant-3-stump
+turn 90 0
+hold W 3
+near Stump 3
+wait 1
+shot giant-4-stump
+near Log 4
+wait 1
+shot giant-5-log
+turn 60 0
+shot giant-6-log
+# 266: he stands where the next one falls, on the far side of the cut
+near Tree 1.2
+mark trees health
+down LMB
+await 90 +trees >= 1
+up LMB
+turn 180 0
+hold W 1.2
+wait 6
+say
+# 266: read the health of the lines above
+quit

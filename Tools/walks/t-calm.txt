@@ -1,0 +1,54 @@
+# 143, 125, 200 and 352: ten minutes of a new game in which he only does a little, and two in which he does nothing: never two voices at once, no writing on another, no long frame; what is said, minute by minute.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 2
+watch voices <= 1
+watch overlap = none
+mark
+wait 40
+read
+hold @Radio 6
+wait 50
+read
+stand 92 98 14
+go 100 110 30
+wait 30
+read
+near Fiber 1
+tap E
+wait 40
+read
+near Branch 1
+tap E
+wait 50
+read
+near OldBox 2
+wait 50
+read
+near Stone 1
+tap E
+wait 50
+read
+near Berry 1.2
+tap E
+wait 50
+read
+tap @Radio
+wait 40
+read
+tap @Strike
+wait 20
+go 120 130 30
+wait 50
+read
+near Tree 2
+wait 50
+read
+# and now nothing for two minutes
+wait 60
+read
+wait 60
+read
+expect worst < 250
+expect long <= 3
+quit

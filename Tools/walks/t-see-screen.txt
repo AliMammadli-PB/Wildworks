@@ -1,0 +1,88 @@
+# 258, 259, 269, 319, 347, 349, 358, 386, 405, 432 and 249: what is written on the screen never lies on other writing; the bag that is too heavy, the chest, the berries' mark, the shade of the house; the limit of frames holds.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 5
+# in the whole walk: no writing lies on another for longer than half a second
+watch overlap = none
+mark
+wait 6
+# 386: the limit that is set (100, by Tools\walks.ps1) is held
+expect fps <= 103
+read
+# 405: how much stands there while nothing happens
+shot screen-01-calm
+did learn.Camp 1
+did Trap 1
+put PlayerHouse 30 big
+await 30 screen has yandır
+read
+# 358: the goal of the fire says that it has to burn
+shot screen-02-goal
+stand 700 210 0
+face 0 -10
+put Chest 3
+near Chest 1.2
+wait 2
+read
+# 269: the chest's own writing beside the goals
+shot screen-03-chest
+turn -25 -5
+wait 1
+shot screen-04-chest
+# 258: he is hungry, and the mark of the berries goes over the corner of the goals
+set food 12
+near Berry 9
+wait 4
+read
+shot screen-05-berry
+pan 36 3 -14
+wait 1
+shot screen-06-berry
+pan 8 1 -4
+wait 1
+shot screen-07-berry
+pan 8 1 -4
+wait 1
+shot screen-08-berry
+# 319: with the axe in his hand he eats and does not strike
+near Tree 6
+tap Two
+wait 1
+expect held = Axe
+give Berry 6
+mark food
+tap @Eat
+wait .5
+expect eats = 1
+shot screen-09-eats
+wait 4
+expect +food > 0
+expect held = Axe
+# 432: the key that turns a building does not take out the radio
+tap B
+at 12 1060
+tap One
+wait 1
+tap @Turn 3
+wait 1
+expect radio = 0
+tap Escape
+wait 1
+expect build = 0
+# 259: the house in the list has its picture
+tap B
+at 12 1060
+wait .5
+tap Down
+wait 1
+read
+shot screen-10-list
+tap Escape
+wait 1
+# 347: too heavy
+give Stone 300
+give Clay 200
+await 6 screen has Çanta ağırdır
+wait 1
+shot screen-11-heavy
+quit

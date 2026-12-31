@@ -1,0 +1,23 @@
+# 430, the first half: the game is saved in the middle of the silence at 23:16. t-cut-2 opens it again, with the same -saveddirsuffix.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 5
+story power
+near OldBox 3.4
+put Radio 1.6
+turn 90 0
+put Burner 4
+load Burner Wood 60
+link Wire Burner OldBox
+link Wire OldBox Radio
+await 20 live:Radio = 1
+near Radio 1
+hour 23.25
+await 20 hour >= 23.27
+wait 6
+expect screen has 23:16
+tap F5
+wait 2
+expect toast has Saxlanıldı
+say
+quit

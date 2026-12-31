@@ -1,0 +1,77 @@
+# 312 and 318: the kiln in the big house smokes out of its chimney and not into the room, its pipe goes to the roof; a torch and a lamp light the house from inside. 342 to 345: up the stairs, and down again.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+stand 700 210 0
+hour 10
+sky 0
+put PlayerHouse 16 big
+wait 3
+give Stone 12
+give Clay 5
+in PlayerHouse -1.5 -2.5 0.95 0
+wait 1
+turn 0 -40
+tap B
+at 12 1060
+tap Seven
+wait 1.5
+expect valid = 1
+tap LMB
+wait 2
+tap Escape
+expect unit:Kiln = 1
+give Clay 20
+load Kiln Wood 20
+load Kiln Clay 20
+near Kiln 1.4
+wait 1
+read
+tap E
+wait 6
+read
+# 312: it burns; the pipe over it
+shot house-1-kiln
+turn 0 45
+wait 1
+shot house-2-pipe
+stand 700 210 0
+face 0 8
+wait 6
+# 312: the chimney from outside
+shot house-3-chimney
+turn 0 12
+wait 3
+shot house-4-chimney
+near PlayerHouse 9
+turn 0 14
+wait 2
+shot house-5-chimney
+# 318: by night, inside
+hour 22
+in PlayerHouse 1 1 0.95 180
+wait 3
+shot house-6-dark
+give Branch 6
+give Fiber 6
+give Leaf 6
+give Resin 2
+in PlayerHouse -1.8 2 0.95 180
+turn 0 6
+tap B
+at 12 1060
+tap Down 4
+wait .5
+read
+# a torch hangs on a wall
+press Məşəl
+wait 1.5
+say
+read
+expect valid = 1
+tap LMB
+wait 3
+tap Escape
+expect unit:Torch = 1
+shot house-7-torch
+quit

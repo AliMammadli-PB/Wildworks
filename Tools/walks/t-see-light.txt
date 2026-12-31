@@ -1,0 +1,59 @@
+# 149, 201, 257, 298 and 391: the light: heavy rain at two is a grey day and no evening; the last sun is orange and not blood; the front of the house in its own shade can be read; wet rocks are not black plastic.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+stand 700 210 0
+hour 14
+sky 0
+face 90 4
+wait 8
+shot light-01-14-clear
+sky 2
+wait 30
+# 149: compared with the two around it by their brightness
+shot light-02-14-rain
+hour 18.6
+wait 8
+shot light-03-1836-rain
+sky 0
+hour 17.55
+face 0 -4
+put PlayerHouse 22 big
+wait 8
+shot light-04-1733
+hour 17.75
+wait 4
+shot light-05-1745
+hour 17.84
+wait 4
+shot light-06-1750
+hour 17.95
+wait 4
+shot light-07-1757
+# 201: noon, the four sides
+hour 12
+wait 6
+shot light-08-house
+near PlayerHouse 12
+wait 1
+shot light-09-house
+turn 180 0
+hold W 1
+stand 740 210 180
+wait 4
+shot light-10-house-back
+# 298: the rocks by the start after rain, and dry
+stand 92 98 14
+hour 9
+sky 2
+wait 5
+near Rock 3
+wait 40
+shot light-11-rock-rain
+sky 0
+wait 10
+shot light-12-rock-wet
+hour 15
+wait 6
+shot light-13-rock-dry
+quit

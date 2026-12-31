@@ -1,0 +1,18 @@
+# 430, the second half: "Continue" on the title, after t-cut-1, with the same -saveddirsuffix: the silence goes on to its end, or has ended; it does not hang.
+# keeps the save of t-cut-1
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxhandfile=<this file>
+title
+wait 2
+tap Enter
+wait 2
+world
+wait 1
+expect hour >= 23.2
+expect hour < 23.5
+read
+await 70 hour >= 23.44
+wait 1
+read
+expect screen lacks 23:16
+expect story:whole = 1
+quit

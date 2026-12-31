@@ -1,0 +1,100 @@
+# 240, 286, 299, 300, 315, 324, 334 and 394: the creative game: its bag has no limit written, the corner of the sky is clean, the cards of the truck and the drone, wires that do not run through machines, a miner without a bush in it, jars on a belt.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=9 -gxmode=3 -gxhandfile=<this file>
+world
+wait 5
+stand 700 210 0
+hour 11
+sky 0
+face 90 45
+wait 6
+# 334: nothing dark behind the writing in the upper right
+shot creative-01-sky
+turn 90 0
+wait 2
+shot creative-02-sky
+tap Tab
+wait 1.5
+read
+# 240
+expect screen lacks / 600
+shot creative-03-bag
+tap Tab
+wait 1
+tap B
+at 12 1060
+tap Down 2
+wait 1
+read
+# 299: the truck needs its stops; 300: the drone has its picture
+shot creative-04-list-roads
+tap Escape
+wait 1
+give Truck 1
+give Drone 1
+tap Tab
+wait 1.5
+at 1260 290
+wait 1
+read
+# 299: it is said in the bag too
+expect screen has dayanacaq
+shot creative-05-truck
+at 1352 290
+wait 1
+read
+shot creative-06-drone
+tap Tab
+wait 1
+# 286: two machines with a third between them
+face 0 0
+put Burner 8
+face 40 0
+put Press 12
+face 75 0
+put Smelter 16
+link Wire Burner Smelter
+wait 3
+near Press 5
+wait 2
+shot creative-07-wire
+turn 0 8
+near Burner 4
+wait 1
+shot creative-08-wire
+near Smelter 4
+wait 1
+shot creative-09-wire
+# 315: how far a pole reaches is shown before it stands
+stand 700 260 0
+face 0 -15
+tap B
+at 12 1060
+tap Down 4
+tap Five
+wait 2
+read
+shot creative-10-pole
+tap Escape
+wait 1
+# 324: the bush that stood there is gone
+near Clay 4
+wait 2
+shot creative-11-bed
+tap B
+at 12 1060
+tap Up 3
+tap One
+wait 2
+say
+read
+expect valid = 1
+tap LMB
+wait 4
+tap Escape
+expect unit:Miner = 1
+shot creative-12-miner
+turn 40 0
+near Miner 3
+wait 1
+shot creative-13-miner
+quit

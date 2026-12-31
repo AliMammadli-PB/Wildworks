@@ -6,9 +6,9 @@
 
 /** dev: whatever is written on the screen is told here, so that a hidden test can read it (GenesisHand.cpp). */
 #if UE_BUILD_SHIPPING
-inline void WWWrote(const FString&) {}
+inline void WWWrote(const FString&, FVector2D = FVector2D::ZeroVector, FVector2D = FVector2D::ZeroVector) {}
 #else
-void WWWrote(const FString& Words);
+void WWWrote(const FString& Words, FVector2D From = FVector2D::ZeroVector, FVector2D Size = FVector2D::ZeroVector); // where, in dots of the picture; without a size nobody asks
 #endif
 
 /** Everything on screen, drawn straight to the canvas: objective, money, inventory, prompts, radio. */

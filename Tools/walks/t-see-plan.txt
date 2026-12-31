@@ -1,0 +1,36 @@
+# 249: the green shade of the house fills the view, and the day stays as bright as it was. The pictures are compared by their brightness.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+stand 700 210 0
+hour 12
+sky 0
+give Wood 120
+give Plank 65
+give Stone 50
+give Branch 10
+give Rope 15
+give Leaf 30
+give Fiber 20
+face 0 -10
+wait 6
+shot plan-1-before
+tap B
+at 12 1060
+tap Down
+tap One
+wait 3
+expect valid = 1
+shot plan-2-shade
+face 0 -60
+wait 5
+shot plan-3-close
+face 0 -10
+wait .3
+shot plan-4-after
+tap Escape
+wait .3
+shot plan-5-gone
+wait 5
+shot plan-6-gone
+quit

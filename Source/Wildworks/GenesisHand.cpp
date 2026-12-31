@@ -6,6 +6,7 @@
 //   pan 90 6 [-5]     the view goes round by so many degrees in so many seconds, softly and evenly, for a film (and so many up)
 //   go 12.5 -40 [30]  walk there with W (metres), at most so many seconds; stops where it no longer gets on
 //   at 960 540        lay the pointer there, in a picture 1080 high                click 960 540 [RMB]       drag 400 300 700 300 [0.5]
+//   press Təslim ol   click on the words that stand on the screen: those that read so, or else the first in which they are found
 //   world / title     wait until the loading picture is gone and he stands in the world, or on the title
 //   var sg.ShadowQuality 1      set a console variable
 //   rise              he gets up from the chess board or the dominoes
@@ -21,12 +22,13 @@
 //   eye .9 -.4 1.4 150 -5       a played scene is looked at from there (metres of its room; to the side, 0 the door and 90 the window, and up); eye: out of his own eyes again
 //   craft Plank 10    the hands (or the bench he stands at) make so many               era 4       did Burner [3]      what the goals count
 //   chase Stag 30     runs after the nearest one, at most so many seconds (down LeftShift before it)      slow 40    every frame takes so many ms longer; slow 0: no more
-// near knows: Tree, Log (a felled trunk: beside it, square to it), Sapling, Rock, Animal or a kind of them (Stag, Wolf, ...), what a node gives (CopperOre, Clay), what lies about (Branch, Berry),
+// near knows: Tree (Tree:Palm, one whose model is called so; Tree:40, one at least so thick, cm in radius), Stump, Log (a felled trunk: beside it, square to it), Sapling, Rock, Animal or a kind of them (Stag, Wolf, ...), what a node gives (CopperOre, Clay), what lies about (Branch, Berry),
 // what is built (Chest), the beds, and all the compass shows.
 //   read              writes down every word that stands on the screen
 // And to judge what came of it (Fact, below, has the list of what can be asked):
 //   mark [has:Wood]   from here on the frames are counted anew, and +has:Wood is what has come to it since
 //   expect +has:Wood >= 3       expect toast has qapı       expect worst < 250       await 20 beast < 12     (waits for it, twenty seconds at most)
+//   watch voices <= 1           from here on it has to hold in every frame, for half a second it may not; watch alone, or quit, ends it and says so
 // What does not hold is written with FAILED, into out.txt and the diary; quit counts them up ("HAND RESULT") and leaves with their number.
 // -gxhandfile=<file> takes all the orders from that file instead and plays them in one go, the way a person would: the game never stands still between them,
 // so its frames can be read in the diary (Tools/walks has such files). A file without quit at its end leaves the game running.
@@ -62,6 +64,7 @@
 
 #if !UE_BUILD_SHIPPING
 static TArray<FString> GXOnScreen; // the words on the screen, in the order they were written there
+static TArray<FBox2D> GXScreenOn; // and where, in dots of the picture
 static uint64 GXScreenAt=0;      // in which frame
 bool WWYoung(const FString& Mesh); // GenesisWild.cpp
 struct FGXHand
@@ -82,6 +85,8 @@ struct FGXHand
 	FVector Outward=FVector::ForwardVector;                      // from there to him
 	TWeakObjectPtr<AWWResourceNode> Tree;                        // the one near took him to last
 	double Drag=0;                                               // slow
+	struct FWatch {TArray<FString> Asks;double Off=0;bool bBroken=false;};
+	TArray<FWatch> Watches;
 
 	static FString Folder() {return FPaths::ProjectSavedDir()/TEXT("Hand");}
 	static APlayerController* Player()
@@ -148,8 +153,8 @@ struct FGXHand
 	// has:<item> (in the pack) carried (all of it) made:<item> (by hand, ever) auto:<item> (by machines), unit:<kind> (built; unit:* all) links sites drops lifted trees (felled), bin:<kind>:<item> (what the nearest one of that kind holds),
 	// of the nearest one of a kind: live:<kind> tripped:<kind> (0 or 1), charge:<kind> (a battery, percent), supply:<kind> demand:<kind> stored:<kind> (of the grid it hangs on, kW),
 	// beast[:<kind>] (metres to the nearest), far:<kind> (as near looks for it), worst (ms of the longest frame since the mark) long (how many over 100 ms) fps;
-	// 0 or 1: title menu pack build ledger map note chess domino dead sleeps swims under eats modal valid lamp film lobby settings two speaks (the robot, in the analysis). study: 0 there is none, 1 the list of old games, 2 it thinks, 3 it is done; ply: the move that stands there.
-	// Words: held, toast, focus (what the crosshair is on), goal (what the next one asks for), seek (what the compass points to), said (which line he spoke last), screen (all that is written there: expect screen has naqil).
+	// 0 or 1: title menu pack build ledger map note chess domino dead sleeps swims under eats modal valid lamp radio (in his hand) film lobby settings two speaks (the robot, in the analysis). study: 0 there is none, 1 the list of old games, 2 it thinks, 3 it is done; ply: the move that stands there.
+	// Words: held, toast, focus (what the crosshair is on), goal (what the next one asks for), seek (what the compass points to), said (which line he spoke last), screen (all that is written there: expect screen has naqil), overlap (the first two writings of which one lies upon the other; or none).
 	FString Fact(const AWWCharacter* C,const FString& Asks) const
 	{
 		const UGenesisSession* G=C?C->Genesis.Get():nullptr;
@@ -244,6 +249,7 @@ struct FGXHand
 		if (K==TEXT("eats")) return Yes(G->bEating);
 		if (K==TEXT("film")) return Yes(G->bFilm);
 		if (K==TEXT("lamp")) return Yes(G->bLantern);
+		if (K==TEXT("radio")) return Yes(G->Signal->InHand());
 		if (K==TEXT("modal")) return Yes(G->IsModal());
 		if (K==TEXT("swims")) return Yes(C->bSwim);
 		if (K==TEXT("under")) return Yes(C->bUnder);
@@ -262,6 +268,7 @@ struct FGXHand
 		if (K==TEXT("ring")) return Yes(G->SeekRing.Contains(Named));
 		if (K==TEXT("seek")) return G->S->Seek.ToString();
 		if (K==TEXT("screen")) return FString::Join(Screen(),TEXT(" "));
+		if (K==TEXT("overlap")) return Overlap();
 		if (K==TEXT("said")) return UGenesisSession::SelfLines().IsValidIndex(G->SelfLine)?FString(UGenesisSession::SelfLines()[G->SelfLine].Id):FString(TEXT("none"));
 		if (K==TEXT("voices"))
 		{
@@ -300,6 +307,43 @@ struct FGXHand
 		return TEXT("?");
 	}
 	static TArray<FString> Screen() {return GXScreenAt+3<GFrameCounter?TArray<FString>():GXOnScreen;}
+	// The letters fill about the middle six tenths of the height that is kept for a line. The same words twice are a shadow or a glow.
+	static FString Overlap()
+	{
+		const auto Has=Screen();
+		if (Has.Num()!=GXScreenOn.Num()) return TEXT("none");
+		auto Core=[](const FBox2D& B){const FVector2D Mid=B.GetCenter(),Half=B.GetExtent()*FVector2D(1,.6);return FBox2D(Mid-Half,Mid+Half);};
+		for (int32 I=0;I<Has.Num();I++) for (int32 J=I+1;J<Has.Num();J++)
+		{
+			if (!GXScreenOn[I].bIsValid||!GXScreenOn[J].bIsValid||Has[I].Contains(Has[J])||Has[J].Contains(Has[I])) continue;
+			const FBox2D A=Core(GXScreenOn[I]),B=Core(GXScreenOn[J]);
+			if (A.Intersect(B)&&A.Overlap(B).GetArea()>.12*FMath::Min(A.GetArea(),B.GetArea())) return Has[I]+TEXT(" <> ")+Has[J];
+		}
+		return TEXT("none");
+	}
+	// What has to hold in every frame.
+	void Look(const AWWCharacter* C,double Took)
+	{
+		for (auto& One:Watches) if (!One.bBroken)
+		{
+			FString Is;
+			Swap(Words,One.Asks);
+			const bool bGood=Holds(C,1,Is);
+			const FString Asked1=FString::Join(Words,TEXT(" "));
+			Swap(Words,One.Asks);
+			One.Off=bGood||Is==TEXT("?")?0:One.Off+FMath::Min(Took,.1);
+			if (One.Off<.5) continue;
+			One.bBroken=true;
+			FString What=Asked1;
+			Judge(false,Is,What);
+			Tell(Player(),What);
+		}
+	}
+	void EndWatch()
+	{
+		for (auto& One:Watches) if (!One.bBroken) {FString What=FString::Join(One.Asks,TEXT(" "));Judge(true,TEXT("so in every frame"),What);Tell(Player(),What);}
+		Watches.Reset();
+	}
 	static const FGXUnit* Nearest(const UGenesisSession* G,FName Kind,const FVector& Me)
 	{
 		const FGXUnit* One=nullptr;
@@ -337,12 +381,13 @@ struct FGXHand
 			const FVector P=G->Signal->Spot(*What.RightChop(5));
 			return !P.IsZero()&&Take(P,40);
 		}
-		const bool bTree=What==TEXT("Tree"),bRock=What==TEXT("Rock"),bAnimal=What==TEXT("Animal");
+		const FString Model=What.StartsWith(TEXT("Tree:"))?What.RightChop(5):FString();
+		const bool bStump=What==TEXT("Stump"),bTree=What==TEXT("Tree")||!Model.IsEmpty()||bStump,bRock=What==TEXT("Rock"),bAnimal=What==TEXT("Animal");
 		for (TActorIterator<AWWResourceNode> A(G->C->GetWorld());A;++A)
-			if (!A->bSpent&&(bTree?A->RequiredTool==EWWTool::Axe&&A->TrunkRadius>0:bRock?A->RequiredTool==EWWTool::Pickaxe:A->TrunkRadius<=0&&A->Item==K))
+			if (A->bSpent==bStump&&(Model.IsEmpty()||(Model.IsNumeric()?A->TrunkRadius*A->GetActorScale3D().X>=FCString::Atod(*Model):A->Mesh->GetStaticMesh()&&A->Mesh->GetStaticMesh()->GetName().Contains(Model)))&&(bTree?A->RequiredTool==EWWTool::Axe&&A->TrunkRadius>0:bRock?A->RequiredTool==EWWTool::Pickaxe:A->TrunkRadius<=0&&A->Item==K))
 			{
 				const FBoxSphereBounds B=A->Mesh->Bounds;
-				if (bTree) {if (Take(A->GetActorLocation()+FVector(0,0,115),A->TrunkRadius*A->GetActorScale3D().X)&&Its) *Its=*A;}
+				if (bTree) {if (Take(A->GetActorLocation()+FVector(0,0,bStump?30:115),A->TrunkRadius*A->GetActorScale3D().X)&&Its) *Its=*A;}
 				else Take(FVector(B.Origin.X,B.Origin.Y,B.Origin.Z),FMath::Min(B.BoxExtent.X,B.BoxExtent.Y));
 			}
 		for (TActorIterator<AWWAnimal> A(G->C->GetWorld());A;++A)
@@ -419,6 +464,7 @@ struct FGXHand
 			for (int32 I=1;I<Words.Num();I++) Marked.Add(Words[I],FCString::Atod(*Fact(C,Words[I])));
 			return true;
 		}
+		if (Order==TEXT("watch")) {if (Words.Num()>1) Watches.AddDefaulted_GetRef().Asks=Words;else EndWatch();return true;}
 		if (Order==TEXT("expect")) {FString Is;const bool bGood=Holds(C,1,Is);Judge(bGood,Is,What);return true;}
 		if (Order==TEXT("await"))
 		{
@@ -584,7 +630,7 @@ struct FGXHand
 		}
 		if (Order==TEXT("quit"))
 		{
-			if (Frame==1) {What=FString::Printf(TEXT("HAND RESULT %d right, %d FAILED"),Right,Wrong);WWNote(TEXT("%s"),*What);return false;}
+			if (Frame==1) {EndWatch();What=FString::Printf(TEXT("HAND RESULT %d right, %d FAILED"),Right,Wrong);WWNote(TEXT("%s"),*What);return false;}
 			if (Frame==2) FPlatformMisc::RequestExitWithStatus(false,uint8(FMath::Min(Wrong,250)));
 			return Frame>2;
 		}
@@ -612,10 +658,18 @@ struct FGXHand
 			return Frame>=FMath::Abs(Turns)*4;
 		}
 		if (Order==TEXT("at")) {Pointer=FVector2D(Number(1),Number(2));return Frame>2;}
-		if (Order==TEXT("click"))
+		if (Order==TEXT("click")||Order==TEXT("press"))
 		{
-			const FKey K=Words.IsValidIndex(3)?KeyOf(3):EKeys::LeftMouseButton;
-			Pointer=FVector2D(Number(1),Number(2));
+			const FKey K=Order==TEXT("click")&&Words.IsValidIndex(3)?KeyOf(3):EKeys::LeftMouseButton;
+			if (Order==TEXT("click")) Pointer=FVector2D(Number(1),Number(2));
+			else if (Frame==1)
+			{
+				const FString Reads=What.RightChop(6).TrimStartAndEnd(); const auto Has=Screen(); int32 At1=Has.Find(Reads);
+				if (At1<0) At1=Has.IndexOfByPredicate([&](const FString& One){return One.Contains(Reads);});
+				if (!GXScreenOn.IsValidIndex(At1)||!GXScreenOn[At1].bIsValid) {What+=TEXT(" ?? it does not stand there");++Wrong;WWNote(TEXT("HAND FAILED %s"),*What);return true;}
+				int32 Wide=0,High=1080;PC->GetViewportSize(Wide,High);
+				Pointer=GXScreenOn[At1].GetCenter()*1080./FMath::Max(1,High);
+			}
 			if (Frame==4) Press(PC,K,true);
 			if (Frame==8) Press(PC,K,false);
 			return Frame>12;
@@ -684,6 +738,7 @@ struct FGXHand
 		if (!PC||!PC->GetPawn()) return true; // a map is being loaded
 		if (Drag>0) FPlatformProcess::Sleep(float(Drag/1000));
 		if (Took>0) {++Frames;Sum+=Took;Worst=FMath::Max(Worst,Took);Slow+=Took>.1?1:0;}
+		if (Watches.Num()) Look(Cast<AWWCharacter>(PC->GetPawn()),Took);
 		if (!bBusy)
 		{
 			// Nothing to do: the whole game stands still here, on the thread it runs on, until the file grows.
@@ -701,11 +756,13 @@ struct FGXHand
 	}
 };
 static FGXHand* GXHand=nullptr;
-void WWWrote(const FString& Words)
+void WWWrote(const FString& Words,FVector2D From,FVector2D Size)
 {
 	if (!GXHand) return;
-	if (GXScreenAt!=GFrameCounter) {GXOnScreen.Reset();GXScreenAt=GFrameCounter;}
-	if (!Words.IsEmpty()) GXOnScreen.Add(Words.Replace(TEXT("\x04D8"),TEXT("\x018F"),ESearchCase::CaseSensitive)); // the twin of a letter the font lacks: WWHUD.cpp
+	if (GXScreenAt!=GFrameCounter) {GXOnScreen.Reset();GXScreenOn.Reset();GXScreenAt=GFrameCounter;}
+	if (Words.IsEmpty()) return;
+	GXScreenOn.Add(Size.X>0?FBox2D(From,From+Size):FBox2D(ForceInit));
+	GXOnScreen.Add(Words.Replace(TEXT("\x04D8"),TEXT("\x018F"),ESearchCase::CaseSensitive)); // the twin of a letter the font lacks: WWHUD.cpp
 }
 #endif
 

@@ -1,0 +1,65 @@
+# 335, 353, 363 and 390: the leap into the water; the plane's windows and the glass of the lamp in the lake house; the lighthouse seen from the last shore.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 5
+hour 11
+sky 0
+stand -781 -739 0
+wait 6
+face -45 -10
+down W
+down LeftShift
+wait 2
+tap SpaceBar
+await 25 swims = 1
+shot places-01-splash
+wait .1
+shot places-02-splash
+wait .1
+shot places-03-splash
+wait .2
+shot places-04-splash
+up W
+up LeftShift
+wait 2
+shot places-05-swims
+stand 935 672 0
+wait 8
+near Plane 7
+wait 3
+say
+# 353
+shot places-06-plane
+turn 90 0
+hold W 4
+near Plane 7
+wait 1
+shot places-07-plane
+near Plane 3
+wait 1
+shot places-08-plane
+near LakeHouse 9
+wait 6
+say
+shot places-09-lakehouse
+near LakeHouse 3
+wait 2
+shot places-10-lakehouse
+turn 60 0
+shot places-11-lakehouse
+turn 60 0
+shot places-12-lakehouse
+story tower
+wait 3
+near spot:Shore 3
+wait 6
+say
+face 142 2
+wait 2
+# 390
+shot places-13-shore
+turn -20 0
+shot places-14-shore
+turn 40 0
+shot places-15-shore
+quit

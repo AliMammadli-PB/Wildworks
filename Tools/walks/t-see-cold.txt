@@ -1,0 +1,58 @@
+# 234, 239, 241 and 270: at the ice station he goes where he looks; the frost on the screen does not lie on the goals; snow and rocks of the mountain.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=1 -gxhandfile=<this file>
+world
+wait 3
+stand -310 -790 0
+hour 11
+sky 0
+wait 6
+face 0 0
+mark x y yaw
+hold W 3
+say
+# 234: the view does not turn by itself
+expect +yaw < 1
+expect +yaw > -1
+face 90 0
+mark y yaw
+hold W 3
+say
+expect +yaw < 1
+expect +yaw > -1
+stand -340 -775 0
+set warmth 2
+set food 60
+wait 12
+read
+# 270
+shot cold-1-frost
+set warmth 100
+wait 2
+stand 116 -900 0
+wait 8
+shot cold-2-peak-0
+turn 90 0
+wait 1
+shot cold-3-peak-90
+turn 90 0
+wait 1
+shot cold-4-peak-180
+turn 90 0
+wait 1
+shot cold-5-peak-270
+stand 480 -640 0
+wait 8
+shot cold-6-high-0
+turn 90 0
+wait 1
+shot cold-7-high-90
+turn 90 0
+wait 1
+shot cold-8-high-180
+turn 90 0
+wait 1
+shot cold-9-high-270
+near Rock 4
+wait 2
+shot cold-10-rock
+quit

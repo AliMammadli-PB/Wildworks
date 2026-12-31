@@ -17,6 +17,8 @@ def piece(n):   # a mesh of the room's set by its name
         for o in ms: models[n if len(ms) == 1 or n.startswith('/') else o.name] = o; o['at'] = [v for r in o.matrix_world for v in r]
         for o in new: o.hide_render = True
     return models.get(n)
+if opt('night', 0): J['puts'] += [['GX_RoomNight', 0, 0, 0, 0]]   # the sea and the sky, as the game puts them there
+if opt('ground', 0): J['puts'] = [['GX_RoomGround', *q[1:]] if q[0] == 'GX_RoomShell_Ground1' else q for q in J['puts']]
 for n, x, y, z, yaw in J['puts']:
     m = piece(n)
     if not m: lost.append(n); continue

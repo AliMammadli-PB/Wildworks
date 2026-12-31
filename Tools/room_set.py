@@ -35,7 +35,9 @@ film['lights'] = [beside(l) for l in film['lights']]
 lamps = [(*l['pos'], l['watt'] if l['name'] != 'RadioLamp' else .035, COLD.get(l['name'], l['kelvin'] or 0), l['size'], *(l['to'] or (0, 0, 0)), l['name'] in ('RadioLamp', 'Fire', 'Bounce.003'), l['shines']) for l in film['lights']]   # what burns without the generator: the radio's battery, the fire, the lamp outside
 cues = [(act, t, s, l, b) for act, a in film['acts'].items() for s, t, l, b in a['sounds']] + LIVE['cues']
 sys.path.insert(0, str(Path(__file__).with_name('grips'))); from saxla import later   # where the look was made to stay longer, all after it comes later
+MOON = (9.5, -2.5, 4.5, 60., 0, 5., 0, 0, -1, 7.2, True, False, 0, 0, '', .55, .75, 1.)   # the sky over the ground before the door: it ends before the house, for it throws no shadow
 def tell(name, puts, lamps, cues, **more):
+    if any(q[0] == 'GX_RoomShell_Ground1' for q in puts): puts = [('GX_RoomGround', *q[1:]) if q[0] == 'GX_RoomShell_Ground1' else q for q in puts]; lamps = [*lamps, MOON]   # Tools/room_ground.py
     cues = [(c[0], later(name, c[0], c[1]), *c[2:]) for c in cues]
     r = lambda v: [round(x, 4) if isinstance(x, float) else x for x in v]; rows = lambda l: '[\n' + ',\n'.join('  ' + json.dumps(r(v), ensure_ascii=False) for v in l) + ']'
     body = ',\n'.join([*(f'"{k}": {json.dumps(v)}' for k, v in more.items()), *(f'"{k}": {rows(v)}' for k, v in (('puts', puts), ('lamps', lamps), ('cues', cues)))])

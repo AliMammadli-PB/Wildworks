@@ -226,9 +226,12 @@ const UGenesisSession::FGXTool& UGenesisSession::Tool(FName Held)
 	for(const FGXTool& T:Tools)if(T.Name==Held)return T;
 	return Tools[0];
 }
+// What lies on the ground is struck with a bent back: looking down he comes as far again as a fifth of his reach. From a metre off a heap of clay it only ever said to come nearer.
+static float GXStretch(double Down){return 1+.2f*float(FMath::Clamp(-Down/.6,0.,1.));}
 bool UGenesisSession::TooFar(const AWWResourceNode* Node) const
 {
-	return FVector::Dist(C->Camera->GetComponentLocation(),Aim)>Tool(Node->RequiredTool==EWWTool::Pickaxe?FName("Pick"):FName("Axe")).Reach;
+	const FVector To=Aim-C->Camera->GetComponentLocation();
+	return To.Size()>Tool(Node->RequiredTool==EWWTool::Pickaxe?FName("Pick"):FName("Axe")).Reach*GXStretch(To.GetSafeNormal().Z);
 }
 // The blow itself. The click only starts the swing; wood is given when the tool's edge, followed frame by frame, crosses
 // something. The edge's three points (sockets Blade_Top/Center/Bottom, measured from the mesh by Tools/tool_sockets.py)
@@ -280,7 +283,7 @@ void UGenesisSession::Strike()
     {
         const FVector Forward=View.GetUnitAxis(EAxis::X);
         auto Finds=[&](const FVector& To,double Far){return C->GetWorld()->LineTraceSingleByChannel(Aimed,Eye,Eye+To*Far,ECC_Visibility,Ask);};
-        bool bFound=Finds(Forward,T.Reach);
+        bool bFound=Finds(Forward,T.Reach*GXStretch(Forward.Z));
         // The dot is on a trunk, but higher than he reaches: the cut opens straight below it, as high as the axe comes, not where the blade passes a metre lower.
         if(!bFound && !bPick && Forward.Z>0 && Finds(Forward,T.Reach*2) && Cast<AWWResourceNode>(Aimed.GetActor()))
             for(FRotator Lower=Forward.Rotation();!bFound && Lower.Pitch>0;)
@@ -307,13 +310,13 @@ void UGenesisSession::Strike()
 			bool bMet=false;
 			for(int32 Loose=0;Loose<6;Loose++) // what only lies or leans about does not stop an axe: a dead branch against the trunk took the blows
 			{
-				bMet=C->GetWorld()->SweepSingleByChannel(H,Eye+Dir*25,Eye+Dir*T.Reach,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(T.Radius),Ask);
+				bMet=C->GetWorld()->SweepSingleByChannel(H,Eye+Dir*25,Eye+Dir*T.Reach*GXStretch(Dir.Z),FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(T.Radius),Ask);
 				const AActor* In=bMet?H.GetActor():nullptr;
 				if(!In||!Items.ContainsByPredicate([In](const FGXPickup& P1){return P1.Model.Get()==In;}))break;
 				Ask.AddIgnoredActor(In);bMet=false;
 			}
 #if !UE_BUILD_SHIPPING
-			if(bShow)DrawDebugLine(C->GetWorld(),Eye+Dir*25,bMet?H.ImpactPoint:Eye+Dir*T.Reach,bMet?FColor::Red:FColor::Green,false,2.f,0,.4f);
+			if(bShow)DrawDebugLine(C->GetWorld(),Eye+Dir*25,bMet?H.ImpactPoint:Eye+Dir*T.Reach*GXStretch(Dir.Z),bMet?FColor::Red:FColor::Green,false,2.f,0,.4f);
 #endif
 			if(!bMet)continue;
 			if(!Cast<AWWResourceNode>(H.GetActor())&&!(S->Held=="Pick"&&TooBig(H.GetActor()))){Barred=H.GetActor();continue;} // a wall, a stone

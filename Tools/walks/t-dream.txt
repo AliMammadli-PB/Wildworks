@@ -11,9 +11,12 @@ put Campfire 3
 near Campfire 1.6
 wait 1
 dream
+# he comes out of the dark for eleven seconds, and sits down
 wait 4
 read
 wait 4
+read
+wait 8
 read
 # seven sentences without voices take about half a minute, then he is asked
 wait 30
@@ -40,7 +43,7 @@ put Bed 6
 dream bed
 wait 6
 read
-wait 45
+wait 56
 read
 wait 6
 read

@@ -1,9 +1,10 @@
-// The nights in which his friend sits down beside him by the fire and talks, and it was a dream. A part of FGXSignal. When he lies down or falls asleep where he sits, the night goes on to
+// The nights in which his friend comes out of the dark, sits down beside him by the fire and talks, and it was a dream. A part of FGXSignal. When he lies down or falls asleep where he sits, the night goes on to
 // two o'clock; there the fire burns, the friend is there, wet, though no rain falls, and what is said is said as if he were awake: nothing on the screen tells that he is not. Then it is
 // morning, he is where he fell asleep, and knows it. At most every second night, never in the night of the first dream (GenesisScene.cpp, "yuxu"). What is said: Tools/radio_talks.json.
 #include "GenesisSignal.h"
 #include "GenesisCoop.h"
 #include "GenesisPaint.h"
+#include "GenesisRoom.h"
 #include "WWCharacter.h"
 #include "WWHUD.h"
 #include "WWSettings.h"
@@ -88,10 +89,25 @@ bool FGXSignal::Dream(bool bBed)
 		Under1->SetStaticMesh(Wood);Under1->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Under1->SetupAttachment(Rauf->GetRootComponent());Under1->RegisterComponent();
 	}
+	// He comes out of the dark, round what he will sit on, from the side away from him who watches; where something stands in that way, or the ground is too uneven, he sits there already.
+	DreamWay.Reset();
+	if (auto* He=GXNights[Which].bKnock?nullptr:Cast<AGXGuest>(Rauf.Get()))
+	{
+		const TCHAR* const From=FVector::DotProduct(He->GetActorRightVector(),Mine-Over)<0?TEXT("Comes_L"):TEXT("Comes_R");
+		TArray<FVector> Points;
+		bool bFree=He->Way(From,Points);
+		FCollisionQueryParams Q;Q.AddIgnoredActor(C.Get());Q.AddIgnoredActor(He);
+		for (const FVector& P:Points)
+		{
+			const FVector G=Home.Land(P);
+			if (FMath::Abs(G.Z-Over.Z)>70||(FVector::DistSquared2D(P,Over)>FMath::Square(75.)&&C->GetWorld()->OverlapBlockingTestByChannel(G+FVector(0,0,108),FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(26,70),Q))) bFree=false;
+		}
+		if (bFree) DreamWay=From;
+	}
 	Shade=0;Sat=0;bOpen=false;
 	Dreamt=Which;DreamPart=WWNight::Opens;DreamFor=0;DreamPick=0;DreamDrop=5;Home.bDreams=true;
 	Home.Hush();Home.Sleep=0;
-	UE_LOG(LogTemp,Display,TEXT("GENESIS dream %s: %s, the fire at %s, he at %s, the friend at %s %s"),GXNights[Which].Id,bBed?TEXT("from the bed"):TEXT("where he sat"),*Its.ToCompactString(),*Mine.ToCompactString(),*Over.ToCompactString(),Rauf.IsValid()?TEXT(""):TEXT("(NOT THERE)"));
+	UE_LOG(LogTemp,Display,TEXT("GENESIS dream %s: %s, the fire at %s, he at %s, the friend at %s %s"),GXNights[Which].Id,bBed?TEXT("from the bed"):TEXT("where he sat"),*Its.ToCompactString(),*Mine.ToCompactString(),*Over.ToCompactString(),!Rauf.IsValid()?TEXT("(NOT THERE)"):DreamWay.IsEmpty()?TEXT("and sits"):*DreamWay);
 	return true;
 }
 void FGXSignal::DreamTick(float Dt)
@@ -118,6 +134,16 @@ void FGXSignal::DreamTick(float Dt)
 	switch (DreamPart)
 	{
 	case WWNight::Opens:
+		if (auto* He=DreamWay.IsEmpty()?nullptr:Cast<AGXGuest>(Rauf.Get()))
+		{
+			if (Was<Dark&&DreamFor>=Dark) He->Come(*DreamWay);
+			if (DreamFor>=Dark&&!He->Comes()) {DreamWay.Reset();Next(Talks);Home.Air(Id);return;} // he sits, and says it
+			const FVector Hips=He->Hips();
+			const float Goal=FMath::GetMappedRangeValueClamped(FVector2f(20,90),FVector2f(0,1),float(FVector::Dist2D(Hips,He->GetActorLocation())))*float(Home.Land(Hips).Z-He->GetActorLocation().Z);
+			DreamRise=Was<Dark?Goal:FMath::FInterpTo(DreamRise,Goal,Dt,6);
+			if (He->Comes()) He->Raise(DreamRise);
+			return;
+		}
 		if (D.bKnock) for (const float T:{Dark+.9f,Dark+1.22f,Dark+1.9f}) if (Was<T&&DreamFor>=T) Beep(TEXT("Signal_knock"),.85f,T>Dark+1.5f?.94f:1.f); // the third comes at once: he is not alone
 		if (DreamFor<Dark+(D.bKnock?3.2f:Clears)) return;
 		Next(Talks);Home.Air(Id);

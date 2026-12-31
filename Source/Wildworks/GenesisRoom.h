@@ -133,6 +133,12 @@ public:
 	bool Sit(const FString& Stage,const TCHAR* First=TEXT("Fire_Loop")); // false: it is not in the game
 	void Play(const TCHAR* Act);             // one that does not go round stays at its last picture
 	void Hear(const FString& Id);            // he says it: his mouth goes by the recording, and he looks up from the fire
+	// He comes to where he sits: an act that ends there, made with its own way in it (Tools/arrive.py). Way: where it leads over the ground, a point every half second. False: it is not in the reel.
+	bool Way(const TCHAR* Act,TArray<FVector>& Out) const;
+	void Come(const TCHAR* Act);             // from its first picture, with nothing before it; then he sits as Sit was told
+	bool Comes() const {return bComes;}
+	FVector Hips() const;                    // what stands under them is the ground he walks on
+	void Raise(float By);                    // so far over the ground his seat stands on
 	virtual void Tick(float Dt) override;
 private:
 	struct FPart {TWeakObjectPtr<USkeletalMeshComponent> Mesh;TMap<FString,TSharedPtr<const FGXReelClip>> Clips;TArray<FName> Shapes;};
@@ -140,4 +146,8 @@ private:
 	FString Mouth,Doing,Calm;                // Calm: what he does when nobody speaks
 	bool bHeld=false;                        // sits in something that moves, and goes with it when that goes
 	float SaidFor=0,Jaw=0,Lips=0,Mix=1,Still=0; // Still: seconds since his last word
+	bool bComes=false;
+	FVector Under=FVector::ZeroVector;       // where his bodies hang on the actor
+	struct FStep {FString Act,Sound,Bone;float At,Loud;};
+	TArray<FStep> Steps;                     // what is heard of him as he moves
 };

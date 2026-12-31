@@ -812,6 +812,8 @@ bool AGXGuest::Sit(const FString& Stage,const TCHAR* First)
 		P.Mesh=M;P.Clips=One.Clips;
 		for (const auto& Shape:Look1->GetMorphTargets()) if (Shape) P.Shapes.Add(Shape->GetFName());
 	}
+	Under=There.GetLocation();
+	for (const FCue& Q:Its.Cues) Steps.Add({Q.Act,Q.Sound,Q.Bone,Q.At,Q.Loud});
 	Calm=First;Play(First);
 	UE_LOG(LogTemp,Display,TEXT("GENESIS guest: %s, %d bodies"),*Stage,Parts.Num());
 	return Parts.Num()>0;
@@ -835,6 +837,31 @@ void AGXGuest::Hear(const FString& Id)
 	for (const auto& M:WWRoomKit::Mouths) if (File1==M.Id) Mouth=ANSI_TO_TCHAR(M.Digits);
 	Play(TEXT("Looks_Loop"));
 }
+bool AGXGuest::Way(const TCHAR* Act,TArray<FVector>& Out) const
+{
+	for (const FPart& P:Parts)
+	{
+		const TSharedPtr<const FGXReelClip> Its=P.Clips.FindRef(Act);
+		const int32 Hip=Its.IsValid()&&Its->Bones.IsValid()?Its->Bones->IndexOfByKey(FName("pelvis")):INDEX_NONE;
+		if (Hip<1||!P.Mesh.IsValid()) continue;
+		TArray<FTransform> Now1;
+		for (float T=0;T<=Its->Long();T+=.5f) {Its->Take(T,Now1);Out.Add(P.Mesh->GetComponentTransform().TransformPosition((Now1[Hip]*Now1[0]).GetLocation()));}
+		return true;
+	}
+	return false;
+}
+void AGXGuest::Come(const TCHAR* Act)
+{
+	Play(Act);
+	bComes=true;Mix=1;
+	for (FPart& P:Parts) if (auto* A=P.Mesh.IsValid()?Cast<UGXActs>(P.Mesh->GetAnimInstance()):nullptr) {A->Was.Reset();A->In=1;}
+}
+FVector AGXGuest::Hips() const
+{
+	for (const FPart& P:Parts) if (P.Mesh.IsValid()&&P.Mesh->DoesSocketExist("pelvis")) return P.Mesh->GetSocketLocation("pelvis");
+	return GetActorLocation();
+}
+void AGXGuest::Raise(float By) {for (FPart& P:Parts) if (P.Mesh.IsValid()) P.Mesh->SetRelativeLocation(Under+FVector(0,0,By));}
 void AGXGuest::Tick(float Dt)
 {
 	Super::Tick(Dt);
@@ -844,9 +871,10 @@ void AGXGuest::Tick(float Dt)
 	const int32 At=int32(SaidFor*25)*2;
 	const bool bSays=Mouth.IsValidIndex(At+1);
 	Still=bSays?0:Still+Dt;
-	if (Still>5&&Calm==TEXT("Fire_Loop")) Play(*Calm);
+	if (Still>5&&!bComes&&Calm==TEXT("Fire_Loop")) Play(*Calm);
 	Jaw=FMath::FInterpTo(Jaw,bSays?(Mouth[At]-'0')/9.f:0.f,Dt,26);
 	Lips=FMath::FInterpTo(Lips,bSays?(Mouth[At+1]-'4')/(Mouth[At+1]>'4'?5.f:4.f):0.f,Dt,16);
+	float Till=0;bool bOver=false;
 	const float Open=FMath::Min(1.f,Jaw*3);
 	for (FPart& P:Parts)
 	{
@@ -854,6 +882,7 @@ void AGXGuest::Tick(float Dt)
 		if (!A||!A->Now.IsValid()) continue;
 		const float Whole=FMath::Max(.1f,A->Now->Long());
 		A->NowAt=Doing.EndsWith(TEXT("_Loop"))?FMath::Fmod(A->NowAt+Dt,Whole):FMath::Min(A->NowAt+Dt,Whole);A->In=FMath::SmoothStep(0.f,1.f,Mix);
+		if (bComes) {Till=FMath::Max(Till,A->NowAt);bOver|=A->NowAt>=Whole;}
 		if (Mix>=1) A->Was.Reset();
 		for (const FName Shape:P.Shapes)
 		{
@@ -865,4 +894,15 @@ void AGXGuest::Tick(float Dt)
 			P.Mesh->SetMorphTarget(Shape,Is);
 		}
 	}
+	if (!bComes) return;
+	for (const FStep& Q:Steps)
+	{
+		if (Q.Act!=Doing||Q.At>=Till||Q.At<Till-Dt) continue;
+		FString Whose,Bone;
+		Q.Bone.Split(TEXT("."),&Whose,&Bone);
+		const auto* Its=Parts.FindByPredicate([&](const FPart& P){return P.Mesh.IsValid()&&P.Mesh->DoesSocketExist(FName(Bone));});
+		const auto Any=WWLoadSounds(Q.Sound==TEXT("step")?TEXT("footstep_grass"):*Q.Sound,6);
+		if (Any.Num()) WWSay(this,Any[FMath::RandHelper(Any.Num())],Its?Its->Mesh->GetSocketLocation(FName(Bone)):GetActorLocation(),EWWReach::Step,Q.Loud);
+	}
+	if (bOver) {bComes=false;Still=0;Raise(0);Play(*Calm);}
 }

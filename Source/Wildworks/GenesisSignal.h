@@ -132,7 +132,8 @@ private:
 	float SelfRan=0;     // of the cut, seconds the radio ran on batteries
 	float Sat=0,Flash=0,Under=0,Round=0;
 	int32 Dreamt=INDEX_NONE,Woken=INDEX_NONE,DreamPart=0,DreamPick=0; // which dream, the one he has just woken from, how far it is, what he chose to say
-	float DreamFor=0,DreamDrop=0,DreamFed=0;
+	float DreamFor=0,DreamDrop=0,DreamFed=0,DreamRise=0; // DreamRise: how much higher the ground is where he walks than where he will sit
+	FString DreamWay;                    // the act he comes to the fire by; empty: he sits there already
 	bool bDreamBed=false;
 	FVector DreamFrom=FVector::ZeroVector;FRotator DreamLook=FRotator::ZeroRotator;
 	int32 Shade=0;       // the fire the shadow sits at

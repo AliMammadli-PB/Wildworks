@@ -96,7 +96,8 @@ private:
 	void KnockTick(float Dt);
 	int32 NextDream() const;
 	bool BySide(const FVector& Fire,double From,double Far,double Least,double Most,FVector& At) const;
-	AActor* SitDown(const FVector& Over,const FVector& Faces); // the friend, on the ground, turned to that
+	AActor* SitDown(const FVector& Over,const FVector& Faces); // the friend, as high as one sits on a stump, turned to that
+	static class UStaticMesh* Stump(); // what he sits on
 	void DreamTick(float Dt);
 	void Wake();
 	void Tell(float Dt);

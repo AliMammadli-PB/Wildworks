@@ -9,6 +9,8 @@
 #include "WWSettings.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -80,6 +82,12 @@ bool FGXSignal::Dream(bool bBed)
 	if (auto* PC=C->GetController()) PC->SetControlRotation((Between-Eye).Rotation());
 	if (Rauf.IsValid()) Rauf->Destroy();
 	Rauf=SitDown(Over,FMath::Lerp(Its,Mine,.42));
+	if (auto* Wood=Rauf.IsValid()?Stump():nullptr) // he brings what he sits on, and it goes with him
+	{
+		auto* Under1=NewObject<UStaticMeshComponent>(Rauf.Get());
+		Under1->SetStaticMesh(Wood);Under1->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Under1->SetupAttachment(Rauf->GetRootComponent());Under1->RegisterComponent();
+	}
 	Shade=0;Sat=0;bOpen=false;
 	Dreamt=Which;DreamPart=WWNight::Opens;DreamFor=0;DreamPick=0;DreamDrop=5;Home.bDreams=true;
 	Home.Hush();Home.Sleep=0;

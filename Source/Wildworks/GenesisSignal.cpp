@@ -531,6 +531,7 @@ void FGXSignal::CallTick(float Dt)
 }
 
 // ---- the fire and the water
+UStaticMesh* FGXSignal::Stump() {return LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_SeatStump/StaticMeshes/GX_SeatStump.GX_SeatStump"),nullptr,LOAD_NoWarn|LOAD_Quiet);}
 AActor* FGXSignal::SitDown(const FVector& Over,const FVector& Faces)
 {
 	if (auto* He=C->GetWorld()->SpawnActor<AGXGuest>()) // as he was moved for the last fire: he breathes, looks up and speaks
@@ -601,11 +602,11 @@ void FGXSignal::FireTick(float Dt)
 	{
 		Rauf=A;
 		// What he sits on stays there when he is gone.
-		if (auto* Stump=Seat?nullptr:LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Genesis/Found/GX_SeatStump/StaticMeshes/GX_SeatStump.GX_SeatStump"),nullptr,LOAD_NoWarn|LOAD_Quiet))
+		if (auto* Wood=Seat?nullptr:Stump())
 		{
 			if (auto* Old=Props.FindRef("Stump").Get()) Old->Destroy();
 			auto* Under1=Home.Spawn("Cube",Over,float(A->GetActorRotation().Yaw),true);
-			Under1->GetStaticMeshComponent()->SetStaticMesh(Stump);Under1->Tags.Add("GenesisThing");
+			Under1->GetStaticMeshComponent()->SetStaticMesh(Wood);Under1->Tags.Add("GenesisThing");
 			Props.Add("Stump",Under1);
 		}
 	}

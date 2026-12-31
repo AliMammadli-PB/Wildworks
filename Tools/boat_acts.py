@@ -10,8 +10,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / 'Tools')); import reel
 FPS, SAIL, TURN, END = 30, 8., 9.6, 19.6; AT = ROOT / 'Content/Genesis/Stages'
 src = (ROOT / 'Art/blender/afloat.py').read_text(encoding='utf-8'); 
-REST = {'(-134, -35, 58 + .4 * b)': '(-136, -37, 67 + .4 * b)', '(108, 22, 59 + .4 * b), (104, 10, 58 + .4 * b)': '(97, 23, 68 + .4 * b), (98, 22, 68.5 + .4 * b)', '(104, -34, 57 + .4 * b)': '(98, -14, 57.3 + .4 * b)', 'mix((.9, .1, -.35)': 'mix((.97, .02, .1)',
+REST = {'(-134, -35, 58 + .4 * b)': '(-136, -48, 67 + .4 * b)', '(108, 22, 59 + .4 * b), (104, 10, 58 + .4 * b)': '(97, 23, 68 + .4 * b), (98, 22, 68.5 + .4 * b)', '(104, -34, 57 + .4 * b)': '(98, -14, 57.3 + .4 * b)', 'mix((.9, .1, -.35)': 'mix((.97, .02, .1)',
     "b), (-.5, -1, -.3)); p.hand('r'": "b), (-.4, -.5, -.9)); p.hand('r'", "s), (-.5, 1, -.3)); p.hand('l'": "s), (-.4, .5, -.9)); p.hand('l'", 'mix((-.5, -1, -.4), ': 'mix((-.4, -.5, -.9), ',
+    '(-170, 14 + 1.2 * math.sin(2 * math.pi * t / 8) * (1 - s), 69), (-.7, .7, -.7)': '(-172, -1.5 + 1.2 * math.sin(2 * math.pi * t / 8) * (1 - s), 68.6), (-1, .2, -.35)', '(.12, -.8, -.45), (-.2, -.4, -1), 42': '(.74, .6, -.3), (.2, .25, -.95), 48',   # the elbow behind her, the handle across the palm
+    '(-119, -6, 17)': '(-119, -18, 17)', '(-114, -33, 17)': '(-114, -42, 17)',
     '(152, -9, 31), (0, -.25, 1)': '(122, -16, 17), (.4, -.35, 1)', "p.head('foot_r') + Vector((.55, -.18, .8))": "p.head('foot_r') + Vector((.9, -.15, -.42))",   # both feet on the boards: his foot is well again
     "p.lean('spine_01', 9 - .6 * b, look=-10 * s)": "p.lean('spine_01', 14 - .6 * b, look=-10 * s)", 'Vector((-8, -14, 44))': 'Vector((2, -20, 36))',   # he bends forward from the hips, and does not wave above his head
     "p.lean('Head', -9 + 9 * nod, side=4 * s": "p.lean('Head', -11 - 14 * s + 9 * nod, side=4 * s", "p.lean('Head', -10 - 5 * laugh": "p.lean('Head', -21 - 4 * s - 5 * laugh", '50 * s': '27 * s'}   # hands on knees and a thigh: these bodies' are elsewhere
@@ -42,7 +44,7 @@ def faces(who, t, long, act):
     return s
 
 out = {}
-for body, who, place in (('NigarHere', 'nigar', (-160, -22, 22 + 9)), ('RaufHere', 'rauf', (78, 2, 26 + 9))):
+for body, who, place in (('NigarHere', 'nigar', (-160, -34, 22 + 9)), ('RaufHere', 'rauf', (78, 2, 26 + 9))):
     p = Sitter(body, place); acts = {}
     for act, a, b in (('Sail_Loop', 0., SAIL), ('Shore', SAIL, TURN), ('Shore_Loop', TURN, END)):
         n = round((b - a) * FPS) + 1; G = []

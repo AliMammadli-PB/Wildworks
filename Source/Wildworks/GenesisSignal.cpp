@@ -736,6 +736,7 @@ FString FGXSignal::Goal() const
 	if (!On()) return FString();
 	const FString Key=WWKeySays("Radio");
 	const auto* R=Radio();
+	if (C->bBuild&&!(Has(TEXT("S.crank"))&&Has(TEXT("S.way")))) return FString(); // the key turns what he sets down, not the crank
 	if (!Has(TEXT("S.crank"))) return FString::Printf(TEXT("%s   %s"),*Key,*GX("Basılı saxla: radionun dəstəyini fırlat","Hold: turn the crank of the radio","Basılı tut: radyonun kolunu çevir"));
 	if (!Has(TEXT("S.way"))) return FString::Printf(TEXT("%s   %s"),*Key,*GX("Basılı saxla və ətrafına dön: səs haradan gəlir","Hold it and turn round: where does the voice come from","Basılı tut ve etrafına dön: ses nereden geliyor"));
 	const FString Hold=FString::Printf(TEXT("%s   %s"),*Key,*GX("Dəstəyi buraxma","Do not let go of the crank","Kolu bırakma"));

@@ -77,8 +77,12 @@ wait 1
 expect ring:Home = 1
 up @Seek
 wait 1
+face 180 4
+wait 1
+# its sign and how far it is stand over the roof and on the compass: a picture, no word
+shot house-far
 down @Page
 wait 1.5
-expect screen has Evim
+shot house-far-compass
 up @Page
 quit

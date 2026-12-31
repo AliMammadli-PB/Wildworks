@@ -715,7 +715,7 @@ void UGenesisSession::LookAt()
 	const bool bRoom=bGoesIn&&(bFoot||InHouse(*T,Aim)); // the floor of his own house; it has its walls
 	const bool Floor=T&&(Deck(T->Kind)||bRoom);
 	Placement=Aim;
-	Valid=(Flat||Floor)&&(H.ImpactNormal.Z>.86||bFoot);
+	Valid=(Flat||Floor)&&(H.ImpactNormal.Z>.86||bRoom); // in his house a wall may be looked at anywhere, its lowest hand's breadth too: that counts as floor and was called too steep
 	Fault=Valid?NAME_None:Flat||Floor?FName("Slope"):FName("Stand");
 	if (K=="Socket")
 	{

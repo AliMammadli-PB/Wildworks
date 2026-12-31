@@ -36,6 +36,20 @@ wait 4
 # 328: now it stands
 expect unit:PlayerHouse = 1
 expect has:Wood = 0
-# 329: he is told to build the workbench
+# first he is sent to the learning board in the hall
+await 15 goal = learn.Board
+in PlayerHouse 2.4 3.66 .95 0
+wait 1
+say
+read
+expect screen has Öyrənmə lövhəsi
+tap E
+wait 1.5
+shot house-board
+tap Escape
+wait 1
+# 329: then he is told to build the workbench
 await 15 goal = Bench
+read
+shot house-goal
 quit

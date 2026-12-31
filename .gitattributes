@@ -44,3 +44,4 @@ Content/Movies/H07*.mp4 -filter -diff -merge -text
 Content/Movies/H08*.mp4 -filter -diff -merge -text
 Content/Movies/H01a*.mp4 -filter -diff -merge -text
 Art/genesis/room/GX_RoomRain*.glb -filter -diff -merge -text
+Art/genesis/room/GX_RoomBook.glb -filter -diff -merge -text

@@ -2,6 +2,7 @@
 An arm that hangs hangs from the shoulder by its own weight, a hand's breadth from the hip and a little bent, no two alike; an arm that holds something keeps its hand where it is and gives in the elbow until the wrist is at ease.
 Who stands breathes. Then Tools/drape.py for the stages of Nigar.
   python3 Tools/limber.py <stage>[:<act>+<act>] [...] [who=<body>] [out=<folder>]     (needs numpy, scipy, numba)
+  python3 Tools/hamar.py <stages>    at the very end: what still leaps from one picture to the next, and the eye (scene 13 first with its laugh: see there); python3 Tools/ahesta.py s6 EliHere Turns r 17.05 18.2 pencil and s3 EliHere Dark r 10.4 11.4 soft before it
   python3 Tools/limber.py follow     only: no bone out of its joint, hair, cap and shade where the body is
 Then, for fingers that go into what they hold (Tools/grips, by the design): barmaq_ac.py otaq NigarHere:Give:r:glass EliHere:Give:r:glass EliHere:After_Loop:r:glass; s6 EliHere:Turns:l:jurnal; basbarmaq.py guest RaufHere:Looks_Loop:l:cay_stekani RaufHere:Fire_Loop:l:cay_stekani"""
 import hashlib, json, sys

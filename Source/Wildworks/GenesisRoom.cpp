@@ -783,6 +783,7 @@ bool AGXGuest::Sit(const FString& Stage,const TCHAR* First)
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->SetGenerateOverlapEvents(false);
 		if (One.Name==TEXT("Things")) M->Round1=160;
 		if (One.Name.EndsWith(TEXT("Hair"))) M->SetCastShadow(false); // as in the rooms
+		if (One.Name==TEXT("NigarHair")) for (int32 I=0;I<M->GetNumMaterials();I++) if (auto* Lock=M->CreateDynamicMaterialInstance(I)) {Lock->SetScalarParameterValue("Mirrors",.15f);Lock->SetScalarParameterValue("Scatter",.1f);} // under the open sky every hair mirrored it, and she was grey
 		M->SetupAttachment(GetRootComponent());
 		M->SetRelativeTransform(There);
 		M->RegisterComponent();

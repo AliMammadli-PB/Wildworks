@@ -360,7 +360,7 @@ void UGenesisSession::LampTick(float Dt)
 	FVector At=BerthAt+BerthFrom*(52000*(1-Ease));
 	double Level=0,Deep=0;
 	if (Afloat(At,Level,Deep)) At.Z=Level;
-	const double Dry=At.Z+12; // her boards lie seven above the water and the bilge fourteen under it: the sea would stand between them
+	const double Dry=At.Z+3; // the bottom of the hull is fifteen under its middle, so it draws twelve; under her boards lies a dry floor (Tools/boat_pan.py), or the sea would stand between them
 	const double Ahead1=Afloat(At-BerthFrom*180,Level,Deep)?Level:At.Z,Behind=Afloat(At+BerthFrom*180,Level,Deep)?Level:At.Z;
 	Friends->SetActorLocationAndRotation(FVector(At.X,At.Y,Dry),FRotator(FMath::RadiansToDegrees(FMath::Atan2(Ahead1-Behind,360.)),(-BerthFrom).Rotation().Yaw-103*FMath::SmoothStep(.8f,1.f,Coming),1.5f*FMath::Sin(S->Time*.9f)));
 	if (auto* Bow=Friends->FindComponentByClass<UPointLightComponent>()) Bow->SetIntensity(FMath::Lerp(14.f,5.f,FMath::SmoothStep(.75f,.95f,Coming))); // it leads from afar; near it only shows their faces

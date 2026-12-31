@@ -257,7 +257,7 @@ void UGenesisSession::DrawFilm(AWWHUD& H,float W,float K)
 			{35.f,22.f,3.1f,TEXT("Rauf"),TEXT("Səsin dalınca gedin. Orada görüşərik."),TEXT("Follow the voice. We meet there."),TEXT("Sesin peşinden gidin. Orada buluşuruz.")},
 			{71.2f,41.2f,3.5f,TEXT("Nigar"),TEXT("Mən yerdəyəm... deyəsən, səndən şərqdə. Cavidan şimala düşdü. Sən..."),TEXT("I am down... east of you, I think. Javidan went north. Can you..."),TEXT("Yerdeyim... sanırım senin doğunda. Cavidan kuzeye düştü. Sen...")},
 		};
-		for (const FLine& L:Script) if (const float From=Long>60?L.Full:L.Short;T>=From&&T<From+L.Last) Say(L.Who,Written(L.Az,L.En,L.Tr));
+		for (const FLine& L:Script) if (const float From=Long>60?L.Full:L.Short;T>=From&&T<From+L.Last) Say(Called(L.Who),Written(L.Az,L.En,L.Tr));
 	}
 	else
 	{

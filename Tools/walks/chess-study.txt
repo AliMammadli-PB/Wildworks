@@ -10,6 +10,9 @@ tap E
 wait 3
 expect chess = 1
 shot chess_02_choice
+# 348
+read
+expect screen has 3200
 # old games
 click 1620 789
 wait 1

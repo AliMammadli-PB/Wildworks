@@ -1,0 +1,50 @@
+# 397, 293, 340 and 341: Escape held in a scene opens the pause and leads past nothing; what the settings say of the picture, page by page (out.txt has the words: "Hz", and "Seçilib" on one card).
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
+world
+wait 3
+tap Escape
+wait 1
+expect menu = 1
+tap Down 4
+tap Enter
+wait 1
+expect settings = 1
+read
+tap E
+wait .5
+read
+tap E
+wait .5
+read
+tap E
+wait .5
+read
+tap E
+wait .5
+read
+tap E
+wait .5
+read
+tap Escape
+wait 1
+tap Escape
+wait 1
+expect menu = 0
+answers 1
+scene giris
+wait 6
+expect scene has giris
+down Escape
+wait 4
+up Escape
+wait 1
+# 397
+expect menu = 1
+expect scene has giris
+tap Escape
+wait 1
+expect menu = 0
+expect scene has giris
+wait 3
+expect scene has giris
+quit

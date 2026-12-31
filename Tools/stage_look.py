@@ -101,7 +101,8 @@ def shine(act, sec):   # the lamps and what shines, as the things' shapes say
         if f'lamp{i}' in now: p, q = now[f'lamp{i}'][:3, 3], now[f'lampto{i}'][:3, 3]; o.location = p; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector(q - p).to_track_quat('-Z', 'Y')
     for k, x in v.items():
         if k.startswith('_glow_'):
-            for s, full in (y for n, ys in glow.items() if n.endswith(k[6:]) for y in ys): s.default_value = full * at(x)
+            for s, full in (y for n, ys in glow.items() if n.endswith(k[6:]) or k == '_glow_bulb' and n.endswith('_Bulb') or k == '_glow_led' and (n.endswith('_Dots') or n[-3:-1] in ('D0', 'D1', 'D2', 'D3')) for y in ys): s.default_value = full * at(x)
+    S.view_settings.exposure = (at(v['_ev']) if '_ev' in v else J['ev']) + 5.9 + .75   # his eyes open in the dark
 cam = D.cameras.new('eye'); eye = D.objects.new('eye', cam); S.collection.objects.link(eye); S.camera = eye; cam.sensor_width = 36; cam.lens = 18 / math.tan(math.radians(J['lens'] / 2)); cam.clip_start = .02; eye.rotation_mode = 'QUATERNION'
 r = S.render; r.engine = 'CYCLES'; S.cycles.samples, S.cycles.use_denoising = opt('s', 16), True; r.resolution_x, r.resolution_y = opt('w', 640), opt('w', 640) * 9 // 16; r.image_settings.file_format = 'JPEG'; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = J['ev'] + 5.9 + .75; S.view_settings.use_white_balance = True; S.view_settings.white_balance_temperature = J['white']; r.use_persistent_data = True
 for act, sec, *turn in shots:

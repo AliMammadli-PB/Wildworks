@@ -3,7 +3,7 @@
 "lens": 81.2,
 "clock": 1340,
 "night": true,
-"worn": [["EliShade", "EliHere", ["Burns", "Dark", "Lit_Loop", "Wood_Loop"]], ["RaufHair", "RaufHere", ["Burns", "Dark", "Lit_Loop", "Wood_Loop"]]],
+"worn": [["EliShade", "EliHere", ["Burns", "Dark", "Lit_Loop", "Wood_Loop"]], ["RaufHair", "RaufHere", ["Burns", "Dark", "Lit_Loop", "Wood_Loop"]], ["RaufNape", "RaufHere", ["Burns", "Dark", "Lit_Loop", "Wood_Loop"]]],
 "puts": [
   ["GX_RoomShell_Ceil1", 0.0, 0.0, 0.0, 0],
   ["GX_RoomShell_Chart1", 0.0, 0.0, 0.0, 0],

@@ -67,7 +67,7 @@ namespace WWReady
 		for (const FAssetData& One:All)
 		{
 			const FString Its=One.AssetName.ToString(),In=One.PackagePath.ToString();
-			if (In==TEXT("/Game/Audio")||(In==TEXT("/Game/Genesis")&&Its.StartsWith(TEXT("M_")))||(In==TEXT("/Game/Genesis/Room")&&(Its==TEXT("RaufHere")||Its==TEXT("RaufHair")))||In==TEXT("/Game/Genesis/Room/guest")||(In==TEXT("/Game/Genesis/UI")&&(Its.StartsWith(TEXT("Icon_"))||Its.StartsWith(TEXT("Glyph_"))))) Want.Add(One.GetSoftObjectPath());
+			if (In==TEXT("/Game/Audio")||(In==TEXT("/Game/Genesis")&&Its.StartsWith(TEXT("M_")))||(In==TEXT("/Game/Genesis/Room")&&(Its==TEXT("RaufHere")||Its==TEXT("RaufHair")||Its==TEXT("RaufNape")))||In==TEXT("/Game/Genesis/Room/guest")||(In==TEXT("/Game/Genesis/UI")&&(Its.StartsWith(TEXT("Icon_"))||Its.StartsWith(TEXT("Glyph_"))))) Want.Add(One.GetSoftObjectPath());
 			// The machines and his house were read as the building menu was first opened and the house first set down: 371 and 345 ms (b20); the chess table and the lamps of its cellar still were, 278 ms (b23). And the chips of the first blow.
 			else if ((In.StartsWith(TEXT("/Game/Genesis/Works/"))||In.StartsWith(TEXT("/Game/Genesis/Found/GX_BigHouse"))||In.StartsWith(TEXT("/Game/Genesis/Found/GX_LearnBoard"))||In.StartsWith(TEXT("/Game/Genesis/Found/GX_Chess"))||In.StartsWith(TEXT("/Game/Genesis/Found/GX_Domino"))||In.StartsWith(TEXT("/Game/Genesis/Found/GX_HangLamp"))||In==TEXT("/Game/Props/FX"))&&One.AssetClassPath==UStaticMesh::StaticClass()->GetClassPathName()) Want.Add(One.GetSoftObjectPath());
 			// What the story of 23:16 sets down as play begins (GenesisTrail.cpp, Lay).

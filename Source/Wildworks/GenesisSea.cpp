@@ -316,7 +316,7 @@ void UGenesisSession::LampTick(float Dt)
 		if (!Comers.IsValid()&&FGXRoom::Built(TEXT("boat")))
 		{
 			TArray<FSoftObjectPath> Want;
-			for (const TCHAR* Who:{TEXT("NigarHere"),TEXT("NigarScarf"),TEXT("NigarHair"),TEXT("RaufHere"),TEXT("RaufHair")}) Want.Add(FSoftObjectPath(FString::Printf(TEXT("/Game/Genesis/Room/%s.%s"),Who,Who)));
+			for (const TCHAR* Who:{TEXT("NigarHere"),TEXT("NigarScarf"),TEXT("NigarHair"),TEXT("RaufHere"),TEXT("RaufHair"),TEXT("RaufNape")}) Want.Add(FSoftObjectPath(FString::Printf(TEXT("/Game/Genesis/Room/%s.%s"),Who,Who)));
 			Comers=UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Want));
 		}
 		if (Comers.IsValid()&&Comers->IsLoadingInProgress()) return;

@@ -3,7 +3,7 @@
 "lens": 71.51,
 "clock": 0,
 "night": false,
-"worn": [["RaufHair", "RaufHere", ["Fire_Loop", "Looks_Loop"]]],
+"worn": [["RaufHair", "RaufHere", ["Fire_Loop", "Looks_Loop"]], ["RaufNape", "RaufHere", ["Fire_Loop", "Looks_Loop"]]],
 "seat": [-2.34, 4.98, 0.358, 11],
 "puts": [
   ["GX_RoomShell_Ceil1", 0.0, 0.0, 0.0, 0],

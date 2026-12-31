@@ -60,4 +60,4 @@ for body, who, place in (('NigarHere', 'nigar', (-160, -34, 22 + 9)), ('RaufHere
     T0, Q0 = reel.locals_(p.rest0[None], p.ups); out[body] = (p.names, (T0[0], Q0[0]), acts)
 print(reel.write(AT / 'boat.reel', out), 'bytes')
 ALL = ['Sail_Loop', 'Shore', 'Shore_Loop']
-(AT / 'boat.json').write_text(json.dumps({'ev': 0, 'white': 6500, 'lens': 70, 'clock': 0, 'night': False, 'worn': [['RaufHair', 'RaufHere', ALL]], 'seat': [0, 0, 0, 0], 'puts': [], 'lamps': [], 'cues': []}, indent=1) + '\n', encoding='utf-8')
+(AT / 'boat.json').write_text(json.dumps({'ev': 0, 'white': 6500, 'lens': 70, 'clock': 0, 'night': False, 'worn': [['RaufHair', 'RaufHere', ALL], ['RaufNape', 'RaufHere', ALL]], 'seat': [0, 0, 0, 0], 'puts': [], 'lamps': [], 'cues': []}, indent=1) + '\n', encoding='utf-8')

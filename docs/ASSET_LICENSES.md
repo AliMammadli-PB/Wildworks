@@ -537,3 +537,5 @@ ambientCG `PaintedMetal004`, `Scratches003`, `SurfaceImperfections003`, `Surface
 
 - NOT IN THE GAME any more since 30 December 2026 (the opening is played live): `Content/Movies/H01a.mp4`, `H01a_loop.mp4`: the first half minute, made on the owner's own PC with the open video model LTX-2.5 from our own Blender pictures, enlarged and brought to more frames there. Its licence is free for games of owners under 10 million dollars a year and asks that the credits say the film was made with AI. No real person. `Art/genesis/machine/Film_H01a.flac` is laid from the project's own and CC0 sounds.
 - `Art/genesis/room/skin/*.png` (what skin, lips and eyes are to the light, and the net of pores): drawn by our own `Tools/skin_maps.py`; the masks follow the pictures of the Rocketbox bodies (MIT).
+
+- `GX_Rowboat`, its paint anew (31 December): our own painting over the Poly Haven surface weathered_brown_planks (CC0).

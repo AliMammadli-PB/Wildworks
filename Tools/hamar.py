@@ -58,10 +58,11 @@ def eyes(n, T, did, act, still):   # the picture itself: where he is and where h
     return hit
 def halts(T, Q):   # bones that stand still every other picture while they move
     d = np.abs(np.diff(T, axis=0)).sum(-1) + np.abs(np.diff(Q, axis=0)).sum(-1) * 50; m = np.zeros(T.shape[:2]); m[2:-1] = (d[1:-1] < 1e-4) & (np.minimum(d[:-2], d[2:]) > .02); return m
-def ease(stage, body, act, t0, t1):   # everything over the hips goes the way of its middle over a tenth of a second
+def ease(stage, body, act, t0, t1, wide=0):   # everything over the hips goes the way of its middle over a tenth of a second; with wide (pictures) the whole body does, over so many
     P = ROOT / f'Content/Genesis/Stages/{stage}.reel'; R = reel.read(P); n, _, acts = R[body]; up = reel.bones(ROOT / f'Art/genesis/room/{body}.glb')[1]; T, Q, S, *more = acts[act]; T, Q = np.array(T, float), same(np.array(Q, float)); m = np.zeros(len(T)); m[int(float(t0) * 30):int(float(t1) * 30)] = 1; k = np.clip(gaussian_filter1d(m, 3.), 0, 1)[:, None]; loop = act.endswith('_Loop')
     for i in range(len(n)):
-        if under(i, n.index('spine_01'), up): q = Q[:, i]; q = q * (1 - k) + gaussian_filter1d(q, 1.35, axis=0, mode='wrap' if loop and q[0] @ q[-1] > 0 else 'nearest') * k; Q[:, i] = q / np.linalg.norm(q, axis=1, keepdims=True)
+        if wide: T[:, i] = T[:, i] * (1 - k) + gaussian_filter1d(T[:, i], float(wide), axis=0, mode='nearest') * k
+        if wide or under(i, n.index('spine_01'), up): q = Q[:, i]; q = q * (1 - k) + gaussian_filter1d(q, float(wide) or 1.35, axis=0, mode='wrap' if loop and q[0] @ q[-1] > 0 else 'nearest') * k; Q[:, i] = q / np.linalg.norm(q, axis=1, keepdims=True)
     acts[act] = (T, Q, S, *more); reel.write(P, {b: (q[0], (np.array(q[1])[:, :3], np.array(q[1])[:, 3:]), q[2]) for b, q in R.items()}); print(stage, body, act, 'eased')
 def main(stage):
     P = ROOT / f'Content/Genesis/Stages/{stage}.reel'; R = reel.read(P); did = []; led = {}

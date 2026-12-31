@@ -2,7 +2,7 @@
   python3 Tools/boat_acts.py            then Tools/drape.py boat, for her scarf and what is tied behind her head
 How they sit, look and wave is Art/blender/afloat.py; here it is put on the new bodies, thirty pictures a second, with their eyes and faces. Their origin is the boat's: X to the bow, Z up, the waterline at 0.
 Sail_Loop 8 s under way; Shore 1.6 s, they turn to the land on their right; Shore_Loop 10 s: he waves and laughs, she nods."""
-import ast, json, math, sys
+import json, math, re, sys
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -11,8 +11,12 @@ ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / 'Tools
 FPS, SAIL, TURN, END = 30, 8., 9.6, 19.6; AT = ROOT / 'Content/Genesis/Stages'
 src = (ROOT / 'Art/blender/afloat.py').read_text(encoding='utf-8'); 
 REST = {'(-134, -35, 58 + .4 * b)': '(-136, -37, 67 + .4 * b)', '(108, 22, 59 + .4 * b), (104, 10, 58 + .4 * b)': '(97, 23, 68 + .4 * b), (98, 22, 68.5 + .4 * b)', '(104, -34, 57 + .4 * b)': '(98, -14, 57.3 + .4 * b)', 'mix((.9, .1, -.35)': 'mix((.97, .02, .1)',
-    "b), (-.5, -1, -.3)); p.hand('r'": "b), (-.4, -.5, -.9)); p.hand('r'", "s), (-.5, 1, -.3)); p.hand('l'": "s), (-.4, .5, -.9)); p.hand('l'", 'mix((-.5, -1, -.4), ': 'mix((-.4, -.5, -.9), '}   # hands on knees and a thigh: these bodies' are elsewhere
+    "b), (-.5, -1, -.3)); p.hand('r'": "b), (-.4, -.5, -.9)); p.hand('r'", "s), (-.5, 1, -.3)); p.hand('l'": "s), (-.4, .5, -.9)); p.hand('l'", 'mix((-.5, -1, -.4), ': 'mix((-.4, -.5, -.9), ',
+    '(152, -9, 31), (0, -.25, 1)': '(122, -16, 17), (.4, -.35, 1)', "p.head('foot_r') + Vector((.55, -.18, .8))": "p.head('foot_r') + Vector((.9, -.15, -.42))",   # both feet on the boards: his foot is well again
+    "p.lean('spine_01', 9 - .6 * b, look=-10 * s)": "p.lean('spine_01', 14 - .6 * b, look=-10 * s)", 'Vector((-8, -14, 44))': 'Vector((2, -20, 36))',   # he bends forward from the hips, and does not wave above his head
+    "p.lean('Head', -9 + 9 * nod, side=4 * s": "p.lean('Head', -11 - 14 * s + 9 * nod, side=4 * s", "p.lean('Head', -10 - 5 * laugh": "p.lean('Head', -21 - 4 * s - 5 * laugh", '50 * s': '27 * s'}   # hands on knees and a thigh: these bodies' are elsewhere
 for a, b in REST.items(): assert a in src, a; src = src.replace(a, b)
+src = re.sub(r'look=-(\d+) \* s', lambda m: f'look=-{int(m[1]) * .35:.2f} * s', src)   # who waits stands a little to the right of the bow (GXLanding, GenesisSea.cpp), not beside the boat
 A = {'__file__': str(ROOT / 'Art/blender/afloat.py'), '__name__': 'afloat'}; exec(compile(src, 'afloat.py', 'exec'), A); ease, bump = A['ease'], A['bump']
 
 class Sitter(A['Puppet']):
@@ -22,7 +26,7 @@ class Sitter(A['Puppet']):
         p.to = Matrix.Translation(Vector((place[0], place[1], place[2] - hip)) / 100) @ Matrix.Rotation(math.radians(turn + 90), 4, 'Z'); p.kids = {n: [m for m in p.names if p.under(m, n)] for n in p.names}
     def reach(p, a, b, c, to, side):   # a shoulder sinks when its hand lies low, and rises with a hand that waves
         if a.startswith('upperarm'):
-            k = f'clavicle_{a[-1]}'; h, d = p.head(k), p.head(a) - p.head(k); low = max(-.7, min(1, (p.head(a).z * 100 - to[2]) / 25)); p.aim(k, a, h + d - Vector((0, 0, d.length * math.tan(math.radians(12 * low)))))
+            k = f'clavicle_{a[-1]}'; h, d = p.head(k), p.head(a) - p.head(k); low = max(-.3, min(1, (p.head(a).z * 100 - to[2]) / 25)); p.aim(k, a, h + d - Vector((0, 0, d.length * math.tan(math.radians(12 * low)))))
         super().reach(a, b, c, to, side)
     def now(p): return np.array([np.array(p.M[n]) for n in p.names])
 

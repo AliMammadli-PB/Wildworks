@@ -360,9 +360,10 @@ void UGenesisSession::LampTick(float Dt)
 	FVector At=BerthAt+BerthFrom*(52000*(1-Ease));
 	double Level=0,Deep=0;
 	if (Afloat(At,Level,Deep)) At.Z=Level;
+	const double Dry=At.Z+12; // her boards lie seven above the water and the bilge fourteen under it: the sea would stand between them
 	const double Ahead1=Afloat(At-BerthFrom*180,Level,Deep)?Level:At.Z,Behind=Afloat(At+BerthFrom*180,Level,Deep)?Level:At.Z;
-	Friends->SetActorLocationAndRotation(At,FRotator(FMath::RadiansToDegrees(FMath::Atan2(Ahead1-Behind,360.)),(-BerthFrom).Rotation().Yaw-70*FMath::SmoothStep(.8f,1.f,Coming),1.5f*FMath::Sin(S->Time*.9f)));
-	// Under way for eight seconds, again and again; as the boat turns they turn to the shore, and there it is ten (Art/blender/afloat.py).
+	Friends->SetActorLocationAndRotation(FVector(At.X,At.Y,Dry),FRotator(FMath::RadiansToDegrees(FMath::Atan2(Ahead1-Behind,360.)),(-BerthFrom).Rotation().Yaw-103*FMath::SmoothStep(.8f,1.f,Coming),1.5f*FMath::Sin(S->Time*.9f)));
+	// Under way for eight seconds, again and again; as the boat turns its bow to who waits (who then stands 25 degrees to the right of it) they look there, and it is ten (Art/blender/afloat.py).
 	const float Then1=FriendsAt;
 	FriendsAt+=Dt;
 	if (Then1<8&&FriendsAt>=8&&Coming<.9f) FriendsAt-=8;

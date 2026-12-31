@@ -18,6 +18,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "MediaPlayer.h"
 #include "MediaTexture.h"
+#include "Misc/App.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Engine/AssetManager.h"
@@ -424,7 +425,7 @@ void FGXScene::Draw(AWWHUD& H,float W,float K)
 	auto* PC=Cast<APlayerController>(C->GetController());
 	if (!Live()) H.DrawRect(bWhite?Bright:FLinearColor::Black,0,0,W*K,1080*K);
 	if (!PC||!Plays()) return;
-	const double Clock=FPlatformTime::Seconds();
+	const double Clock=FApp::UseFixedTimeStep()?FApp::GetCurrentTime():FPlatformTime::Seconds(); // filmed picture by picture it goes by the film, not by how long a picture takes to write
 	const bool bHeld=C->bMenu; // the menu stands over it
 	const float Dt=Drawn>0&&!bHeld?FMath::Clamp(float(Clock-Drawn),0.f,.1f):0;
 	if (bHeld!=bWasHeld)

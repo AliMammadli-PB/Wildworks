@@ -5,6 +5,7 @@ wait 3
 stand 700 210 0
 face 0 -20
 tap B
+at 12 1060
 # the shelf of the machines
 tap Up 3
 tap One

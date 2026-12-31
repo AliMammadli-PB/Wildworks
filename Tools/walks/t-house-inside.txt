@@ -29,43 +29,39 @@ say
 expect above > 200
 give Plank 4
 give Leaf 8
-in PlayerHouse -1.8 4.2 3.95 180
+# not nearer: the bed goes to the wall and is two metres long
+in PlayerHouse -1.3 4.2 3.95 180
 tap B
 at 12 1060
 tap Up
 tap Eight
-turn 0 -45
+turn 0 -38
 wait 1.5
 say
+read
 # 263: a bed by the wall, on a floor that is level
 expect valid = 1
 tap LMB
 wait 2
 tap Escape
 expect unit:Bed = 1
-# 327: the hatch goes down, and the cellar holds him
-in PlayerHouse 0.2 4 0.95 117
-turn 0 -55
-wait 1
-expect screen has Zirzəmiyə düş
-tap E
-wait 4
+# the way down to the cellar is a stair now, not a hatch: t-stairs walks it. 327: the cellar holds him
+in PlayerHouse 0 -2 -3.5 0
+wait 2
 say
 expect above < -150
-turn -95 26
-wait 1
-expect screen has Yuxarı çıx
-tap E
-wait 4
-expect above > -50
+did learn.Hunt 1
+did learn.Kiln 1
 give Stone 12
 give Clay 5
 in PlayerHouse -1.5 -2.5 0.95 0
 tap B
+at 12 1060
 tap Seven
 turn 0 -40
 wait 1.5
 say
+read
 # 326: he looks away from the hearth, and it still goes there
 expect valid = 1
 tap LMB

@@ -17,6 +17,7 @@ put Tank 14
 wait 2
 expect unit:* >= 5
 tap B
+at 12 1060
 # the shelf of the belts: two up from the first
 tap Up 2
 tap Escape
@@ -25,6 +26,7 @@ wait 1
 near Chest 1.8
 wait 1
 tap B
+at 12 1060
 tap One
 wait 1
 tap LMB
@@ -47,6 +49,7 @@ expect build = 0
 near Miner 1.8
 wait 1
 tap B
+at 12 1060
 tap One
 wait 1
 tap LMB
@@ -69,6 +72,7 @@ expect build = 0
 near Press 1.8
 wait 1
 tap B
+at 12 1060
 tap One
 wait 1
 tap LMB
@@ -91,6 +95,7 @@ expect build = 0
 near Container 1.8
 wait 1
 tap B
+at 12 1060
 tap One
 wait 1
 tap LMB
@@ -111,6 +116,7 @@ wait 1
 expect build = 0
 
 tap B
+at 12 1060
 # the shelf of the liquids: one further
 tap Down
 tap Escape
@@ -119,6 +125,7 @@ wait 1
 near Tank 1.8
 wait 1
 tap B
+at 12 1060
 tap Two
 wait 1
 tap LMB
@@ -149,6 +156,7 @@ tap Escape
 near Chest 1.8
 wait 1
 tap B
+at 12 1060
 tap One
 wait 1
 tap LMB

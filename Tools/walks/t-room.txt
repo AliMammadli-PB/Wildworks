@@ -4,6 +4,7 @@ world
 wait 3
 face 0 -22
 tap B
+at 12 1060
 tap Down
 tap Two
 wait 1
@@ -16,6 +17,7 @@ near Base 0.2
 hold W 0.4
 wait 1
 tap B
+at 12 1060
 tap Three
 face 0 -30
 wait 1

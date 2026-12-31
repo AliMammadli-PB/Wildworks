@@ -8,6 +8,7 @@ give Stone 40
 give Copper 40
 give Cable 20
 tap B
+at 12 1060
 tap Up 3
 tap One
 wait 2
@@ -21,6 +22,7 @@ tap Escape
 stand 86 80
 near CopperOre 5
 tap B
+at 12 1060
 tap One
 wait 2
 say
@@ -35,6 +37,7 @@ give Plate 2
 # 120: the compass knows the water by the camp
 near Water 3
 tap B
+at 12 1060
 # the shelf of the liquids
 tap Down 2
 tap One
@@ -48,6 +51,7 @@ tap Escape
 stand 700 210 0
 give Wood 5
 tap B
+at 12 1060
 tap Up 6
 tap One
 face 0 -10

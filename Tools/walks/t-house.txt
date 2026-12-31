@@ -28,8 +28,7 @@ expect unit:PlayerHouse = 0
 expect sites = 1
 tap Escape
 give Wood 1
-# a plan is reached from four and a half metres
-hold W 0.8
+# the steps of the plan begin some three metres before him: a plan is reached from four and a half, and whoever goes nearer stands on it
 face 0 0
 wait 1
 tap LMB

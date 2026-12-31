@@ -17,9 +17,8 @@ wait 2
 near Smelter 1.8
 wait 1
 read
-# 288: it says what E and X do
+# 288: it says what E does; the word for X is only there the first few times (FGXBuilder::Worded)
 expect screen has E   Aç
-expect screen has X   Sök
 # 292
 expect screen has Ətrafı ilə kopyala
 expect screen lacks köçür
@@ -49,6 +48,7 @@ expect screen has E   Qoş
 near Kiln 1.8
 wait 1
 tap B
+at 12 1060
 # the shelf of the belts
 tap Up 2
 tap One

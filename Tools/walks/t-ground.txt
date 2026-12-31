@@ -24,8 +24,11 @@ hold LMB 20
 wait 2
 say
 stand 62 129
-near Clay 1
+# worn down it lies low: from a metre off the game says to come nearer
+near Clay .4
 wait 1
+read
+say
 mark has:Clay
 tap LMB
 wait 1.6

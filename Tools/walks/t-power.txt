@@ -10,6 +10,7 @@ put Smelter 10
 load Smelter IronOre 20
 wait 2
 tap B
+at 12 1060
 # the shelf of the poles and lines
 tap Down 4
 tap Four

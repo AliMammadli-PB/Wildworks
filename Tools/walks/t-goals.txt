@@ -33,7 +33,8 @@ give Cable 2
 give Wood 10
 face 0 -25
 tap B
-# the shelf of the generators
+at 12 1060
+# the shelf of the generators; the pointer lies aside, or 1 would mean the picture under it
 tap Down 3
 wait .5
 read

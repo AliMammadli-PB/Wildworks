@@ -138,20 +138,21 @@ UPointLightComponent* UGenesisSession::NearLight(AActor* On,USceneComponent* To)
 	L->RegisterComponent();
 	return L;
 }
-void UGenesisSession::LightHands()
+void UGenesisSession::LightHands(bool bNow)
 {
-	if (!HandLight) HandLight=NearLight(C,C->Camera);
+	if (!HandLight) {HandLight=NearLight(C,C->Camera);bNow=true;}
 	const float Clock=Hour(),Day=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
 	static const float Asked=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhandlight="),V);return V;}(); // dev: 0 turns it off
 	HandLit=Asked>=0?Asked:FMath::Lerp(.3f,.5f,Day); // about half a lux at the hands
-	if (!Signal||!Signal->Raised()) HandLight->SetIntensity(HandLit*(Signal&&Signal->Fallen()?FGXSignal::LiesLit:1));
+	if (bNow) HandLight->SetIntensity(HandLit*(Signal?Signal->Shine():1));
 }
 void UGenesisSession::Hum(float Dt)
 {
+	if (HandLight) HandLight->SetIntensity(FMath::FInterpTo(HandLight->Intensity,HandLit*(Signal?Signal->Shine():1),Dt,5.f)); // when he has taken the radio off the ground his hands went dark between two pictures
 	const FWWStep Timed1(TEXT("the sound of machines"));
 	if (!bPlaced||(HumClock+=Dt)<.5f) return;
 	HumClock=0;
-	LightHands();
+	LightHands(false);
 	if (!bNearLit)
 	{
 		bNearLit=true;

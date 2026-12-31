@@ -75,6 +75,7 @@ public:
 	void Glow(class UStaticMeshComponent* M,bool bLit,float Of=1); // the green lamp on the radio's face
 	void LieBy(bool bThere,float Of=1); // the radio on the ground beside his head, after the fall; Of: how strongly its lamp still beats
 	bool Fallen() const {return Fell1.IsValid();}
+	float Shine() const {return Fallen()?LiesLit:1+3*FMath::SmoothStep(0.f,1.f,Up);} // so many times the hands' own light: held up against the sky the radio was a black block; by day that is about a quarter of the sun
 	static constexpr float LiesLit=5; // it gets so many times what the hands get: its front looks away from the sky, and was black
 	static FVector RadioBy() {return FVector(4+58*.342,9+58*.94,0);} // where, from his feet: forward and to the right
 	FString Places() const; // for the walks: what stands where, and how it lies on the ground

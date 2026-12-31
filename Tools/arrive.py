@@ -22,7 +22,7 @@ fire = FROM @ world(names, up, FT[:1], FQ[:1])[0]
 def at(T, Q, k):   # the locals of a loop between two of its pictures
     n = len(T) - 1; k = k % n; a = int(k); f = k - a; q0, q1 = Q[a], Q[a + 1]; q1 = np.where((q0 * q1).sum(-1, keepdims=True) < 0, -q1, q1); q = q0 * (1 - f) + q1 * f; return T[a] * (1 - f) + T[a + 1] * f, q / np.linalg.norm(q, axis=-1, keepdims=True)
 def mix(a, b, w): q1 = np.where((a[1] * b[1]).sum(-1, keepdims=True) < 0, -b[1], b[1]); q = a[1] * (1 - w) + q1 * w; return a[0] * (1 - w) + b[0] * w, q / np.linalg.norm(q, axis=-1, keepdims=True)
-LAND, OFF = {'l': 33, 'r': 12}, 22   # a foot lies flat from this picture of the walk on, for so many
+LAND, OFF = {'l': 33, 'r': 12}, 22   # a foot lies flat from this picture of the walk on, for so many; measured on v3 of the set (design/hereket-v3). v4 has another walk: measure again before it is read here
 STRIDE = .0290     # metres a picture of the walk (.871 m a second)
 def ball_yaw(B, sd): f, b = B[I(f'foot_{sd}'), :3, 3], B[I(f'ball_{sd}'), :3, 3]; return np.arctan2(b[0] - f[0], b[2] - f[2])
 def make(side):   # side: +1, he who watches sits on his left, so he comes from the right

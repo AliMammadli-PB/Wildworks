@@ -111,7 +111,7 @@ void FGXScene::Picture(const FString& Id)
 	if (Id.Contains(TEXT("_d"))&&Last.LeftChop(1)==Id.LeftChop(1)) NowFor=WasFor; // and so does the same desk a day later
 	const bool bRound=Id.EndsWith(TEXT("_loop")); // H27_loop: what goes round and round after H27, while he makes up his mind
 	const bool bPair=(Id.EndsWith(TEXT("_2"))&&Last==Id.LeftChop(1)+TEXT("1"))||(bRound&&Last==Id.LeftChop(5));
-	bGoesOn=Id.Contains(TEXT("x"),ESearchCase::CaseSensitive)&&Last.Left(3)==Id.Left(3); // H09x2 after H09_loop: the same film after the key, wherever the round was just then
+	bGoesOn=(Id==TEXT("H08b")||Id.Contains(TEXT("x"),ESearchCase::CaseSensitive))&&Last.Left(3)==Id.Left(3); // H09x2 after H09_loop: the same film after the key, wherever the round was just then
 	Last=Id;
 	if (OldPlayer) OldPlayer->Close();
 	OldPlayer=Player;OldFilm=Film;

@@ -138,14 +138,23 @@ UPointLightComponent* UGenesisSession::NearLight(AActor* On,USceneComponent* To)
 	L->RegisterComponent();
 	return L;
 }
+void UGenesisSession::LightHands()
+{
+	if (!HandLight) HandLight=NearLight(C,C->Camera);
+	const float Clock=Hour(),Day=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
+	static const float Asked=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhandlight="),V);return V;}(); // dev: 0 turns it off
+	HandLit=Asked>=0?Asked:FMath::Lerp(.3f,.5f,Day); // about half a lux at the hands
+	if (!Signal||!Signal->Raised()) HandLight->SetIntensity(HandLit*(Signal&&Signal->Fallen()?FGXSignal::LiesLit:1));
+}
 void UGenesisSession::Hum(float Dt)
 {
 	const FWWStep Timed1(TEXT("the sound of machines"));
 	if (!bPlaced||(HumClock+=Dt)<.5f) return;
 	HumClock=0;
-	if (!HandLight)
+	LightHands();
+	if (!bNearLit)
 	{
-		HandLight=NearLight(C,C->Camera);
+		bNearLit=true;
 		TArray<UPrimitiveComponent*> Near={C->ToolMesh.Get()};
 		for (auto& Part:ViewParts) Near.Add(Part.Get());
 		for (auto& Glove:Fingers) Near.Add(Glove.Get());
@@ -156,11 +165,6 @@ void UGenesisSession::Hum(float Dt)
 		}
 		for (auto* P:Near) if (P) P->SetLightingChannels(true,true,false);
 	}
-	const float Clock=Hour(),Day=FMath::Clamp(Clock-5.5f,0.f,1.f)*FMath::Clamp(19.5f-Clock,0.f,1.f);
-	static const float Asked=[]{float V=-1;FParse::Value(FCommandLine::Get(),TEXT("gxhandlight="),V);return V;}(); // dev: 0 turns it off
-	HandLit=Asked>=0?Asked:FMath::Lerp(.3f,.5f,Day); // about half a lux at the hands
-	if (!Signal||!Signal->Raised()) HandLight->SetIntensity(HandLit*(Signal&&Signal->Fallen()?FGXSignal::LiesLit:1));
-
 	Smoke();
 	// The nearest machines at work, and the three nearest belts that carry something, each with a voice of its own.
 	struct FHeard{double Far;int64 Key;FName Sound;float Loud;FVector At;};

@@ -1336,6 +1336,8 @@ public:
 	void BigFactory(int32 N);
 	UPROPERTY() TObjectPtr<class UPointLightComponent> HandLight;
 	static class UPointLightComponent* NearLight(AActor* On,USceneComponent* To); // one such, for what is held close before the eyes
+	void LightHands();     // the hands' light, made when it is first needed, as strong as the hour and what he holds ask for
+	bool bNearLit=false;   // what it falls on has been told so
 	float HandLit=.3f;     // candelas of it; more while the radio is held up against the sky (FGXSignal::Hand)
 	int32 Track=0;float Quiet=0; // the music: which piece, and how long it has been quiet
 	TMap<int32,TArray<FVector2f>> Meter; // power used and given, a point a second, per grid

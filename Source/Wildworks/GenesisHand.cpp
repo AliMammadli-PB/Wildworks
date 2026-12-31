@@ -140,7 +140,7 @@ struct FGXHand
 			const FVector At=C->GetActorLocation()/100; const FRotator Way=PC->GetControlRotation();
 			Line+=FString::Printf(TEXT(" | at %.1f %.1f %.1f | looks %.0f %.0f"),At.X,At.Y,At.Z,FRotator::NormalizeAxis(Way.Yaw),FRotator::NormalizeAxis(Way.Pitch));
 			if (const UGenesisSession* G=C->Genesis; G&&G->S)
-				Line+=FString::Printf(TEXT(" | health %.0f food %.0f warmth %.0f%s%s%s%s | %s"),C->Health,G->S->Food,G->S->Warmth,G->Title?TEXT(" title"):TEXT(""),C->bMenu?TEXT(" menu"):TEXT(""),
+				Line+=FString::Printf(TEXT(" | sees %s %.0f | health %.0f food %.0f warmth %.0f%s%s%s%s | %s"),*GetNameSafe(G->Focus.Get()),FVector::Dist(C->Camera->GetComponentLocation(),G->Aim),C->Health,G->S->Food,G->S->Warmth,G->Title?TEXT(" title"):TEXT(""),C->bMenu?TEXT(" menu"):TEXT(""),
 					C->bPack?TEXT(" pack"):TEXT(""),C->bBuild?TEXT(" build"):TEXT(""),*G->Toast);
 		}
 		UE_LOG(LogTemp,Display,TEXT("GENESIS hand %s"),*Line);
@@ -496,7 +496,9 @@ struct FGXHand
 			{
 				const FRotator Way(0,PC->GetControlRotation().Yaw,0);
 				if (!G->S->Def(*Word(1))) {What+=TEXT(" ?? no such building");return true;}
-				G->AddUnit(*Word(1),G->Land(C->GetActorLocation()+Way.Vector()*Number(2,3)*100),Way.Yaw+180,0,0,Word(3)==TEXT("big"));
+				FVector To=G->Land(C->GetActorLocation()+Way.Vector()*Number(2,3)*100);
+				if (Word(1)==TEXT("PlayerHouse")) G->HouseSits(To,float(Way.Yaw+180),Word(3)==TEXT("big")); // over the highest ground under it: the slope went through its rooms, unseen, and every look in there met it
+				G->AddUnit(*Word(1),To,Way.Yaw+180,0,0,Word(3)==TEXT("big"));
 				return true;
 			}
 			if (Order==TEXT("load"))

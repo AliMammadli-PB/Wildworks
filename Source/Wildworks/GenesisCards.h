@@ -38,6 +38,7 @@ private:
 	void Hide(bool bGone);
 	void SeatTick(float Dt);
 	void LampTick();
+	void Hands();
 	void Wick(const FGXUnit& U,int32 Which,bool bOn);
 	bool Burns(const FGXUnit& U,const FFound& F) const;
 	void Switch(const FGXUnit& U,const FFound& F);
@@ -49,6 +50,7 @@ private:
 	FString Kept;                                   // what the save says, as it was last read or written
 	TMap<int32,FKept> Houses;
 	TArray<FLit> Lamps1;int32 LampsIn=0;            // those of the house he is at
+	int32 HandsIn=0;float HandsAt=-1;               // the clock there, and the hour its hands were last turned to
 	int32 AteDay=-1,WoodDay=-1,DrankDay=-1,WashDay=-1,Best=0; // the last day he took of the larder, of the firewood, of the water to drink, of that in the bucket; his best three darts
 	int32 Thrown=0,Leg=0,Leaf=-1;
 	TWeakObjectPtr<class UStaticMeshComponent> Stuck[3];

@@ -303,6 +303,7 @@ void UGenesisSession::Hang(const FGXUnit& U,FGXVisual& V)
 	for (const FVector4& At:Its.Torches) if (auto* Lit=Put("Torch",FVector(At),false)) {Lit->SetRelativeRotation(FRotator(0,At.W,0));HouseLamp(Lit,At.Z<-200?"Below":"Hatch",At.Z<-200?1.5f:At.Z<0?1.f:At.Z<290?.7f:.8f,1);}
 	HouseLamp(Put("Lantern",Its.Hook,false),"Hatch",.55f,2);
 	Put("BigHouseThings",FVector::ZeroVector,true);Put("BigHouseCellarThings",FVector::ZeroVector,true); // what it is furnished with
+	for (const TCHAR* Hand:{TEXT("ClockHour"),TEXT("ClockMinute")}) if (auto* M=Put(Hand,FVector(102,-508,102.73),false)) M->ComponentTags.Add(Hand); // of the clock on the bookcase: FGXParlour::Hands turns them
 	Tables->ChessDress(U,V,FTransform(FRotator(0,180,0),Its.Chess));
 	bool bTaken=false;
 	for (const auto& Other:S->Units) bTaken|=Other.Id!=U.Id&&WWHouse::DominoBox().ExpandBy(FVector(30,30,20)).IsInside(WWHouse::Local(U,Other.Pos));

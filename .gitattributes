@@ -47,3 +47,4 @@ Art/genesis/room/GX_RoomRain*.glb -filter -diff -merge -text
 Art/genesis/room/GX_RoomBook.glb -filter -diff -merge -text
 Art/genesis/found/GX_Rowboat.glb -filter -diff -merge -text
 Art/genesis/room/GX_RoomGround.glb -filter -diff -merge -text
+Art/genesis/found/GX_Clock*.glb -filter -diff -merge -text

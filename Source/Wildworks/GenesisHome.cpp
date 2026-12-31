@@ -573,6 +573,23 @@ void FGXParlour::SeatTick(float Dt)
 }
 
 // ---- every frame
+// The hands of the clock on the bookcase, in the house whose lamps are looked after: the one he is in or stands before. They go by leaps of a sixth of a minute, too small to be seen.
+void FGXParlour::Hands()
+{
+	const int32* At=LampsIn?S->Index.Find(LampsIn):nullptr;
+	const float Now=Home.ClockHour();
+	if (!At||!Home.Bodies.IsValidIndex(*At)||!Home.Bodies[*At].Body.IsValid()||(HandsIn==LampsIn&&FMath::Abs(Now-HandsAt)<1.f/360)) return;
+	bool bFound=false;
+	for (UActorComponent* One:Home.Bodies[*At].Body->GetComponents())
+	{
+		auto* M=Cast<UStaticMeshComponent>(One);
+		const bool bHour=M&&M->ComponentHasTag("ClockHour");
+		if (!bHour&&!(M&&M->ComponentHasTag("ClockMinute"))) continue;
+		M->SetRelativeRotation(FRotator(bHour?-30.*FMath::Fmod(Now,12.f):-360.*FMath::Frac(Now),0,0)); // both point at twelve, and he sees them from +Y
+		bFound=true;
+	}
+	if (bFound) {HandsIn=LampsIn;HandsAt=Now;}
+}
 void FGXParlour::Tick(float Dt)
 {
 	if (!C||!S||!Home.bPlaced) return;
@@ -580,6 +597,7 @@ void FGXParlour::Tick(float Dt)
 	if (S->Parlour!=Kept) Read(); // another save was opened
 	BusyFor=FMath::Max(0.f,BusyFor-Dt);WarmAge+=Dt;CreakAge+=Dt;
 	if ((LampLook-=Dt)<=0) {LampLook=.5f;LampTick();}
+	Hands();
 	SeatTick(Dt);
 	CardsTick(Dt);
 	if ((TickIn-=Dt)<=0) // the clock on the bookcase is heard in its room

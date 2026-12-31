@@ -212,6 +212,7 @@ void FGXScene::Awake(const TCHAR* How)
 		C->SetActorHiddenInGame(true);
 		PC->SetViewTarget(E);
 		Home.Signal->LieBy(true); // before the look at it is worked out: it lies on the ground as that is there
+		Home.LightHands(); // in a new game nothing had asked for it yet: it came half a second after he was to be seen, and the radio stood black till then
 		UGenesisSession::NearLight(E,Lens)->SetIntensity(Home.HandLit*FGXSignal::LiesLit); // his own is hidden with him; it is the same one, from the same place
 		if (auto* Wave=LoadObject<USoundWave>(nullptr,TEXT("/Game/Genesis/Breath.Breath"),nullptr,LOAD_NoWarn|LOAD_Quiet))
 		{
@@ -274,7 +275,7 @@ void FGXScene::HereEnds()
 	bHere=false;
 	if (auto* PC=Cast<APlayerController>(C->GetController())) PC->SetViewTarget(C); // its own eye lies just there (LandHere)
 	C->SetActorHiddenInGame(false);
-	if (Home.HandLight&&Home.Signal->Fallen()) Home.HandLight->SetIntensity(Home.HandLit*FGXSignal::LiesLit); // or the radio would blink here
+	Home.LightHands(); // or the radio would blink here
 	if (Eye.IsValid()) Eye->Destroy();
 	Eye.Reset();
 	if (Lungs.IsValid()) Lungs->FadeOut(1.8f,0);

@@ -62,6 +62,11 @@ def flat(name, color, k=.8, metal=0., glow=0.):
     return m
 
 # ---- shapes
+def solid_look(m): # some scans mark their brass or plastic as something light goes through (Lantern_01, plastic_crate_02), and the game took them at their word
+    for b in [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'] if m.node_tree else []:
+        b.inputs['Transmission Weight'].default_value = 0.
+        for l in list(b.inputs['Alpha'].links):
+            if l.from_node.type == 'TEX_IMAGE' and l.from_node.image and l.from_node.image.depth in (8, 24): m.node_tree.links.remove(l); b.inputs['Alpha'].default_value = 1.
 def scan(name, pick=None, tris=None, skip=()):
     """The parts of a scanned model, each with the pivot it came with; pick: only those whose name holds this."""
     before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(next((SRC / name).glob('*.gltf'))))
@@ -72,7 +77,7 @@ def scan(name, pick=None, tris=None, skip=()):
         bpy.context.view_layer.objects.active = o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)   # the file splits points at the seams; joined again, thinning opens no cracks
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.object.mode_set(mode='OBJECT')
         if o.data.has_custom_normals: bpy.ops.mesh.customdata_custom_splitnormals_clear()
-        got.append(o)
+        got.append(o); [solid_look(m) for m in o.data.materials if m and 'glass' not in m.name.lower()]
     if tris:
         have = sum(len(p.vertices) - 2 for o in got for p in o.data.polygons)
         for o in got: thin(o, tris / have)

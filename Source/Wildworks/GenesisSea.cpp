@@ -350,7 +350,7 @@ void UGenesisSession::LampTick(float Dt)
 		}
 		Friends->GetStaticMeshComponent()->SetCastShadow(true);
 		auto* Lamp=NewObject<UPointLightComponent>(Friends.Get()); // a lantern at the bow: that is what is seen first
-		Lamp->SetMobility(EComponentMobility::Movable);Lamp->SetupAttachment(Friends->GetRootComponent());Lamp->SetRelativeLocation(FVector(190,0,120));
+		Lamp->SetMobility(EComponentMobility::Movable);Lamp->SetupAttachment(Friends->GetRootComponent());Lamp->SetRelativeLocation(FVector(255,0,95)); // before the bow, not at arm's length from his face
 		Lamp->SetIntensityUnits(ELightUnits::Candelas);Lamp->SetIntensity(14);Lamp->SetAttenuationRadius(1500);Lamp->SetLightColor(FLinearColor(1,.72f,.42f));Lamp->SetCastShadows(false);Lamp->RegisterComponent();
 		Coming=S->Milestones.Contains("Friends")?1:0;
 	}
@@ -363,6 +363,7 @@ void UGenesisSession::LampTick(float Dt)
 	const double Dry=At.Z+12; // her boards lie seven above the water and the bilge fourteen under it: the sea would stand between them
 	const double Ahead1=Afloat(At-BerthFrom*180,Level,Deep)?Level:At.Z,Behind=Afloat(At+BerthFrom*180,Level,Deep)?Level:At.Z;
 	Friends->SetActorLocationAndRotation(FVector(At.X,At.Y,Dry),FRotator(FMath::RadiansToDegrees(FMath::Atan2(Ahead1-Behind,360.)),(-BerthFrom).Rotation().Yaw-103*FMath::SmoothStep(.8f,1.f,Coming),1.5f*FMath::Sin(S->Time*.9f)));
+	if (auto* Bow=Friends->FindComponentByClass<UPointLightComponent>()) Bow->SetIntensity(FMath::Lerp(14.f,5.f,FMath::SmoothStep(.75f,.95f,Coming))); // it leads from afar; near it only shows their faces
 	// Under way for eight seconds, again and again; as the boat turns its bow to who waits (who then stands 25 degrees to the right of it) they look there, and it is ten (Art/blender/afloat.py).
 	const float Then1=FriendsAt;
 	FriendsAt+=Dt;

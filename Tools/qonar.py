@@ -1,6 +1,7 @@
 """His eyes come to rest: an act that ended while he still turned his head (the loop after it then stood still at once, or was whipped to in a third of a second) gets the time to turn to where the loop begins, and to stop there.
 The other way round (from): an act that began with his head already half turned lets him turn there from where the loop before it left him; what is heard and done in it keeps its time.
-python3 Tools/qonar.py <stage> [from] <act> <loop> [...pairs]    Once, after Tools/hamar.py; then Tools/room_set.py."""
+And level: no picture leans more than nine degrees (he does not put his head on his shoulder to look at a switch), but where he looks at his feet.
+python3 Tools/qonar.py <stage> [from] <act> <loop> [...pairs]    python3 Tools/qonar.py <stage> level    Once, after Tools/hamar.py; then Tools/room_set.py."""
 import json, sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np, reel
 ROOT = Path(__file__).resolve().parents[1]; FPS = 30; QUICK = 62.; unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True)
@@ -19,6 +20,13 @@ def begins(stage, pairs):
             a, q = acts[act], acts[loop]; t, z = (np.asarray(a[i], float) for i in (0, 2)); t0, z0 = (np.asarray(q[i], float)[:1] for i in (0, 2)); m = h[..., None]; gone = np.linalg.norm(t[:1] - t0, axis=-1, keepdims=True) > 60 if b == 'Things' else np.zeros((1, 1, 1), bool)
             r1 = np.asarray(a[1], float); x = np.where(gone, t, t0 + (t - t0) * m); y = np.where(gone, r1, slerp(np.repeat(np.asarray(q[1], float)[:1], len(t), 0), r1, m)); hidden = (z0 < .01) | (z < .01); acts[act] = (x.astype(np.float32), y.astype(np.float32), np.where(hidden, z, z0 + (z - z0) * h).astype(np.float32), {k: (float(q[3][k][0]) * (1 - h[:, 0]) + np.asarray(v, float) * h[:, 0]).astype(np.float32) if k in q[3] else v for k, v in a[3].items()})
         x = R['Things'][2][act]; T = np.asarray(x[0], float).copy(); E = eb + (e - eb) * g; T[:, ey], T[:, to], T[:, up] = E, E + W * far, E + (np.cross(r, W) * np.cos(c) + r * np.sin(c)) * tall; R['Things'][2][act] = (T.astype(np.float32), *x[1:]); print(f'{stage} {act}: begins {np.degrees(np.arccos(np.clip(w[0] @ wb, -1, 1))):.0f} degrees away, there after {d:.1f} s, quickest {most(d):.0f} degrees a second (was {turn(w)[:int(d * FPS) + 3].max():.0f} after a leap)')
+    reel.write(P, {b: (q[0], (np.array(q[1])[:, :3], np.array(q[1])[:, 3:]), q[2]) for b, q in R.items()})
+def level(stage, pairs, most=9.):
+    P = ROOT / f'Content/Genesis/Stages/{stage}.reel'; R = reel.read(P); n, _, acts = R['Things']; ey, to, up = (n.index(k) for k in ('eye', 'eyeto', 'eyeup'))
+    for act, x in acts.items():
+        T = np.asarray(x[0], float).copy(); w, u = unit(T[:, to] - T[:, ey]), T[:, up] - T[:, ey]; tall = np.linalg.norm(u, axis=1, keepdims=True); c = np.degrees(lean(w, unit(u))); k = np.clip((np.degrees(np.arcsin(w[:, 2])) + 62) / 12, 0, 1); c2 = np.radians(c + (most * np.tanh(c / most) - c) * k)[:, None]
+        if abs(c).max() < 4: continue
+        r = unit(np.cross(w, [0, 0, 1.])); T[:, up] = T[:, ey] + (np.cross(r, w) * np.cos(c2) + r * np.sin(c2)) * tall; acts[act] = (T.astype(np.float32), *x[1:]); print(f'{stage} {act}: leant {abs(c).max():.0f}, now {np.degrees(abs(c2)).max():.0f} degrees')
     reel.write(P, {b: (q[0], (np.array(q[1])[:, :3], np.array(q[1])[:, 3:]), q[2]) for b, q in R.items()})
 def main(stage, pairs):
     P = ROOT / f'Content/Genesis/Stages/{stage}.reel'; R = reel.read(P); n = R['Things'][0]; ey, to, up = (n.index(k) for k in ('eye', 'eyeto', 'eyeup')); F = ROOT / f'Art/genesis/stages/{stage}/acts.json'; was = F.read_text(encoding='utf-8'); J = json.loads(was)
@@ -42,4 +50,4 @@ def main(stage, pairs):
         if act in J['acts']: J['acts'][act]['long'] = round((N - 1) / FPS, 3)
         print(f'{stage} {act}: turns {way:.0f} degrees from {k / FPS:.2f} s, {more / FPS:.2f} s longer, quickest {v[max(0, k - 1):].max():.0f} -> {v2[max(0, k - 1):].max():.0f}, at the end {v[-1]:.0f} -> {v2[-1]:.0f} degrees a second')
     reel.write(P, {b: (q[0], (np.array(q[1])[:, :3], np.array(q[1])[:, 3:]), q[2]) for b, q in R.items()}); F.write_text(json.dumps(J, ensure_ascii=False, separators=(', ', ': ') if '": ' in was else (',', ':')), encoding='utf-8')
-if __name__ == '__main__': a = sys.argv[2:]; way = begins if a[0] == 'from' else main; a = a[way is begins:]; way(sys.argv[1], list(zip(a[::2], a[1::2])))
+if __name__ == '__main__': a = sys.argv[2:]; way = {'from': begins, 'level': level}.get(a[0], main); a = a[way is not main:]; way(sys.argv[1], list(zip(a[::2], a[1::2])))

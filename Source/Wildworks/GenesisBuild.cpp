@@ -615,7 +615,7 @@ void UGenesisSession::PassOver(FCollisionQueryParams& Check,FName K,const FHitRe
 	}
 	// Whoever wants to build here has felled what stood here: the stumps do not keep a house or a great machine from its place, they are grubbed up when it stands (Grub).
 	// Nor do the stones that are painted on the land (Stand): they are cleared away with the young wood when it stands (ClearWood).
-	if (Posts&&(K=="PlayerHouse"||Large(K))) Check.AddIgnoredActor(Posts);
+	if (Posts&&(K=="PlayerHouse"||Large(K))) Check.AddIgnoredActor(Posts.Get());
 	if (K=="PlayerHouse"||Large(K)) for (TActorIterator<AWWResourceNode> A(C->GetWorld());A;++A)
 		if (A->bSpent&&A->Item=="Wood"&&FVector::DistSquared2D(A->GetActorLocation(),Middle)<FMath::Square(Half.Size2D()+200)) Check.AddIgnoredActor(*A);
 }
@@ -1150,7 +1150,7 @@ FString UGenesisSession::WhyNotHere()
 		if(By&&By==static_cast<const AActor*>(C.Get()))return Tr(TEXT("Sən onun yerində durursan, kənara çəkil"),TEXT("You stand where it goes, step aside"),TEXT("Onun yerinde duruyorsun, kenara çekil"));
 		const int32 At=By?Bodies.IndexOfByPredicate([&](const FGXVisual& V){return V.Body.Get()==By||V.Part.Get()==By;}):INDEX_NONE;
 		const auto* Tree=Cast<AWWResourceNode>(By);
-		const FString What=S->Units.IsValidIndex(At)?Name(S->Units[At].Kind):Tree&&Tree->Item=="Wood"?Tr(TEXT("Ağac"),TEXT("A tree"),TEXT("Ağaç")):Tree?Name(Tree->Item):By&&By==Posts?Name("Stone"):FString();
+		const FString What=S->Units.IsValidIndex(At)?Name(S->Units[At].Kind):Tree&&Tree->Item=="Wood"?Tr(TEXT("Ağac"),TEXT("A tree"),TEXT("Ağaç")):Tree?Name(Tree->Item):By&&By==Posts.Get()?Name("Stone"):FString();
 		static TWeakObjectPtr<const AActor> Named; // once for each: a word of ours for the diary, where the screen has none
 		if(What.IsEmpty()&&By&&Named.Get()!=By){Named=By;const auto* Of=By->FindComponentByClass<UStaticMeshComponent>();UE_LOG(LogTemp,Display,TEXT("GENESIS in the way of %s: %s, %s, %.0f cm off"),*Building.ToString(),*By->GetName(),Of&&Of->GetStaticMesh()?*Of->GetStaticMesh()->GetName():TEXT("no mesh"),FVector::Dist2D(By->GetActorLocation(),Placement));}
 		return What.IsEmpty()?Tr(TEXT("Burada başqa şey durur"),TEXT("Something stands here"),TEXT("Burada başka bir şey duruyor")):Tr(TEXT("Yolda durur:  "),TEXT("In the way:  "),TEXT("Yolda duruyor:  "))+What;

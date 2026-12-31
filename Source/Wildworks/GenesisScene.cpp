@@ -2,6 +2,7 @@
 #include "GenesisSignal.h"
 #include "GenesisPaint.h"
 #include "WWCharacter.h"
+#include "WWDiary.h"
 #include "WWHUD.h"
 #include "WWSettings.h"
 #include "WWSound.h"
@@ -98,6 +99,7 @@ void FGXScene::Close()
 }
 void FGXScene::Picture(const FString& Id)
 {
+	const FWWStep Step1(TEXT("a scene: its film or picture is opened"));
 	// What is not drawn yet leaves the picture before it standing: that is better than black in the middle of it. (H07x2: what a film goes on with after a key.)
 	if (!Last.IsEmpty()&&(Now||Player)&&!FPackageName::DoesPackageExist(TEXT("/Game/Genesis/Film/Still_")+Id)
 		&&!IFileManager::Get().FileExists(*(FPaths::ProjectContentDir()/TEXT("Movies")/Id+TEXT(".mp4"))))
@@ -145,6 +147,7 @@ void FGXScene::Picture(const FString& Id)
 // To the stage of an act that is to be played instead of a picture: "Knock" is in Coast 4, "qayiq/Row" on the stage named qayiq. False: it is not in the game, and the picture tells it.
 bool FGXScene::Enter(const FString& Of)
 {
+	const FWWStep Step1(TEXT("a scene: its room is opened"));
 	FString Stage=TEXT("otaq"),Its;
 	Of.Split(TEXT("/"),&Stage,&Its);
 	if (Room.IsOn(Stage)) return true;
@@ -165,6 +168,7 @@ bool FGXScene::Enter(const FString& Of)
 }
 void FGXScene::Leave()
 {
+	const FWWStep Step1(TEXT("a scene: its room is shut"));
 	bDims=bSettles=false;
 	Stays=0;
 	if (!Room.IsOpen()) return;
@@ -182,6 +186,7 @@ float FGXScene::FilmLeft(float Till) const // seconds until the film is so far; 
 void FGXScene::Silent() {if (Voice.IsValid()) Voice->FadeOut(.08f,0);Voice.Reset();Room.Say(FString(),FString());}
 float FGXScene::Speak(const TCHAR* Id,const TCHAR* Who,bool bRadio)
 {
+	const FWWStep Step1(TEXT("a scene: a voice"));
 	auto* Wave=FCString::Strlen(Id)?Home.Spoken(TEXT("Tale"),Id):nullptr;
 	if (!Wave) {UE_LOG(LogTemp,Warning,TEXT("GENESIS voice: scene %s, nobody says %s"),*Name1,Id);return 0;}
 	UE_LOG(LogTemp,Display,TEXT("GENESIS voice: scene %s, %s, %.1f s%s"),*Name1,Id,Wave->GetDuration(),bRadio?TEXT(", out of the receiver"):TEXT(""));

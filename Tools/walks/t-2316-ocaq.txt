@@ -2,6 +2,8 @@
 # Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
 world
 wait 5
+# 403: the choice does not lie on other writing
+watch overlap = none
 answers 1 1
 story tower
 wait 3
@@ -16,6 +18,24 @@ read
 await 300 scene =
 wait 8
 read
+# 125: the first minute after the ending: what he says in it, and never two voices at once
+watch voices <= 1
+wait 10
+read
+expect said = none
+wait 10
+read
+expect said = none
+wait 10
+read
+expect said = none
+wait 10
+read
+expect said = none
+wait 10
+read
+expect said = none
+watch
 expect title = 0
 expect hour >= 7
 expect hour < 9

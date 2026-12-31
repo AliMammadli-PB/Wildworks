@@ -1,6 +1,8 @@
 # Every scene of 23:16 from its first picture to its last with its keys pressed, and that the game goes on afterwards. The tower leads by itself to the choice and to the boat, which closes the game he plays; the other ending is t-2316-ocaq.txt.
 # Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxhandfile=<this file>
 world
+# 389, 398 to 402 and 413: no writing lies on other writing in any scene
+watch overlap = none
 wait 5
 answers 1
 scene giris

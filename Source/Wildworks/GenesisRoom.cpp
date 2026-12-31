@@ -21,6 +21,7 @@
 #include "Engine/AssetManager.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StreamableManager.h"
+#include "Engine/Texture.h"
 #include "Engine/World.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
@@ -299,13 +300,23 @@ bool FGXRoom::Built(const FString& Stage)
 }
 bool FGXRoom::IsOn(const FString& Stage) const {return IsOpen()&&On.IsValid()&&Stage==On->Name;}
 const FGXRoom::FBody* FGXRoom::Things() const {return Bodies.FindByPredicate([](const FBody& One){return One.Name==TEXT("Things")&&One.Mesh.IsValid();});}
-bool FGXRoom::Settled() const
+bool FGXRoom::Settled()
 {
 	if (!Set.IsValid()) return true;
 	TInlineComponentArray<UPrimitiveComponent*> All;
 	Set->GetComponents(All);
 	for (const auto* One:All) if (One->IsPSOPrecaching()) return false;
-	return IStreamingManager::Get().StreamAllResources(.002f)==0; // their clothes, a little in every frame: all at once held the picture for .4 s
+	// Their clothes: the engine brings them by itself behind the dark (PrestreamTextures), and here it is only asked whether they are there. Told to bring them at once
+	// (StreamAllResources) it first waited for the card and then went over every texture of the game: .1 to .3 s at every cut.
+	if (Wears.IsEmpty()) for (const auto* One:All)
+	{
+		TArray<UTexture*> Its;
+		One->GetUsedTextures(Its,EMaterialQualityLevel::Num);
+		for (auto* T:Its) if (T) Wears.AddUnique(T);
+	}
+	Asks++;
+	for (const auto& Weak:Wears) if (auto* T=Weak.Get();T&&!T->IsFullyStreamedIn()&&(Asks<30||T->HasPendingInitOrStreaming())) return false; // what the card has no room for never comes whole
+	return true;
 }
 bool FGXRoom::Has(const FString& Name)
 {
@@ -525,6 +536,7 @@ bool FGXRoom::Open(const FString& Stage)
 	Home.C->SetActorHiddenInGame(true);
 	Look=Drift=FVector2D::ZeroVector;Rests=0;Turned=0;Hums.Reset();Clock=0;Lit=0;LitTo=1;Rise=.4f;Name1.Reset();Then1.Reset();Shown=On.IsValid()?On->Began:0;ActAt=ActLong=0;Mix=1;Mouth.Reset();Jaw=Lips=0;
 	ClockTo=FVector2f(-1,0);
+	Wears.Reset();Asks=0;
 	Wants.Reset();Near.Reset();Keeps=MoveTemp(Comes);Comes.Reset(); // what is said later is wanted too: it stays as long as the room
 	UE_LOG(LogTemp,Display,TEXT("GENESIS room %s: %d pieces, %d lamps, %d bodies, set up in %.0f ms%s"),*On->Name,On->Puts.Num(),Lamps.Num(),Bodies.Num(),(FPlatformTime::Seconds()-Began)*1000,bHere?TEXT(""):TEXT("; not all of it was there before"));
 	return true;
@@ -536,7 +548,7 @@ void FGXRoom::Shut()
 	if (Home.C) Home.C->SetActorHiddenInGame(false);
 	if (Eye.IsValid()) Eye->Destroy();
 	if (Set.IsValid()) Set->Destroy();
-	Keeps.Reset();Eye.Reset();Set.Reset();Bodies.Reset();Lamps.Reset();Shines.Reset();Rains.Reset();Drop.Reset();Water.Reset();Green.Reset();On.Reset();
+	Wears.Reset();Keeps.Reset();Eye.Reset();Set.Reset();Bodies.Reset();Lamps.Reset();Shines.Reset();Rains.Reset();Drop.Reset();Water.Reset();Green.Reset();On.Reset();
 }
 float FGXRoom::Act(const FString& Name,const FString& Then)
 {

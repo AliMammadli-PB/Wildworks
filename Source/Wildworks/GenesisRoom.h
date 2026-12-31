@@ -75,7 +75,7 @@ public:
 	bool IsOpen() const {return Set.IsValid();}
 	float Act(const FString& Name,const FString& Then); // the clip all of them play now, and the one that goes round after it; how long it is
 	bool Has(const FString& Name);    // somebody plays it here
-	bool Settled() const;             // the card is ready to draw every piece of it
+	bool Settled();                   // the card is ready to draw every piece of it
 	bool Acts() const {return !Loops&&ActAt<ActLong;}   // it is not over yet
 	float Left(float Until) const {return Loops?0:FMath::Max(0.f,Until-ActAt);} // seconds until the act is so far
 	void Say(const FString& Id,const FString& Who);     // whose mouth moves, by which recording; empty: nobody's
@@ -97,6 +97,7 @@ private:
 	FString Wants;                            // the stage that comes next: first its file is read, by another thread, then the pieces it names
 	TFuture<TSharedPtr<const WWRoomKit::FStage>> Reads;
 	TSharedPtr<const WWRoomKit::FStage> Near;
+	TArray<TWeakObjectPtr<class UTexture>> Wears;int32 Asks=0; // every picture in it, for Settled, and how often it was asked
 	TSharedPtr<FStreamableHandle> Comes,Keeps; // on their way, and here for as long as the room stands
 	TWeakObjectPtr<AActor> Set;       // everything in it hangs on this one
 	TWeakObjectPtr<class ACameraActor> Eye;

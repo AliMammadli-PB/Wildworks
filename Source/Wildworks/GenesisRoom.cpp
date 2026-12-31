@@ -23,6 +23,7 @@
 #include "Engine/StreamableManager.h"
 #include "Engine/Texture.h"
 #include "Engine/World.h"
+#include "UnrealEngine.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
@@ -311,7 +312,7 @@ bool FGXRoom::Settled()
 	if (Wears.IsEmpty()) for (auto* One:All)
 	{
 		TArray<UTexture*> Its;
-		One->GetUsedTextures(Its,EMaterialQualityLevel::Num);
+		One->GetUsedTextures(Its,GetCachedScalabilityCVars().MaterialQualityLevel); // not Num: the engine wrote a report of an error for that, .4 s
 		for (auto* T:Its) if (T) Wears.AddUnique(T);
 	}
 	Asks++;

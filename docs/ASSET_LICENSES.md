@@ -122,6 +122,7 @@ told before a commercial release (4). Only the owner can do these, at https://de
 - Source: https://opengameart.org/content/universal-animation-library and .../universal-animation-library-2 (author's own uploads; also quaternius.com). Free "Standard" versions only; the paid Pro/Source tiers were not bought.
 - Licence: CC0 1.0 (public domain), stated in the `License.txt` inside each archive; copies in `Art/third_party/quaternius/`. Commercial use, modification and AI workflows are not restricted; safe in a public repository.
 - In the project: `Art/third_party/quaternius/UAL1.fbx`, `UAL2.glb` -> `/Game/Genesis/Arms` (mannequin mesh, skeleton, 88 clips) via `Tools/arms_import.py`. `UAL3.glb` is our own version of twelve of these clips (arms, wrists, fingers and the idle made anew; back and legs are the library's).
+- `Art/genesis/moves/hereket_*.reel` (31 December): standing, walking and running are made from clips of UAL3, the other motions are our own. Cavidan's `Comes_L` and `Comes_R` in `Content/Genesis/Stages/guest.reel` (Tools/arrive.py) come from them.
 - Used by `Source/Wildworks/GenesisArms.cpp`: the player's own first-person body.
 - In the default first-person view the mannequin provides the body and legs. The field gloves and jacket replace the visible arms. Use `-wwmannequin` for the mannequin arms and `-wwoldhands` for the original glove rig without the body.
 - Looked at and not used: Epic First Person Template (its arm animations are weapon ones: pistol/rifle), wrad-arms (low-poly; not needed).

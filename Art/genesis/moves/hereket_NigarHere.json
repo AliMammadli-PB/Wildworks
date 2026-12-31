@@ -1,0 +1,257 @@
+{
+ "personaj": "NigarHere",
+ "fps": 30,
+ "qeyd": "istiqamet=[saga,qabaga]; suret m/san; *_daban: ayagin yere deydiyi kadr; *_yerde=[ilk kadr, nece kadr yerde]",
+ "masa_sm": 76,
+ "masanin_kenari_sm": 25,
+ "stekan": {
+  "masada_sm": [
+   16,
+   36,
+   76
+  ],
+  "elde_hand_r": {
+   "yer_sm": [
+    -9.98,
+    -2.51,
+    14.23
+   ],
+   "kvat_xyzw": [
+    0.03072,
+    0.88836,
+    0.31105,
+    0.33634
+   ]
+  }
+ },
+ "qutu": {
+  "olcu_sm": 30,
+  "ortasi_masada_sm": [
+   0,
+   40,
+   91
+  ],
+  "elde_hand_r_yalniz_tutanda": {
+   "yer_sm": [
+    -17.2,
+    6.54,
+    11.52
+   ],
+   "kvat_xyzw": [
+    -0.00191,
+    0.88477,
+    0.46601,
+    -0.00301
+   ]
+  }
+ },
+ "hereketler": {
+  "Idle_Loop": {
+   "saniye": 8.0,
+   "kadr": 241,
+   "dovr": true,
+   "suret": 0
+  },
+  "Walk_Loop": {
+   "saniye": 1.067,
+   "kadr": 33,
+   "dovr": true,
+   "istiqamet": [
+    0,
+    1
+   ],
+   "suret": 1.027,
+   "sol_daban": 0,
+   "sag_daban": 16,
+   "sol_yerde": [
+    0,
+    21
+   ],
+   "sag_yerde": [
+    16,
+    21
+   ],
+   "enmek_sm": 0.8
+  },
+  "Back_Loop": {
+   "saniye": 1.2,
+   "kadr": 37,
+   "dovr": true,
+   "istiqamet": [
+    0,
+    -1
+   ],
+   "suret": 0.68,
+   "sol_daban": 12,
+   "sag_daban": 30,
+   "sol_yerde": [
+    12,
+    24
+   ],
+   "sag_yerde": [
+    30,
+    24
+   ],
+   "enmek_sm": 1.1
+  },
+  "Left_Loop": {
+   "saniye": 1.0,
+   "kadr": 31,
+   "dovr": true,
+   "istiqamet": [
+    -1,
+    0
+   ],
+   "suret": 0.318,
+   "sol_daban": 12,
+   "sag_daban": 27,
+   "sol_yerde": [
+    12,
+    18
+   ],
+   "sag_yerde": [
+    27,
+    18
+   ]
+  },
+  "Right_Loop": {
+   "saniye": 1.0,
+   "kadr": 31,
+   "dovr": true,
+   "istiqamet": [
+    1,
+    0
+   ],
+   "suret": 0.318,
+   "sol_daban": 27,
+   "sag_daban": 12,
+   "sol_yerde": [
+    27,
+    18
+   ],
+   "sag_yerde": [
+    12,
+    18
+   ]
+  },
+  "Run_Loop": {
+   "saniye": 0.7,
+   "kadr": 22,
+   "dovr": true,
+   "istiqamet": [
+    0,
+    1
+   ],
+   "suret": 3.797,
+   "sol_daban": 0,
+   "sag_daban": 10,
+   "sol_yerde": [
+    0,
+    6
+   ],
+   "sag_yerde": [
+    10,
+    7
+   ],
+   "enmek_sm": 0.0
+  },
+  "Take": {
+   "saniye": 2.1,
+   "kadr": 64,
+   "dovr": false,
+   "esya": "stekan",
+   "el": "r",
+   "tutma_kadr": 31,
+   "buraxma_kadr": null
+  },
+  "Hold_Loop": {
+   "saniye": 8.0,
+   "kadr": 241,
+   "dovr": true,
+   "suret": 0,
+   "esya": "stekan",
+   "el": "r"
+  },
+  "Carry_Loop": {
+   "saniye": 1.067,
+   "kadr": 33,
+   "dovr": true,
+   "istiqamet": [
+    0,
+    1
+   ],
+   "esya": "stekan",
+   "el": "r",
+   "suret": 1.027,
+   "sol_daban": 0,
+   "sag_daban": 16,
+   "sol_yerde": [
+    0,
+    21
+   ],
+   "sag_yerde": [
+    16,
+    21
+   ],
+   "enmek_sm": 0.8
+  },
+  "Put": {
+   "saniye": 2.2,
+   "kadr": 67,
+   "dovr": false,
+   "esya": "stekan",
+   "el": "r",
+   "tutma_kadr": 0,
+   "buraxma_kadr": 29
+  },
+  "Take_Box": {
+   "saniye": 2.4,
+   "kadr": 73,
+   "dovr": false,
+   "esya": "qutu",
+   "el": "lr",
+   "tutma_kadr": 34,
+   "buraxma_kadr": null
+  },
+  "Hold_Box_Loop": {
+   "saniye": 8.0,
+   "kadr": 241,
+   "dovr": true,
+   "suret": 0,
+   "esya": "qutu",
+   "el": "lr"
+  },
+  "Carry_Box_Loop": {
+   "saniye": 1.067,
+   "kadr": 33,
+   "dovr": true,
+   "istiqamet": [
+    0,
+    1
+   ],
+   "esya": "qutu",
+   "el": "lr",
+   "suret": 1.027,
+   "sol_daban": 0,
+   "sag_daban": 16,
+   "sol_yerde": [
+    0,
+    21
+   ],
+   "sag_yerde": [
+    16,
+    21
+   ],
+   "enmek_sm": 0.8
+  },
+  "Put_Box": {
+   "saniye": 2.5,
+   "kadr": 76,
+   "dovr": false,
+   "esya": "qutu",
+   "el": "lr",
+   "tutma_kadr": 0,
+   "buraxma_kadr": 34
+  }
+ }
+}

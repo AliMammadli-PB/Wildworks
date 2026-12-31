@@ -7,7 +7,8 @@ give Wood 5
 mark drops
 set food 0
 set health 1
-await 30 dead = 1
+# from the last of his health he hangs on for three minutes
+await 300 dead = 1
 wait 4
 read
 # 132: how far, and how much higher or lower. The second only where the camp lies ten metres and more off in height: see z in the two lines of say

@@ -1,0 +1,44 @@
+# The gate under the water at the foot of the lighthouse, the way a player takes it: he swims over it, holds Ctrl, goes down along his look and pulls the plank away; then the scene of the tower to its end.
+# Wildworks -genesis -saveddirsuffix=<name> -wwlang=1 -wwmannequin -RenderOffscreen -resx=1920 -resy=1080 -gxstart -gxnofilm -gxera=6 -gxhandfile=<this file>
+world
+wait 5
+answers 1
+sky 0
+story lastfire
+wait 6
+hour 22.95
+near spot:Gate 3
+wait 2
+say
+expect swims = 1
+read
+shot gate-1-over
+# from the surface nothing can be pulled
+await 10 screen has Basılı saxla: dal
+tap E
+wait 1
+expect story:tower = 0
+expect scene != qulle
+down LeftControl
+await 6 under = 1
+hold W 1.2
+wait 1
+shot gate-2-under
+say
+# her words down there are heard to their end first
+await 20 screen has Qayıq taxtasını çək
+read
+shot gate-3-plank
+expect under = 1
+tap E
+wait 1
+up LeftControl
+await 20 scene has qulle
+shot gate-4-in
+await 700 story:tower = 1
+wait 15
+read
+say
+expect scene != qulle
+shot gate-5-after
+quit

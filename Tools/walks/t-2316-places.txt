@@ -56,16 +56,5 @@ hour 10
 near spot:Door 2
 wait 4
 read
-# the gate under the water: it opens at 22:55. Down to it, and in
-story lastfire
-wait 6
-hour 22.93
-near spot:Gate 3
-wait 3
-read
-places
-tap E
-await 420 story:tower = 1
-wait 20
-read
+# the gate under the water has its own walk: t-gate.txt
 quit

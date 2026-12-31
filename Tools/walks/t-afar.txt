@@ -19,9 +19,9 @@ expect unit:Chest = 0
 tap Escape
 wait 1
 expect menu = 0
-# 313: he takes hold at the foot, and W brings him onto the deck
+# 313: he takes hold at the foot, and W brings him onto the deck. Only the miner that is built now has a ladder, not the small one of older saves
 face 90 0
-put Miner 8
+put Miner 8 big
 wait 3
 in Miner -2.7 0.06 0.95 0
 wait 1

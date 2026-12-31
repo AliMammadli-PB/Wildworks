@@ -487,6 +487,7 @@ bool FGXRoom::Open(const FString& Stage)
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);M->SetGenerateOverlapEvents(false);
 		if (Name==TEXT("Things")) M->Round1=160; // a door is long, and hangs on one bone
 		M->SetupAttachment(Root); // the clips are in the room's own measures: nobody is turned or moved here
+		if (Name.EndsWith(TEXT("Hair"))) {M->SetCastShadow(false);M->bVisibleInRayTracing=false;} // a hundred thousand cards drawn into every lamp's shadow took 2.9 ms of 19.8 at 4K, and the head under them throws the same shadow
 		if (Name.EndsWith(TEXT("Shade"))) {M->bCastHiddenShadow=true;M->SetHiddenInGame(true);} // he does not see his own head, and the wall does
 		for (const FGlow& G:On->Glows) if (G.Whom.Len()&&Name.StartsWith(G.Whom)) M->SetLightingChannels(true,true,false);
 		M->RegisterComponent();

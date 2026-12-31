@@ -40,7 +40,7 @@ wait 1
 read
 shot plans-both
 expect screen has +1 plan
-# 356: from inside the drawing of the house the last log still goes in
+# 356: inside the drawing of the house a click is answered: all but the last piece go in, and for the last one he is asked to step aside
 hold W 2.2
 say
 wait 1
@@ -48,6 +48,12 @@ read
 shot plans-inside
 give Wood 1
 wait 1
+tap LMB
+await 3 toast has kənara çəkil
+# the walls would rise round him: he is told so, steps out, and one click finishes it
+hold S 2.6
+wait 1
+read
 tap LMB
 wait 4
 expect unit:PlayerHouse = 1

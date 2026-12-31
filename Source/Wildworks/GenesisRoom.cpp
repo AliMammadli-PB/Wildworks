@@ -466,7 +466,7 @@ bool FGXRoom::Open(const FString& Stage)
 		L->SetUseTemperature(G.Kelvin>0);L->SetTemperature(G.Kelvin>0?G.Kelvin:6500);
 		if (G.Kelvin<=0) L->SetLightColor(G.Kelvin<-1?FLinearColor(1,.05f,.02f):G.Kelvin<0?FLinearColor(.12f,1,.25f):G.Tint); // -2: the red of the clock; -1: the green of the radio
 		L->SetSpecularScale(G.bShines?1:0);
-		L->SetCastShadows(G.Watt>.2f);
+		L->SetCastShadows(G.Watt>.2f&&(!bFlat||G.bShines||(G.Watt>4.2f&&G.ToZ<.5f))); // the weak lamps that only stand for light thrown back by walls and table: half a millisecond of shadow each at 4K, and nobody sees it
 		L->RegisterComponent();
 		FLamp& Lamp=Lamps.AddDefaulted_GetRef();
 		Lamp.Light=L;Lamp.Full=G.Watt/(bFlat?PI:4*PI)*Bright;Lamp.bStays=G.bStays; // a flat one sends it all to one side, most of it straight ahead
